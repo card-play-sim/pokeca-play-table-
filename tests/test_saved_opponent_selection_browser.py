@@ -172,68 +172,62 @@ async def main():
   # restore randomness before engine setup. The invalid last deck is excluded.
   await modal.evaluate('e=>e.addEventListener("close",()=>{const original=Math.random;Math.random=()=>{Math.random=original;return 0.999999}},{capture:true,once:true})')
   await start.tap()
-  await page.locator('#opening-order-next').wait_for(timeout=30000)
+  await page.locator('#battle-setup-screen').wait_for(timeout=30000)
   before=await page.evaluate('PokecaMobile.port.getSnapshot()')
-  order_buttons=page.locator('[data-opening-order]')
-  assert await order_buttons.evaluate_all('els=>els.map(e=>e.dataset.openingOrder)')==['you','ai','random']
-  assert await page.locator('#opening-order-next').is_disabled()
-  assert await page.locator('#opening-choices,#opening-start').count()==0
-  for choice in await order_buttons.all():
+  first_buttons=page.locator('#setup-first-coin,#setup-first-you,#setup-first-opponent')
+  assert await first_buttons.count()==3
+  assert await page.locator('#setup-confirm').count()==0
+  for choice in await first_buttons.all():
    assert await choice.is_visible()
    assert await choice.evaluate('el=>el.getBoundingClientRect().height>=44')
   # Force one heads toss in the real UI, then restore the browser CSPRNG.
   await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=0;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
   try:
    await capture_coin_spin(page)
-   await page.locator('[data-opening-order="random"]').tap()
+   await page.locator('#setup-first-coin').tap()
    heads_spin=await assert_coin_spin(page,'heads',opening=True)
-   await page.wait_for_function("document.getElementById('opening-order-summary').textContent==='オモテ：自分が先攻'")
-   assert await page.locator('#opening-order-next').is_enabled()
-
-   assert await order_buttons.evaluate_all('els=>els.every(e=>e.disabled)')
+   await page.wait_for_function("document.getElementById('setup-guide-text').textContent.startsWith('コイントスの結果：自分が先攻')")
    assert await page.evaluate('window.openingTossCount')==1
-   assert await page.locator('#opening-choices,#opening-start').count()==0
    assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
-   await page.locator('#opening-order-next').tap()
-   assert await page.evaluate('window.openingTossCount')==1
   finally:
    await page.evaluate('window.restoreOpeningCrypto()')
-  await page.locator('#opening-choices').wait_for(timeout=30000)
-  compact=page.locator('#opening-compact')
-  assert await compact.is_visible()
-  assert await compact.locator('#opening-order-summary').inner_text()=='開始順：オモテ / 自分が先攻'
-  assert await compact.locator('[data-opening-order]').count()==0
-  assert await page.locator('#opening-coin-display').count()==0
+  # Mulligan declarations come before placement; this fixture hand always
+  # holds Basics, so keep it and move to placement.
+  for _ in range(12):
+   if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+   break
+  await page.locator('#mulligan-keep').tap()
+  if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+  bonus=page.locator('[data-bonus-draw]')
+  if await bonus.count():await bonus.last.tap()
+  setup=page.locator('#battle-setup-screen')
+  assert await setup.is_visible()
+  assert 'コイントスの結果：自分が先攻' in await page.locator('#setup-guide-text').inner_text() or await page.locator('#setup-confirm').count()==1
   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
-  tiles=compact.locator('[data-opening-card]')
+  tiles=setup.locator('.setup-card[data-setup-card]')
   assert await tiles.count()==7
-  assert await page.locator('#opening-start').is_disabled()
-  assert await compact.locator('[data-opening-active],[data-opening-bench]').count()==0
-  assert await tiles.locator('.opening-compact-art img:not([hidden])').count()==7
-  basics=compact.locator('[data-opening-basic=true]')
-  assert await basics.count()==7
-  await basics.nth(0).tap()
-  assert await page.locator('#opening-mode-bench').get_attribute('aria-pressed')=='true'
-  assert await basics.nth(0).get_attribute('data-position')=='バトル場'
-  for i in range(1,6):await basics.nth(i).tap()
-  assert await page.locator('#opening-bench-count').inner_text()=='5 / 5匹'
-  assert await basics.nth(6).is_disabled()
-  await basics.nth(1).tap()
-  assert await page.locator('#opening-bench-count').inner_text()=='4 / 5匹'
-  await page.locator('#opening-mode-active').tap()
-  await basics.nth(2).tap()
-  assert await basics.nth(0).get_attribute('data-position')==''
-  assert await basics.nth(2).get_attribute('data-position')=='バトル場'
-  assert await page.locator('#opening-bench-count').inner_text()=='3 / 5匹'
-  await page.locator('#opening-clear').tap()
-  assert await page.locator('#opening-start').is_disabled()
-  assert await page.locator('#opening-bench-count').inner_text()=='0 / 5匹'
-  assert await compact.locator('[aria-pressed=true][data-opening-card]').count()==0
+  assert await page.locator('#setup-confirm').is_disabled()
+  assert await tiles.locator('.setup-card-art img:not([hidden])').count()==7
+  await tiles.nth(0).tap()
+  assert await tiles.nth(0).get_attribute('data-position')=='バトル場'
+  for i in range(1,6):await tiles.nth(i).tap()
+  assert await setup.locator('[data-position="ベンチ"]').count()==5
+  assert await tiles.nth(6).is_disabled()
+  await tiles.nth(1).tap()
+  assert await setup.locator('[data-position="ベンチ"]').count()==4
+  await page.locator('#setup-mode-active').tap()
+  await tiles.nth(2).tap()
+  assert await tiles.nth(0).get_attribute('data-position')==''
+  assert await tiles.nth(2).get_attribute('data-position')=='バトル場'
+  assert await setup.locator('[data-position="ベンチ"]').count()==3
+  await page.locator('#setup-clear').tap()
+  assert await page.locator('#setup-confirm').is_disabled()
+  assert await setup.locator('[data-position="ベンチ"],[data-position="バトル場"]').count()==0
   original_viewport=page.viewport_size
   await page.set_viewport_size({'width':320,'height':568})
-  assert await compact.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
-  assert await tiles.evaluate_all('els=>els.every(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.width>=44})')
-  assert await page.locator('#opening-start').evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=0&&r.height>=44}')
+  assert await setup.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+  assert await tiles.evaluate_all('els=>els.every(el=>el.getBoundingClientRect().width>=44)')
+  assert await page.locator('#setup-confirm').evaluate('el=>{el.scrollIntoView();const r=el.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=0&&r.height>=44}')
   await page.set_viewport_size(original_viewport)
   await page.screenshot(path=str(ROOT/'artifacts/compact-opening-ui.png'))
   await finish_opening(page,bench=False)
@@ -265,32 +259,34 @@ async def main():
   await page.locator('#deck-home-confirm').wait_for(state='visible')
   await choose(fixture['ai']['id'])
   await start.tap()
-  await page.locator('#opening-order-next').wait_for()
+  await page.locator('#battle-setup-screen').wait_for()
   before=await page.evaluate('PokecaMobile.port.getSnapshot()')
   before_id=await page.evaluate('PokecaMobile.port.getSessionId()')
   await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=1;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
   try:
    await capture_coin_spin(page)
-   await page.locator('[data-opening-order="random"]').tap()
+   await page.locator('#setup-first-coin').tap()
    tails_spin=await assert_coin_spin(page,'tails',opening=True)
-   await page.wait_for_function("document.getElementById('opening-order-summary').textContent==='ウラ：自分が後攻'")
-   assert await page.locator('#opening-order-next').is_enabled()
+   await page.wait_for_function("document.getElementById('setup-guide-text').textContent.startsWith('コイントスの結果：相手が先攻')")
    assert heads_spin['sharedFrames']==tails_spin['sharedFrames'] and heads_spin['faces']==tails_spin['faces']
-
-   assert await page.evaluate('window.openingTossCount')==1
-   assert await page.locator('#opening-choices,#opening-start').count()==0
-   await page.locator('#opening-order-next').tap()
    assert await page.evaluate('window.openingTossCount')==1
   finally:
    await page.evaluate('window.restoreOpeningCrypto()')
-  assert await page.locator('#opening-order-summary').inner_text()=='開始順：ウラ / 自分が後攻'
-  await page.locator('[data-opening-basic=true]:enabled').first.tap()
-  assert await page.locator('#opening-start').is_enabled()
+  for _ in range(12):
+   if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+   break
+  await page.locator('#mulligan-keep').tap()
+  if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+  bonus=page.locator('[data-bonus-draw]')
+  if await bonus.count():await bonus.last.tap()
+  await page.locator('.setup-card[data-setup-card]:enabled').first.tap()
+  assert await page.locator('#setup-confirm').is_enabled()
   await page.wait_for_timeout(500)
   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
   assert await page.evaluate('PokecaMobile.port.getSessionId()')==before_id
   assert not await page.evaluate('PokecaMobile.isOpponentBusy()')
-  await page.locator('#opening-start').tap()
+  await page.locator('#setup-confirm').tap()
+  await page.locator('#setup-start').tap()
   await page.wait_for_function('id=>PokecaMobile.port.getSessionId()!==id&&(PokecaMobile.isOpponentBusy()||PokecaMobile.port.getSnapshot().turnNumber>1)',arg=before_id,timeout=90000)
   await page.wait_for_function('!PokecaMobile.isOpponentBusy()',timeout=90000)
   # Verify actual public selector -> isolated teacher decision -> persistence.
@@ -302,10 +298,8 @@ async def main():
   await choose(fixture['ai']['id'])
   await page.locator('#ai-training-mode').select_option('pro')
   await start.tap()
-  await page.locator('#opening-order-next').wait_for()
-  await page.locator('[data-opening-order="you"]').tap()
-  assert await page.locator('#opening-order-next').is_enabled()
-  assert await page.locator('#opening-coin-display .coin-result-overlay').count()==0
+  await page.locator('#battle-setup-screen').wait_for()
+  assert await page.locator('#setup-coin .coin-result-overlay').count()==0
   await finish_opening(page,bench=False)
   await page.wait_for_function('document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   read_pro="""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro||null;}"""

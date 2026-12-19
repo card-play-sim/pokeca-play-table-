@@ -34,6 +34,28 @@ const clone = x => JSON.parse(JSON.stringify(x));
 // (forced choices first, then evolve / attach / attack), alternating
 // devices the way file exchange would. Tracks choice-unit actions where
 // the actor is not the turn player (promote after KO, opponent choices).
+
+// Official opening order: host declares mulligans, guest declares + bonus
+// + placement, host bonus + placement. Bonus draws take the maximum.
+function startMatch(OB, hostDeck, guestDeck, seed, firstPlayer, matchId, hostPlacement, guestPlacement) {
+  const draft = { decks: { host: OB.canonicalDeck(hostDeck) }, seed, firstPlayer };
+  const hp = OB.previewOpening(draft, 'host');
+  const invitation = OB.createInvitation({ hostDeck, seed, firstPlayer, hostMulligans: hp.mulligans.you, matchId });
+  const gp = OB.previewOpening(invitation, 'guest', OB.canonicalDeck(guestDeck));
+  const gBonus = gp.bonus.actor === OB.GUEST ? gp.bonus.max : 0;
+  const gPool = [...gp.seven, ...gp.bonusCandidates.slice(0, gBonus)];
+  const accepted = OB.acceptInvitation(invitation, { guestDeck, guestMulligans: gp.mulligans.ai, guestBonusDraw: gBonus, guestPlacement: guestPlacement(gPool) });
+  const hp2 = OB.previewOpening(accepted, 'host');
+  const hBonus = hp2.bonus.actor === OB.HOST ? hp2.bonus.max : 0;
+  const hPool = [...hp2.seven, ...hp2.bonusCandidates.slice(0, hBonus)];
+  return OB.finalizeInvitation(accepted, { hostBonusDraw: hBonus, hostPlacement: hostPlacement(hPool) });
+}
+function basicPlacement(pool, benchCount = 0) {
+  const active = pool.find(c => c.kind === 'pokemon' && c.basic === true);
+  const bench = pool.filter(c => c.kind === 'pokemon' && c.basic === true && c.id !== active.id).slice(0, benchCount).map(c => c.id);
+  return { active: active.id, bench };
+}
+
 function policyAction(E, game, actor) {
   const legal = E.getLegalActions(game, actor);
   assert(legal.actions.length, 'legal actions exist for ' + actor);
@@ -83,20 +105,12 @@ function playExchange(E, pkg, maxActions) {
   // Host preview + placement. Seed 2 is verified to produce KO -> prize ->
   // promote sequences (choice-unit exchanges) with these decks and policy.
   const seed = 2;
-  const draft = { decks: { host: OB1.canonicalDeck(deckHost) }, seed, firstPlayer: OB1.HOST };
-  const hostPreview = OB1.previewOpening(draft, 'host');
-  const hostActive = hostPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  assert(hostActive, 'host opening has a basic');
-  const hostBench = hostPreview.seven.filter(c => c.kind === 'pokemon' && c.basic === true && c.id !== hostActive.id).slice(0, 2).map(c => c.id);
-  const invitation = OB1.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB1.HOST, hostPlacement: { active: hostActive.id, bench: hostBench }, matchId: 'test-match-1', now: '2026-12-19T00:00:00.000Z' });
-  assert.equal(invitation.stage, 'invitation');
-  // Guest preview must see the same host opening (RNG order) and choose placement.
-  const guestPreview = OB2.previewOpening(invitation, 'guest', OB2.canonicalDeck(deckGuest));
-  const guestActive = guestPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  assert(guestActive, 'guest opening has a basic');
-  const guestBench = guestPreview.seven.filter(c => c.kind === 'pokemon' && c.basic === true && c.id !== guestActive.id).slice(0, 2).map(c => c.id);
-  const started = OB2.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: { active: guestActive.id, bench: guestBench }, now: '2026-12-19T00:01:00.000Z' });
+  let hostActive, guestActive;
+  const started = startMatch(OB1, deckHost, deckGuest, seed, OB1.HOST, 'test-match-1',
+    pool => { const p = basicPlacement(pool, 2); hostActive = pool.find(c => c.id === p.active); return p; },
+    pool => { const p = basicPlacement(pool, 2); guestActive = pool.find(c => c.id === p.active); return p; });
   assert.equal(started.stage, 'playing');
+  assert.equal(started.version, 2);
   // Both engines replay to the identical initial state.
   const r1 = OB1.replay(started), r2 = OB2.replay(started);
   assert.equal(OB1.stateHash(r1.game), OB2.stateHash(r2.game), 'initial state identical across engines');
@@ -128,13 +142,8 @@ function playExchange(E, pkg, maxActions) {
 {
   const E = loadEngine(), OB = E.onlineBattle;
   const seed = 777;
-  const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed, firstPlayer: OB.GUEST };
-  const hostPreview = OB.previewOpening(draft, 'host');
-  const hostActive = hostPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.GUEST, hostPlacement: { active: hostActive.id, bench: [] }, matchId: 'test-match-2' });
-  const guestPreview = OB.previewOpening(invitation, 'guest', OB.canonicalDeck(deckGuest));
-  const guestActive = guestPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  let pkg = OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: { active: guestActive.id, bench: [] } });
+  let guestActive;
+  let pkg = startMatch(OB, deckHost, deckGuest, seed, OB.GUEST, 'test-match-2', pool => basicPlacement(pool), pool => { const p = basicPlacement(pool); guestActive = pool.find(c => c.id === p.active); return p; });
   // Guest moves first. Simulate the guest UI: load mirrored state, play
   // several local actions through a UIPort, canonicalize each one.
   let local = OB.toLocalState(OB.replay(pkg).game, 'guest');
@@ -168,10 +177,7 @@ function playExchange(E, pkg, maxActions) {
   const E = loadEngine(), OB = E.onlineBattle;
   const seed = 4242;
   const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed, firstPlayer: OB.HOST };
-  const hostActive = OB.previewOpening(draft, 'host').seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostPlacement: { active: hostActive.id, bench: [] }, matchId: 'test-match-3' });
-  const guestActive = OB.previewOpening(invitation, 'guest', OB.canonicalDeck(deckGuest)).seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  let pkg = OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: { active: guestActive.id, bench: [] } });
+  let pkg = startMatch(OB, deckHost, deckGuest, seed, OB.HOST, 'test-match-3', pool => basicPlacement(pool), pool => basicPlacement(pool));
   pkg = OB.applyCanonicalAction(pkg, OB.HOST, { type: 'end_turn' });
   // Wrong actor is rejected before dispatch.
   assert.throws(() => OB.applyCanonicalAction(pkg, OB.HOST, { type: 'end_turn' }), /ONLINE_ACTOR_MISMATCH/);
@@ -202,8 +208,17 @@ function playExchange(E, pkg, maxActions) {
   assert.equal(concededReplay.winner, OB.HOST);
   assert.throws(() => OB.applyCanonicalAction(conceded, OB.HOST, { type: 'end_turn' }), /ONLINE_(STAGE|ACTOR_MISMATCH)/);
   // Invalid placements are rejected.
-  const nonBasic = OB.previewOpening(draft, 'host').seven.find(c => !(c.kind === 'pokemon' && c.basic === true));
-  if (nonBasic) assert.throws(() => OB.createInvitation({ hostDeck: deckHost, seed, hostPlacement: { active: nonBasic.id, bench: [] } }), /ONLINE_PLACEMENT_ACTIVE/);
+  const hp = OB.previewOpening(draft, 'host');
+  assert.throws(() => OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostMulligans: hp.mulligans.you + 1 }), /ONLINE_MULLIGAN_COUNT/);
+  const invitation2 = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostMulligans: hp.mulligans.you, matchId: 'test-match-3b' });
+  const gp2 = OB.previewOpening(invitation2, 'guest', OB.canonicalDeck(deckGuest));
+  const gBonus2 = gp2.bonus.actor === OB.GUEST ? gp2.bonus.max : 0;
+  const accepted2 = OB.acceptInvitation(invitation2, { guestDeck: deckGuest, guestMulligans: gp2.mulligans.ai, guestBonusDraw: gBonus2, guestPlacement: basicPlacement([...gp2.seven, ...gp2.bonusCandidates.slice(0, gBonus2)]) });
+  const hp2 = OB.previewOpening(accepted2, 'host');
+  const hBonus2 = hp2.bonus.actor === OB.HOST ? hp2.bonus.max : 0;
+  const hPool2 = [...hp2.seven, ...hp2.bonusCandidates.slice(0, hBonus2)];
+  const nonBasic = hPool2.find(c => !(c.kind === 'pokemon' && c.basic === true));
+  if (nonBasic) assert.throws(() => OB.finalizeInvitation(accepted2, { hostBonusDraw: hBonus2, hostPlacement: { active: nonBasic.id, bench: [] } }), /ONLINE_PLACEMENT_ACTIVE/);
   console.log('PASS tamper, legality, actor-order and version rejection');
 }
 
@@ -218,14 +233,21 @@ function playExchange(E, pkg, maxActions) {
   let verified = null;
   for (let seed = 1; seed <= 40 && !verified; seed++) {
     const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed, firstPlayer: OB.GUEST };
-    const hBasics = OB.previewOpening(draft, 'host').seven.filter(c => c.kind === 'pokemon' && c.basic === true);
+    const hp = OB.previewOpening(draft, 'host');
+    const hBasics = hp.seven.filter(c => c.kind === 'pokemon' && c.basic === true);
     if (hBasics.length < 1) continue;
-    const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.GUEST, hostPlacement: { active: hBasics[0].id, bench: hBasics.slice(1, 3).map(c => c.id) }, matchId: 'coin-' + seed });
-    const gSeven = OB.previewOpening(invitation, 'guest', OB.canonicalDeck(deckGuest)).seven;
-    const nokocchi = gSeven.find(c => c.name === 'ノコッチ');
+    const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.GUEST, hostMulligans: hp.mulligans.you, matchId: 'coin-' + seed });
+    const gp = OB.previewOpening(invitation, 'guest', OB.canonicalDeck(deckGuest));
+    const gBonus = gp.bonus.actor === OB.GUEST ? gp.bonus.max : 0;
+    const gPool = [...gp.seven, ...gp.bonusCandidates.slice(0, gBonus)];
+    const nokocchi = gPool.find(c => c.name === 'ノコッチ');
     if (!nokocchi) continue;
-    const gBench = gSeven.filter(c => c.kind === 'pokemon' && c.basic === true && c.id !== nokocchi.id).slice(0, 2).map(c => c.id);
-    const pkg = OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: { active: nokocchi.id, bench: gBench } });
+    const gBench = gPool.filter(c => c.kind === 'pokemon' && c.basic === true && c.id !== nokocchi.id).slice(0, 2).map(c => c.id);
+    const accepted = OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestMulligans: gp.mulligans.ai, guestBonusDraw: gBonus, guestPlacement: { active: nokocchi.id, bench: gBench } });
+    const hp2 = OB.previewOpening(accepted, 'host');
+    const hBonus = hp2.bonus.actor === OB.HOST ? hp2.bonus.max : 0;
+    const hPool = [...hp2.seven, ...hp2.bonusCandidates.slice(0, hBonus)];
+    const pkg = OB.finalizeInvitation(accepted, { hostBonusDraw: hBonus, hostPlacement: { active: hPool.find(c => c.kind === 'pokemon' && c.basic === true).id, bench: hPool.filter(c => c.kind === 'pokemon' && c.basic === true).slice(1, 3).map(c => c.id) } });
     const steppers = OBs.map(o => o.createStepper(pkg));
     let steps = 0;
     for (let i = 0; i < 60; i++) {

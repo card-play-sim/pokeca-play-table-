@@ -56,12 +56,15 @@ async () => {
   const hostPreview = OB.previewOpening({decks:{host: OB.canonicalDeck(deckHost)}, seed: 2, firstPlayer: OB.HOST}, 'host');
   const hostActive = hostPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
   const hostBench = hostPreview.seven.filter(c => c.kind === 'pokemon' && c.basic === true && c.id !== hostActive.id).slice(0,2).map(c => c.id);
-  const invitation = OB.createInvitation({hostDeck: deckHost, seed: 2, firstPlayer: OB.HOST, hostPlacement: {active: hostActive.id, bench: hostBench}, matchId: 'end-screen-test', now: new Date().toISOString()});
+  const invitation = OB.createInvitation({hostDeck: deckHost, seed: 2, firstPlayer: OB.HOST, hostMulligans: hostPreview.mulligans.you, matchId: 'end-screen-test', now: new Date().toISOString()});
   await PokecaMobile.onlineRealtime.hostOffer(invitation);
   const guestPreview = OB.previewOpening(invitation, 'guest', OB.canonicalDeck(deckGuest));
   const guestActive = guestPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
   const guestBench = guestPreview.seven.filter(c => c.kind === 'pokemon' && c.basic === true && c.id !== guestActive.id).slice(0,2).map(c => c.id);
-  await PokecaMobile.onlineRealtime.guestAccept(invitation, deckGuest, {active: guestActive.id, bench: guestBench});
+  const accepted = await PokecaMobile.onlineRealtime.guestAccept(invitation, deckGuest, {active: guestActive.id, bench: guestBench});
+  const hostPreview2 = OB.previewOpening(accepted, 'host');
+  const started = OB.finalizeInvitation(accepted, {hostBonusDraw: hostPreview2.bonus.actor === OB.HOST ? hostPreview2.bonus.max : 0, hostPlacement: {active: hostActive.id, bench: hostBench}, now: new Date().toISOString()});
+  await PokecaMobile.onlineRealtime.guestStart(started);
   const snap = PokecaMobile.port.getSnapshot();
   return {status: snap.status, stored: !!localStorage.getItem('pokeca-online-session')};
 }

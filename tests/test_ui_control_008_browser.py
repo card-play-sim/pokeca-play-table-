@@ -188,10 +188,16 @@ async def main():
   await page.evaluate('()=>{const g=PokecaMobile.port.getSnapshot(),p=g.players[0];p.discard.push(...p.deck.splice(0));p.prizeSlots=p.prizeCards.map(c=>c.id);p.prizeSlots[1]=null;p.prizeSlots[4]=null;p.hand.push(...p.prizeCards.splice(4,1),...p.prizeCards.splice(1,1));p.prizes=4;const r=PokecaMobile.port.loadGame(g);if(!r.ok)throw Error(JSON.stringify(r));}')
   assert await page.locator('[data-zone-owner="you"].deck.zone-empty strong').inner_text()=='0'
   assert await page.locator('[data-zone-owner="you"].prize .prize-position.taken').count()==2
-  before=await snap();await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').first.tap();await page.locator('#confirm-ok').tap();await page.locator('#opening-start').wait_for()
-  assert await page.locator('[data-opening-card]').count()==7
-  await zoom('#opening-choices > :first-child .discard-card');assert await page.locator('#opening-start').is_disabled();assert await snap()==before
-  await page.locator('#sheet-close').tap()
+  before=await snap();await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').first.tap();await page.locator('#confirm-ok').tap();await page.locator('#battle-setup-screen').wait_for()
+  for _ in range(12):
+   if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+   break
+  await page.locator('#mulligan-keep').tap()
+  if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+  if await page.locator('[data-bonus-draw="0"]').count():await page.locator('[data-bonus-draw="0"]').tap()
+  assert await page.locator('.setup-card[data-setup-card]').count()==7
+  await zoom('#setup-hand-cards > :first-child .setup-card-art');assert await page.locator('#setup-confirm').is_disabled();assert await snap()==before
+  await page.locator('#setup-cancel').tap()
   assert not errors,errors
   report={'url':page.url,'cases':reports,'stadiumZoomAndOutsideDismiss':True,'toolAttachSwitchRestore':True,'switchTargetsUseVerifiedImages':True,'friendlyHistory':True,'physicalEnergyAttachMoveDiscard':True,'handAbilityDOM':True,'saveReloadExact':True,'galleryZoom':True,'openingZoomNoPlacement':True,'emptyDeckAndTakenPrizes':True,'javascriptErrors':errors,'physicalAndroidVerified':False}
   (ROOT/'artifacts/ui-control-008-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n');print(json.dumps(report,ensure_ascii=False),flush=True);await b.close()

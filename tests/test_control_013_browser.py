@@ -2394,13 +2394,20 @@ async def main():
    await page.locator('#reference-import-choices button').first.tap()
    await page.locator('#confirm-ok').tap()
    if focused:
-    await page.locator('#opening-start').wait_for()
-    lead=page.locator('[data-opening-card]').filter(has=page.get_by_text(focused['filler'],exact=True)).locator('[data-opening-active]:enabled')
-    opening=lead.first if await lead.count() else page.locator('[data-opening-active]:enabled').first
-    ident=await opening.get_attribute('data-opening-active');await opening.tap()
-    for button in await page.locator('[data-opening-bench]:enabled').all():
-     if await button.get_attribute('data-opening-bench')!=ident:await button.tap()
-    await page.locator('#opening-start').tap()
+    await page.locator('#battle-setup-screen').wait_for()
+    for _ in range(12):
+     if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+     break
+    await page.locator('#mulligan-keep').tap()
+    if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+    bonus=page.locator('[data-bonus-draw]')
+    if await bonus.count():await bonus.last.tap()
+    lead=page.locator('.setup-card[data-setup-card]:enabled').filter(has=page.get_by_text(focused['filler'],exact=True))
+    opening=lead.first if await lead.count() else page.locator('.setup-card[data-setup-card]:enabled').first
+    ident=await opening.get_attribute('data-setup-card');await opening.tap()
+    for button in await page.locator('.setup-card[data-setup-card]:enabled').all():
+     if await button.get_attribute('data-setup-card')!=ident:await button.tap()
+    await page.locator('#setup-confirm').tap();await page.locator('#setup-start').tap()
    else:
     await finish_opening(page,bench=not fossil_line)
    await page.wait_for_function('!document.getElementById("sheet").open||document.getElementById("reference-choice")')

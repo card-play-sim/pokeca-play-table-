@@ -76,28 +76,29 @@ async def click(page, sel, timeout=30000):
     await page.click(sel)
 
 
-async def resolve_mulligan_choice(page, ready_js, timeout=30000):
-    """Resolve the initial mulligan bonus-draw choice when present.
-
-    The player whose opponent mulliganed more often must choose how many
-    extra cards to draw before the first turn can proceed. Depending on the
-    random seed this choice belongs to the guest (before exporting the
-    accepted package) or to the host (after importing it). Returns True
-    when a choice was resolved.
-    """
-    try:
-        await page.wait_for_function(
-            f"(()=>{{const m=[...document.querySelectorAll('#reference-choice button')]"
-            f".some(b=>b.textContent.includes('引き直しにより追加で'));return m||({ready_js});}})()",
-            timeout=timeout,
-        )
-    except Exception as error:
-        raise AssertionError(f"Timed out waiting for mulligan choice or readiness; page state: {await diagnostics(page)}") from error
-    buttons = page.locator("#reference-choice button", has_text="引き直しにより追加で")
-    if await buttons.count():
-        await buttons.last.click()  # options ascend 0..n; take the full bonus draw
-        return True
-    return False
+async def setup_steps(page, place=True):
+    """Drive the battle-screen setup: declarations, opponent reveal,
+    bonus draw, placement, and the placement reveal, in official order."""
+    await page.wait_for_selector("#battle-setup-screen", timeout=30000)
+    for _ in range(12):
+        if await page.locator("#mulligan-declare").count():
+            await page.click("#mulligan-declare")
+            continue
+        break
+    if await page.locator("#mulligan-keep").count():
+        await page.click("#mulligan-keep")
+    if await page.locator("#setup-reveal-ok").count():
+        await page.click("#setup-reveal-ok")
+    bonus = page.locator("[data-bonus-draw]")
+    if await bonus.count():
+        await bonus.last.click()
+    if place:
+        await page.wait_for_selector(".setup-card[data-setup-card]:not([disabled])", timeout=30000)
+        await page.locator(".setup-card[data-setup-card]:not([disabled])").first.click()
+        await page.wait_for_selector("#setup-confirm:not([disabled])", timeout=10000)
+        await page.click("#setup-confirm")
+    if await page.locator("#setup-start").count():
+        await page.click("#setup-start")
 
 
 async def online_engine_state(page):
@@ -191,13 +192,6 @@ async def download_via(page, sel, name):
     return str(path)
 
 
-async def placement(page):
-    await page.wait_for_selector("#opening-choices .opening-compact-card:not([disabled])", timeout=30000)
-    await page.click("#opening-choices .opening-compact-card:not([disabled])")
-    await page.wait_for_selector("#opening-start:not([disabled])", timeout=10000)
-    await page.click("#opening-start")
-
-
 async def end_turn(page):
     await page.wait_for_selector("#end-turn:not([disabled])", timeout=30000)
     await page.click("#end-turn")
@@ -217,8 +211,9 @@ async def main():
         await click(host, "#online-create")
         await host.wait_for_selector("#online-deck-list button", timeout=30000)
         await host.locator("#online-deck-list button").first.click()
-        await click(host, "#online-first-host")
-        await placement(host)
+        await host.wait_for_selector("#setup-first-you", timeout=30000)
+        await host.click("#setup-first-you")
+        await setup_steps(host, place=False)
         inv = await download_via(host, "#online-download", "invitation.json")
         # Guest accepts and returns the started package.
         _, guest, gerr = await new_page(browser, pw, decks)
@@ -228,24 +223,30 @@ async def main():
         await click(guest, "#online-accept")
         await guest.wait_for_selector("#online-deck-list button", timeout=30000)
         await guest.locator("#online-deck-list button").nth(1).click()
-        await placement(guest)
-        # If the host mulliganed more often, the guest first resolves the
-        # bonus-draw choice; recording it opens the export sheet directly.
-        if await resolve_mulligan_choice(guest, "!!document.querySelector('#online-wait-export')"):
-            await guest.wait_for_selector("#online-download", timeout=30000)
-        else:
-            await click(guest, "#online-wait-export")
+        await setup_steps(guest)
+        await guest.wait_for_selector("#online-download", timeout=30000)
         acc = await download_via(guest, "#online-download", "accepted.json")
-        # Host imports and ends its turn.
+        # Host imports the acceptance, finishes its own setup (bonus and
+        # placement, then the placement reveal), and the battle starts.
         await open_online_import(host)
         await host.set_input_files("#online-import-file", acc)
-        await wait_online_turn(host, json.loads(Path(acc).read_text())["headHash"], 1)
-        # If the guest mulliganed more often, the host resolves the
-        # bonus-draw choice before the first turn can be played.
-        await resolve_mulligan_choice(host, "!!document.querySelector('#end-turn') && !document.querySelector('#end-turn').disabled")
+        await setup_steps(host)
+        start_pkg = json.loads(await host.evaluate("()=>localStorage.getItem('pokeca-online-session')"))["pkg"]
+        assert start_pkg["stage"] == "playing", start_pkg["stage"]
+        assert start_pkg["placements"]["guest"] and start_pkg["placements"]["host"]
+        await wait_online_turn(host, start_pkg["headHash"], 1)
+        # The start file goes to the guest; the host then plays turn 1.
+        start_file = await download_via(host, "#online-download", "started.json")
+        await close_sheet(host)
         await end_turn(host)
         f2 = await download_via(host, "#online-download", "after-host.json")
-        # Guest imports and ends its turn.
+        # Guest imports the start file: the host placement is revealed on
+        # the setup screen, then the battle board loads.
+        await open_online_import(guest)
+        await guest.set_input_files("#online-import-file", start_file)
+        await setup_steps(guest, place=False)
+        await wait_online_turn(guest, json.loads(Path(start_file).read_text())["headHash"], 1, actor="ai")
+        # Guest imports the host's turn and ends its own turn.
         await open_online_import(guest)
         await guest.set_input_files("#online-import-file", f2)
         await wait_online_turn(guest, json.loads(Path(f2).read_text())["headHash"], 2)

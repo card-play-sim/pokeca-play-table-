@@ -75,7 +75,7 @@ async def main():
      else:await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.playerId!=="ai"')
     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
     saved=await page.evaluate('PokecaMobile.port.getSnapshot()');session=await page.evaluate('PokecaMobile.port.getSessionId()')
-    assert saved['players'][0]['active'] and not await page.locator('#opening-start').count()
+    assert saved['players'][0]['active'] and not await page.locator('#battle-setup-screen').count()
     await page.evaluate("async()=>{localStorage.setItem('control003-preserve','yes');const c=await caches.open('unrelated-control003');await c.put('./sentinel',new Response('keep'));}")
     # The pre-fix release kept the same URLs. One stale script prevents activation
     # while the old app still reports matching v246 labels as ready.
@@ -109,19 +109,26 @@ async def main():
     for deck in (0,1):
      await page.evaluate('seed=>{Math.random=()=>seed/4294967296}',64 if deck==0 else 9)
      before=await page.evaluate('PokecaMobile.port.getSnapshot()');previous_session=await page.evaluate('PokecaMobile.port.getSessionId()')
-     await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').nth(deck).tap();await page.locator('#confirm-ok').tap();await page.locator('#opening-start').wait_for()
-     assert await page.locator('[data-opening-card]').count()==7;assert await page.locator('#opening-start').is_disabled()
-     active_ids=await page.locator('[data-opening-active]:enabled').evaluate_all('els=>els.map(e=>e.dataset.openingActive)')
+     await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').nth(deck).tap();await page.locator('#confirm-ok').tap();await page.locator('#battle-setup-screen').wait_for()
+     for _ in range(12):
+      if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+      break
+     await page.locator('#mulligan-keep').tap()
+     if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+     if await page.locator('[data-bonus-draw="0"]').count():await page.locator('[data-bonus-draw="0"]').tap()
+     assert await page.locator('.setup-card[data-setup-card]').count()==7;assert await page.locator('#setup-confirm').is_disabled()
+     active_ids=await page.locator('.setup-card[data-setup-card]:enabled').evaluate_all('els=>els.map(e=>e.dataset.setupCard)')
      assert len(active_ids)>=2
-     active=active_ids[0];await page.locator(f'[data-opening-active="{active}"]').tap()
+     active=active_ids[0];await page.locator(f'[data-setup-card="{active}"]').tap()
      if len(active_ids)>1:
-      bench=active_ids[1];await page.locator(f'[data-opening-bench="{bench}"]').tap();await page.locator(f'[data-opening-bench="{bench}"]').tap();await page.locator(f'[data-opening-active="{bench}"]').tap();active=bench
+      bench=active_ids[1];await page.locator(f'[data-setup-card="{bench}"]').tap();await page.locator(f'[data-setup-card="{bench}"]').tap();await page.locator('#setup-mode-active').tap();await page.locator(f'[data-setup-card="{bench}"]').tap();active=bench
      assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
      await page.screenshot(path=str(ROOT/f'artifacts/control-003-opening-{deck}.png'),full_page=True)
-     await page.locator('#opening-start').tap();await page.wait_for_function('id=>PokecaMobile.port.getSessionId()!==id',arg=previous_session)
+     await page.locator('#setup-confirm').tap();await page.locator('#setup-start').tap();await page.wait_for_function('id=>PokecaMobile.port.getSessionId()!==id',arg=previous_session)
      await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].active.id===id',arg=active)
      state=await page.evaluate('PokecaMobile.port.getSnapshot()');assert len(state['players'][0]['bench'])==0
-     # Resolve only opening choices through real UI so no AI turn remains in flight.
+     # Setup choices finish before the battle; resolve any in-battle
+     # choices through real UI so no AI turn remains in flight.
      for _ in range(10):
       choice=await page.evaluate('PokecaMobile.port.getSnapshot().pendingReferenceChoice')
       if not choice:break

@@ -9060,7 +9060,7 @@ module.exports={publicExpectation,previewAIConditionalEvolutionThreat,previewAIC
 const R=require('./pokeca_reference_effect_runtime');
 const {deckProfile,chooseOpeningPlacement}=require('./pokeca_ai_strategy');
 const copy=x=>JSON.parse(JSON.stringify(x));
-function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={}}={}){
+function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={},mulligans={},bonusDraws=undefined}={}){
  if(manifest?.decks?.length!==2||![0,1].includes(firstDeck))throw Error('REFERENCE_DECK_SCHEMA');
  for(const deck of manifest.decks){if(!Array.isArray(deck.cards)||deck.cards.some(c=>!Number.isInteger(c.count)||c.count<1||c.count>60)||deck.cards.reduce((n,c)=>n+c.count,0)!==60)throw Error('REFERENCE_DECK_COUNT');}
  const order=firstDeck?[1,0]:[0,1],used=new Set();
@@ -9089,7 +9089,7 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  // The AI uses only its own seven opening cards and registered deck composition.
  // Manual/test choices override the policy. Neither mulligans nor prize/RNG order changes.
  const strategicAI=startingActive?.ai===undefined&&startingBench?.ai===undefined;
- const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench:strategicAI?{...startingBench,ai:[]}:startingBench});
+ const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench:strategicAI?{...startingBench,ai:[]}:startingBench,mulligans,bonusDraws});
  if(!result.ok)return result;
  const g=result.game;
  if(strategicAI){
@@ -9100,7 +9100,9 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
   const drawnIds=new Set(g.history.filter(h=>h.type==='draw'&&h.details?.playerId==='ai').flatMap(h=>h.details.cardIds||[]));
   const drawnCards=side.hand.filter(c=>drawnIds.has(c.id));
   const openingHand=side.hand.filter(c=>!drawnIds.has(c.id));
-  if(!openingActive||side.bench.length||openingHand.length!==6||drawnCards.length!==drawnIds.size)throw Error('AI_OPENING_STATE');
+  // The placement pool is the opening seven plus any bonus-draw cards.
+  const poolSize=7+(result.bonus?.draws?.ai||0);
+  if(!openingActive||side.bench.length||openingHand.length!==poolSize-1||drawnCards.length!==drawnIds.size)throw Error('AI_OPENING_STATE');
   const seven=[copy(openingActive),...openingHand];
   const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||R.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
   const choice=chooseOpeningPlacement(seven,deckProfile(decks[1]),firstPlayer==='ai',activeAllowed);
@@ -9120,7 +9122,10 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  if(!Number.isFinite(effectSeedSample)||effectSeedSample<0||effectSeedSample>=1)throw Error('INVALID_REFERENCE_EFFECT_SEED');
  g.referenceRngState=Math.floor(effectSeedSample*4294967296)>>>0;
  g.manualPrizeSelection=true;g.referenceActionSequence=0;
- const difference=result.mulligans.you-result.mulligans.ai;if(difference){const actor=difference>0?'ai':'you';g.pendingReferenceChoice={kind:'MULLIGAN',playerId:actor,options:Array.from({length:Math.min(Math.abs(difference),g.players.find(p=>p.id===actor).deck.length)+1},(_,i)=>i)};}
+ // Legacy path only: when the caller did not resolve the bonus draw during
+ // setup, keep the post-setup pending choice. New flows pass bonusDraws and
+ // the compensation is applied before placement instead.
+ if(bonusDraws===undefined){const difference=result.mulligans.you-result.mulligans.ai;if(difference){const actor=difference>0?'ai':'you';g.pendingReferenceChoice={kind:'MULLIGAN',playerId:actor,options:Array.from({length:Math.min(Math.abs(difference),g.players.find(p=>p.id===actor).deck.length)+1},(_,i)=>i)};}}
  R.refresh(g);
  return {...result,officialDeckAdoptionPass:false};
 }
@@ -12522,7 +12527,9 @@ const Controller = require('./pokeca_canonical_controller');
 const EffectData = require('./pokeca_reference_effect_data');
 
 const FORMAT = 'pokeca-online-battle';
-const VERSION = 1;
+// Version 2: opening setup follows the official order (mulligan
+// declarations with revealed hands, bonus draw, then placement).
+const VERSION = 2;
 const ENGINE_CONTRACT = 'effect-v0.1-stage2';
 const HOST = 'you';
 const GUEST = 'ai';
@@ -12619,10 +12626,17 @@ function buildCanonicalGame(pkg) {
       firstDeck: 0,
       firstPlayer: pkg.firstPlayer,
       startingActive: { [HOST]: pkg.placements.host.active, [GUEST]: pkg.placements.guest.active },
-      startingBench: { [HOST]: [...pkg.placements.host.bench], [GUEST]: [...pkg.placements.guest.bench] }
+      startingBench: { [HOST]: [...pkg.placements.host.bench], [GUEST]: [...pkg.placements.guest.bench] },
+      mulligans: { [HOST]: pkg.mulligans.host, [GUEST]: pkg.mulligans.guest },
+      bonusDraws: { [HOST]: pkg.bonusDraws.host, [GUEST]: pkg.bonusDraws.guest }
     });
   } catch (error) { throw Error('ONLINE_MATCH_CREATE:' + error.message); }
   if (!built.ok) throw Error('ONLINE_MATCH_CREATE:' + (built.stage || 'failed'));
+  // The revealed mulligan hands recorded in the package must be exactly the
+  // declared attempts this construction reproduces, on both devices.
+  const revealIds = reveals => (reveals || []).map(hand => hand.map(c => c.id).join(',')).join('|');
+  if (revealIds(built.mulliganReveals?.you) !== revealIds(pkg.mulliganReveals?.host)) throw Error('ONLINE_MULLIGAN_REVEAL_HOST');
+  if (revealIds(built.mulliganReveals?.ai) !== revealIds(pkg.mulliganReveals?.guest)) throw Error('ONLINE_MULLIGAN_REVEAL_GUEST');
   // Online lockstep must be seat-symmetric: both seats choose their prize
   // positions manually, so a guest KO recorded on the mirrored local game
   // (guest = 'you', pending prize selection) replays identically in the
@@ -12639,7 +12653,7 @@ const initialCache = new Map();
 function loadCanonical(pkg) {
   // Keyed by the construction inputs, never by the claimed initialHash:
   // a tampered seed or deck must rebuild and fail the hash comparison.
-  const cacheKey = hashString(stableStringify({ seed: pkg.seed, firstPlayer: pkg.firstPlayer, decks: pkg.decks, placements: pkg.placements }));
+  const cacheKey = hashString(stableStringify({ seed: pkg.seed, firstPlayer: pkg.firstPlayer, decks: pkg.decks, placements: pkg.placements, mulligans: pkg.mulligans, bonusDraws: pkg.bonusDraws, mulliganReveals: pkg.mulliganReveals }));
   let game;
   if (initialCache.has(cacheKey)) {
     game = clone(initialCache.get(cacheKey));
@@ -12679,10 +12693,15 @@ function seatOf(canonicalPlayerId) { return canonicalPlayerId === HOST ? 'host' 
 
 // Opening-hand preview for one seat. The host preview uses the host deck as
 // a placeholder opponent: the host shuffle is consumed first, so the host
-// opening seven is identical to the final match. The guest preview uses the
-// real host deck from the package for the same reason.
+// opening sequence is identical to the final match. The guest preview uses
+// the real host deck from the package for the same reason.
+//
+// The preview carries the full mulligan attempt sequence so the UI can run
+// the official declaration flow: show each Basic-less hand, reveal it to
+// the opponent, redraw, then the bonus-draw choice, then placement from
+// the kept seven plus any bonus cards.
 function previewOpening(pkg, seat, ownDeck) {
-  const decks = seat === 'host' ? [pkg.decks.host, pkg.decks.host] : [pkg.decks.host, ownDeck];
+  const decks = seat === 'host' ? [pkg.decks.host, pkg.decks.guest || pkg.decks.host] : [pkg.decks.host, ownDeck];
   const built = Adapter.create({ decks }, {
     rng: setupRng(pkg.seed),
     firstDeck: 0,
@@ -12690,13 +12709,48 @@ function previewOpening(pkg, seat, ownDeck) {
     startingBench: { [HOST]: [], [GUEST]: [] }
   });
   if (!built.ok) throw Error('ONLINE_PREVIEW:' + (built.stage || 'failed'));
-  const side = built.game.players.find(p => p.id === (seat === 'host' ? HOST : GUEST));
+  const sideId = seat === 'host' ? HOST : GUEST;
+  const side = built.game.players.find(p => p.id === sideId);
   // The first player's hand already includes the first turn-start draw;
   // placement is chosen from the original seven opening cards only.
   const drawnIds = new Set(built.game.history.filter(h => h.type === 'draw' && h.details?.playerId === side.id).flatMap(h => h.details.cardIds || []));
   const seven = [side.active, ...side.bench, ...side.hand.filter(c => !drawnIds.has(c.id))].filter(Boolean);
   if (seven.length !== 7) throw Error('ONLINE_PREVIEW_HAND:' + seven.length);
-  return { seven: clone(seven), mulligans: clone(built.mulligans) };
+  const attempts = clone(built.openingAttempts?.[sideId] || [seven]);
+  const pool = built.openingPools?.[sideId];
+  // The bonus actor/max are only meaningful once both decks are known
+  // (guest preview, or host finalize with the guest deck present).
+  const bothDecksKnown = seat === 'guest' || !!pkg.decks?.guest;
+  const difference = built.mulligans[HOST] - built.mulligans[GUEST];
+  const bonusActor = !bothDecksKnown || !difference ? null : (difference > 0 ? GUEST : HOST);
+  const bonusMax = bonusActor === sideId ? Math.min(Math.abs(difference), pool?.bonusCandidates?.length || 0) : 0;
+  return {
+    seven: clone(seven),
+    mulligans: clone(built.mulligans),
+    attempts,
+    reveals: clone(built.mulliganReveals?.[sideId] || []),
+    bonusCandidates: clone(pool?.bonusCandidates || []),
+    bonus: { actor: bonusActor, max: bonusMax, known: bothDecksKnown }
+  };
+}
+// Validate a declared mulligan count against the deterministic attempt
+// sequence: every declared hand must lack an opening-eligible Basic and
+// the kept hand must have one (enforced again at match construction).
+function validateDeclaredMulligans(preview, declared, seatLabel) {
+  if (!Number.isInteger(declared) || declared < 0) throw Error('ONLINE_MULLIGAN_COUNT:' + seatLabel);
+  if (declared !== preview.attempts.length - 1) throw Error('ONLINE_MULLIGAN_COUNT:' + seatLabel);
+  return declared;
+}
+function validateBonusDraw(preview, seat, value) {
+  const sideId = seat === 'host' ? HOST : GUEST;
+  if (value === undefined) value = 0;
+  if (!Number.isInteger(value) || value < 0) throw Error('ONLINE_BONUS_DRAW:' + seat);
+  if (preview.bonus.actor !== sideId && value !== 0) throw Error('ONLINE_BONUS_DRAW:' + seat);
+  if (preview.bonus.actor === sideId && value > preview.bonus.max) throw Error('ONLINE_BONUS_DRAW:' + seat);
+  return value;
+}
+function placementPool(preview, bonusDraw) {
+  return [...preview.seven, ...preview.bonusCandidates.slice(0, bonusDraw)];
 }
 function validatePlacement(seven, placement) {
   const byId = new Map(seven.map(c => [c.id, c]));
@@ -12719,11 +12773,18 @@ function basePackage() {
     format: FORMAT, version: VERSION, engineContract: ENGINE_CONTRACT,
     catalogDigest: catalogDigest(), matchId: null, seed: null, firstPlayer: HOST,
     decks: { host: null, guest: null }, placements: { host: null, guest: null },
+    mulligans: { host: null, guest: null }, bonusDraws: { host: 0, guest: 0 },
+    mulliganReveals: { host: [], guest: [] },
     actions: [], initialHash: null, headHash: null, stage: 'invitation',
     createdAt: null, updatedAt: null
   };
 }
-function createInvitation({ hostDeck, seed, firstPlayer = HOST, hostPlacement, matchId, now } = {}) {
+// Official opening order, split across the exchange rounds:
+//   invitation: host deck + declared mulligans (revealed hands recorded)
+//   accepted:   guest deck + declared mulligans + guest bonus draw +
+//               guest placement (the guest knows both mulligan counts)
+//   playing:    host bonus draw + host placement, initial hash fixed
+function createInvitation({ hostDeck, seed, firstPlayer = HOST, hostMulligans, matchId, now } = {}) {
   if (![HOST, GUEST].includes(firstPlayer)) throw Error('ONLINE_FIRST_PLAYER');
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw Error('ONLINE_SEED');
   const pkg = basePackage();
@@ -12732,18 +12793,34 @@ function createInvitation({ hostDeck, seed, firstPlayer = HOST, hostPlacement, m
   pkg.firstPlayer = firstPlayer;
   pkg.decks.host = canonicalDeck(hostDeck);
   const preview = previewOpening(pkg, 'host');
-  pkg.placements.host = validatePlacement(preview.seven, hostPlacement);
+  pkg.mulligans.host = validateDeclaredMulligans(preview, hostMulligans, 'host');
+  pkg.mulliganReveals.host = clone(preview.reveals);
   pkg.createdAt = now || null;
   pkg.updatedAt = pkg.createdAt;
   return pkg;
 }
-function acceptInvitation(pkg, { guestDeck, guestPlacement, now } = {}) {
+function acceptInvitation(pkg, { guestDeck, guestMulligans, guestBonusDraw = 0, guestPlacement, now } = {}) {
   validatePackage(pkg);
   if (pkg.stage !== 'invitation') throw Error('ONLINE_STAGE:' + pkg.stage);
   const next = clone(pkg);
   next.decks.guest = canonicalDeck(guestDeck);
   const preview = previewOpening(next, 'guest', next.decks.guest);
-  next.placements.guest = validatePlacement(preview.seven, guestPlacement);
+  next.mulligans.guest = validateDeclaredMulligans(preview, guestMulligans, 'guest');
+  next.mulliganReveals.guest = clone(preview.reveals);
+  next.bonusDraws.guest = validateBonusDraw(preview, 'guest', guestBonusDraw);
+  next.placements.guest = validatePlacement(placementPool(preview, next.bonusDraws.guest), guestPlacement);
+  next.stage = 'accepted';
+  next.updatedAt = now || next.updatedAt;
+  return next;
+}
+function finalizeInvitation(pkg, { hostBonusDraw = 0, hostPlacement, now } = {}) {
+  validatePackage(pkg);
+  if (pkg.stage !== 'accepted') throw Error('ONLINE_STAGE:' + pkg.stage);
+  const next = clone(pkg);
+  const preview = previewOpening(next, 'host');
+  if (preview.mulligans[HOST] !== next.mulligans.host || preview.mulligans[GUEST] !== next.mulligans.guest) throw Error('ONLINE_MULLIGAN_MISMATCH');
+  next.bonusDraws.host = validateBonusDraw(preview, 'host', hostBonusDraw);
+  next.placements.host = validatePlacement(placementPool(preview, next.bonusDraws.host), hostPlacement);
   const { port } = loadCanonical(next);
   next.initialHash = stateHash(port.getSnapshot());
   next.headHash = next.initialHash;
@@ -12759,17 +12836,28 @@ function validatePackage(pkg) {
   if (typeof pkg.matchId !== 'string' || !pkg.matchId) throw Error('ONLINE_MATCH_ID');
   if (!Number.isInteger(pkg.seed) || pkg.seed < 0 || pkg.seed > 0xffffffff) throw Error('ONLINE_SEED');
   if (![HOST, GUEST].includes(pkg.firstPlayer)) throw Error('ONLINE_FIRST_PLAYER');
-  if (!pkg.decks?.host || !pkg.placements?.host) throw Error('ONLINE_HOST_INCOMPLETE');
+  if (!pkg.decks?.host) throw Error('ONLINE_HOST_INCOMPLETE');
   canonicalDeck(pkg.decks.host);
-  if (pkg.stage === 'playing' || pkg.stage === 'finished') {
-    if (!pkg.decks.guest || !pkg.placements.guest) throw Error('ONLINE_GUEST_INCOMPLETE');
+  const validReveals = (reveals, count) => Array.isArray(reveals) && reveals.length === count &&
+    reveals.every(hand => Array.isArray(hand) && hand.length === 7 && hand.every(c => c && typeof c.id === 'string'));
+  if (!Number.isInteger(pkg.mulligans?.host) || pkg.mulligans.host < 0) throw Error('ONLINE_HOST_MULLIGANS');
+  if (!validReveals(pkg.mulliganReveals?.host, pkg.mulligans.host)) throw Error('ONLINE_HOST_REVEALS');
+  if (!Number.isInteger(pkg.bonusDraws?.host) || pkg.bonusDraws.host < 0) throw Error('ONLINE_HOST_BONUS');
+  if (!Number.isInteger(pkg.bonusDraws?.guest) || pkg.bonusDraws.guest < 0) throw Error('ONLINE_GUEST_BONUS');
+  if (pkg.stage === 'accepted' || pkg.stage === 'playing' || pkg.stage === 'finished') {
+    if (!pkg.decks.guest || !pkg.placements?.guest) throw Error('ONLINE_GUEST_INCOMPLETE');
     canonicalDeck(pkg.decks.guest);
+    if (!Number.isInteger(pkg.mulligans?.guest) || pkg.mulligans.guest < 0) throw Error('ONLINE_GUEST_MULLIGANS');
+    if (!validReveals(pkg.mulliganReveals?.guest, pkg.mulligans.guest)) throw Error('ONLINE_GUEST_REVEALS');
+  }
+  if (pkg.stage === 'playing' || pkg.stage === 'finished') {
+    if (!pkg.placements?.host) throw Error('ONLINE_HOST_INCOMPLETE');
     if (!Array.isArray(pkg.actions)) throw Error('ONLINE_ACTIONS');
     pkg.actions.forEach((entry, i) => {
       if (entry.seq !== i + 1 || ![HOST, GUEST].includes(entry.player) || !entry.action || typeof entry.action.type !== 'string' || typeof entry.hashAfter !== 'string') throw Error('ONLINE_ACTION_ENTRY:' + (i + 1));
     });
     if (typeof pkg.initialHash !== 'string' || typeof pkg.headHash !== 'string') throw Error('ONLINE_HASH');
-  } else if (pkg.stage !== 'invitation') throw Error('ONLINE_STAGE:' + pkg.stage);
+  } else if (pkg.stage !== 'invitation' && pkg.stage !== 'accepted') throw Error('ONLINE_STAGE:' + pkg.stage);
   return true;
 }
 
@@ -12779,7 +12867,7 @@ function validatePackage(pkg) {
 // Returns the canonical state and whose choice is next.
 function replay(pkg) {
   validatePackage(pkg);
-  if (pkg.stage === 'invitation') throw Error('ONLINE_NOT_STARTED');
+  if (pkg.stage === 'invitation' || pkg.stage === 'accepted') throw Error('ONLINE_NOT_STARTED');
   const { port } = loadCanonical(pkg);
   let game = port.getSnapshot();
   const initial = stateHash(game);
@@ -12852,7 +12940,7 @@ module.exports = {
   mirrorState, mirrorAction, toLocalState, toCanonicalState, toCanonicalAction, canonicalHashOfLocal,
   buildCanonicalGame, loadCanonical, actorOf, seatOf,
   previewOpening, validatePlacement,
-  createInvitation, acceptInvitation, validatePackage, replay,
+  createInvitation, acceptInvitation, finalizeInvitation, validatePackage, replay,
   appendCanonicalAction, applyCanonicalAction, createStepper, applyConcession
 };
 
@@ -13023,6 +13111,9 @@ function createSession({ seat, send, onEvent } = {}) {
     if (!pkg) return;
     if (hello.matchId && hello.matchId !== pkg.matchId) { emit({ type: 'error', code: 'RTC_MATCH_MISMATCH' }); return; }
     if (pkg.stage === 'invitation' && seat === 'host') { transmit({ kind: 'invitation', pkg }); return; }
+    if (pkg.stage === 'accepted' && seat === 'guest' && hello.stage === 'invitation') { transmit({ kind: 'accept', pkg }); return; }
+    if (pkg.stage === 'accepted' && seat === 'guest' && (hello.stage === 'playing' || hello.stage === 'finished')) { requestSync(); return; }
+    if (pkg.stage === 'accepted' && seat === 'host') { emit({ type: 'package', pkg: clone(pkg), reason: 'accept' }); return; }
     if (hello.actions > pkg.actions.length) { requestSync(); return; }
     if (hello.actions < pkg.actions.length) { sendSync(); return; }
     if (hello.headHash && pkg.headHash && hello.headHash !== pkg.headHash) { emit({ type: 'error', code: 'RTC_DIVERGED' }); return; }
@@ -13057,11 +13148,13 @@ function createSession({ seat, send, onEvent } = {}) {
       if (next) OB.validatePackage(next);
       pkg = next ? clone(next) : null;
     },
-    // Host: after createInvitation. Guest: after acceptInvitation.
+    // Host: after createInvitation, and after finalizeInvitation ('start').
+    // Guest: after acceptInvitation.
     announce() {
       if (!pkg) throw Error('RTC_NO_PACKAGE');
       if (pkg.stage === 'invitation') transmit({ kind: 'invitation', pkg });
-      else if (seat === 'guest') transmit({ kind: 'accept', pkg });
+      else if (pkg.stage === 'accepted' && seat === 'guest') transmit({ kind: 'accept', pkg });
+      else if (seat === 'host' && (pkg.stage === 'playing' || pkg.stage === 'finished')) transmit({ kind: 'start', pkg });
       else transmit(helloOf());
     },
     onConnected() {
@@ -13101,6 +13194,18 @@ function createSession({ seat, send, onEvent } = {}) {
           if (seat !== 'host') throw Error('RTC_ACCEPT_SEAT');
           OB.validatePackage(message.pkg);
           if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          if (message.pkg.stage !== 'accepted') throw Error('RTC_ACCEPT_STAGE');
+          // The guest declared mulligans, chose any bonus draw and placed.
+          // The host now does the same on its side and finalizes the start.
+          adoptPackage(message.pkg, 'accept');
+          transmit(helloOf());
+          return;
+        }
+        case 'start': {
+          if (seat !== 'guest') throw Error('RTC_START_SEAT');
+          OB.validatePackage(message.pkg);
+          if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          if (message.pkg.stage !== 'playing' && message.pkg.stage !== 'finished') throw Error('RTC_START_STAGE');
           try {
             OB.replay(message.pkg);
           } catch (error) {
@@ -13108,7 +13213,7 @@ function createSession({ seat, send, onEvent } = {}) {
             requestSync();
             return;
           }
-          adoptPackage(message.pkg, 'accept');
+          adoptPackage(message.pkg, 'start');
           transmit(helloOf());
           return;
         }
@@ -13132,6 +13237,17 @@ function createSession({ seat, send, onEvent } = {}) {
               lastFailedSyncHead = message.pkg.headHash;
               requestSync();
             }
+            return;
+          }
+          // Guest still waiting at 'accepted' adopts the finalized start
+          // package (same match, guest side unchanged) instead of treating
+          // the null initial hash as divergence.
+          if (pkg && pkg.stage === 'accepted' && (message.pkg.stage === 'playing' || message.pkg.stage === 'finished') &&
+              message.pkg.matchId === pkg.matchId &&
+              JSON.stringify(message.pkg.placements.guest) === JSON.stringify(pkg.placements.guest) &&
+              JSON.stringify(message.pkg.decks.guest) === JSON.stringify(pkg.decks.guest)) {
+            adoptPackage(message.pkg, 'start');
+            transmit(helloOf());
             return;
           }
           if (pkg && pkg.stage !== 'invitation' && !isExtensionOf(pkg, message.pkg)) {
@@ -14068,19 +14184,31 @@ function prepare(deck,id,rng){
  for(let i=cards.length-1;i>0;i--){const v=rng();if(!Number.isFinite(v)||v<0||v>=1)throw Error('rng must return [0,1)');const j=Math.floor(v*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
  return cards;
 }
-function createMatchFromVerifiedDecks({you,ai,rng=Math.random,firstPlayer='you',maxOpeningAttempts=1,startingActive={},startingBench={},autoBenchBasics=false}={}){
+function createMatchFromVerifiedDecks({you,ai,rng=Math.random,firstPlayer='you',maxOpeningAttempts=1,startingActive={},startingBench={},autoBenchBasics=false,mulligans={},bonusDraws=undefined}={}){
  if(!['you','ai'].includes(firstPlayer))throw Error('Invalid first player');
  if(typeof rng!=='function')throw Error('rng must be a function');
  if(!Number.isInteger(maxOpeningAttempts)||maxOpeningAttempts<1||maxOpeningAttempts>100)throw Error('maxOpeningAttempts must be 1..100');
  const openingActiveAllowed=c=>c.kind==='pokemon'&&(c.basic===true||require('./pokeca_reference_effect_runtime').record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
  const hasBasic=hand=>hand.some(openingActiveAllowed);
+ // Official opening order: draw seven, declare mulligans (revealing each
+ // Basic-less hand), the player who mulliganed fewer times may draw bonus
+ // cards, then place Active/Bench, then set prizes. `mulligans` carries
+ // the declared counts; each declared hand is validated to really have
+ // no opening-eligible Basic and the kept hand to have one.
  const opening=(deck,id)=>{
+  const declared=mulligans?.[id];
+  if(declared!==undefined&&(!Number.isInteger(declared)||declared<0||declared>=maxOpeningAttempts))throw Error(id+': invalid declared mulligan count');
+  const attempts=[];
   let cards,hand;
-  for(let attempt=1;attempt<=maxOpeningAttempts;attempt++){
+  const limit=declared===undefined?maxOpeningAttempts:declared+1;
+  for(let attempt=1;attempt<=limit;attempt++){
    cards=prepare(deck,id,rng);hand=cards.splice(0,7);
-   if(hasBasic(hand))return {cards,hand,mulligans:attempt-1};
+   attempts.push(clone(hand));
+   if(declared===undefined){if(hasBasic(hand))return {cards,hand,mulligans:attempt-1,attempts};}
+   else if(attempt<=declared){if(hasBasic(hand))throw Error(id+': declared mulligan hand contains a Basic Pokemon');}
+   else{if(!hasBasic(hand))throw Error(id+': kept opening hand has no Basic Pokemon');return {cards,hand,mulligans:declared,attempts};}
   }
-  return {cards:null,hand:null,mulligans:maxOpeningAttempts};
+  return {cards:null,hand:null,mulligans:maxOpeningAttempts,attempts};
  };
  // Reject duplicate physical identities before any random draw or mutation.
  if(Array.isArray(you)&&Array.isArray(ai)){
@@ -14088,30 +14216,57 @@ function createMatchFromVerifiedDecks({you,ai,rng=Math.random,firstPlayer='you',
   if(ai.some(c=>ids.has(idOf(c))))throw Error('Duplicate physical card ID across players');
  }
  const aOpen=opening(you,'you'),bOpen=opening(ai,'ai');
- if(!aOpen.hand||!bOpen.hand)return {ok:false,stage:'mulligan_required',players:[...(!aOpen.hand?['you']:[]),...(!bOpen.hand?['ai']:[])],mulligans:{you:aOpen.mulligans,ai:bOpen.mulligans}};
+ if(!aOpen.hand||!bOpen.hand)return {ok:false,stage:'mulligan_required',players:[...(!aOpen.hand?['you']:[]),...(!bOpen.hand?['ai']:[])],mulligans:{you:aOpen.mulligans,ai:bOpen.mulligans},openingAttempts:{you:aOpen.attempts,ai:bOpen.attempts}};
  const {cards:a,hand:handA}=aOpen,{cards:b,hand:handB}=bOpen;
- const make=(id,hand,remaining)=>{
+ // Bonus draw (mulligan compensation) happens before placement, so bonus
+ // cards may be placed. When `bonusDraws` is omitted the legacy pending
+ // choice after setup is used instead (draws stay 0 here).
+ const difference=aOpen.mulligans-bOpen.mulligans;
+ const bonusActor=difference>0?'ai':difference<0?'you':null;
+ const bonusMax=bonusActor?Math.min(Math.abs(difference),(bonusActor==='you'?a:b).length):0;
+ const draws={you:0,ai:0};
+ if(bonusDraws!==undefined){
+  for(const id of ['you','ai']){
+   const value=bonusDraws?.[id];
+   if(value===undefined)continue;
+   if(!Number.isInteger(value)||value<0)throw Error(id+': invalid bonus draw count');
+   if(id!==bonusActor&&value!==0)throw Error(id+': bonus draw without mulligan advantage');
+   if(id===bonusActor&&value>bonusMax)throw Error(id+': bonus draw exceeds mulligan difference');
+   draws[id]=value;
+  }
+  // The AI always takes the full compensation; the human choice is explicit.
+  if(bonusActor==='ai'&&bonusDraws?.ai===undefined)draws.ai=bonusMax;
+ }
+ const bonusCards={you:a.splice(0,draws.you),ai:b.splice(0,draws.ai)};
+ // Cards after the opening seven, in deck order: bonus draws come from the
+ // front, then prizes, then the deck. Captured before placement/prizes.
+ const openingPools={you:{seven:clone(handA),bonusCandidates:clone([...bonusCards.you,...a])},ai:{seven:clone(handB),bonusCandidates:clone([...bonusCards.ai,...b])}};
+ const make=(id,hand,remaining,bonus)=>{
+  const pool=[...hand,...bonus];
   const selectedActive=startingActive?.[id];
-  const defaultActiveId=selectedActive===undefined?hand.find(openingActiveAllowed)?.id:selectedActive;
-  const selectedBench=autoBenchBasics&&startingBench?.[id]===undefined ? hand.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==defaultActiveId).slice(0,5).map(c=>c.id) : (startingBench?.[id] || []);
+  const defaultActiveId=selectedActive===undefined?pool.find(openingActiveAllowed)?.id:selectedActive;
+  const selectedBench=autoBenchBasics&&startingBench?.[id]===undefined ? pool.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==defaultActiveId).slice(0,5).map(c=>c.id) : (startingBench?.[id] || []);
   if(!Array.isArray(selectedBench)||selectedBench.length>5||new Set(selectedBench).size!==selectedBench.length)throw Error(id+': invalid starting Bench selection');
-  const index=selectedActive===undefined?hand.findIndex(openingActiveAllowed):hand.findIndex(c=>c.id===selectedActive&&openingActiveAllowed(c));
+  const index=selectedActive===undefined?pool.findIndex(openingActiveAllowed):pool.findIndex(c=>c.id===selectedActive&&openingActiveAllowed(c));
   if(index<0)throw Error(id+': starting Active must be a Basic Pokemon in opening hand');
-  if(selectedBench.includes(hand[index].id))throw Error(id+': starting Active cannot also be on Bench');
-  for(const cardId of selectedBench)if(!hand.some(c=>c.id===cardId&&c.kind==='pokemon'&&c.basic===true))throw Error(id+': starting Bench must contain only Basic Pokemon in opening hand');
+  if(selectedBench.includes(pool[index].id))throw Error(id+': starting Active cannot also be on Bench');
+  for(const cardId of selectedBench)if(!pool.some(c=>c.id===cardId&&c.kind==='pokemon'&&c.basic===true))throw Error(id+': starting Bench must contain only Basic Pokemon in opening hand');
   const asPokemon=card=>({...card,cardId:card.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});
-  const active=asPokemon(hand.splice(index,1)[0]);
-  const bench=selectedBench.map(cardId=>asPokemon(hand.splice(hand.findIndex(c=>c.id===cardId),1)[0]));
+  const active=asPokemon(pool.splice(index,1)[0]);
+  const bench=selectedBench.map(cardId=>asPokemon(pool.splice(pool.findIndex(c=>c.id===cardId),1)[0]));
   const prizeCards=remaining.splice(0,6);
-  return Core.createPlayer({id,active,bench,hand,deck:remaining,prizeCards});
+  return Core.createPlayer({id,active,bench,hand:pool,deck:remaining,prizeCards});
  };
- const players=[make('you',handA,a),make('ai',handB,b)];
+ const players=[make('you',handA,a,bonusCards.you),make('ai',handB,b,bonusCards.ai)];
  const game=Core.createGame({players,turnPlayer:firstPlayer,turnNumber:1});game.mode='match';
  // The first player also draws one card at the start of the first turn.
  // Later turn-start draws happen in Core.endTurn for the next player.
  game.turnStartDrawPending=true;try{Core.drawCards(game,firstPlayer,1);}finally{delete game.turnStartDrawPending;}
  const audit=Core.validateState(game);if(!audit.ok)throw Error(audit.errors.join('; '));
- return {ok:true,game,mulligans:{you:aOpen.mulligans,ai:bOpen.mulligans},setup:'basic_selection_supported',note:'Opening Basic defaults to first unless startingActive/startingBench are supplied; autoBenchBasics is an explicit nonofficial convenience; official mulligan compensation remains pending'};
+ // Revealed mulligan hands are the declared attempts before the kept hand;
+ // the kept hand itself stays private.
+ const reveals=open=>open.attempts.slice(0,open.mulligans);
+ return {ok:true,game,mulligans:{you:aOpen.mulligans,ai:bOpen.mulligans},openingAttempts:{you:aOpen.attempts,ai:bOpen.attempts},mulliganReveals:{you:reveals(aOpen),ai:reveals(bOpen)},bonus:{actor:bonusActor,max:bonusMax,draws,cards:{you:clone(bonusCards.you),ai:clone(bonusCards.ai)}},openingPools,setup:'basic_selection_supported',note:'Opening Basic defaults to first unless startingActive/startingBench are supplied; autoBenchBasics is an explicit nonofficial convenience'};
 }
 module.exports={createMatchFromVerifiedDecks};
 

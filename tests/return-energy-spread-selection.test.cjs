@@ -29,11 +29,13 @@ function startGame() {
   const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed: 2, firstPlayer: OB.HOST };
   const hp = OB.previewOpening(draft, 'host');
   const ha = hp.seven.find(c => c.name === 'オーガポン いどのめんex') || hp.seven.find(c => c.kind === 'pokemon' && c.basic);
-  const inv = OB.createInvitation({ hostDeck: deckHost, seed: 2, firstPlayer: OB.HOST, hostPlacement: { active: ha.id, bench: [] }, matchId: 'pump-test' });
+  const inv = OB.createInvitation({ hostDeck: deckHost, seed: 2, firstPlayer: OB.HOST, hostMulligans: hp.mulligans.you, matchId: 'pump-test' });
   const gp = OB.previewOpening(inv, 'guest', OB.canonicalDeck(deckGuest));
   const ga = gp.seven.find(c => c.kind === 'pokemon' && c.basic);
   const gb = gp.seven.filter(c => c.kind === 'pokemon' && c.basic && c.id !== ga.id).slice(0, 2).map(c => c.id);
-  const pkg = OB.acceptInvitation(inv, { guestDeck: deckGuest, guestPlacement: { active: ga.id, bench: gb } });
+  const accepted = OB.acceptInvitation(inv, { guestDeck: deckGuest, guestMulligans: gp.mulligans.ai, guestBonusDraw: gp.bonus.actor === OB.GUEST ? gp.bonus.max : 0, guestPlacement: { active: ga.id, bench: gb } });
+  const hp2 = OB.previewOpening(accepted, 'host');
+  const pkg = OB.finalizeInvitation(accepted, { hostBonusDraw: hp2.bonus.actor === OB.HOST ? hp2.bonus.max : 0, hostPlacement: { active: ha.id, bench: [] } });
   return OB.replay(pkg).game;
 }
 const fieldify = c => { c.damage = c.damage || 0; c.energies = c.energies || []; c.energyCards = c.energyCards || []; c.enteredTurn = c.enteredTurn ?? 0; return c; };

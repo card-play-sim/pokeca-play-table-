@@ -453,23 +453,35 @@ def run(base):
         page.locator("#deck-home-opponent").select_option("fixed:1")
         expect(page.locator("#deck-home-start")).to_be_enabled()
         page.get_by_role("button",name="対戦準備へ").click()
-        page.locator("[data-opening-active]:enabled").first.click()
-        page.locator("#opening-start").click()
-        # Opponent mulligans can legitimately open a mandatory bonus-draw choice.
-        # Resolve it through the same visible option a player uses before leaving.
+        # Setup happens on the battle screen: declarations, the bonus
+        # draw (when the opponent mulliganed more), then placement. All
+        # setup choices finish before the battle starts.
+        page.locator("#battle-setup-screen").wait_for()
+        mulligan_choices = 0
+        for _ in range(12):
+            if page.locator("#mulligan-declare").count():
+                page.locator("#mulligan-declare").click()
+                mulligan_choices += 1
+                continue
+            break
+        page.locator("#mulligan-keep").click()
+        if page.locator("#setup-reveal-ok").count():
+            page.locator("#setup-reveal-ok").click()
+        if page.locator("[data-bonus-draw]").count():
+            page.locator("[data-bonus-draw]").first.click()
+            mulligan_choices += 1
+        page.locator(".setup-card[data-setup-card]:enabled").first.click()
+        page.locator("#setup-confirm").click()
+        page.locator("#setup-start").click()
         page.wait_for_function("""() => {
             const selected=JSON.parse(localStorage.getItem('pokeca.deck-builder.v1')).decks
                 .find(deck=>deck.name==='選択デッキ');
             return PokecaMobile.port.getSnapshot().referenceEffectValidation?.sourceDeckIds?.[0]===selected.id;
         }""")
-        mulligan_choices = 0
-        while page.evaluate("""() => {
+        assert not page.evaluate("""() => {
             const choice=PokecaMobile.port.getSnapshot().pendingReferenceChoice;
-            return choice?.kind==='MULLIGAN' && choice.playerId==='you';
-        }"""):
-            assert mulligan_choices < 4
-            page.get_by_role('button',name='引き直しにより追加で0枚引く',exact=True).click()
-            mulligan_choices += 1
+            return choice?.kind==='MULLIGAN';
+        }"""), "no mulligan choice may interrupt the battle"
         expect(page.locator('#sheet')).not_to_be_visible()
         expect(page.locator("#save-status")).to_have_text("自動保存済")
         assert page.evaluate("""() => {

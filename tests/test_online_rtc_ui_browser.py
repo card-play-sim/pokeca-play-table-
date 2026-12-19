@@ -57,10 +57,27 @@ async def click(page, sel, timeout=30000):
 
 
 async def placement(page):
-    await page.wait_for_selector("#opening-choices .opening-compact-card:not([disabled])", timeout=30000)
-    await page.click("#opening-choices .opening-compact-card:not([disabled])")
-    await page.wait_for_selector("#opening-start:not([disabled])", timeout=10000)
-    await page.click("#opening-start")
+    await page.wait_for_selector("#battle-setup-screen", timeout=30000)
+    for _ in range(12):
+        if await page.locator("#mulligan-declare").count():
+            await page.click("#mulligan-declare")
+            continue
+        break
+    if await page.locator("#mulligan-keep").count():
+        await page.click("#mulligan-keep")
+    if await page.locator("#setup-reveal-ok").count():
+        await page.click("#setup-reveal-ok")
+    bonus = page.locator("[data-bonus-draw]")
+    if await bonus.count():
+        await bonus.last.click()
+    if not await page.locator("#battle-setup-screen").count():
+        return
+    await page.wait_for_selector(".setup-card[data-setup-card]:not([disabled])", timeout=30000)
+    await page.locator(".setup-card[data-setup-card]:not([disabled])").first.click()
+    await page.wait_for_selector("#setup-confirm:not([disabled])", timeout=10000)
+    await page.click("#setup-confirm")
+    if await page.locator("#setup-start").count():
+        await page.click("#setup-start")
 
 
 async def main():
@@ -78,7 +95,8 @@ async def main():
         await click(host, "#rtc-create")
         await host.wait_for_selector("#online-deck-list button", timeout=30000)
         await host.locator("#online-deck-list button").first.click()
-        await click(host, "#rtc-first-host")
+        await host.wait_for_selector("#setup-first-you", timeout=30000)
+        await host.click("#setup-first-you")
         await placement(host)
         await host.wait_for_selector("#rtc-next", timeout=30000)
         await host.locator(".rtc-raw summary").click()
