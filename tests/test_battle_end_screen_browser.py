@@ -135,22 +135,41 @@ async def main():
         await page.wait_for_function('!document.querySelector("#sheet").open')
 
         # Clearing data erases the finished match; reload must not restore it.
+        # The deck list must be shown afterwards: leaving the reset practice
+        # board on screen looks like the data was never cleared.
         await page.locator('#battle-result-clear').tap()
         await page.locator('#confirm-dialog').wait_for(state='visible', timeout=5000)
         await page.locator('#confirm-ok').tap()
         await page.wait_for_function('location.hash===""')
+        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
+        assert not await page.locator('#app').is_visible()
         cleared = await page.evaluate('''async () => {
           const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
           const saves = await store.list();
           return {status: PokecaMobile.port.getSnapshot().status,
                   finishedSaves: saves.filter(s => s.status === 'finished').length,
+                  totalSaves: saves.length,
                   online: localStorage.getItem('pokeca-online-session')};
         }''')
         assert cleared['status'] == 'active', cleared
         assert cleared['finishedSaves'] == 0, cleared
+        assert cleared['totalSaves'] == 0, cleared
         assert cleared['online'] is None, cleared
         await page.reload(wait_until='domcontentloaded', timeout=60000)
         await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        await page.wait_for_timeout(1000)
+        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
+        assert not await page.locator('#app').is_visible()
+        reloaded = await page.evaluate('''async () => {
+          const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
+          const saves = await store.list();
+          return {status: PokecaMobile.port.getSnapshot().status,
+                  finishedSaves: saves.filter(s => s.status === 'finished').length,
+                  totalSaves: saves.length};
+        }''')
+        assert reloaded['status'] == 'active', reloaded
+        assert reloaded['finishedSaves'] == 0, reloaded
+        assert reloaded['totalSaves'] == 0, reloaded
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
         await page.wait_for_function('PokecaMobile.port.getSnapshot().status==="active"')
         assert not await page.locator('#battle-result').is_visible()
@@ -167,14 +186,18 @@ async def main():
         # Home from the result panel clears the finished match.
         await page.locator('#battle-result-home').tap()
         await page.wait_for_function('location.hash===""')
+        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
+        assert not await page.locator('#app').is_visible()
         home_state = await page.evaluate('''async () => {
           const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
           const saves = await store.list();
           return {status: PokecaMobile.port.getSnapshot().status,
-                  finishedSaves: saves.filter(s => s.status === 'finished').length};
+                  finishedSaves: saves.filter(s => s.status === 'finished').length,
+                  totalSaves: saves.length};
         }''')
         assert home_state['status'] == 'active', home_state
         assert home_state['finishedSaves'] == 0, home_state
+        assert home_state['totalSaves'] == 0, home_state
 
         # --- Online (realtime guest) concede: no AI resume, home clears ---
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
@@ -192,6 +215,8 @@ async def main():
         assert await page.evaluate("!!localStorage.getItem('pokeca-online-session')")
         await page.locator('#battle-result-home').tap()
         await page.wait_for_function('location.hash===""')
+        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
+        assert not await page.locator('#app').is_visible()
         assert await page.evaluate("localStorage.getItem('pokeca-online-session')") is None
         # The online menu must not offer the finished battle as in progress.
         await page.locator('#online-battle-open').tap()
@@ -200,6 +225,41 @@ async def main():
         assert '進行中' not in sheet_text, sheet_text
         assert '終了した対戦' not in sheet_text, sheet_text
         assert await page.locator('#online-discard').count() == 0
+        await page.locator('#sheet-close').tap()
+        await page.wait_for_function('!document.querySelector("#sheet").open')
+
+        # Clearing from the online menu while the battle screen is open must
+        # also land on the deck list, not on the reset practice board.
+        await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        online = await page.evaluate(SETUP_ONLINE_GUEST)
+        assert online['status'] == 'active' and online['stored'], online
+        await page.locator('#concede-match').tap()
+        await page.locator('#confirm-dialog').wait_for(state='visible', timeout=5000)
+        await page.locator('#confirm-ok').tap()
+        await page.locator('#battle-result').wait_for(state='visible', timeout=10000)
+        await page.locator('#battle-result-view').tap()
+        await page.locator('#battle-result').wait_for(state='hidden', timeout=5000)
+        await page.locator('#menu-open').tap()
+        await page.wait_for_function('document.querySelector("#sheet").open')
+        await page.locator('#practice-menu button', has_text='通信対戦').tap()
+        await page.locator('#online-discard').wait_for(state='visible', timeout=5000)
+        await page.locator('#online-discard').tap()
+        await page.locator('#confirm-dialog').wait_for(state='visible', timeout=5000)
+        await page.locator('#confirm-ok').tap()
+        await page.wait_for_function('location.hash===""')
+        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
+        assert not await page.locator('#app').is_visible()
+        menu_cleared = await page.evaluate('''async () => {
+          const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
+          const saves = await store.list();
+          return {finishedSaves: saves.filter(s => s.status === 'finished').length,
+                  totalSaves: saves.length,
+                  online: localStorage.getItem('pokeca-online-session')};
+        }''')
+        assert menu_cleared['finishedSaves'] == 0, menu_cleared
+        assert menu_cleared['totalSaves'] == 0, menu_cleared
+        assert menu_cleared['online'] is None, menu_cleared
 
         assert not errors, errors
         print('BATTLE_END_SCREEN_BROWSER_PASS', flush=True)
