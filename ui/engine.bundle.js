@@ -9076,8 +9076,13 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  if(strategicAI){
   const side=g.players.find(p=>p.id==='ai');
   const openingActive=decks[1].find(c=>c.id===side.active.id);
-  if(!openingActive||side.bench.length||side.hand.length!==6)throw Error('AI_OPENING_STATE');
-  const seven=[copy(openingActive),...side.hand];
+  // When the AI goes first, its hand already includes the first turn-start
+  // draw; placement is decided from the original seven opening cards only.
+  const drawnIds=new Set(g.history.filter(h=>h.type==='draw'&&h.details?.playerId==='ai').flatMap(h=>h.details.cardIds||[]));
+  const drawnCards=side.hand.filter(c=>drawnIds.has(c.id));
+  const openingHand=side.hand.filter(c=>!drawnIds.has(c.id));
+  if(!openingActive||side.bench.length||openingHand.length!==6||drawnCards.length!==drawnIds.size)throw Error('AI_OPENING_STATE');
+  const seven=[copy(openingActive),...openingHand];
   const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||R.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
   const choice=chooseOpeningPlacement(seven,deckProfile(decks[1]),firstPlayer==='ai',activeAllowed);
   const active=seven.find(c=>c.id===choice?.activeId&&activeAllowed(c));
@@ -9086,7 +9091,7 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
   if(!active||bench.some(c=>!c)||bench.length>5||ids.size!==bench.length+1)throw Error('AI_OPENING_SELECTION');
   const asPokemon=c=>({...c,cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});
   side.active=asPokemon(active);side.bench=bench.map(asPokemon);
-  side.hand=seven.filter(c=>!ids.has(c.id));
+  side.hand=[...seven.filter(c=>!ids.has(c.id)),...drawnCards];
  }
 
  for(const [i,side] of g.players.entries())side.strategyDeckProfile=deckProfile(decks[i]);
@@ -9494,10 +9499,15 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
 // create games through the generic setup helper instead of the reference
 // adapter. Returns false and leaves the side untouched when the choice
 // cannot be validated.
-function applyOpeningPlacement(side,deckCards,goingFirst){
- if(!side?.active||side.bench?.length||side.hand?.length!==6||!Array.isArray(deckCards))return false;
+function applyOpeningPlacement(side,deckCards,goingFirst,drawnCardIds=[]){
+ if(!side?.active||side.bench?.length||!Array.isArray(side.hand)||!Array.isArray(deckCards))return false;
+ // A side that went first already holds its first turn-start draw; placement
+ // is decided from the original seven opening cards only.
+ const drawn=new Set(drawnCardIds);
+ const openingHand=side.hand.filter(c=>!drawn.has(c.id));
+ if(openingHand.length!==6)return false;
  const flat=c=>c.kind==='pokemon'&&c.facts?{...c,...c.facts}:c;
- const seven=[side.active,...side.hand].map(flat);
+ const seven=[side.active,...openingHand].map(flat);
  const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||(c.abilities||[]).some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
  const choice=chooseOpeningPlacement(seven,deckProfile(deckCards.map(flat)),goingFirst,activeAllowed);
  if(!choice)return false;
@@ -9509,7 +9519,7 @@ function applyOpeningPlacement(side,deckCards,goingFirst){
  const original=new Map([side.active,...side.hand].map(c=>[c.id,c]));
  const asPokemon=c=>({...original.get(c.id),cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});
  side.active=asPokemon(active);side.bench=bench.map(asPokemon);
- side.hand=seven.filter(c=>!ids.has(c.id)).map(c=>original.get(c.id));
+ side.hand=[...seven.filter(c=>!ids.has(c.id)).map(c=>original.get(c.id)),...side.hand.filter(c=>drawn.has(c.id))];
  return true;
 }
 
@@ -12646,7 +12656,10 @@ function previewOpening(pkg, seat, ownDeck) {
   });
   if (!built.ok) throw Error('ONLINE_PREVIEW:' + (built.stage || 'failed'));
   const side = built.game.players.find(p => p.id === (seat === 'host' ? HOST : GUEST));
-  const seven = [side.active, ...side.bench, ...side.hand].filter(Boolean);
+  // The first player's hand already includes the first turn-start draw;
+  // placement is chosen from the original seven opening cards only.
+  const drawnIds = new Set(built.game.history.filter(h => h.type === 'draw' && h.details?.playerId === side.id).flatMap(h => h.details.cardIds || []));
+  const seven = [side.active, ...side.bench, ...side.hand.filter(c => !drawnIds.has(c.id))].filter(Boolean);
   if (seven.length !== 7) throw Error('ONLINE_PREVIEW_HAND:' + seven.length);
   return { seven: clone(seven), mulligans: clone(built.mulligans) };
 }
@@ -13994,6 +14007,9 @@ function createMatchFromVerifiedDecks({you,ai,rng=Math.random,firstPlayer='you',
  };
  const players=[make('you',handA,a),make('ai',handB,b)];
  const game=Core.createGame({players,turnPlayer:firstPlayer,turnNumber:1});game.mode='match';
+ // The first player also draws one card at the start of the first turn.
+ // Later turn-start draws happen in Core.endTurn for the next player.
+ game.turnStartDrawPending=true;try{Core.drawCards(game,firstPlayer,1);}finally{delete game.turnStartDrawPending;}
  const audit=Core.validateState(game);if(!audit.ok)throw Error(audit.errors.join('; '));
  return {ok:true,game,mulligans:{you:aOpen.mulligans,ai:bOpen.mulligans},setup:'basic_selection_supported',note:'Opening Basic defaults to first unless startingActive/startingBench are supplied; autoBenchBasics is an explicit nonofficial convenience; official mulligan compensation remains pending'};
 }

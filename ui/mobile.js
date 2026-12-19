@@ -2236,7 +2236,8 @@ window.PokecaMobileBuild='263';
     const preview=Pokeca.createDemoMatch({rng:setupRng(seed),autoBenchBasics:false});
     if(!preview.ok)throw Error(preview.stage);
     const player=preview.game.players.find(p=>p.id==='you');
-    const candidates=[player.active,...player.hand].filter(c=>c.kind==='pokemon'&&c.basic===true);
+    const demoDrawnIds=new Set(preview.game.history.filter(h=>h.type==='draw'&&h.details?.playerId==='you').flatMap(h=>h.details.cardIds||[]));
+    const candidates=[player.active,...player.hand.filter(c=>!demoDrawnIds.has(c.id))].filter(c=>c.kind==='pokemon'&&c.basic===true);
     if(!candidates.length)throw Error('初手にたねポケモンがありません');
     let activeId=null;
     const benchIds=new Set();
@@ -2379,7 +2380,10 @@ window.PokecaMobileBuild='263';
     const create=choices=>Pokeca.createReferenceValidationMatch(manifest,{referenceIds,rng:setupRng(seed),firstDeck,startingBench:{you:[]},...choices});
     const preview=create({firstPlayer});if(!preview.ok)throw Error(preview.stage);
     const player=preview.game.players.find(p=>p.id==='you');
-    const hand=[player.active,...player.hand];
+    // When the user goes first, the hand already includes the first
+    // turn-start draw; placement uses the original seven opening cards.
+    const drawnIds=new Set(preview.game.history.filter(h=>h.type==='draw'&&h.details?.playerId==='you').flatMap(h=>h.details.cardIds||[]));
+    const hand=[player.active,...player.hand.filter(c=>!drawnIds.has(c.id))];
     if(hand.length!==7)throw Error('OPENING_HAND_COUNT');
     let activeId=null;const benchIds=new Set();
     const openingActiveAllowed=c=>c.kind==='pokemon'&&(c.basic===true||Pokeca.getReferenceEffectRecord(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));

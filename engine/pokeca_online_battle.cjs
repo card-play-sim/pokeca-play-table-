@@ -186,7 +186,10 @@ function previewOpening(pkg, seat, ownDeck) {
   });
   if (!built.ok) throw Error('ONLINE_PREVIEW:' + (built.stage || 'failed'));
   const side = built.game.players.find(p => p.id === (seat === 'host' ? HOST : GUEST));
-  const seven = [side.active, ...side.bench, ...side.hand].filter(Boolean);
+  // The first player's hand already includes the first turn-start draw;
+  // placement is chosen from the original seven opening cards only.
+  const drawnIds = new Set(built.game.history.filter(h => h.type === 'draw' && h.details?.playerId === side.id).flatMap(h => h.details.cardIds || []));
+  const seven = [side.active, ...side.bench, ...side.hand.filter(c => !drawnIds.has(c.id))].filter(Boolean);
   if (seven.length !== 7) throw Error('ONLINE_PREVIEW_HAND:' + seven.length);
   return { seven: clone(seven), mulligans: clone(built.mulligans) };
 }

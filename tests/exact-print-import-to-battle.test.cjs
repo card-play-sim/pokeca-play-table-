@@ -109,7 +109,10 @@ async function verifyExactPrintsThroughFinishedMatch(){
  let result=create();
  assert(result.ok&&!result.game.pendingReferenceChoice&&result.game.turnPlayer==='you');
  const first=result.game.players[0];
- const opening=[first.active,...first.hand];
+ // The first player's hand includes the first turn-start draw; the opening
+ // seven are the hand minus that drawn card.
+ const drawnIds=new Set(result.game.history.filter(h=>h.type==='draw'&&h.details?.playerId==='you').flatMap(h=>h.details.cardIds||[]));
+ const opening=[first.active,...first.hand.filter(card=>!drawnIds.has(card.id))];
  assert.equal(opening.length,7);
  const active=opening.find(card=>revealId(card)==='47847');
  const bench=opening.find(card=>revealId(card)==='49262');

@@ -37,8 +37,13 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  if(strategicAI){
   const side=g.players.find(p=>p.id==='ai');
   const openingActive=decks[1].find(c=>c.id===side.active.id);
-  if(!openingActive||side.bench.length||side.hand.length!==6)throw Error('AI_OPENING_STATE');
-  const seven=[copy(openingActive),...side.hand];
+  // When the AI goes first, its hand already includes the first turn-start
+  // draw; placement is decided from the original seven opening cards only.
+  const drawnIds=new Set(g.history.filter(h=>h.type==='draw'&&h.details?.playerId==='ai').flatMap(h=>h.details.cardIds||[]));
+  const drawnCards=side.hand.filter(c=>drawnIds.has(c.id));
+  const openingHand=side.hand.filter(c=>!drawnIds.has(c.id));
+  if(!openingActive||side.bench.length||openingHand.length!==6||drawnCards.length!==drawnIds.size)throw Error('AI_OPENING_STATE');
+  const seven=[copy(openingActive),...openingHand];
   const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||R.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
   const choice=chooseOpeningPlacement(seven,deckProfile(decks[1]),firstPlayer==='ai',activeAllowed);
   const active=seven.find(c=>c.id===choice?.activeId&&activeAllowed(c));
@@ -47,7 +52,7 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
   if(!active||bench.some(c=>!c)||bench.length>5||ids.size!==bench.length+1)throw Error('AI_OPENING_SELECTION');
   const asPokemon=c=>({...c,cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});
   side.active=asPokemon(active);side.bench=bench.map(asPokemon);
-  side.hand=seven.filter(c=>!ids.has(c.id));
+  side.hand=[...seven.filter(c=>!ids.has(c.id)),...drawnCards];
  }
 
  for(const [i,side] of g.players.entries())side.strategyDeckProfile=deckProfile(decks[i]);

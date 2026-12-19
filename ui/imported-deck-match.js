@@ -22,7 +22,8 @@ function createMatch(youDeck,aiDeck,records,engine,options={}){
  // triggers) instead of benching every Basic it can.
  if(result?.ok&&typeof engine.applyOpeningPlacement==='function'){
   const side=result.game?.players?.find(p=>p.id==='ai');
-  if(side)engine.applyOpeningPlacement(side,ai,result.game.turnPlayer==='ai');
+  const drawnIds=(result.game?.history||[]).filter(h=>h.type==='draw'&&h.details?.playerId==='ai').flatMap(h=>h.details.cardIds||[]);
+  if(side)engine.applyOpeningPlacement(side,ai,result.game.turnPlayer==='ai',drawnIds);
  }
  if(result?.ok&&typeof engine.getLegalActions==='function'){
   const actions=engine.getLegalActions(result.game,result.game.turnPlayer);
