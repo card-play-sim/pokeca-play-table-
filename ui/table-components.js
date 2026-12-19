@@ -14,9 +14,12 @@
   dialog.addEventListener('contextmenu',e=>e.preventDefault(),true);
   dialog.addEventListener('dragstart',e=>e.preventDefault(),true);
   doc.addEventListener('contextmenu',e=>{const el=e.target.closest('.card,.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card,.setup-card-art,#card-zoom');if(el){e.preventDefault();if(!dialog.open&&el.id!=='card-zoom')open(el);}},true);
-  doc.addEventListener('pointerdown',e=>{if(e.button!==0)return;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card,.setup-card-art');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>open(el),480);},true);
+  doc.addEventListener('pointerdown',e=>{releaseClick=false;if(e.button!==0)return;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card,.setup-card-art');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>open(el),480);},true);
   doc.addEventListener('pointermove',e=>{if(origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>8)cancel();},true);
-  doc.addEventListener('pointerup',()=>{cancel();if(held){until=Date.now()+700;held=false;releaseClick=true;setTimeout(()=>{releaseClick=false;},400);}},true);doc.addEventListener('pointercancel',()=>{cancel();held=false;},true);
+  // Only the click produced by lifting the long-press finger is ignored:
+  // it arrives before the next frame and before any new pointerdown, so
+  // clearing on both keeps a deliberate background tap closing the zoom.
+  doc.addEventListener('pointerup',()=>{cancel();if(held){until=Date.now()+700;held=false;releaseClick=true;requestAnimationFrame(()=>{releaseClick=false;});}},true);doc.addEventListener('pointercancel',()=>{cancel();held=false;},true);
   doc.addEventListener('click',e=>{if(Date.now()<until&&!e.target.closest('#card-zoom')){e.preventDefault();e.stopImmediatePropagation();}},true);
   return {open};
  }

@@ -203,7 +203,9 @@ async def main():
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]});await page.wait_for_timeout(600)
   assert await page.evaluate('document.getElementById("card-zoom").open')
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
-  await page.wait_for_timeout(400);assert await page.evaluate('document.getElementById("card-zoom").open')
+  # The release click must not close the zoom, but a deliberate background
+  # tap right after releasing (well under the old 400ms guard) must close it.
+  await page.wait_for_timeout(50);assert await page.evaluate('document.getElementById("card-zoom").open')
   box=await page.locator('#card-zoom-art').bounding_box();await page.touchscreen.tap(box['x']+4,box['y']+box['height']/2);await page.locator('#card-zoom').wait_for(state='hidden')
   assert await page.locator('#setup-confirm').is_disabled();assert await snap()==before
   await page.locator('#setup-cancel').tap()
