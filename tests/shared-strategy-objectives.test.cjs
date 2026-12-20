@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {strategicRoutePlan,avoidRedundantControlAttachment,strategyFor,knownEvolutionAttachmentGain,preserveItemLockAttack,strategicDecisionSummary}=require('../engine/pokeca_ai_strategy.cjs');
+const {strategicRoutePlan,avoidRedundantControlAttachment,strategyFor,knownEvolutionAttachmentGain,preserveItemLockAttack,strategicDecisionSummary,bestReplyHit}=require('../engine/pokeca_ai_strategy.cjs');
 const e=t=>({kind:'energy',energyType:t});
 const card=(name,damage,cost,energyCards=[],mechanic='VANILLA_DAMAGE')=>({id:name,name,species:name,kind:'pokemon',basic:true,hp:250,damage:0,energyCards,attacks:[{damage,cost,plan:{mechanic}}]});
 const lock=card('lock',10,[],[],'ITEM_LOCK');
@@ -35,7 +35,12 @@ assert.equal(choose(),attackLock);checks++;
 nextDamage=200;assert.equal(choose(),retreat);checks++;
 nextDamage=40;taken=1;assert.equal(choose(),retreat);checks++;
 taken=0;nextOutcome='win';assert.equal(choose(),retreat);checks++;
-nextOutcome='continue';requests=[{key:'unknown'}];assert.equal(choose(),retreat);checks++;
+// A selection attack is compared by its printed damage like any other:
+// a weak one does not repay losing the lock, a ready main attack does.
+nextOutcome='continue';requests=[{key:'unknown'}];assert.equal(choose(),attackLock);checks++;
+const strongStub={...stub,previewAITransition:()=>state({...own,active:main}),previewAIAttack:g=>g===input.observation?{exact:true,damage:10}:{exact:false,damage:0}};
+assert.equal(preserveItemLockAttack(input,retreat,strongStub,()=>false),retreat);checks++;
+requests=[];
 assert.equal(strategicDecisionSummary(input,attackLock,runtime).reason,'maintain_item_lock');checks++;
 assert.equal(strategicDecisionSummary({...input,observation:state(own,{...enemy,hand:[weak]})},attackLock,runtime),null);checks++;
 // Concrete development routes survive attacks and turn changes; a KO
@@ -68,4 +73,7 @@ assert.equal(conserve({...cp,observation:state({...conserving,hand:[{...e('超')
 assert.equal(conserve({...cp,observation:state({...conserving,hand:[e('超'),{kind:'trainer',mainPlan:{commands:['MOVE_ENERGY']}}]})}),attach);checks++;
 assert.equal(conserve(cp,{...guardRuntime,previewAIReplyThreat:()=> 'unknown'}),attach);checks++;
 assert.equal(conserve(cp,guardRuntime,()=>true),attach);checks++;
+// Reply evaluation must not crash when the runtime lacks preview helpers;
+// it falls back to a safe zero estimate.
+assert.deepEqual(bestReplyHit(state(),'b',lock,runtime),{damage:0,exact:true});checks++;
 console.log('Shared strategy objective tests passed:',checks,'assertions');
