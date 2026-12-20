@@ -33,37 +33,46 @@ async def main():
     await page.evaluate('seed=>{Math.random=()=>seed/4294967296}',seed)
     await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').first.wait_for();assert await page.locator('#reference-match-choices button').count()==2
     await page.locator('#reference-match-choices button').nth(deck).tap();await page.locator('#confirm-ok').tap()
-    await page.locator('#opening-start').wait_for();assert await snap()==before
-    assert await page.locator('[data-opening-card]').count()==7
+    await page.locator('#battle-setup-screen').wait_for();assert await snap()==before
+    # The fixture hand has no Basic first: only the declaration is offered.
+    assert await page.locator('#mulligan-declare').count()==1
+    assert await page.locator('#mulligan-keep').count()==0
+    assert await page.locator('.setup-card[data-setup-card]').count()==7
+    for _ in range(12):
+     if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+     break
+    await page.locator('#mulligan-keep').tap()
+    if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+    assert await page.locator('[data-bonus-draw]').count()==0,'no bonus when own mulligans are not fewer'
     if bench_count==0:await page.screenshot(path=str(ROOT/f'artifacts/control-002-opening-{deck}.png'),full_page=True)
-    assert await page.locator('#opening-start').is_disabled()
-    assert await page.locator('[data-opening-active]:disabled').count()>0
-    basics=await page.locator('[data-opening-active]:enabled').evaluate_all('els=>els.map(e=>e.dataset.openingActive)')
+    assert await page.locator('#setup-confirm').is_disabled()
+    assert await page.locator('.setup-card[data-setup-card]:disabled').count()>0
+    basics=await page.locator('.setup-card[data-setup-card]:enabled').evaluate_all('els=>els.map(e=>e.dataset.setupCard)')
     a,b=basics[:2]
-    await page.locator(f'[data-opening-active="{a}"]').tap()
-    await page.locator(f'[data-opening-bench="{b}"]').tap();assert 'ベンチ：1匹' in await page.locator('#opening-status').inner_text()
-    await page.locator(f'[data-opening-bench="{b}"]').tap();assert 'ベンチ：0匹' in await page.locator('#opening-status').inner_text()
-    await page.locator('#opening-clear').tap();assert await page.locator('#opening-start').is_disabled()
+    await page.locator(f'[data-setup-card="{a}"]').tap()
+    await page.locator(f'[data-setup-card="{b}"]').tap();assert await page.locator('[data-position="ベンチ"]').count()==1
+    await page.locator(f'[data-setup-card="{b}"]').tap();assert await page.locator('[data-position="ベンチ"]').count()==0
+    await page.locator('#setup-clear').tap();assert await page.locator('#setup-confirm').is_disabled()
     # Change the Active selection; the old Active must return to unplaced hand.
-    await page.locator(f'[data-opening-active="{a}"]').tap();await page.locator(f'[data-opening-active="{b}"]').tap()
-    if bench_count:await page.locator(f'[data-opening-bench="{a}"]').tap()
+    await page.locator(f'[data-setup-card="{a}"]').tap();await page.locator('#setup-mode-active').tap();await page.locator(f'[data-setup-card="{b}"]').tap()
+    if bench_count:await page.locator('#setup-mode-bench').tap();await page.locator(f'[data-setup-card="{a}"]').tap()
     assert await snap()==before
-    await page.locator('#opening-start').tap()
-    await page.wait_for_function('!document.querySelector("#sheet").open')
+    await page.locator('#setup-confirm').tap();await page.locator('#setup-start').tap()
+    await page.wait_for_function('!document.querySelector("#battle-setup-screen")')
     await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].active.id===id',arg=b)
     await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.playerId!=="ai"')
     started=await snap();you,ai=started['players'];assert you['active']['id']==b
     # Validation matches put you first, so the hand also holds the first
     # turn-start draw: seven opening cards minus placed Pokemon plus one draw.
     assert started['turnPlayer']=='you' and started['turnNumber']==1
-    assert len(you['bench'])==bench_count,{'expected':bench_count,'bench':you['bench'],'status':await page.locator('#opening-status').count(),'hand':len(you['hand'])};assert len(you['hand'])==7-bench_count
+    assert len(you['bench'])==bench_count,{'expected':bench_count,'bench':you['bench'],'hand':len(you['hand'])};assert len(you['hand'])==7-bench_count
     assert ai['active'] and ai['active']['basic'];assert len(ai['bench'])<=5
     assert started['referenceEffectValidation']['sourceDeckIds'][0]==('kangaskhan-meowth-fixed' if deck==0 else 'dragapult-fixed')
     for player in started['players']:
      cards=[player['active'],*player['bench'],*player['hand'],*player['deck'],*player['prizeCards'],*player['discard']];assert len(cards)==60 and len({c['id'] for c in cards})==60
     await restore(started);reports.append({'kind':'manual-opening','deck':deck,'seed':seed,'openingSeven':True,'basicOnly':True,'changeAndCancel':True,'bench':bench_count,'realMulligan':True,'AISetup':True,'saveReloadExact':True})
    # Closing preparation must preserve the existing game and save.
-   prior=await snap();await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').nth(deck).tap();await page.locator('#confirm-ok').tap();await page.locator('#opening-start').wait_for();await page.locator('#sheet-close').tap();assert await snap()==prior
+   prior=await snap();await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').nth(deck).tap();await page.locator('#confirm-ok').tap();await page.locator('#battle-setup-screen').wait_for();await page.locator('#setup-cancel').tap();assert await snap()==prior
   # Shared search constraints are engine-provided, without card names in the UI helper.
   for name,deck,field in [('トウコ',0,'kind'),('アカマツ',1,'energyType'),('たけしのスカウト',0,'basic')]:
    print('START constraint '+name,flush=True)

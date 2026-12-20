@@ -50,21 +50,21 @@ async def replay_final_six(b,device,url,f,errors,select_effect_targets,expected_
    await page.evaluate('seed=>{let state=seed>>>0,first=true;Math.random=()=>{if(first){first=false;return state/4294967296;}state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',selected['seed'])
    await page.locator('#reference-import-choices button').first.tap()
    await page.locator('#confirm-ok').tap()
-   await page.locator('#opening-start').wait_for()
-   def tile(key):return page.locator('[data-opening-card="'+selected[key]+'"]')
-   if await page.locator('#opening-compact').count():
-    assert await tile('target').is_enabled() and not await tile('stage1').is_enabled()
-    await tile('target').tap()
-    assert not await tile('target').is_enabled() and not await tile('stage1').is_enabled()
-    await tile('basic').tap()
-   else:
-    assert await tile('target').locator('[data-opening-active]').is_enabled()
-    assert not await tile('stage1').locator('[data-opening-active]').is_enabled()
-    assert not await tile('target').locator('[data-opening-bench]').is_enabled()
-    assert not await tile('stage1').locator('[data-opening-bench]').is_enabled()
-    await tile('target').locator('[data-opening-active]').tap()
-    await tile('basic').locator('[data-opening-bench]').tap()
-   await page.locator('#opening-start').tap()
+   await page.locator('#battle-setup-screen').wait_for()
+   for _ in range(12):
+    if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+    break
+   await page.locator('#mulligan-keep').tap()
+   if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+   if await page.locator('[data-bonus-draw="0"]').count():await page.locator('[data-bonus-draw="0"]').tap()
+   def tile(key):return page.locator('[data-setup-card="'+selected[key]+'"]')
+   assert await tile('target').is_enabled() and not await tile('stage1').is_enabled()
+   await tile('target').tap()
+   assert await tile('target').get_attribute('data-position')=='バトル場'
+   assert not await tile('stage1').is_enabled()
+   await tile('basic').tap()
+   assert await tile('basic').get_attribute('data-position')=='ベンチ'
+   await page.locator('#setup-confirm').tap();await page.locator('#setup-start').tap()
    await page.wait_for_function("Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId==='47750'")
    await page.wait_for_function(ready)
    end=await snap()

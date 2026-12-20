@@ -202,6 +202,9 @@ function createSession({ seat, send, onEvent } = {}) {
     if (!pkg) return;
     if (hello.matchId && hello.matchId !== pkg.matchId) { emit({ type: 'error', code: 'RTC_MATCH_MISMATCH' }); return; }
     if (pkg.stage === 'invitation' && seat === 'host') { transmit({ kind: 'invitation', pkg }); return; }
+    if (pkg.stage === 'accepted' && seat === 'guest' && hello.stage === 'invitation') { transmit({ kind: 'accept', pkg }); return; }
+    if (pkg.stage === 'accepted' && seat === 'guest' && (hello.stage === 'playing' || hello.stage === 'finished')) { requestSync(); return; }
+    if (pkg.stage === 'accepted' && seat === 'host') { emit({ type: 'package', pkg: clone(pkg), reason: 'accept' }); return; }
     if (hello.actions > pkg.actions.length) { requestSync(); return; }
     if (hello.actions < pkg.actions.length) { sendSync(); return; }
     if (hello.headHash && pkg.headHash && hello.headHash !== pkg.headHash) { emit({ type: 'error', code: 'RTC_DIVERGED' }); return; }
@@ -236,11 +239,13 @@ function createSession({ seat, send, onEvent } = {}) {
       if (next) OB.validatePackage(next);
       pkg = next ? clone(next) : null;
     },
-    // Host: after createInvitation. Guest: after acceptInvitation.
+    // Host: after createInvitation, and after finalizeInvitation ('start').
+    // Guest: after acceptInvitation.
     announce() {
       if (!pkg) throw Error('RTC_NO_PACKAGE');
       if (pkg.stage === 'invitation') transmit({ kind: 'invitation', pkg });
-      else if (seat === 'guest') transmit({ kind: 'accept', pkg });
+      else if (pkg.stage === 'accepted' && seat === 'guest') transmit({ kind: 'accept', pkg });
+      else if (seat === 'host' && (pkg.stage === 'playing' || pkg.stage === 'finished')) transmit({ kind: 'start', pkg });
       else transmit(helloOf());
     },
     onConnected() {
@@ -280,6 +285,18 @@ function createSession({ seat, send, onEvent } = {}) {
           if (seat !== 'host') throw Error('RTC_ACCEPT_SEAT');
           OB.validatePackage(message.pkg);
           if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          if (message.pkg.stage !== 'accepted') throw Error('RTC_ACCEPT_STAGE');
+          // The guest declared mulligans, chose any bonus draw and placed.
+          // The host now does the same on its side and finalizes the start.
+          adoptPackage(message.pkg, 'accept');
+          transmit(helloOf());
+          return;
+        }
+        case 'start': {
+          if (seat !== 'guest') throw Error('RTC_START_SEAT');
+          OB.validatePackage(message.pkg);
+          if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          if (message.pkg.stage !== 'playing' && message.pkg.stage !== 'finished') throw Error('RTC_START_STAGE');
           try {
             OB.replay(message.pkg);
           } catch (error) {
@@ -287,7 +304,7 @@ function createSession({ seat, send, onEvent } = {}) {
             requestSync();
             return;
           }
-          adoptPackage(message.pkg, 'accept');
+          adoptPackage(message.pkg, 'start');
           transmit(helloOf());
           return;
         }
@@ -311,6 +328,17 @@ function createSession({ seat, send, onEvent } = {}) {
               lastFailedSyncHead = message.pkg.headHash;
               requestSync();
             }
+            return;
+          }
+          // Guest still waiting at 'accepted' adopts the finalized start
+          // package (same match, guest side unchanged) instead of treating
+          // the null initial hash as divergence.
+          if (pkg && pkg.stage === 'accepted' && (message.pkg.stage === 'playing' || message.pkg.stage === 'finished') &&
+              message.pkg.matchId === pkg.matchId &&
+              JSON.stringify(message.pkg.placements.guest) === JSON.stringify(pkg.placements.guest) &&
+              JSON.stringify(message.pkg.decks.guest) === JSON.stringify(pkg.decks.guest)) {
+            adoptPackage(message.pkg, 'start');
+            transmit(helloOf());
             return;
           }
           if (pkg && pkg.stage !== 'invitation' && !isExtensionOf(pkg, message.pkg)) {

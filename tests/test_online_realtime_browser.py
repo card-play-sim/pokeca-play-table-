@@ -73,34 +73,29 @@ async def click(page, sel, timeout=30000):
     await page.click(sel)
 
 
-async def resolve_initial_mulligan(host, guest, timeout_ms=30000):
-    """Resolve the initial mulligan bonus-draw choice on whichever side holds it.
-
-    The player whose opponent mulliganed more often must choose the bonus
-    draw before the first turn can proceed; with a random seed that can be
-    either the guest or the host.
-    """
-    waited = 0
-    while waited <= timeout_ms:
-        resolved = False
-        for page in (guest, host):
-            buttons = page.locator("#reference-choice button", has_text="引き直しにより追加で")
-            if await buttons.count():
-                await buttons.last.click()  # options ascend 0..n; take the full bonus draw
-                resolved = True
-                break
-        if resolved:
-            break
-        if await host.evaluate("!!document.querySelector('#end-turn') && !document.querySelector('#end-turn').disabled"):
-            return
-        await host.wait_for_timeout(100)
-        waited += 100
-    try:
-        await host.wait_for_selector("#end-turn:not([disabled])", timeout=30000)
-    except Exception as error:
-        raise AssertionError(
-            f"Host could not start the first turn; host: {await diagnostics(host)}; guest: {await diagnostics(guest)}"
-        ) from error
+async def setup_steps(page, place=True):
+    """Drive the battle-screen setup: declarations, opponent reveal,
+    bonus draw, placement, and the placement reveal, in official order."""
+    await page.wait_for_selector("#battle-setup-screen", timeout=30000)
+    for _ in range(12):
+        if await page.locator("#mulligan-declare").count():
+            await page.click("#mulligan-declare")
+            continue
+        break
+    if await page.locator("#mulligan-keep").count():
+        await page.click("#mulligan-keep")
+    if await page.locator("#setup-reveal-ok").count():
+        await page.click("#setup-reveal-ok")
+    bonus = page.locator("[data-bonus-draw]")
+    if await bonus.count():
+        await bonus.last.click()
+    if place:
+        await page.wait_for_selector(".setup-card[data-setup-card]:not([disabled])", timeout=30000)
+        await page.locator(".setup-card[data-setup-card]:not([disabled])").first.click()
+        await page.wait_for_selector("#setup-confirm:not([disabled])", timeout=10000)
+        await page.click("#setup-confirm")
+    if await page.locator("#setup-start").count():
+        await page.click("#setup-start")
 
 
 async def online_engine_state(page):
@@ -176,13 +171,6 @@ async def wait_online_board(page, head_hash, turn_number, actor="you", timeout=3
     return state
 
 
-async def placement(page):
-    await page.wait_for_selector("#opening-choices .opening-compact-card:not([disabled])", timeout=30000)
-    await page.click("#opening-choices .opening-compact-card:not([disabled])")
-    await page.wait_for_selector("#opening-start:not([disabled])", timeout=10000)
-    await page.click("#opening-start")
-
-
 async def wait_connected(page):
     try:
         await page.wait_for_function("window.PokecaMobile.onlineRealtime.connected()", timeout=60000)
@@ -220,8 +208,9 @@ async def main():
         await click(host, "#rtc-create")
         await host.wait_for_selector("#online-deck-list button", timeout=30000)
         await host.locator("#online-deck-list button").first.click()
-        await click(host, "#rtc-first-host")
-        await placement(host)
+        await host.wait_for_selector("#setup-first-you", timeout=30000)
+        await host.click("#setup-first-you")
+        await setup_steps(host, place=False)
         # Wizard step 1: only the send actions are shown; step 2 stays hidden.
         await host.wait_for_selector("#rtc-next", timeout=30000)
         assert await host.locator("#rtc-step2").is_hidden()
@@ -263,13 +252,16 @@ async def main():
         await click(guest, "#rtc-accept")
         await guest.wait_for_selector("#online-deck-list button", timeout=30000)
         await guest.locator("#online-deck-list button").nth(1).click()
-        await placement(guest)
-        # The host board must show the accepted match at turn 1 with the
-        # host as turn player; the initial mulligan choice may still
-        # belong to either side, so do not require a specific actor yet.
-        guest_pkg = await package(guest)
-        await wait_online_board(host, guest_pkg["headHash"], 1, actor=None)
-        await resolve_initial_mulligan(host, guest)
+        await setup_steps(guest)
+        # The host receives the acceptance and finishes its own setup on
+        # the battle screen; the start message then reveals the host
+        # placement to the guest.
+        await setup_steps(host)
+        await setup_steps(guest, place=False)
+        host_pkg = await package(host)
+        assert host_pkg["stage"] == "playing", host_pkg["stage"]
+        assert host_pkg["placements"]["guest"] and host_pkg["placements"]["host"]
+        await wait_online_board(host, host_pkg["headHash"], 1)
 
         # Host ends its turn; the action reaches the guest in realtime.
         await end_turn(host)

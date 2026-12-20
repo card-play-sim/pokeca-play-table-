@@ -41,13 +41,17 @@ const deckGuest={id:process.argv[2]||'guest-deck',name:'ゲストデッキ',card
 const seed=2;
 const draft={decks:{host:OB.canonicalDeck(deckHost)},seed,firstPlayer:OB.HOST};
 const hp=OB.previewOpening(draft,'host');
-const hActive=hp.seven.find(c=>c.kind==='pokemon'&&c.basic===true);
-const hBench=hp.seven.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==hActive.id).slice(0,2).map(c=>c.id);
-const inv=OB.createInvitation({hostDeck:deckHost,seed,firstPlayer:OB.HOST,hostPlacement:{active:hActive.id,bench:hBench},matchId:'seeded-string-battle',now:'2026-12-20T00:00:00.000Z'});
+const inv=OB.createInvitation({hostDeck:deckHost,seed,firstPlayer:OB.HOST,hostMulligans:hp.attempts.length-1,matchId:'seeded-string-battle',now:'2026-12-20T00:00:00.000Z'});
 const gp=OB.previewOpening(inv,'guest',OB.canonicalDeck(deckGuest));
-const gActive=gp.seven.find(c=>c.kind==='pokemon'&&c.basic===true);
-const gBench=gp.seven.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==gActive.id).slice(0,2).map(c=>c.id);
-const started=OB.acceptInvitation(inv,{guestDeck:deckGuest,guestPlacement:{active:gActive.id,bench:gBench},now:'2026-12-20T00:01:00.000Z'});
+const gPool=[...gp.seven,...gp.bonusCandidates.slice(0,gp.bonus.max)];
+const gActive=gPool.find(c=>c.kind==='pokemon'&&c.basic===true);
+const gBench=gPool.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==gActive.id).slice(0,2).map(c=>c.id);
+const accepted=OB.acceptInvitation(inv,{guestDeck:deckGuest,guestMulligans:gp.attempts.length-1,guestBonusDraw:gp.bonus.max,guestPlacement:{active:gActive.id,bench:gBench},now:'2026-12-20T00:01:00.000Z'});
+const fp=OB.previewOpening(accepted,'host');
+const hPool=[...fp.seven,...fp.bonusCandidates.slice(0,fp.bonus.max)];
+const hActive=hPool.find(c=>c.kind==='pokemon'&&c.basic===true);
+const hBench=hPool.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==hActive.id).slice(0,2).map(c=>c.id);
+const started=OB.finalizeInvitation(accepted,{hostBonusDraw:fp.bonus.max,hostPlacement:{active:hActive.id,bench:hBench},now:'2026-12-20T00:02:00.000Z'});
 process.stdout.write(JSON.stringify(started));
 """
 

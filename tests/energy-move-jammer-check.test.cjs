@@ -33,12 +33,18 @@ const clone = x => JSON.parse(JSON.stringify(x));
 function startGame() {
   const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed: 3, firstPlayer: OB.HOST };
   const hp = OB.previewOpening(draft, 'host');
-  const ha = hp.seven.find(c => c.kind === 'pokemon' && c.basic);
-  const inv = OB.createInvitation({ hostDeck: deckHost, seed: 3, firstPlayer: OB.HOST, hostPlacement: { active: ha.id, bench: [] }, matchId: 'move-jammer-test' });
+  const inv = OB.createInvitation({ hostDeck: deckHost, seed: 3, firstPlayer: OB.HOST, hostMulligans: hp.mulligans.you, matchId: 'move-jammer-test' });
   const gp = OB.previewOpening(inv, 'guest', OB.canonicalDeck(deckGuest));
-  const ga = gp.seven.find(c => c.kind === 'pokemon' && c.basic);
-  const gb = gp.seven.filter(c => c.kind === 'pokemon' && c.basic && c.id !== ga.id).slice(0, 1).map(c => c.id);
-  const pkg = OB.acceptInvitation(inv, { guestDeck: deckGuest, guestPlacement: { active: ga.id, bench: gb } });
+  const gBonus = gp.bonus.actor === OB.GUEST ? gp.bonus.max : 0;
+  const gPool = [...gp.seven, ...gp.bonusCandidates.slice(0, gBonus)];
+  const ga = gPool.find(c => c.kind === 'pokemon' && c.basic);
+  const gb = gPool.filter(c => c.kind === 'pokemon' && c.basic && c.id !== ga.id).slice(0, 1).map(c => c.id);
+  const accepted = OB.acceptInvitation(inv, { guestDeck: deckGuest, guestMulligans: gp.mulligans.ai, guestBonusDraw: gBonus, guestPlacement: { active: ga.id, bench: gb } });
+  const hp2 = OB.previewOpening(accepted, 'host');
+  const hBonus = hp2.bonus.actor === OB.HOST ? hp2.bonus.max : 0;
+  const hPool = [...hp2.seven, ...hp2.bonusCandidates.slice(0, hBonus)];
+  const ha = hPool.find(c => c.kind === 'pokemon' && c.basic);
+  const pkg = OB.finalizeInvitation(accepted, { hostBonusDraw: hBonus, hostPlacement: { active: ha.id, bench: [] } });
   return OB.replay(pkg).game;
 }
 const fieldify = c => { c.damage = c.damage || 0; c.energies = c.energies || []; c.energyCards = c.energyCards || []; c.enteredTurn = 0; return c; };

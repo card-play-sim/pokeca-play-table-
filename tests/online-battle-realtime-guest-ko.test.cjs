@@ -26,16 +26,21 @@ const E = loadEngine(), OB = E.onlineBattle, RT = E.onlineRealtime;
 
 function placementFor(pkg, seat, deck) {
   const preview = OB.previewOpening(pkg, seat, seat === 'guest' ? OB.canonicalDeck(deck) : undefined);
-  const basic = preview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  const bench = preview.seven.filter(c => c !== basic && c.kind === 'pokemon' && c.basic === true).slice(0, 2).map(c => c.id);
-  return { active: basic.id, bench };
+  const bonus = preview.bonus.actor === (seat === 'guest' ? OB.GUEST : OB.HOST) ? preview.bonus.max : 0;
+  const pool = [...preview.seven, ...preview.bonusCandidates.slice(0, bonus)];
+  const basic = pool.find(c => c.kind === 'pokemon' && c.basic === true);
+  const bench = pool.filter(c => c !== basic && c.kind === 'pokemon' && c.basic === true).slice(0, 2).map(c => c.id);
+  return { placement: { active: basic.id, bench }, bonus, preview };
 }
-function startedPackage(seed) {
-  const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed, firstPlayer: OB.HOST };
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostPlacement: placementFor(draft, 'host'), matchId: 'guest-ko-' + seed });
-  return OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: placementFor(invitation, 'guest', deckGuest) });
-}
-// Local UIPort per seat, loaded like onlineLoad (replay -> toLocalState -> loadGame).
+function startedPackage(seed, hostDeck = deckHost, guestDeck = deckGuest) {
+  const draft = { decks: { host: OB.canonicalDeck(hostDeck) }, seed, firstPlayer: OB.HOST };
+  const hostPreview = OB.previewOpening(draft, 'host');
+  const invitation = OB.createInvitation({ hostDeck, seed, firstPlayer: OB.HOST, hostMulligans: hostPreview.mulligans.you, matchId: 'guest-ko-' + seed });
+  const guest = placementFor(invitation, 'guest', guestDeck);
+  const accepted = OB.acceptInvitation(invitation, { guestDeck, guestMulligans: guest.preview.mulligans.ai, guestBonusDraw: guest.bonus, guestPlacement: guest.placement });
+  const host = placementFor(accepted, 'host');
+  return OB.finalizeInvitation(accepted, { hostBonusDraw: host.bonus, hostPlacement: host.placement });
+}// Local UIPort per seat, loaded like onlineLoad (replay -> toLocalState -> loadGame).
 function makeLocal(canonicalGame, seat) {
   let local = OB.toLocalState(canonicalGame, seat);
   const port = E.createUIPort({ getGame: () => local, setGame: n => { local = n; } });

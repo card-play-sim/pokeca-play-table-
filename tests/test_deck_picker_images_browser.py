@@ -111,11 +111,12 @@ async def main():
             assert row["imgAlt"], row
             assert "/60枚" in row["meta"] and "代表：" in row["meta"], row
             assert row["imgAlt"] in row["meta"], row
-        # Tapping a deck advances to the first/second choice.
+        # Tapping a deck moves to the battle-screen setup, whose first
+        # step decides the first/second player.
         await page.click("#online-deck-list .deck-pick >> nth=0")
-        await page.wait_for_selector("#rtc-first-random", timeout=30000)
-        title = await page.text_content("#sheet-title")
-        assert "先攻・後攻" in title, title
+        await page.wait_for_selector("#setup-first-coin", timeout=30000)
+        step = await page.text_content("#setup-step")
+        assert "先攻・後攻" in step, step
         assert not errors, errors
         await ctx.close()
 
@@ -131,7 +132,7 @@ async def main():
             assert row["name"], row
             assert "/60枚" in row["meta"], row
         await page.click("#online-deck-list .deck-pick >> nth=1")
-        await page.wait_for_selector("#rtc-first-random", timeout=30000)
+        await page.wait_for_selector("#setup-first-coin", timeout=30000)
         assert not errors, errors
         await ctx.close()
         await browser.close()

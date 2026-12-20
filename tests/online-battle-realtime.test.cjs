@@ -23,16 +23,21 @@ assert(RT && RT.createSession, 'onlineRealtime exported from bundle');
 
 function placementFor(pkg, seat, deck) {
   const preview = OB.previewOpening(pkg, seat, seat === 'guest' ? OB.canonicalDeck(deck) : undefined);
-  const basic = preview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  const bench = preview.seven.filter(c => c !== basic && c.kind === 'pokemon' && c.basic === true).slice(0, 2).map(c => c.id);
-  return { active: basic.id, bench };
+  const bonus = preview.bonus.actor === (seat === 'guest' ? OB.GUEST : OB.HOST) ? preview.bonus.max : 0;
+  const pool = [...preview.seven, ...preview.bonusCandidates.slice(0, bonus)];
+  const basic = pool.find(c => c.kind === 'pokemon' && c.basic === true);
+  const bench = pool.filter(c => c !== basic && c.kind === 'pokemon' && c.basic === true).slice(0, 2).map(c => c.id);
+  return { placement: { active: basic.id, bench }, bonus, preview };
 }
-function startedPackage(seed) {
-  const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed, firstPlayer: OB.HOST };
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostPlacement: placementFor(draft, 'host'), matchId: 'rtc-test-' + seed });
-  return OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: placementFor(invitation, 'guest', deckGuest) });
-}
-function pair() {
+function startedPackage(seed, hostDeck = deckHost, guestDeck = deckGuest) {
+  const draft = { decks: { host: OB.canonicalDeck(hostDeck) }, seed, firstPlayer: OB.HOST };
+  const hostPreview = OB.previewOpening(draft, 'host');
+  const invitation = OB.createInvitation({ hostDeck, seed, firstPlayer: OB.HOST, hostMulligans: hostPreview.mulligans.you, matchId: 'rtc-test-' + seed });
+  const guest = placementFor(invitation, 'guest', guestDeck);
+  const accepted = OB.acceptInvitation(invitation, { guestDeck, guestMulligans: guest.preview.mulligans.ai, guestBonusDraw: guest.bonus, guestPlacement: guest.placement });
+  const host = placementFor(accepted, 'host');
+  return OB.finalizeInvitation(accepted, { hostBonusDraw: host.bonus, hostPlacement: host.placement });
+}function pair() {
   const events = { host: [], guest: [] };
   const link = { open: true };
   let host, guest;
@@ -112,21 +117,36 @@ function policyAction(pkg) {
   console.log('PASS ICE server config');
 }
 
-// --- Invitation / accept flow ----------------------------------------------
+// --- Invitation / accept / start flow ---------------------------------------
+// Official opening order over the wire: invitation (host mulligan
+// declarations), accept (guest declarations + bonus + placement), then
+// start (host bonus + placement). No setup choice is pending once the
+// battle begins.
 {
   const { host, guest, events } = pair();
   const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed: 777, firstPlayer: OB.HOST };
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed: 777, firstPlayer: OB.HOST, hostPlacement: placementFor(draft, 'host'), matchId: 'rtc-flow' });
+  const hostPreview = OB.previewOpening(draft, 'host');
+  const invitation = OB.createInvitation({ hostDeck: deckHost, seed: 777, firstPlayer: OB.HOST, hostMulligans: hostPreview.mulligans.you, matchId: 'rtc-flow' });
   host.setPackage(invitation);
   host.onConnected(); guest.onConnected();
   const invitationEvent = events.guest.find(e => e.type === 'invitation');
   assert.ok(invitationEvent, 'guest received invitation');
-  const started = OB.acceptInvitation(invitationEvent.pkg, { guestDeck: deckGuest, guestPlacement: placementFor(invitationEvent.pkg, 'guest', deckGuest) });
-  guest.setPackage(started);
+  const g = placementFor(invitationEvent.pkg, 'guest', deckGuest);
+  const accepted = OB.acceptInvitation(invitationEvent.pkg, { guestDeck: deckGuest, guestMulligans: g.preview.mulligans.ai, guestBonusDraw: g.bonus, guestPlacement: g.placement });
+  guest.setPackage(accepted);
   guest.announce();
-  assert.equal(host.package().stage, 'playing');
-  assert.equal(host.package().headHash, started.headHash);
-  console.log('PASS invitation and accept flow');
+  assert.equal(host.package().stage, 'accepted', 'host received accept');
+  const acceptEvent = events.host.find(e => e.type === 'package' && e.reason === 'accept');
+  assert.ok(acceptEvent, 'host notified of accept');
+  const h = placementFor(host.package(), 'host');
+  const started = OB.finalizeInvitation(host.package(), { hostBonusDraw: h.bonus, hostPlacement: h.placement });
+  host.setPackage(started);
+  host.announce();
+  assert.equal(guest.package().stage, 'playing', 'guest received start');
+  assert.equal(guest.package().headHash, started.headHash);
+  const startEvent = events.guest.find(e => e.type === 'package' && e.reason === 'start');
+  assert.ok(startEvent, 'guest notified of start');
+  console.log('PASS invitation, accept and start flow');
 }
 
 // --- Action propagation with hash-chain verification ------------------------
@@ -243,38 +263,34 @@ function policyAction(pkg) {
   console.log('PASS extension check');
 }
 
-// --- Turn 1 state before/after the initial mulligan choice ------------------
-// The browser test waits for the accepted match at turn 1 before resolving
-// the initial mulligan bonus-draw choice. Pin the reachable states: right
-// after accept the canonical game is turn 1 with the first player (host)
-// as turnPlayer, and a pending MULLIGAN choice (when the mulligan counts
-// differ) may belong to either side without changing turnPlayer. Resolving
-// the choice clears it, keeps turnPlayer on the first player, and advances
-// the head hash; the host board hash must track the package head at each
-// step.
+// --- Turn 1 state: setup choices are finished before the battle -----------
+// Mulligan declarations, the bonus draw and placement all happen during
+// setup, so the canonical game at battle start is turn 1 with the first
+// player as turnPlayer and NO pending mulligan choice on either side.
+// The bonus draw is already reflected in the placed board and hand sizes.
 {
-  let sawHostChoice = false, sawGuestChoice = false, sawNoChoice = false;
-  for (let seed = 1; seed <= 60 && !(sawHostChoice && sawGuestChoice && sawNoChoice); seed++) {
+  let sawHostBonus = false, sawGuestBonus = false, sawEqual = false;
+  for (let seed = 1; seed <= 120 && !(sawHostBonus && sawGuestBonus && sawEqual); seed++) {
     const pkg = startedPackage(seed);
     const { game, nextActor } = OB.replay(pkg);
-    assert.equal(game.turnNumber, 1, 'turn 1 after accept, seed ' + seed);
+    assert.equal(game.turnNumber, 1, 'turn 1 at battle start, seed ' + seed);
     assert.equal(game.turnPlayer, OB.HOST, 'first player is turnPlayer, seed ' + seed);
+    assert.equal(nextActor, OB.HOST, 'first player acts first, seed ' + seed);
+    assert(!game.pendingReferenceChoice || game.pendingReferenceChoice.kind !== 'MULLIGAN', 'no mulligan choice pending at battle start, seed ' + seed);
     assert.equal(OB.canonicalHashOfLocal(game, 'host'), pkg.headHash, 'host board hash tracks head, seed ' + seed);
-    const choice = game.pendingReferenceChoice;
-    if (!choice) { sawNoChoice = true; continue; }
-    assert.equal(choice.kind, 'MULLIGAN', 'only the mulligan choice is pending, seed ' + seed);
-    assert.equal(nextActor, choice.playerId, 'choice owner is the next actor, seed ' + seed);
-    if (choice.playerId === OB.HOST) sawHostChoice = true; else sawGuestChoice = true;
-    const resolved = OB.applyCanonicalAction(pkg, choice.playerId, { type: 'resolve_reference_choice', drawCount: 0 });
-    const after = OB.replay(resolved).game;
-    assert.equal(after.pendingReferenceChoice, undefined, 'choice cleared, seed ' + seed);
-    assert.equal(after.turnNumber, 1, 'still turn 1 after resolving, seed ' + seed);
-    assert.equal(after.turnPlayer, OB.HOST, 'turnPlayer unchanged by resolving, seed ' + seed);
-    assert.notEqual(resolved.headHash, pkg.headHash, 'head advances on resolve, seed ' + seed);
-    assert.equal(OB.canonicalHashOfLocal(after, 'host'), resolved.headHash, 'host board hash tracks resolved head, seed ' + seed);
+    const diff = pkg.mulligans.host - pkg.mulligans.guest;
+    if (diff > 0) { sawGuestBonus = true; assert.equal(pkg.bonusDraws.host, 0, 'host draws no bonus when it mulliganed more'); }
+    else if (diff < 0) { sawHostBonus = true; assert.equal(pkg.bonusDraws.guest, 0, 'guest draws no bonus when it mulliganed more'); }
+    else { sawEqual = true; assert.equal(pkg.bonusDraws.host + pkg.bonusDraws.guest, 0, 'no bonus on equal mulligans'); }
+    for (const [side, bonus] of [[OB.HOST, pkg.bonusDraws.host], [OB.GUEST, pkg.bonusDraws.guest]]) {
+      const p = game.players.find(x => x.id === side);
+      const firstDraw = side === pkg.firstPlayer ? 1 : 0;
+      assert.equal(p.hand.length + p.bench.length + 1, 7 + bonus + firstDraw, 'pool size for ' + side + ', seed ' + seed);
+      assert.equal(p.prizeCards.length, 6, 'prizes set after bonus, seed ' + seed);
+    }
   }
-  assert.ok(sawHostChoice && sawGuestChoice && sawNoChoice, 'all mulligan distributions covered');
-  console.log('PASS turn 1 mulligan-choice state transitions');
+  assert.ok(sawHostBonus && sawGuestBonus && sawEqual, 'all mulligan distributions covered');
+  console.log('PASS turn 1 setup-complete state transitions');
 }
 
 console.log('PASS online realtime protocol');

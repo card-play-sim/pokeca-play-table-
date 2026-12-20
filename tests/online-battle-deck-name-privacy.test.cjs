@@ -27,19 +27,28 @@ const deckGuest = { id: 'guest-deck', name: GUEST_SECRET, cards: [print('45202',
   assert.equal(OB.deckDigest(deckHost), OB.deckDigest({ ...deckHost, name: '別の名前' }), 'digest ignores deck name');
 
   const seed = 2;
+  const isBasic = c => c.kind === 'pokemon' && c.basic === true;
+  const placement = pool => { const active = pool.find(isBasic); assert(active, 'placement pool has a basic'); return { active: active.id, bench: [] }; };
   const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed, firstPlayer: OB.HOST };
   const hostPreview = OB.previewOpening(draft, 'host');
-  const hostActive = hostPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  assert(hostActive, 'host opening has a basic');
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostPlacement: { active: hostActive.id, bench: [] }, matchId: 'privacy-match', now: '2026-12-20T00:00:00.000Z' });
+  assert(hostPreview.seven.some(isBasic), 'host opening has a basic');
+  const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostMulligans: hostPreview.mulligans.you, matchId: 'privacy-match', now: '2026-12-20T00:00:00.000Z' });
   const invitationJson = JSON.stringify(invitation);
   assert(!invitationJson.includes(HOST_SECRET), 'invitation package must not carry the host deck name');
   assert.equal(invitation.decks.host.name, 'デッキ');
 
   const guestPreview = OB.previewOpening(invitation, 'guest', OB.canonicalDeck(deckGuest));
-  const guestActive = guestPreview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  assert(guestActive, 'guest opening has a basic');
-  const started = OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: { active: guestActive.id, bench: [] }, now: '2026-12-20T00:01:00.000Z' });
+  const guestBonus = guestPreview.bonus.actor === OB.GUEST ? guestPreview.bonus.max : 0;
+  const guestPool = [...guestPreview.seven, ...guestPreview.bonusCandidates.slice(0, guestBonus)];
+  const accepted = OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestMulligans: guestPreview.mulligans.ai, guestBonusDraw: guestBonus, guestPlacement: placement(guestPool), now: '2026-12-20T00:01:00.000Z' });
+  const acceptedJson = JSON.stringify(accepted);
+  assert(!acceptedJson.includes(HOST_SECRET) && !acceptedJson.includes(GUEST_SECRET), 'accepted package must not carry either deck name');
+  assert.equal(accepted.decks.guest.name, 'デッキ');
+
+  const hostFinalPreview = OB.previewOpening(accepted, 'host');
+  const hostBonus = hostFinalPreview.bonus.actor === OB.HOST ? hostFinalPreview.bonus.max : 0;
+  const hostPool = [...hostFinalPreview.seven, ...hostFinalPreview.bonusCandidates.slice(0, hostBonus)];
+  const started = OB.finalizeInvitation(accepted, { hostBonusDraw: hostBonus, hostPlacement: placement(hostPool), now: '2026-12-20T00:02:00.000Z' });
   const startedJson = JSON.stringify(started);
   assert(!startedJson.includes(HOST_SECRET) && !startedJson.includes(GUEST_SECRET), 'started package must not carry either deck name');
   assert.equal(started.decks.guest.name, 'デッキ');

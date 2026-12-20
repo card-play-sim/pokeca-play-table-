@@ -1,26 +1,33 @@
-"""Real DOM setup helper for tests that continue into a complete match."""
+"""Real DOM setup helper for tests that continue into a complete match.
+
+Drives the battle-screen setup in official order: first/second decision,
+mulligan declarations (declared hands are revealed), the bonus draw, then
+placement and the placement reveal.
+"""
 async def finish_opening(page, bench=True):
- await page.locator('#opening-order-next, #opening-start').wait_for()
- if await page.locator('#opening-order-next').count():
-  next_step=page.locator('#opening-order-next')
-  if await next_step.is_disabled():
-   await page.locator('[data-opening-order="you"]').tap()
-  await next_step.tap()
- await page.locator('#opening-start').wait_for()
- if await page.locator('#opening-compact').count():
-  active=page.locator('[data-opening-basic=true]:enabled').first
-  ident=await active.get_attribute('data-opening-card');await active.tap()
-  if bench:
-   for tile in await page.locator('[data-opening-basic=true]').all():
-    if await tile.get_attribute('data-opening-card')!=ident and await tile.is_enabled():await tile.tap()
-  await page.locator('#opening-start').tap()
-  return
- active=page.locator('[data-opening-active]:enabled').first
- ident=await active.get_attribute('data-opening-active');await active.tap()
+ await page.locator('#battle-setup-screen').wait_for()
+ if await page.locator('#setup-first-you').count():
+  await page.locator('#setup-first-you').tap()
+ for _ in range(12):
+  if await page.locator('#mulligan-declare').count():
+   await page.locator('#mulligan-declare').tap()
+   continue
+  break
+ if await page.locator('#mulligan-keep').count():
+  await page.locator('#mulligan-keep').tap()
+ if await page.locator('#setup-reveal-ok').count():
+  await page.locator('#setup-reveal-ok').tap()
+ bonus=page.locator('[data-bonus-draw]')
+ if await bonus.count():
+  await bonus.last.tap()
+ active=page.locator('.setup-card[data-setup-card]:enabled').first
+ ident=await active.get_attribute('data-setup-card');await active.tap()
  if bench:
-  for button in await page.locator('[data-opening-bench]:enabled').all():
-   if await button.get_attribute('data-opening-bench')!=ident:await button.tap()
- await page.locator('#opening-start').tap()
+  for tile in await page.locator('.setup-card[data-setup-card]:enabled').all():
+   if await tile.get_attribute('data-setup-card')!=ident:await tile.tap()
+ await page.locator('#setup-confirm').tap()
+ if await page.locator('#setup-start').count():
+  await page.locator('#setup-start').tap()
 
 async def capture_coin_spin(page):
  # Capture the actual visible animation at its start, before the result is revealed.
@@ -38,7 +45,7 @@ async def capture_coin_spin(page):
     faces:faces.map(f=>({face:f.dataset.face,text:f.textContent,color:getComputedStyle(f).backgroundColor,backface:getComputedStyle(f).backfaceVisibility})),
     sharedFrames:animation.effect.getKeyframes().filter(f=>f.computedOffset<=.75).map(f=>({offset:f.computedOffset,transform:f.transform})),
     visible:bounds.width>0&&bounds.height>0&&bounds.top>=0&&bounds.bottom<=innerHeight,
-    opening:overlay.closest('dialog[open]')?{summary:document.getElementById('opening-order-summary').textContent,locked:document.getElementById('opening-order-next').disabled}:null
+    opening:overlay.closest('#battle-setup-screen')?{summary:document.getElementById('setup-guide-text').textContent,locked:!document.querySelector('#mulligan-keep,#mulligan-declare')}:null
    };
   };
   document.addEventListener('animationstart',record,true);

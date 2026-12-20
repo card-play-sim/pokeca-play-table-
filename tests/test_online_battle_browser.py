@@ -2,8 +2,12 @@
 
 The string-exchange creation entry is hidden in the UI (realtime is
 the supported way to start), so this test seeds an in-progress
-string-exchange battle on both devices and verifies that it can
-still be continued through the actual UI: resume, copy-paste string
+string-exchange battle at the accepted stage (guest declaration,
+bonus draw, and placement done) on both devices. The host resumes
+and completes the official setup on the battle screen (opponent
+mulligan reveal, bonus draw, placement, placement reveal), the
+guest imports the start string and confirms the placement reveal,
+and play continues through the actual UI: copy-paste string
 exchange (send sheet -> paste import), the save-as-data fallback,
 and session reattach after a reload. Broken strings must be
 rejected without advancing the battle. Requires an HTTP server for
@@ -50,21 +54,22 @@ const byId=new Map(records.map(r=>[r.officialCardId,r]));
 const print=(id,count)=>{const r=byId.get(id);if(!r)throw new Error('missing print '+id);return{name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
 const deckHost={id:'host-deck',name:'ホストデッキ',cards:[print('45770',4),print('49263',4),print('49460',26),print('49463',26)]};
 const deckGuest={id:'guest-deck',name:'ゲストデッキ',cards:[print('45202',4),print('46559',4),print('45770',4),print('49463',48)]};
-const seed=2;
+// Seed 6: host mulligans 0, guest mulligans 1, so the host finalize
+// step exercises the guest reveal and the host bonus draw.
+const seed=6;
 const draft={decks:{host:OB.canonicalDeck(deckHost)},seed,firstPlayer:OB.HOST};
 const hp=OB.previewOpening(draft,'host');
-const hActive=hp.seven.find(c=>c.kind==='pokemon'&&c.basic===true);
-const hBench=hp.seven.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==hActive.id).slice(0,2).map(c=>c.id);
-const inv=OB.createInvitation({hostDeck:deckHost,seed,firstPlayer:OB.HOST,hostPlacement:{active:hActive.id,bench:hBench},matchId:'seeded-string-battle',now:'2026-12-20T00:00:00.000Z'});
+const inv=OB.createInvitation({hostDeck:deckHost,seed,firstPlayer:OB.HOST,hostMulligans:hp.attempts.length-1,matchId:'seeded-string-battle',now:'2026-12-20T00:00:00.000Z'});
 const gp=OB.previewOpening(inv,'guest',OB.canonicalDeck(deckGuest));
-const gActive=gp.seven.find(c=>c.kind==='pokemon'&&c.basic===true);
-const gBench=gp.seven.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==gActive.id).slice(0,2).map(c=>c.id);
-const started=OB.acceptInvitation(inv,{guestDeck:deckGuest,guestPlacement:{active:gActive.id,bench:gBench},now:'2026-12-20T00:01:00.000Z'});
-process.stdout.write(JSON.stringify(started));
+const gPool=[...gp.seven,...gp.bonusCandidates.slice(0,gp.bonus.max)];
+const gActive=gPool.find(c=>c.kind==='pokemon'&&c.basic===true);
+const gBench=gPool.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==gActive.id).slice(0,2).map(c=>c.id);
+const accepted=OB.acceptInvitation(inv,{guestDeck:deckGuest,guestMulligans:gp.attempts.length-1,guestBonusDraw:gp.bonus.max,guestPlacement:{active:gActive.id,bench:gBench},now:'2026-12-20T00:01:00.000Z'});
+process.stdout.write(JSON.stringify(accepted));
 """
 
 
-def build_started_package():
+def build_accepted_package():
     cmd = ["node", "-e", BUILD_PACKAGE_JS]
     return json.loads(subprocess.check_output(cmd, cwd=ROOT, text=True, timeout=100))
 
@@ -118,6 +123,31 @@ async def click(page, sel, timeout=30000):
     except Exception as error:
         raise AssertionError(f"Timed out waiting for {sel}; page state: {await diagnostics(page)}") from error
     await page.click(sel)
+
+
+async def setup_steps(page, place=True):
+    """Drive the battle-screen setup: declarations, opponent reveal,
+    bonus draw, placement, and the placement reveal, in official order."""
+    await page.wait_for_selector("#battle-setup-screen", timeout=30000)
+    for _ in range(12):
+        if await page.locator("#mulligan-declare").count():
+            await page.click("#mulligan-declare")
+            continue
+        break
+    if await page.locator("#mulligan-keep").count():
+        await page.click("#mulligan-keep")
+    if await page.locator("#setup-reveal-ok").count():
+        await page.click("#setup-reveal-ok")
+    bonus = page.locator("[data-bonus-draw]")
+    if await bonus.count():
+        await bonus.last.click()
+    if place:
+        await page.wait_for_selector(".setup-card[data-setup-card]:not([disabled])", timeout=30000)
+        await page.locator(".setup-card[data-setup-card]:not([disabled])").first.click()
+        await page.wait_for_selector("#setup-confirm:not([disabled])", timeout=10000)
+        await page.click("#setup-confirm")
+    if await page.locator("#setup-start").count():
+        await page.click("#setup-start")
 
 
 async def online_engine_state(page):
@@ -263,8 +293,9 @@ async def end_turn(page):
 async def main():
     OUT.mkdir(parents=True, exist_ok=True)
     decks = load_decks()
-    pkg = build_started_package()
-    assert pkg["stage"] == "playing", pkg["stage"]
+    pkg = build_accepted_package()
+    assert pkg["stage"] == "accepted", pkg["stage"]
+    assert pkg["mulligans"] == {"host": 0, "guest": 1}, pkg["mulligans"]
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
         # Both devices hold the same in-progress string battle; the
@@ -275,10 +306,20 @@ async def main():
         await host.wait_for_selector("#online-resume", timeout=30000)
         assert await host.locator("#online-create").count() == 0, "string create entry must be hidden"
         await click(host, "#online-resume")
-        await wait_online_turn(host, pkg["headHash"], 1)
+        # Host completes the official setup on the battle screen: the
+        # guest's mulligan reveal, the bonus draw (the guest
+        # mulliganed once more), placement, and the placement reveal.
+        await setup_steps(host)
+        start_pkg = json.loads(await host.evaluate("()=>localStorage.getItem('pokeca-online-session')"))["pkg"]
+        assert start_pkg["stage"] == "playing", start_pkg["stage"]
+        assert start_pkg["placements"]["guest"] and start_pkg["placements"]["host"]
+        assert start_pkg["bonusDraws"]["host"] == 1, start_pkg["bonusDraws"]
+        await wait_online_turn(host, start_pkg["headHash"], 1)
+        start_code = await read_code(host)
+        await close_sheet(host)
         await end_turn(host)
         f1_code = await read_code(host)
-        # Guest imports the pasted string. Broken or unrelated strings
+        # Guest imports the start string. Broken or unrelated strings
         # are rejected with a plain reason and do not advance the battle.
         await open_online_import(guest)
         await guest.fill("#online-code-in", "これは対戦の文字列ではない")
@@ -296,9 +337,15 @@ async def main():
         stored = await guest.evaluate(
             "() => JSON.parse(localStorage.getItem('pokeca-online-session') || 'null')"
         )
-        assert stored["pkg"]["headHash"] == pkg["headHash"], "rejected strings must not advance the battle"
-        await guest.fill("#online-code-in", f1_code)
+        assert stored["pkg"]["stage"] == "accepted" and stored["pkg"]["headHash"] is None, "rejected strings must not advance the battle"
+        await guest.fill("#online-code-in", start_code)
         await click(guest, "#online-code-import")
+        # The host placement is revealed on the setup screen, then the
+        # battle board loads with the host to move.
+        await setup_steps(guest, place=False)
+        await wait_online_turn(guest, decode_code(start_code)["headHash"], 1, actor="ai")
+        # Guest imports the host's turn and ends its own turn.
+        await paste_import(guest, f1_code)
         await wait_online_turn(guest, decode_code(f1_code)["headHash"], 2)
         await end_turn(guest)
         f2_code = await read_code(guest)

@@ -14,7 +14,18 @@ for(const firstDeck of [0,1]){
   const hand=[p.active,...p.hand.filter(c=>!drawnIds.has(c.id))],basics=hand.filter(c=>c.kind==='pokemon'&&c.basic);
   assert.equal(hand.length,7);assert.equal(p.bench.length,0);
   assert.equal(p.hand.length,7,'first player holds six opening cards plus the turn-start draw');
-  if(preview.mulligans.you>0){mulligan=true;assert(basics.length);const diff=preview.mulligans.you-preview.mulligans.ai;assert.equal(preview.game.pendingReferenceChoice?.options.length||0,diff?Math.abs(diff)+1:0);}
+  if(preview.mulligans.you>0){mulligan=true;assert(basics.length);const diff=preview.mulligans.you-preview.mulligans.ai;assert.equal(preview.game.pendingReferenceChoice?.options.length||0,diff?Math.abs(diff)+1:0);
+   // New setup flow: declared mulligans + bonus draw before placement, so no
+   // mulligan choice is pending when the battle starts.
+   const declared=make({mulligans:{you:preview.mulligans.you,ai:preview.mulligans.ai},bonusDraws:{you:diff<0?Math.abs(diff):0}});assert(declared.ok);
+   assert(!declared.game.pendingReferenceChoice||declared.game.pendingReferenceChoice.kind!=='MULLIGAN','no mulligan choice pending at battle start');
+   assert.equal(declared.openingAttempts.you.length,preview.mulligans.you+1);
+   assert.equal(declared.mulliganReveals.you.length,preview.mulligans.you);
+   assert(declared.mulliganReveals.you.every(h=>!h.some(c=>c.kind==='pokemon'&&c.basic)),'revealed hands have no Basic');
+   assert.equal(declared.openingPools.you.seven.length,7);
+   assert.equal(declared.bonus.actor,diff<0?'you':diff>0?'ai':null);
+   assert.throws(()=>make({mulligans:{you:preview.mulligans.you+1,ai:preview.mulligans.ai},bonusDraws:{you:0}}),/declared mulligan|kept opening/);
+  }
   if(basics.length<2||!hand.some(c=>c.kind==='pokemon'&&!c.basic))continue;
   const active=basics[1].id,bench=basics[0].id;
   for(const selectedBench of [[],[bench]]){

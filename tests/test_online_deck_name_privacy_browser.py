@@ -3,12 +3,13 @@
 Deck names often reveal the deck's contents, so during the battle
 each device may only ever show its own deck name. The string-exchange
 creation entry is hidden, so this test seeds an in-progress
-string-exchange battle on both devices (package-level invitation
-privacy is covered by tests/online-battle-deck-name-privacy.test.cjs)
-and asserts:
+string-exchange battle at the accepted stage on both devices
+(package-level invitation privacy is covered by
+tests/online-battle-deck-name-privacy.test.cjs), completes the
+battle-screen setup through the UI, and asserts:
 - the continuation data file carries neither deck name;
-- each device's menus and battle screen show its own deck name and
-  never the opponent's.
+- each device's menus, setup screens, and battle screen show its
+  own deck name and never the opponent's.
 Requires an HTTP server for the repository root (POKECA_TEST_URL).
 """
 import asyncio
@@ -51,21 +52,22 @@ const byId=new Map(records.map(r=>[r.officialCardId,r]));
 const print=(id,count)=>{const r=byId.get(id);if(!r)throw new Error('missing print '+id);return{name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
 const deckHost={id:process.argv[1],name:process.argv[3],cards:[print('45770',4),print('49263',4),print('49460',26),print('49463',26)]};
 const deckGuest={id:process.argv[2],name:process.argv[4],cards:[print('45202',4),print('46559',4),print('45770',4),print('49463',48)]};
-const seed=2;
+// Seed 6: host mulligans 0, guest mulligans 1, so the host setup
+// screen shows the guest's revealed hand and placement.
+const seed=6;
 const draft={decks:{host:OB.canonicalDeck(deckHost)},seed,firstPlayer:OB.HOST};
 const hp=OB.previewOpening(draft,'host');
-const hActive=hp.seven.find(c=>c.kind==='pokemon'&&c.basic===true);
-const hBench=hp.seven.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==hActive.id).slice(0,2).map(c=>c.id);
-const inv=OB.createInvitation({hostDeck:deckHost,seed,firstPlayer:OB.HOST,hostPlacement:{active:hActive.id,bench:hBench},matchId:'privacy-seeded-battle',now:'2026-12-20T00:00:00.000Z'});
+const inv=OB.createInvitation({hostDeck:deckHost,seed,firstPlayer:OB.HOST,hostMulligans:hp.attempts.length-1,matchId:'privacy-seeded-battle',now:'2026-12-20T00:00:00.000Z'});
 const gp=OB.previewOpening(inv,'guest',OB.canonicalDeck(deckGuest));
-const gActive=gp.seven.find(c=>c.kind==='pokemon'&&c.basic===true);
-const gBench=gp.seven.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==gActive.id).slice(0,2).map(c=>c.id);
-const started=OB.acceptInvitation(inv,{guestDeck:deckGuest,guestPlacement:{active:gActive.id,bench:gBench},now:'2026-12-20T00:01:00.000Z'});
-process.stdout.write(JSON.stringify(started));
+const gPool=[...gp.seven,...gp.bonusCandidates.slice(0,gp.bonus.max)];
+const gActive=gPool.find(c=>c.kind==='pokemon'&&c.basic===true);
+const gBench=gPool.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==gActive.id).slice(0,2).map(c=>c.id);
+const accepted=OB.acceptInvitation(inv,{guestDeck:deckGuest,guestMulligans:gp.attempts.length-1,guestBonusDraw:gp.bonus.max,guestPlacement:{active:gActive.id,bench:gBench},now:'2026-12-20T00:01:00.000Z'});
+process.stdout.write(JSON.stringify(accepted));
 """
 
 
-def build_started_package(host_id, guest_id):
+def build_accepted_package(host_id, guest_id):
     cmd = ["node", "-e", BUILD_PACKAGE_JS, host_id, guest_id, HOST_NAME, GUEST_NAME]
     return json.loads(subprocess.check_output(cmd, cwd=ROOT, text=True, timeout=100))
 
@@ -104,6 +106,31 @@ async def sheet_text(page):
 
 async def body_text(page):
     return await page.evaluate("() => document.body.innerText || ''")
+
+
+async def setup_steps(page, place=True):
+    """Drive the battle-screen setup: declarations, opponent reveal,
+    bonus draw, placement, and the placement reveal, in official order."""
+    await page.wait_for_selector("#battle-setup-screen", timeout=30000)
+    for _ in range(12):
+        if await page.locator("#mulligan-declare").count():
+            await page.click("#mulligan-declare")
+            continue
+        break
+    if await page.locator("#mulligan-keep").count():
+        await page.click("#mulligan-keep")
+    if await page.locator("#setup-reveal-ok").count():
+        await page.click("#setup-reveal-ok")
+    bonus = page.locator("[data-bonus-draw]")
+    if await bonus.count():
+        await bonus.last.click()
+    if place:
+        await page.wait_for_selector(".setup-card[data-setup-card]:not([disabled])", timeout=30000)
+        await page.locator(".setup-card[data-setup-card]:not([disabled])").first.click()
+        await page.wait_for_selector("#setup-confirm:not([disabled])", timeout=10000)
+        await page.click("#setup-confirm")
+    if await page.locator("#setup-start").count():
+        await page.click("#setup-start")
 
 
 async def end_turn(page):
@@ -145,7 +172,8 @@ async def open_online_menu(page):
 async def main():
     OUT.mkdir(parents=True, exist_ok=True)
     decks = load_decks()
-    pkg = build_started_package(decks[0]["id"], decks[1]["id"])
+    pkg = build_accepted_package(decks[0]["id"], decks[1]["id"])
+    assert pkg["stage"] == "accepted", pkg["stage"]
     pkg_text = json.dumps(pkg)
     assert HOST_NAME not in pkg_text and GUEST_NAME not in pkg_text, "seeded package must not carry deck names"
     async with async_playwright() as pw:
@@ -156,15 +184,24 @@ async def main():
         menu = await sheet_text(host)
         assert HOST_NAME in menu, f"host menu shows its own deck name: {menu}"
         assert GUEST_NAME not in menu, f"host menu must not show the guest deck name: {menu}"
-        # Host resumes, plays a turn; the continuation data carries
-        # neither deck name and the battle screen stays clean.
+        # Host resumes into the battle-screen setup: the guest's
+        # revealed hand and placement are shown, never its deck name.
+        # The continuation data carries neither deck name and the
+        # battle screen stays clean.
         await click(host, "#online-resume")
+        await host.wait_for_selector("#battle-setup-screen", timeout=30000)
+        body = await body_text(host)
+        assert GUEST_NAME not in body, "host setup screen must not show the guest deck name"
+        await setup_steps(host)
         await host.wait_for_function(
             "() => (document.querySelector('#turn-label')?.textContent || '').includes('通信対戦')",
             timeout=30000,
         )
         body = await body_text(host)
         assert GUEST_NAME not in body, "host battle screen must not show the guest deck name"
+        start_code = await host.input_value("#online-code-out")
+        await host.evaluate("(()=>{const s=document.querySelector('#sheet');if(s&&s.open)s.close();})()")
+        await host.wait_for_timeout(200)
         await end_turn(host)
         cont = await download_via(host, "#online-download", "continuation.json")
         cont_text = Path(cont).read_text()
@@ -176,8 +213,22 @@ async def main():
         menu = await sheet_text(guest)
         assert GUEST_NAME in menu, f"guest menu shows its own deck name: {menu}"
         assert HOST_NAME not in menu, f"guest menu must not show the host deck name: {menu}"
-        # Guest imports the continuation: battle screen and menu
-        # still never reveal the host deck name.
+        # Guest imports the start string: the placement-reveal setup
+        # screen, the battle screen, and the menu still never reveal
+        # the host deck name.
+        await click(guest, "#online-import")
+        await guest.fill("#online-code-in", start_code)
+        await click(guest, "#online-code-import")
+        await guest.wait_for_selector("#battle-setup-screen", timeout=30000)
+        body = await body_text(guest)
+        assert HOST_NAME not in body, "guest setup screen must not show the host deck name"
+        await setup_steps(guest, place=False)
+        await guest.wait_for_function(
+            "() => (document.querySelector('#turn-label')?.textContent || '').includes('通信対戦')",
+            timeout=30000,
+        )
+        # Guest also imports the host's continuation file.
+        await open_online_menu(guest)
         await click(guest, "#online-import")
         await guest.evaluate(
             "()=>{const d=document.querySelector('#sheet-content details.rtc-raw');if(d)d.open=true;}"
