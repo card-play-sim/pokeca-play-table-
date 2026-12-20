@@ -93,11 +93,15 @@ window.PokecaMobileBuild='263';
   // (e.g. after clearing a finished battle). Skip saving it until the
   // player actually makes a move on it.
   let idlePracticeSessionId=null;
+  // The board starts empty: no battle data exists until a match is
+  // started or a save is restored. The practice game behind the empty
+  // board is only a placeholder and is never shown or saved as-is.
+  let emptyBoard=true;
   function isIdlePracticeSnapshot(snapshot){const g=snapshot?.game;return !!g&&g.mode==='practice'&&!g.referenceEffectValidation&&snapshot.matchId===idlePracticeSessionId;}
   function saveSession(force=false){
     if(!persistenceReady||!store||(!force&&storageUnavailable))return saveQueue;
     const snapshot=proResumeSnapshot();
-    if(isIdlePracticeSnapshot(snapshot)){$('save-status').textContent='自動保存済';$('save-status').title='';$('save-status').classList.remove('save-error');return saveQueue;}
+    if(emptyBoard||isIdlePracticeSnapshot(snapshot)){$('save-status').textContent='自動保存済';$('save-status').title='';$('save-status').classList.remove('save-error');return saveQueue;}
     const sequence=++saveSequence;
     $('save-status').textContent='保存中';
     const pending=saveQueue.catch(()=>{}).then(()=>store.save(snapshot)).then(()=>{
@@ -1032,35 +1036,67 @@ window.PokecaMobileBuild='263';
     $('interaction-hint').textContent='対戦は終了しています';
   }
   async function clearFinishedBattleData(){
+    if(rtc?.channel)try{rtc.channel.close();}catch{}
     if(rtc?.pc)try{rtc.pc.close();}catch{}
     rtc=null;onlineSession=null;onlineSave();
     selected=null;clearGesture();closeSheet();
     loadLiveGame(Pokeca.createPracticeGame());
     idlePracticeSessionId=port.getSessionId();
+    emptyBoard=true;
     try{await saveQueue;}catch{}
     // Remove every valid resume save, not just the current one: loading a
     // game mints a new session id, so superseded snapshots of this same
     // battle (e.g. the pre-concede active save) linger and would be
     // restored at boot, resurrecting the cleared battle.
     if(store){try{const saves=await store.list();for(const s of saves){if(s.valid!==false){try{await store.remove(s.matchId);}catch{}}}}catch{}}
-    // Always land on the deck list: callers that only close their sheet
-    // would otherwise leave the reset practice board on screen, which
-    // looks like the battle was never cleared.
-    location.hash='';
+    // Land on the empty board: the cleared state must be visible as an
+    // empty board with no cards, not as the reset practice board.
+    // Callers that return to the deck list set location.hash='' after.
+    location.hash='#battle';
     render();
   }
   $('battle-result-view').onclick=()=>{resultPanelDismissed=true;render();};
   $('battle-result-reopen').onclick=()=>{resultPanelDismissed=false;render();};
   $('battle-result-log').onclick=()=>history();
   $('battle-result-home').onclick=async()=>{await clearFinishedBattleData();location.hash='';toast('デッキ一覧に戻りました');};
-  $('battle-result-clear').onclick=async()=>{if(!await confirmAction('この対戦のデータを消しますか？ 対戦ログも残りません。'))return;await clearFinishedBattleData();location.hash='';toast('対戦データを消しました');};
+  $('battle-result-clear').onclick=async()=>{if(!await confirmAction('この対戦のデータを消しますか？ 対戦ログも残りません。'))return;await clearFinishedBattleData();toast('対戦データを消しました');};
+  $('empty-board-home').onclick=()=>{location.hash='';};
+  $('empty-board-practice').onclick=()=>{const result=loadLiveGame(Pokeca.createPracticeGame(1));if(result.ok){idlePracticeSessionId=port.getSessionId();render();toast('操作練習盤面を開きました');}else toast(result.errors.join(' / '));};
+  $('empty-board-online').onclick=()=>onlineMenu();
   $('battle-result-rematch').onclick=async()=>{
     const stored=onlineSession||onlineStored();
     if(stored){const mode=stored.mode;await clearFinishedBattleData();if(mode==='realtime')rtcMenu();else onlineMenu();return;}
     if(lastReferenceMatch){const m=lastReferenceMatch;await clearFinishedBattleData();chooseReferenceOpening(m.manifest,m.firstDeck,m.referenceIds,m.aiProfile);return;}
     await clearFinishedBattleData();location.hash='';toast('デッキを選んで対戦を始めてください');
   };
-  function render(){if(opponentReplay?.holdBoard)return;if(fixedImageBoard){updatePlayedCardLane();renderFixedImageBoard();return;}const s=view(),you=s.players.find(p=>p.id==='you'),opp=s.players.find(p=>p.id!=='you');
+  function renderEmptyBoard(){
+    $('concede-match').disabled=true;
+    $('turn-label').textContent='盤面は空です';
+    $('game-note').textContent='対戦データはありません';
+    $('opponent-hand').innerHTML='';$('opponent-hand-count').textContent='0枚';
+    for(const prefix of ['opponent','self']){
+      $(prefix+'-bench').innerHTML=Array.from({length:5},()=>'<div class="bench-slot empty"></div>').join('');
+      $(prefix+'-active').innerHTML='<span class="empty-message">バトル場</span>';
+      const emptyPlayer={id:prefix==='self'?'you':'ai',deckCount:0,prizeCount:0,discardCount:0,prizeSlots:Array(6).fill(false)};
+      $(prefix+'-left').innerHTML=zoneHTML(emptyPlayer,'prize','サイド','◇');
+      $(prefix+'-right').innerHTML=zoneHTML(emptyPlayer,'deck','山札','▤')+zoneHTML(emptyPlayer,'discard','トラッシュ','↘');
+      $(prefix+'-effects').replaceChildren();
+    }
+    $('stadium-name').textContent='スタジアムなし';$('stadium-art').innerHTML='';$('stadium').classList.remove('paired-stadium','has-stadium');$('stadium-effect-summary').textContent='';
+    $('self-hand').innerHTML='';$('hand-count').textContent='0枚';updateHandScrollHint();
+    $('limits').innerHTML='';
+    $('history-count').textContent='0';
+    $('match-log-download').disabled=true;$('match-log-download').textContent='↓ 対戦ログ';
+    $('deck-home-log-download').hidden=true;
+    const recent=$('recent-actions');if(recent){recent.innerHTML='直近の行動：まだありません';recent.classList.remove('recent-opponent','recent-self');}
+    for(const key of ['attack-button','ability-button','draw-button','end-turn'])$(key).disabled=true;
+    $('end-turn').textContent='盤面は空です';
+    $('interaction-hint').textContent='対戦データはありません。デッキ一覧から対戦を始めてください';
+    $('battle-result').hidden=true;$('battle-result-reopen').hidden=true;
+    $('empty-board').hidden=false;
+    updatePlayedCardLane();
+  }
+  function render(){if(opponentReplay?.holdBoard)return;if(fixedImageBoard){updatePlayedCardLane();renderFixedImageBoard();return;}if(emptyBoard){renderEmptyBoard();return;}$('empty-board').hidden=true;const s=view(),you=s.players.find(p=>p.id==='you'),opp=s.players.find(p=>p.id!=='you');
     if(!opponentReplay&&s.pendingPrizeSelection?.playerId==='you'&&!prizeDialogOpen)queueMicrotask(showPrizeChoice);
     if(!opponentReplay&&!s.pendingPrizeSelection&&s.pendingReferenceChoice?.playerId==='you'&&(!sheet.open||!$('reference-choice')))queueMicrotask(showReferenceChoice);
     if(!s.pendingPrizeSelection&&s.pendingReferenceChoice?.playerId==='ai'&&aiAutoMode&&!aiPracticeRunning)queueMicrotask(()=>{if(view().pendingReferenceChoice?.playerId==='ai'&&!aiPracticeRunning)void runOpponentPracticeTurn();});
@@ -1564,7 +1600,7 @@ window.PokecaMobileBuild='263';
     openSheet('未接続の公式効果で検証停止',`<p>未確認の効果を仮実装せず、この検証を停止しました。対戦状態と履歴は保持しています。</p>${blockedEffects.map(b=>'<p>'+esc(b.cardName)+' / 公式参照ID '+esc(b.officialCardId)+' / '+esc(b.effectName)+'<br>'+esc(b.reason)+'</p>').join('')}`);
     render();
   }
-  function resumeReferenceAI(){queueMicrotask(()=>{const state=view(),actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer;if(state.referenceEffectValidation&&state.status==='active'&&actor==='ai'&&aiAutoMode&&!aiPracticeRunning&&!referenceStopped())void runOpponentPracticeTurn();});}
+  function resumeReferenceAI(){queueMicrotask(()=>{if(emptyBoard)return;const state=view(),actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer;if(state.referenceEffectValidation&&state.status==='active'&&actor==='ai'&&aiAutoMode&&!aiPracticeRunning&&!referenceStopped())void runOpponentPracticeTurn();});}
   const playedCards=new Map();
   const playedCardActions=new Set(['play_item','play_supporter','play_stadium','attach_tool']);
   function playedCardSource(playerId,action){
@@ -1646,7 +1682,7 @@ window.PokecaMobileBuild='263';
     const legal=port.getHandActions('you',selectedEvolution[0]).find(o=>o.action.type==='evolve'&&o.action.targetInstanceId===targetId);
     if(legal)dispatch('you',legal.action);
   }
-  function dispatch(playerId,action){if(opponentReplay)return {ok:false,errors:['相手の行動を表示中です']};if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません');return {ok:false,errors:['相手の番です']};}const onlineBeforeHash=onlineSession&&playerId==='you'?Pokeca.onlineBattle.canonicalHashOfLocal(port.getSnapshot(),onlineSession.seat):null;const result=dispatchWithPlayedCard(playerId,action);
+  function dispatch(playerId,action){if(emptyBoard)return {ok:false,errors:['盤面は空です']};if(opponentReplay)return {ok:false,errors:['相手の行動を表示中です']};if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません');return {ok:false,errors:['相手の番です']};}const onlineBeforeHash=onlineSession&&playerId==='you'?Pokeca.onlineBattle.canonicalHashOfLocal(port.getSnapshot(),onlineSession.seat):null;const result=dispatchWithPlayedCard(playerId,action);
     if(!result.ok){referenceStop(result.errors);toast((result.errors || ['操作できません']).map(e=>e==='Action player is not the current turn player'?'今は相手の番です':e).join(' / '));return result;}
     if(onlineBeforeHash!==null)onlineRecordAction(action,onlineBeforeHash);
     selected=null;highlight();$('interaction-hint').textContent='カードをタップで操作・長押しで拡大';
@@ -2189,6 +2225,7 @@ window.PokecaMobileBuild='263';
 
   let aiPrizeAutoAttempted=false;
   async function runOpponentPracticeTurn(){
+    if(emptyBoard)return;
     if(onlineSession)return;
     if(referenceStopped()||game.status!=='active')return;
     if(aiPracticeRunning||trainingBusy)return;
@@ -2256,7 +2293,7 @@ window.PokecaMobileBuild='263';
     return port.restoreSession(envelope);
   }
   $('concede-match').onclick=async()=>{
-    if(concessionInProgress||fixedImageBoard||game.status!=='active')return;
+    if(emptyBoard||concessionInProgress||fixedImageBoard||game.status!=='active')return;
     if(onlineSession){await onlineConcede();return;}
     concessionInProgress=true;const session=port.getSessionId();
     try{
@@ -2273,7 +2310,7 @@ window.PokecaMobileBuild='263';
     }catch(error){toast('投了・保存処理：'+error.message);}
     finally{concessionInProgress=false;render();}
   };
-  $('end-turn').onclick=async()=>{const s=view();if(s.status==='finished')return;if(onlineSession){if(s.turnPlayer!=='you'){toast(onlineSession.mode==='realtime'?'相手の番です。相手の手を待ってください':'相手の番です。対戦の続きの文字列が届くのを待ってください');return;}if(await confirmAction('自分の番を終了しますか？'))dispatch('you',{type:'end_turn'});return;}if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
+  $('end-turn').onclick=async()=>{if(emptyBoard)return;const s=view();if(s.status==='finished')return;if(onlineSession){if(s.turnPlayer!=='you'){toast(onlineSession.mode==='realtime'?'相手の番です。相手の手を待ってください':'相手の番です。対戦の続きの文字列が届くのを待ってください');return;}if(await confirmAction('自分の番を終了しますか？'))dispatch('you',{type:'end_turn'});return;}if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
     const result=dispatch(s.turnPlayer,{type:'end_turn'});
     if(result.ok&&aiAutoMode&&s.turnPlayer==='you'&&view().turnPlayer==='ai'&&view().status==='active')void runOpponentPracticeTurn();
   }};
@@ -2865,6 +2902,7 @@ window.PokecaMobileBuild='263';
   }
   function fixedImageCards(deck){const n=fixedImageBoard.offset;return [...deck.cards.slice(n),...deck.cards.slice(0,n)];}
   function renderFixedImageBoard(){
+    $('empty-board').hidden=true;
     $('turn-label').textContent='固定120枚・画像確認';$('game-note').textContent='暫定画像・正式採用版未確定';
     $('opponent-hand').innerHTML='';$('opponent-hand-count').textContent='7枚';
     const imageCard=(c,zone)=>`<div class="card fixed-image-card" data-preview-card="${esc(c.id)}" data-preview-zone="${zone}" aria-label="${esc(c.name)}">${cardArt(c)}</div>`;
@@ -3047,9 +3085,10 @@ window.PokecaMobileBuild='263';
     list.append(button('固定120枚の画像確認盤面',()=>{void openFixedImageBoard().catch(error=>toast(error.message));}));
     list.append(button('固定2デッキ（各60枚）を確認',()=>{void fixedDeckMenu();}));
     }
-    list.append(button('対戦ログをダウンロード（JSON）',downloadMatchLog,{disabled:!view().history.length}));
+    list.append(button('対戦ログをダウンロード（JSON）',downloadMatchLog,{disabled:emptyBoard||!view().history.length}));
     list.append(button('通信対戦',()=>{closeSheet();onlineMenu();}));
-    list.append(button('投了して対戦を終了する',()=>{closeSheet();$('concede-match').click();},{disabled:view().status!=='active'}));
+    list.append(button('盤面をクリア（空にする）',async()=>{const message=view().status==='active'?'対戦を破棄して盤面を空にしますか？ 対戦データも消えます。':'盤面を空にしますか？ 対戦データも消えます。';if(!await confirmAction(message))return;await clearFinishedBattleData();toast('盤面を空にしました');},{disabled:emptyBoard}));
+    list.append(button('投了して対戦を終了する',()=>{closeSheet();$('concede-match').click();},{disabled:emptyBoard||view().status!=='active'}));
     list.append(button('公式カード画像一覧',()=>{void officialImageGallery().catch(error=>toast(error.message));}));
     list.append(button(animationsEnabled?'アニメーション：オン（タップでオフ）':'アニメーション：オフ（タップでオン）',()=>{animationsEnabled=!animationsEnabled;closeSheet();}));
     list.append(button('相手の行動速度：'+OPPONENT_REPLAY_SPEEDS[opponentReplaySpeed].label,opponentReplaySpeedMenu));
@@ -3061,7 +3100,7 @@ window.PokecaMobileBuild='263';
       closeSheet();toast(aiAutoMode?'AI自動応答を有効にしました':'AI自動応答を無効にしました');
       if(aiAutoMode&&view().turnPlayer==='ai')void runOpponentPracticeTurn();
     },{disabled:!!onlineSession}));
-    list.append(button('相手AIの番を実行（練習版）',()=>{closeSheet();void runOpponentPracticeTurn();},{disabled:view().turnPlayer!=='ai'||aiPracticeRunning||!!onlineSession}));
+    list.append(button('相手AIの番を実行（練習版）',()=>{closeSheet();void runOpponentPracticeTurn();},{disabled:emptyBoard||view().turnPlayer!=='ai'||aiPracticeRunning||!!onlineSession}));
     list.append(button('開発用：架空カードのAI試験対戦',()=>{void startDeveloperDemo();}));
     list.append(button('公式証跡つき参照デッキJSONを開く',()=>{
       openSheet('公式証跡つき参照デッキ', '<p>取込済みの公式参照版IDを指定した2デッキ各60枚のJSONを選んでください。正式採用版の認定とは別の検証対戦です。未対応の印刷版や効果は開始できません。</p><input id="reference-deck-import" type="file" accept="application/json,.json"><p id="reference-import-status" role="status"></p><div id="reference-import-choices" class="menu-list"></div>');
@@ -3286,7 +3325,7 @@ window.PokecaMobileBuild='263';
     if(stored)$('online-resume').onclick=async()=>{try{if(stored.mode==='realtime'){rtcMenu();return;}if(stored.pkg.stage==='invitation'){onlineSession=stored;onlineSave();onlineExportSheet('招待の文字列を相手に送ってください');}else await onlineRoute(stored.pkg,stored.seat);}catch(error){toast(error.message);}};
     $('online-realtime').onclick=()=>rtcMenu();
     if(stringContinuation)$('online-import').onclick=()=>onlineImportSheet();
-    if(stored)$('online-discard').onclick=async()=>{if(finished){if(!await confirmAction('終了した対戦のデータを消しますか？ 対戦ログも残りません。'))return;await clearFinishedBattleData();toast('対戦データを消しました');closeSheet();return;}if(!await confirmAction('進行中の通信対戦を破棄しますか？ 相手との対戦は続けられなくなります。'))return;if(rtc?.channel)try{rtc.channel.close();}catch{}if(rtc?.pc)try{rtc.pc.close();}catch{}rtc=null;onlineSession=null;onlineSave();toast('通信対戦を破棄しました');closeSheet();render();};
+    if(stored)$('online-discard').onclick=async()=>{if(finished){if(!await confirmAction('終了した対戦のデータを消しますか？ 対戦ログも残りません。'))return;await clearFinishedBattleData();toast('対戦データを消しました');closeSheet();return;}if(!await confirmAction('進行中の通信対戦を破棄しますか？ 相手との対戦は続けられなくなります。'))return;await clearFinishedBattleData();toast('通信対戦を破棄しました');closeSheet();};
   }
   async function onlineDeckSpec(deck){
     const {cards,plans}=await window.PokecaSavedDecks.loadCatalog();
@@ -3666,10 +3705,8 @@ window.PokecaMobileBuild='263';
   async function rtcDiscardSession(){
     if(!await confirmAction('進行中の通信対戦を破棄しますか？ 相手との対戦は続けられなくなります。'))return;
     rtcClearConnectTimers();
-    if(rtc?.channel)try{rtc.channel.close();}catch{}
-    if(rtc?.pc)try{rtc.pc.close();}catch{}
-    rtc=null;onlineSession=null;onlineSave();
-    toast('通信対戦を破棄しました');closeSheet();render();
+    await clearFinishedBattleData();
+    toast('通信対戦を破棄しました');closeSheet();
   }
   // Copy with an iOS Safari fallback: navigator.clipboard is unavailable
   // or rejects outside a direct user gesture on some iOS versions, so fall
@@ -3876,7 +3913,7 @@ window.PokecaMobileBuild='263';
   }
   function loadLiveGame(snapshot){
     const result=port.loadGame(snapshot);
-    if(result.ok){Pokeca.markLiveCoinGame(game);if(onlineSession){onlineSession=null;onlineSave();}}
+    if(result.ok){emptyBoard=false;Pokeca.markLiveCoinGame(game);if(onlineSession){onlineSession=null;onlineSave();}}
     return result;
   }
   function restoreLiveGame(snapshot){
@@ -3890,11 +3927,11 @@ window.PokecaMobileBuild='263';
     standardReceipts=!config&&Array.isArray(snapshot.uiAIStrategy?.receipts)?clone(snapshot.uiAIStrategy.receipts.filter(r=>r?.schema===1||r?.schema===2).slice(-2000)):[];
     const result=port.restoreSession(snapshot);
     if(result.ok)Pokeca.markLiveCoinGame(game);
-    if(result.ok){idlePracticeSessionId=null;if(config)proSession=port.getSessionId();else standardReceiptSession=port.getSessionId();render();onlineReattach();}
+    if(result.ok){emptyBoard=false;idlePracticeSessionId=null;if(config)proSession=port.getSessionId();else standardReceiptSession=port.getSessionId();render();onlineReattach();}
     else{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;standardReceiptSession=previous.standardSession;standardReceipts=previous.standardReceipts;}
     return result;
   }
-  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason==='action')idlePracticeSessionId=null;if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
+  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason==='load'||change.reason==='restore')emptyBoard=false;if(change.reason==='action')idlePracticeSessionId=null;if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
   window.PokecaMobile={...(validationUI?{replayTestAction:action=>dispatchOpponentWithReplay('ai',action,{},port.getSessionId())}:{}),features:{manualOpening:true},prepareForUpdate:async()=>{if(aiPracticeRunning||trainingBusy||!persistenceReady)throw Error('対戦の保存またはAI育成の終了待ち');await saveSession(true);},port,metrics,dispatch,isOpponentBusy:()=>aiPracticeRunning||!!opponentReplay,setAnimationsEnabled:enabled=>{animationsEnabled=!!enabled;},cancelAnimations:()=>{document.getAnimations().forEach(a=>a.cancel());},render,
     onlineRealtime:{
       hostOffer:async pkg=>{onlineSession={pkg,seat:'host',mode:'realtime'};onlineSave();rtcEnsureSession('host');rtc.session.setPackage(pkg);return rtcHostOffer();},
@@ -3924,7 +3961,7 @@ window.PokecaMobileBuild='263';
   const sessionReady=(async()=>{
   try{store=PokecaStorage.createIndexedMatchStore(window.localStorage);const saves=await store.list();if(saves.length){const valid=saves.filter(entry=>entry.valid);if(!valid.length)throw Error('保存データを確認できません（既存データは削除しません）');let failures=[];for(const entry of valid){try{const result=restoreLiveGame(await store.read(entry.matchId));if(!result.ok)throw Error(result.errors.join(' / '));restored=true;break;}catch(error){failures.push(entry.matchId+': '+String(error?.message||error));}}if(!restored)throw Error('保存データの再開に失敗：'+failures.join(' / '));}}
   catch(error){recoveryWarning=error.message;storageUnavailable=true;}
-  if(!restored){const loaded=loadLiveGame(game);if(!loaded.ok)toast(loaded.errors.join(' / '));idlePracticeSessionId=port.getSessionId();}
+  if(!restored){const loaded=loadLiveGame(game);if(!loaded.ok)toast(loaded.errors.join(' / '));idlePracticeSessionId=port.getSessionId();emptyBoard=true;render();}
   persistenceReady=true;
   if(restored&&view().fixedDeckPractice)aiAutoMode=false;
   if(view().referenceEffectValidation){try{window.PokecaReferenceValidationStop=JSON.parse(localStorage.getItem('pokeca-reference-stop:'+port.getSessionId())||'null');}catch{}if(referenceStopped()){aiAutoMode=false;render();}}
