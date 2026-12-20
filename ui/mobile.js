@@ -1020,6 +1020,20 @@ window.PokecaMobileBuild='263';
     if(cards.length===2&&imageURL(cards[0])&&imageURL(cards[0])===imageURL(cards[1]))return '<span class="stadium-full-print" data-halves="left right">'+cardArt(cards[0])+'</span>';
     return cards.map(c=>'<span class="stadium-print" data-half="'+esc(c.validationReference?.combinedHalf||'')+'">'+cardArt(c)+'</span>').join('');
   }
+  function benchDisplaySlots(s,p){
+    // Keep overflow cards visible while the player chooses which to discard.
+    const expanded=s.stadium&&Pokeca.getReferenceEffectRecord(s.stadium)?.mainPlan?.mechanic==='STADIUM_ZERO_AREA'&&
+      [p.active,...p.bench].some(card=>card&&Pokeca.getReferenceEffectRecord(card)?.facts?.teraBenchProtection===true);
+    return Math.max(p.bench.length,expanded?8:5);
+  }
+  function stadiumSummary(s){
+    if(!s.stadium)return '';
+    const mechanic=Pokeca.getReferenceEffectRecord(s.stadium)?.mainPlan?.mechanic;
+    if(mechanic==='STADIUM_ZERO_AREA')return '場にテラスタルがいればベンチ8匹まで';
+    if(mechanic==='JAMMING')return 'おたがいのポケモンのどうぐが無効';
+    const text=stadiumEffectText(s);
+    return text.length>36?text.slice(0,32)+'… 詳細':text;
+  }
   function stadiumEffectText(s){
     if(!s.stadium)return '';
     const states=port.getStatusView().filter(e=>e.scope==='FIELD'&&e.sourceCard===s.stadium.name);
@@ -1131,7 +1145,8 @@ window.PokecaMobileBuild='263';
     $('game-note').textContent=s.referenceEffectValidation?'公式効果の検証対戦・参照版／採用未確定':s.fixedDeckPractice?'固定デッキ操作練習・暫定画像／公式効果未接続':s.practiceScenario?`実証${s.practiceScenario.index+1} · ${s.practiceScenario.label}`:s.mode==='practice'?'操作練習・仮HP':s.demo?'架空カードの試験対戦・公式データではありません':'JSON試験対戦・公式検証未完了';
     $('opponent-hand').innerHTML=Array.from({length:Math.min(opp.handCount,14)},()=>'<i class="card-back"></i>').join('');$('opponent-hand-count').textContent=opp.handCount+'枚';
     for(const [prefix,p] of [['opponent',opp],['self',you]]){
-      $(prefix+'-bench').innerHTML=Array.from({length:5},(_,i)=>`<div class="bench-slot${p.bench[i]?'':' empty'}" ${prefix==='self'?'data-drop-zone="bench"':''}>${p.bench[i]?cardHTML(p.bench[i],s,p):''}</div>`).join('');
+      const slots=benchDisplaySlots(s,p);
+      $(prefix+'-bench').innerHTML=Array.from({length:slots},(_,i)=>`<div class="bench-slot${p.bench[i]?'':' empty'}" ${prefix==='self'?'data-drop-zone="bench"':''}>${p.bench[i]?cardHTML(p.bench[i],s,p):''}</div>`).join('');
       $(prefix+'-active').innerHTML=p.active?cardHTML(p.active,s,p):'<span class="empty-message">バトル場</span>';
       $(prefix+'-left').innerHTML=zoneHTML(p,'prize','サイド','◇');
       $(prefix+'-right').innerHTML=zoneHTML(p,'deck','山札','▤')+zoneHTML(p,'discard','トラッシュ','↘');
@@ -1166,7 +1181,7 @@ window.PokecaMobileBuild='263';
     $('stadium-art').innerHTML=stadiumDisplayArt(s);
     $('stadium').classList.toggle('paired-stadium',!!s.referenceStadiumPair);
     $('stadium').classList.toggle('has-stadium',!!s.stadium);
-    $('stadium-effect-summary').textContent=stadiumEffectText(s);
+    $('stadium-effect-summary').textContent=stadiumSummary(s);
     for(const [prefix,p] of [['self',you],['opponent',opp]]){const states=scopedStates(p.id);$(prefix+'-effects').replaceChildren(...states.map(state=>button(state.short,()=>scopedStateDetail(p.id),{className:'scope-chip'})));}
     bindCards();highlight();
     renderBattleResult(s);
