@@ -12,7 +12,10 @@ assert(helperStart>=0&&helperEnd>helperStart);
 Object.assign(context,{standardReceiptSession:null,standardReceipts:[],isProMatch:()=>false,clone:x=>JSON.parse(JSON.stringify(x)),proConfig:{version:'teacher-pro-public-v2'},proReceipts:[]});
 vm.createContext(context);vm.runInContext(source.slice(helperStart,helperEnd)+source.slice(idleStart,end),context);
 const setIdlePracticeSessionId=value=>vm.runInContext(`idlePracticeSessionId=${JSON.stringify(value)}`,context);
+const setEmptyBoard=value=>vm.runInContext(`emptyBoard=${JSON.stringify(value)}`,context);
 (async()=>{
+ // A live battle board is on screen: saves must go through the queue.
+ setEmptyBoard(false);
  const first=context.saveSession(),last=context.saveSession();
  await new Promise(setImmediate);assert.equal(pending.length,1);assert.equal(pending[0].snapshot.uiAIStrategy,undefined);pending[0].resolve();await first;await new Promise(setImmediate);
  assert.equal(node.textContent,'保存中','earlier write must never signal that the latest AI state was saved');
@@ -68,6 +71,28 @@ const setIdlePracticeSessionId=value=>vm.runInContext(`idlePracticeSessionId=${J
  const standardMatch=context.saveSession();await new Promise(setImmediate);
  assert.equal(pending.length,beforeIdle+4,'non-practice match must be saved');
  pending.at(-1).resolve();await standardMatch;
+ // An empty board (battle data cleared) has nothing to resume: saving it
+ // would resurrect a stale board on reload, so it must be skipped entirely.
+ setEmptyBoard(true);
+ resumeSnapshot={matchId:'idle-1',game:{mode:'standard'}};
+ const beforeEmpty=pending.length,sequenceBeforeEmpty=context.saveSequence;
+ const emptySave=context.saveSession();
+ await new Promise(setImmediate);await new Promise(setImmediate);
+ assert.equal(pending.length,beforeEmpty,'empty board must not be persisted');
+ await emptySave;
+ assert.equal(context.saveSequence,sequenceBeforeEmpty,'empty-board skip must not consume a save sequence');
+ assert.equal(node.textContent,'自動保存済');
+ // Even a forced save must not persist the empty board.
+ const emptyForced=context.saveSession(true);
+ await new Promise(setImmediate);await new Promise(setImmediate);
+ assert.equal(pending.length,beforeEmpty,'forced save must not persist the empty board');
+ await emptyForced;
+ assert.equal(context.saveSequence,sequenceBeforeEmpty,'forced empty-board skip must not consume a save sequence');
+ // Once a battle board is back on screen, saving resumes.
+ setEmptyBoard(false);
+ const resumed=context.saveSession();await new Promise(setImmediate);
+ assert.equal(pending.length,beforeEmpty+1,'battle board after empty board must be saved');
+ pending.at(-1).resolve();await resumed;
  resumeSnapshot=null;setIdlePracticeSessionId(null);
- console.log('PASS real save queue: latest-state status, ordered writes, recovery, final failure reporting, isolated Pro metadata and idle practice board not persisted until acted on');
+ console.log('PASS real save queue: latest-state status, ordered writes, recovery, final failure reporting, isolated Pro metadata, idle practice board not persisted until acted on and empty board never persisted');
 })().catch(e=>{console.error(e);process.exitCode=1;});
