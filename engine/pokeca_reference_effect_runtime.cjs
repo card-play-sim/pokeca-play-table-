@@ -2570,26 +2570,30 @@ function requests(g,actor,card,effect){
  if(m==='ATTACK_RETURN_ENERGY_SPREAD'){
   const plan=effect.plan,eligible=(card.energyCards||[]).filter(c=>selectedAttachmentUnits(card,c,plan)>0);
   if(plan.optional){
-   // The Bench snipe needs both enough Energy to return and a Bench target.
+   // The Bench snipe needs Energy to return and a Bench target.
    // Ask のぞむ/のぞまない explicitly first (the same pattern as HUNT):
    // with only an optional Energy sheet, confirming with nothing selected
    // silently declined the whole effect and the Bench selection never
    // appeared, so the player could not tell the snipe was skipped.
    const units=eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0);
-   const possible=o.bench.length>0&&units>=plan.count;
+   // Official ruling: with fewer Energy attached than the printed return
+   // count (e.g. きらめく結晶 discounts the cost, or the attack is copied),
+   // returning what is attached still performs the Bench damage. Only
+   // zero attached Energy cannot perform it.
+   const returnCount=Math.min(plan.count,units);
+   const possible=o.bench.length>0&&units>0;
    if(possible)add('returnMode','CARD',[{id:'return',name:'のぞむ（エネルギーを山札にもどしてベンチにもダメージ）'},{id:'skip',name:'のぞまない（追加効果なし）'}],1,1);
    else{
-    // The snipe cannot be performed at all (e.g. a cost discount such as
-    // きらめく結晶 lets the attack be used with fewer Energy attached than
-    // the return count, or there is no Bench target). Say so explicitly
-    // instead of skipping every selection sheet silently, which looked
-    // like the Bench snipe simply did not happen.
-    const reasons=[...(units<plan.count?[`もどせるエネルギーが${plan.count}個ない`]:[]),...(!o.bench.length?['相手のベンチポケモンがいない']:[])];
+    // The snipe cannot be performed at all (no Energy attached to return,
+    // or no Bench target). Say so explicitly instead of skipping every
+    // selection sheet silently, which looked like the Bench snipe simply
+    // did not happen.
+    const reasons=[...(!units?['もどせるエネルギーがない']:[]),...(!o.bench.length?['相手のベンチポケモンがいない']:[])];
     add('returnMode','CARD',[{id:'skip',name:`のぞまない（${reasons.join('・')}ため追加効果なし）`}],1,1);
    }
-   cardRequest('energy',possible?eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,plan)})):[],0,possible?Math.min(plan.count,eligible.length):0);
+   cardRequest('energy',possible?eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,plan)})):[],0,possible?Math.min(returnCount,eligible.length):0);
    if(possible){
-    out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:plan.count,optional:true,error:'RETURN_ENERGY_EXACT_UNITS'}];
+    out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:returnCount,optional:true,error:'RETURN_ENERGY_EXACT_UNITS'}];
     out.at(-1).dependencies=[{kind:'requiresSelection',key:'returnMode',value:'return'}];
    }
    cardRequest('returnTarget',o.bench,0,Math.min(1,o.bench.length));
@@ -2899,8 +2903,12 @@ function verifyRequests(g,actor,card,effect,action){
    if(mode==='return')assert(chosen.length>0,'RETURN_ENERGY_MODE_MISMATCH');
    if(mode==='skip')assert(!chosen.length&&!targets.length,'RETURN_ENERGY_MODE_MISMATCH');
    if(chosen.length){
+    // Return as many as are attached, up to the printed count (official
+    // ruling for cost discounts and copied attacks).
+    const available=(card.energyCards||[]).reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0);
+    const required=Math.min(plan.count,available);
     const supplied=chosen.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0);
-    assert(supplied>=plan.count&&chosen.every(c=>supplied-selectedAttachmentUnits(card,c,plan)<plan.count),'RETURN_ENERGY_EXACT_UNITS');
+    assert(supplied>=required&&chosen.every(c=>supplied-selectedAttachmentUnits(card,c,plan)<required),'RETURN_ENERGY_EXACT_UNITS');
    }
    assert(targets.length===(chosen.length&&other.bench.length?1:0),'RETURN_ENERGY_TARGET_MISMATCH');
   }
@@ -6817,7 +6825,7 @@ function completeAction(g,actor,option){
     if(supplied>=plan.count)break;
     const units=selectedAttachmentUnits(card,energy,plan);if(units>0){chosen.push(id(energy));supplied+=units;}
    }
-   action.selections.energy=supplied>=plan.count&&other.bench.length?chosen:[];
+   action.selections.energy=supplied>0&&other.bench.length?chosen:[];
    if(action.selections.energy.length)action.selections.returnMode=['return'];
    else action.selections.returnMode=['skip'];
    // Prefer a Bench target that can actually take the damage; a protected
