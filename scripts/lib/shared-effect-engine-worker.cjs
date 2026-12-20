@@ -10152,7 +10152,7 @@ function verifyCase(t, e, captureBrowserProof) {
       verifyPrintedAttack(before,after,e,Number(e.damage));
       assert(defendingSide.bench.some(c=>c.id===selectedId));
       assert(effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===selectedId&&ev.amount===plan.amount));
-      const decline=port(before),bad={...action,selections:{...action.selections,energy:[],returnTarget:[]}};
+      const decline=port(before),bad={...action,selections:{...action.selections,energy:[],returnTarget:[],...(action.selections.returnMode?{returnMode:['skip']}:{})}};
       assert(decline.dispatch('you',bad).ok);
       assert(!decline.getSnapshot().history.slice(before.history.length).some(ev=>ev.details?.command==='RETURN_TO_DECK'&&ev.details.fromZone==='attached'));
     }else{

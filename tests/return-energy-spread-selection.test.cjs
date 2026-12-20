@@ -96,10 +96,10 @@ function pumpOption(port, actor, activeId) {
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
   const rt = atk.requests.find(r => r.key === 'returnTarget');
-  const withEnergy = E.resolveReferenceRequest(rt, atk.requests, { energy: [s.energyIds[0]] });
+  const withEnergy = E.resolveReferenceRequest(rt, atk.requests, { returnMode: ['return'], energy: [s.energyIds[0]] });
   assert.equal(withEnergy.min, 1, 'energy chosen -> bench target required');
   assert.equal(withEnergy.max, 1);
-  const declined = E.resolveReferenceRequest(rt, atk.requests, { energy: [] });
+  const declined = E.resolveReferenceRequest(rt, atk.requests, { returnMode: ['skip'], energy: [] });
   assert.equal(declined.min, 0, 'energy declined -> no bench target');
   assert.equal(declined.max, 0);
   console.log('PASS bench-target request follows the energy selection');
@@ -110,7 +110,7 @@ function pumpOption(port, actor, activeId) {
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
   assert(r.ok, 'full pair dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   const opp = after.players.find(p => p.id === 'ai'), me = after.players.find(p => p.id === 'you');
@@ -126,7 +126,7 @@ function pumpOption(port, actor, activeId) {
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
   assert(r.ok, 'decline dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   const opp = after.players.find(p => p.id === 'ai'), me = after.players.find(p => p.id === 'you');
@@ -159,7 +159,7 @@ function pumpOption(port, actor, activeId) {
   assert(E.isSelectionAllowed(er.candidates, [s.energyIds[1]], er.constraints || []), 'partial pick stays selectable');
   assert(E.isSelectionAllowed(er.candidates, s.energyIds, er.constraints || []), 'exact-unit pick allowed');
   assert.equal(port.dispatch('you', { ...atk.action, selections: { energy: [s.energyIds[1]], returnTarget: [s.benchId] } }, { origin: 'HUMAN' }).ok, false, '2 of 3 units rejected');
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
   assert(r.ok, 'both cards (3 units) dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   assert.equal(after.players.find(p => p.id === 'ai').bench[0].damage, 120);
@@ -179,8 +179,8 @@ function pumpOption(port, actor, activeId) {
   const localBench = local.players.find(p => p.id === 'ai').bench[0];
   const localEnergy = localActive.energyCards.map(c => c.id);
   const rt = atk.requests.find(r => r.key === 'returnTarget');
-  assert.equal(E.resolveReferenceRequest(rt, atk.requests, { energy: [localEnergy[0]] }).min, 1, 'mirrored target required');
-  const action = { ...atk.action, selections: { energy: localEnergy, returnTarget: [localBench.id] } };
+  assert.equal(E.resolveReferenceRequest(rt, atk.requests, { returnMode: ['return'], energy: [localEnergy[0]] }).min, 1, 'mirrored target required');
+  const action = { ...atk.action, selections: { returnMode: ['return'], energy: localEnergy, returnTarget: [localBench.id] } };
   const r = localPort.dispatch('you', clone(action), { origin: 'HUMAN' });
   assert(r.ok, 'guest mirrored dispatch ' + JSON.stringify(r.errors));
   const canonicalPort = loadPort(clone(canonical));
