@@ -386,7 +386,15 @@ function strategicRoutePlan(own,profile,runtime,prior){
  return {primary,backup,control,draw,continuity:typeof prior?.destination!=='string'?'new':primary?.destination===prior.destination?'maintained':primary?'changed':'unavailable'};
 }
 
+let decisionStrategies;
 function strategyFor(g, own, opponent, runtime, prior) {
+  const cached = decisionStrategies?.get(g);
+  if (cached && cached.own === own && cached.prior === prior) return cached.result;
+  const result = computeStrategy(g,own,opponent,runtime,prior);
+  decisionStrategies?.set(g,{own,prior,result});
+  return result;
+}
+function computeStrategy(g, own, opponent, runtime, prior) {
   const profile = own.strategyDeckProfile?.size === 60 && own.strategyDeckProfile.energy && own.strategyDeckProfile.evolutionLines
     ? own.strategyDeckProfile : deckProfile([...field(own), ...own.hand, ...own.discard]);
   const resolveUnits=runtime?.energyUnits?card=>{
@@ -1274,6 +1282,103 @@ function openingTerminals(own,outcome){
   return {actions,terminal,probability:c.probability,value:terminal.ready?104:pay?86:c.value};
  });
 }
+// Benchmark replaces this constant in its isolated VM only.
+const MIDGAME_STAGE = 8;
+function midgameEvaluator(own, enemy, strategy, runtime, stage = MIDGAME_STAGE) {
+  const { primary, backup } = strategy.plan;
+  const draw = c => c.abilities?.some(a =>
+    ['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(a.plan?.mechanic));
+  const locks = a => Boolean(DISRUPTION_BASE[a.plan?.mechanic]);
+  const control = strategy.profile.openingRoles?.control > 0 ||
+    strategy.profile.attackRoutes?.some(r => r.attacks?.some(locks));
+  const style = !control && strategy.deck === 'pressure' ? 'aggro' : control ? 'control' : 'balanced';
+  function inspect(c) {
+    const units = resolvedUnits(c, runtime);
+    let ready = 0, close = 0, lock = false;
+    const needed = new Set();
+    for (const a of c.attacks || []) {
+      if (!Array.isArray(a.cost)) continue;
+      const gap = attackMissing(a.cost, units);
+      const damage = printedDamageEstimate(a).damage;
+      if (!gap) {
+        ready = Math.max(ready, damage);
+        lock ||= locks(a);
+      } else if (gap === 1) {
+        close = Math.max(close, damage);
+        if (damage > ready) for (const t of missingTyped(a.cost, units)) needed.add(t);
+      }
+    }
+    return { c, ready, close, lock, needed };
+  }
+  // A ready reply dominates an uncertain attachment. A bench attacker
+  // also needs a switch. These are priors, never proof of a forced loss.
+  const threats = field(enemy).map(inspect);
+  function reply(target) {
+    const loss = damage => damage >= hp(target) ? 28 * prizes(target) :
+      12 * damage / Math.max(1,hp(target));
+    return Math.max(0, ...threats.map(({c,ready,close}) => {
+      const immediate = loss(ready);
+      return (c === enemy.active ? 1 : .45) *
+        (immediate + .45 * Math.max(0, loss(close) - immediate));
+    }));
+  }
+  function value(side) {
+    const [front,...bench] = field(side).map(inspect);
+    if (!front) return -100;
+    const team = [front,...bench];
+    const reserve = Math.max(0,...bench.map(b=>Math.max(b.ready,.52*b.close)));
+    const pressure = Math.min(240,front.ready,hp(enemy.active)) / 9;
+    let score = pressure + Math.min(240,reserve)/12;
+    if (stage >= 2) score -= reply(front.c);
+    if (stage >= 3) {
+      const unique = new Set();
+      for (const card of side.hand || []) {
+        const key = card.energyType || card.species || card.name || id(card);
+        if (unique.has(key)) continue;
+        unique.add(key);
+        if (card.evolvesFrom && team.some(b=>(b.c.species||b.c.name)===card.evolvesFrom)) score += 8;
+        else if (card.kind === 'energy' && team.some(b=>b.needed.has('*')||b.needed.has(card.energyType))) score += 7;
+        else if (card.plan?.commands?.some(k=>/DRAW|SEARCH/.test(k))) score += 5;
+      }
+    }
+    if (stage >= 4 && side.deckCount > 3) {
+      const engines = team.filter(b=>draw(b.c)).length;
+      score += Math.min(2, engines) * 6 + (engines ? 5 : 0);
+    }
+    if (stage >= 5) score -= Math.max(0,...bench.map(b =>
+      reply(b.c) * (prizes(b.c) >= enemy.prizes ? .5 : prizes(b.c)>1 ? .24 : .08)));
+    if (stage >= 6) {
+      const conditions = new Set([front.c.statusCondition,...(front.c.referenceExtraStatuses||[])]);
+      const tick = (conditions.has('POISONED') ? 10*(front.c.referencePoisonCounters||1) : 0)
+        + (conditions.has('BURNED') ? 20 : 0);
+      score -= tick >= hp(front.c) ? 30*prizes(front.c) : tick/2;
+      if (conditions.has('PARALYZED')) score -= 18;
+      if (conditions.has('ASLEEP') || conditions.has('CONFUSED')) score -= 10;
+    }
+    if (stage >= 7) {
+      const main = team.find(b=>id(b.c)===primary?.targetId);
+      const second = team.find(b=>id(b.c)===backup?.targetId);
+      const rebuild = !main?.ready || reply(main.c) >= 24*prizes(main.c);
+      if (style === 'aggro') score += .6*pressure;
+      if (front.lock) score += style === 'control' ? 18 : 6;
+      if (rebuild && second) {
+        // Trade a cheap threat for a turn to complete the main route.
+        if (second === front && (front.lock || front.ready) && prizes(front.c)<prizes(main?.c)) score += 14;
+        score += Math.max(second.ready,.6*second.close)/16;
+      } else if (main === front) score += 6;
+    }
+    return score;
+  }
+  const before = value(own);
+  return side => Math.max(-42,Math.min(42,value(side)-before));
+}
+
+function preferMidgame(score, best, margin, random = Math.random) {
+  const gap = score - best - margin;
+  return MIDGAME_STAGE >= 8 && Math.abs(gap) <= 2 && Math.max(Math.abs(score),Math.abs(best)) < 500
+    ? random() < .5 + gap/5 : gap > 0;
+}
+
 function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
@@ -1298,6 +1403,8 @@ function chooseStrategicCandidate(input, tactical = false) {
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g,own,opponent,runtime,input.priorStrategy);
+    const midgame = tactical && strategy.phase === 'exchange'
+      ? midgameEvaluator(own,opponent,strategy,runtime) : null;
     const estimate = { probes: 18 };
     const context = tactical ?
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
@@ -1404,7 +1511,12 @@ function chooseStrategicCandidate(input, tactical = false) {
         }
       }
       if (!state && action.type !== 'bench_basic') score *= 1-0.2*strategy.objective.priorities.finish;
-      if (score > best.score + (8+7*strategy.objective.priorities.finish)) best = { action, score };
+      const margin = 8+7*strategy.objective.priorities.finish;
+      if (midgame && state && score > -500 && score < 500)
+        score += midgame(state.players.find(p=>p.id===actor));
+      const comparable = MIDGAME_STAGE >= 8 && midgame && best.prepared && action.type === best.action.type;
+      if (comparable ? preferMidgame(score,best.score,0) : score > best.score + margin)
+        best = { action, score, prepared:true };
     }
     // An expensive search must compete with an available multi-stage
     // search supporter. Both outcomes remain unknown until actual resolution.
@@ -2222,6 +2334,12 @@ function strategicDecisionSummary(input,action,runtime,reason){
 }
 function getStrategicDecisionReceipt(action){return strategicReceipts.get(action)||null;}
 function chooseTacticalCandidate(input){
+ const previous = decisionStrategies;
+ decisionStrategies = new WeakMap();
+ try { return standardDecision(input); }
+ finally { decisionStrategies = previous; }
+}
+function standardDecision(input){
  const action=chooseTacticalCandidateCore(input);
  try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'));if(receipt)strategicReceipts.set(action,receipt);}catch{}
  return action;
