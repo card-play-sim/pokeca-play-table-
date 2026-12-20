@@ -3915,21 +3915,54 @@ window.PokecaMobileBuild='263';
     if(onlineSession?.pkg)session.setPackage(onlineSession.pkg);
     return rtc;
   }
+  // A transient ICE interruption often leaves the same data channel
+  // open. Its open event will not fire a second time.
+  function rtcProbe(){
+    if(!rtc||rtc.channel?.readyState!=='open'||rtc.channel.bufferedAmount>65536)return;
+    try{
+      if(!rtc.session.probe()&&rtc.interrupted){
+        rtc.interrupted=false;
+        rtcSetPhase('connected','');
+        rtc.session.onConnected();
+      }
+    }catch{rtc.interrupted=true;rtcSetPhase('disconnected');rtcStartDisconnectGrace();}
+  }
+  function rtcRecover(pc){
+    if(!rtc||rtc.pc!==pc||!rtc.interrupted)return;
+    if(rtc.channel?.readyState==='open'){
+      rtc.sync='pending';
+      rtcProbe();
+    }else if(rtc.seat==='host'&&rtc.channel?.readyState==='closed'&&
+             pc.connectionState==='connected'&&!rtc.reopening&&onlineSession?.pkg?.stage==='playing'){
+      rtc.reopening=true;
+      try{rtcWireChannel(pc.createDataChannel('pokeca-online'));}
+      catch{rtcSetPhase('failed','通信路を復元できませんでした。再接続をお試しください。');}
+    }
+  }
+  window.addEventListener('online',rtcProbe);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)rtcProbe();});
   function rtcSendLocal(){
     if(!rtc||!onlineSession)return;
     try{
-      if(rtc.channel?.readyState==='open')rtc.session.localPackageUpdated(onlineSession.pkg);
+      if(!rtc.interrupted&&rtc.channel?.readyState==='open')rtc.session.localPackageUpdated(onlineSession.pkg);
       else{rtc.session.setPackage(onlineSession.pkg);toast('未接続のため手は端末に記録しました。再接続すると相手と同期します');}
-    }catch(error){toast('送信できません：'+error.message);}
+    }catch(error){rtc.interrupted=true;rtcSetPhase('disconnected');rtcStartDisconnectGrace();rtcProbe();toast('送信できません：'+error.message);}
   }
   async function rtcOnEvent(event){
     try{
+      if(event.type==='verified'){
+        if(rtc&&(rtc.interrupted||rtc.sync==='pending')){
+          rtc.interrupted=false;rtc.sync='ok';rtcSetPhase('connected','');
+        }
+        return;
+      }
       if(event.type==='status'){if(rtc){if(event.status==='connected'){rtc.sync='pending';rtcSetPhase('connected');}else if(rtc.phase!=='failed')rtcSetPhase('disconnected');}render();return;}
       if(event.type==='error'){if(rtc)rtc.sync='error';toast('通信対戦の同期エラー：'+event.code+'。再接続をお試しください');render();return;}
       if(event.type==='invitation'){onlineSession={pkg:event.pkg,seat:'guest',mode:'realtime'};onlineSave();rtcGuestAccept(event.pkg);return;}
       if(event.type==='package'||event.type==='ready'){
         if(!rtc)return;
         rtc.sync='ok';
+        if(rtc.interrupted){rtc.interrupted=false;rtcSetPhase('connected','');}
         const seat=rtc.seat;
         const previousStage=onlineSession?.pkg?.stage;
         onlineSession={pkg:event.pkg,seat,mode:'realtime'};onlineSave();
@@ -3946,24 +3979,49 @@ window.PokecaMobileBuild='263';
   }
   function rtcWireChannel(channel){
     rtc.channel=channel;
-    channel.onopen=()=>{if(!rtc||rtc.channel!==channel)return;rtc.sync='pending';rtcSetPhase('connected');rtc.session.onConnected();render();};
-    channel.onclose=()=>{if(!rtc||rtc.channel!==channel)return;rtc.session.onDisconnected();if(rtc.phase!=='failed'){rtcSetPhase('disconnected');rtcStartDisconnectGrace();}toast('相手との接続が切れました。再接続できます');render();};
+    const owner=rtc,pc=rtc.pc;
+    const current=()=>rtc===owner&&rtc.pc===pc&&rtc.channel===channel;
+    channel.onopen=()=>{
+      if(!current())return;
+      owner.reopening=false;owner.interrupted=false;
+      owner.sync='pending';rtcSetPhase('connected','');owner.session.onConnected();
+      const tick=()=>{
+        if(!current()||channel.readyState!=='open')return;
+        if(onlineSession?.pkg?.stage==='playing')rtcProbe();
+        setTimeout(tick,15000);
+      };
+      setTimeout(tick,15000);
+    };
+    channel.onclose=()=>{
+      if(!current())return;
+      owner.interrupted=true;
+      owner.session.onDisconnected();
+      if(pc.connectionState==='connected'||owner.phase!=='failed'){
+        rtcSetPhase('disconnected');rtcStartDisconnectGrace();
+        if(!owner.reopening)setTimeout(()=>{if(current())rtcRecover(pc);},300);
+      }
+      if(pc.connectionState!=='closed')toast('相手との接続を確認しています。対戦は端末に保存されています');
+    };
     channel.onerror=()=>{if(rtc&&rtc.channel===channel)rtcSetPhase('failed','接続でエラーが発生しました。再接続をお試しください。');render();};
     channel.onmessage=event=>{if(!rtc||rtc.channel!==channel)return;try{rtc.session.receive(String(event.data));}catch(error){if(rtc)rtc.sync='error';toast('受信データを確認できません：'+error.message);render();}};
   }
   function rtcNewPeer(seat){
     rtcEnsureSession(seat);
     rtcClearConnectTimers();
+    rtc.channel=null;rtc.interrupted=false;rtc.reopening=false;
     if(rtc.pc)try{rtc.pc.close();}catch{}
     const pc=new RTCPeerConnection({iceServers:RT().buildIceServers(rtcTurnConfig())});
     rtc.pc=pc;rtc.channel=null;rtc.phase='waiting';rtc.phaseReason='';
     const failDirect=()=>{rtcSetPhase('failed','直接接続できませんでした。回線の組み合わせによっては中継（TURN）設定が必要です。');toast('直接接続できませんでした。案内を確認してください');};
-    const noteDisconnected=()=>{if(rtc.phase==='connected'||rtc.phase==='connecting'){rtcSetPhase('disconnected');rtcStartDisconnectGrace();}};
+    const noteDisconnected=()=>{if(rtc.phase==='connected'||rtc.phase==='connecting'){
+      rtc.interrupted=rtc.interrupted||rtc.channel?.readyState==='open';
+      rtcSetPhase('disconnected');rtcStartDisconnectGrace();
+    }};
     pc.oniceconnectionstatechange=()=>{
       if(!rtc||rtc.pc!==pc)return;
       const state=pc.iceConnectionState;
       if(state==='checking'){if(rtc.phase!=='connected'){rtcSetPhase('connecting');rtcStartConnectTimer();}}
-      else if(state==='connected'||state==='completed'){if(rtc.disconnectTimer){clearTimeout(rtc.disconnectTimer);rtc.disconnectTimer=null;}}
+      else if(state==='connected'||state==='completed'){rtcRecover(pc);}
       else if(state==='disconnected')noteDisconnected();
       else if(state==='failed')failDirect();
       else if(state==='closed'){if(rtc.phase!=='failed'&&rtc.phase!=='idle')rtcSetPhase('disconnected');}
@@ -3972,11 +4030,11 @@ window.PokecaMobileBuild='263';
       if(!rtc||rtc.pc!==pc)return;
       const state=pc.connectionState;
       if(state==='connecting'){if(rtc.phase==='waiting'||rtc.phase==='disconnected'){rtcSetPhase('connecting');rtcStartConnectTimer();}}
-      else if(state==='connected'){if(rtc.disconnectTimer){clearTimeout(rtc.disconnectTimer);rtc.disconnectTimer=null;}}
+      else if(state==='connected'){rtcRecover(pc);}
       else if(state==='disconnected')noteDisconnected();
       else if(state==='failed')failDirect();
     };
-    pc.ondatachannel=event=>rtcWireChannel(event.channel);
+    pc.ondatachannel=event=>{if(rtc?.pc===pc&&seat==='guest')rtcWireChannel(event.channel);};
     rtcRenderPhase();
     return pc;
   }
@@ -3991,7 +4049,7 @@ window.PokecaMobileBuild='263';
   }
   async function rtcHostOffer(options={}){
     let pc;
-    if(options.restart&&rtc?.pc&&rtc.pc.connectionState!=='closed'&&rtc.channel){
+    if(options.restart&&rtc?.pc&&rtc.pc.connectionState==='connected'&&rtc.channel?.readyState==='open'){
       // Re-offer on the same PeerConnection with an ICE restart: the
       // data channel and session survive, only connectivity is redone.
       pc=rtc.pc;
