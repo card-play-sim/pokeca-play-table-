@@ -999,3 +999,17 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .rtc-qr .rtc-scan{width:100%;font-size:16px}
 .rtc-qr p{margin:6px 0;font-size:14px}
 .rtc-qr-warning{padding:9px 12px;border-left:4px solid #b36b00;background:#fff4d9;color:#503400;font-size:14px;line-height:1.5}
+/* Interrupted matches keep the current board behind this dialog. */
+#rtc-recovery{position:fixed;inset:0;margin:auto;width:min(92vw,410px);height:fit-content;max-height:90dvh;overflow:auto;box-sizing:border-box;padding:26px 22px 22px;border:0;border-radius:22px;background:#fff;color:#142b40;box-shadow:0 16px 60px #091b3440;text-align:left}
+#rtc-recovery::backdrop{background:rgb(6 21 39 / 72%)}
+#rtc-recovery h2{font-size:clamp(21px,6vw,26px);line-height:1.35;margin:10px 0 12px;outline:none}
+#rtc-recovery p{font-size:16px;line-height:1.65;margin:0 0 20px}
+#rtc-recovery .resume-step{font-size:14px;color:#006a65;font-weight:800;margin:0}
+#rtc-recovery textarea{box-sizing:border-box;width:100%;font-size:16px;line-height:1.5;padding:12px;border:1px solid #8093a6;border-radius:12px;resize:none;margin-bottom:16px;overflow-wrap:anywhere}
+#rtc-recovery #resume-note{font-size:14px;color:#ae361f}
+#rtc-recovery #resume-note:empty{display:none}
+#rtc-recovery #resume-next,#resume-return{background:#006962;color:white;font-size:18px;font-weight:800;border:none;border-radius:14px;min-height:58px;padding:12px 18px;width:100%;touch-action:manipulation}
+#rtc-recovery #resume-next:disabled{opacity:.55}
+#rtc-recovery #resume-hide{position:absolute;right:6px;top:6px;width:44px;height:44px;background:transparent;color:#455769;border:0;font-size:26px}
+#resume-return{position:fixed;inset:auto 12px calc(16px + env(safe-area-inset-bottom)) auto;width:auto;z-index:10000}
+#resume-return[hidden]{display:none}
