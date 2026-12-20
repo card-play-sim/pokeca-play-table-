@@ -973,9 +973,11 @@ window.PokecaMobileBuild='263';
     const thumbs=[...groups.values()].map(g=>{
       // Reuse the same verified image/fallback pipeline as the hand and board.
       const image=cardArt(g.energy);
-      return `<span class="attached-energy-card${g.special?' special-energy':''}" title="${esc(g.label)} ${g.count}枚" aria-label="${esc(g.label)} ${g.count}枚">${image}<b>${g.count}</b></span>`;
+      const fullName=g.energy.name||(g.special?'特殊エネルギー':(g.energy.energyType||'')+'エネルギー');
+      const shortLabel=g.special?fullName:(g.energy.energyType||fullName);
+      return `<span class="attached-energy-card${g.special?' special-energy':''}" data-attached-name="${esc(fullName)}" data-attached-count="${g.count}" data-attached-kind="${g.special?'special-energy':'energy'}" title="${esc(g.label)} ${g.count}枚" aria-label="${esc(g.label)} ${g.count}枚"><span class="attached-energy-thumb">${image}<b>${g.count}</b></span><span class="attached-energy-label">${esc(shortLabel)}</span></span>`;
     }).join('');
-    const tools=(card.tools||[]).map(tool=>`<span class="attached-energy-card attached-tool-card" title="${esc(tool.name)}" aria-label="どうぐ：${esc(tool.name)}">${cardArt(tool,{showProvisionalTitle:false})}</span>`).join('');
+    const tools=(card.tools||[]).map(tool=>`<span class="attached-energy-card attached-tool-card" data-attached-name="${esc(tool.name)}" data-attached-count="1" data-attached-kind="tool" title="${esc(tool.name)}" aria-label="どうぐ：${esc(tool.name)}"><span class="attached-energy-thumb">${cardArt(tool,{showProvisionalTitle:false})}</span><span class="attached-energy-label">${esc(tool.name)}</span></span>`).join('');
     const energyCount=card.energyCards?.length||0,toolCount=card.tools?.length||0;
     return `<span class="attached-energy-strip attached-energy-images" aria-label="装着エネルギー ${energyCount}枚${toolCount?'・どうぐ '+toolCount+'枚':''}">${thumbs}${tools}</span>`;
   }
