@@ -106,3 +106,21 @@ const lock=scenario(5,(p,take,mon)=>{
 },['attack_turn','retreat','end_turn']);
 assert.equal(lock.action.type,'attack_turn','keep disruption while the main line cannot pay');
 console.log('PASS search before spending, six-card draw, pre-evolution attachment, lock exit, reserve, energy search');
+
+const recon=scenario(5,(p,take,mon,enemy)=>{
+ p.active=mon('ドラメシヤ','超');
+ p.bench.push(mon('ドロンチ'));
+ p.hand.push(take('基本炎エネルギー'));
+},['attack_turn','use_ability','attach_energy','end_turn']);
+assert(recon.menu.some(a=>a.type==='attack_turn'));
+assert.equal(recon.action.type,'use_ability','get free information before committing energy with a short hand');
+
+const refill=scenario(7,(p,take,mon,enemy)=>{
+ p.active=mon('ヨノワール','超','超','炎');
+ p.hand.push(take('リーリエの決心'));
+ enemy.deck.push(enemy.active);
+ enemy.active=asField(takeFromDeck(enemy,'ドラパルトex'));
+},['play_supporter','attack_turn','end_turn']);
+assert(refill.menu.some(a=>a.type==='attack_turn'));
+assert.equal(refill.action.type,'play_supporter','refresh a one-card hand before a payable non-KO');
+console.log('PASS opening free information and short-hand replenishment');

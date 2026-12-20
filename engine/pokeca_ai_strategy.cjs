@@ -2470,7 +2470,13 @@ function openingResource(input,runtime,closing=false){
  if(!own?.active||!enemy?.active||!own.strategyDeckProfile?.inventory||
     own.prizes<=2||enemy.prizes<=2||own.deckCount<10||g.turnNumber>8)return;
  const gap=openingGaps(own,runtime);
- if(!gap.energy&&!gap.bench&&!gap.evolution&&own.hand.length>3)return;
+ // A full board can still run out of usable resources. Treat a hand with
+ // no playable development as thin, even when it contains several cards.
+ const development=menu.some(a=>['evolve','attach_energy','bench_basic'].includes(a.type));
+ const thin=own.hand.length<=3||(!development&&own.hand.length<=5);
+ const shortage=gap.energy||gap.bench||gap.evolution;
+ if(!shortage&&!thin&&!closing)return;
+ const attacking=menu.some(a=>a.type==='attack_turn');
  const first=g.turnNumber===1;
  let best=0,choice;
  for(const a of menu){
@@ -2484,10 +2490,22 @@ function openingResource(input,runtime,closing=false){
   const bench=commands.includes('BENCH_FROM_ZONE');
   if(bench&&(!gap.bench||own.bench.length>=3))continue;
   if(!closing&&!free&&!(first&&a.type==='play_item'&&(search||draw&&!commands.includes('RETURN_TO_DECK'))))continue;
-  if(!closing&&menu.some(m=>m.type==='attack_turn'))continue;
+  if(!closing&&attacking){
+   // Spending a free draw before committing a resource may expose a better
+   // evolution or attachment. Keep immediate knockouts and opaque hits.
+   if(!free||!thin||commands.includes('RETURN_TO_DECK')&&!search||
+      menu.some(move=>{
+       if(move.type!=='attack_turn')return false;
+       const hit=runtime.previewAIAttack(g,g.turnPlayer,move,{evaluateKnockout:true});
+       return !hit?.exact||hit.win||hit.prizes||hit.damage>=hp(enemy.active);
+      }))continue;
+  }
+  if(!shortage&&!thin&&!(draw&&a.type==='play_supporter'&&!development))continue;
   if(a.type==='play_item'&&draw&&commands.includes('RETURN_TO_DECK'))continue;
   if(draw&&plan.limit&&plan.limit<=own.hand.length)continue;
   if(commands.includes('ATTACH_ENERGY')&&!gap.energy)continue;
+  if(a.type==='play_supporter'&&draw&&commands.includes('RETURN_TO_DECK')&&
+     !thin&&!shortage&&own.hand.length>6)continue;
   const score=free?110:energy&&gap.energy?100:bench?88:search&&!energy&&(gap.evolution||gap.bench)?74:
     draw?40+18*Number(gap.energy)+10*Number(gap.evolution)+8*Number(gap.bench):0;
   if(score>best){best=score;choice=a;}
@@ -2503,7 +2521,21 @@ function openingBeforeClose(input,normal,runtime,expired){
  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||!own.strategyDeckProfile?.inventory)return normal;
  const hit=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true}):{damage:0};
- if(hit?.win||hit?.prizes||hit?.damage>=Math.min(120,hp(enemy.active)))return normal;
+ if(hit?.win||hit?.prizes||hit?.damage>=hp(enemy.active))return normal;
+ // Before a strong non-KO, only replenish a short hand if the attack
+ // remains payable and its exact damage is preserved after emptying it.
+ if(hit?.damage>=120){
+  if(!hit.exact||own.hand.length>3||own.deckCount<10||expired())return normal;
+  const draw=menu.find(a=>{
+   if(a.type!=='play_supporter'||a.referenceTrainerCoinStart)return false;
+   const cmds=effectPlan(own,a,runtime)?.commands||[];
+   return cmds.includes('DRAW')&&cmds.every(c=>['RETURN_TO_DECK','SHUFFLE_DECK','DRAW'].includes(c));
+  });
+  if(!draw||menu.some(a=>a.type==='attach_energy'||a.type==='evolve'))return normal;
+  const empty={...g,players:g.players.map(p=>p===own?{...p,hand:[]}:p)};
+  const next=runtime.previewAIAttack(empty,actor,normal,{evaluateKnockout:true});
+  return next?.exact&&next.damage===hit.damage&&!normal.selections?draw:normal;
+ }
  const lock=own.active.attacks?.some(a=>LOCK_ATTACK_VALUE[a.plan?.mechanic]);
  if(lock){
   const exits=menu.filter(a=>a.type==='retreat'||a.type==='play_item'&&effectPlan(own,a,runtime)?.commands?.includes('SWITCH'));
