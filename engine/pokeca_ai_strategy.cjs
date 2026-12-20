@@ -856,9 +856,70 @@ function publicExchange(g, actor, hit, runtime, budget) {
 function effectPlan(own, action, runtime) {
   if (action.type === 'use_ability') {
     const source = field(own).find(card => id(card) === action.sourceInstanceId);
-    return runtime.record(source)?.abilities?.find(a => a.effectId === action.abilityId)?.plan;
+    return runtime.record?.(source)?.abilities?.find(a => a.effectId === action.abilityId)?.plan;
   }
-  return runtime.record(own.hand.find(card => id(card) === action.cardId))?.mainPlan;
+  return runtime.record?.(own.hand.find(card => id(card) === action.cardId))?.mainPlan;
+}
+
+
+// Voluntary self-knockout abilities trade a Pokemon (and the Prize the
+// opponent takes for it) for their effect. That trade is only worth it for
+// a knockout now, a knockout combined with this turn's attack, or a late
+// closing line. Non-lethal counters early -- the 2026-12-20 playtest scene
+// sacrificed a support Pokemon and a Prize for 50 damage on a full-HP
+// two-Prize Active the same turn's attack still could not knock out --
+// must be held. General criteria only: Prizes, remaining HP, reserves and
+// the prize race, never card names.
+function selfKnockoutAssessment(g, own, opponent, action, runtime) {
+  if (action.type !== 'use_ability') return null;
+  const holder = field(own).find(card => id(card) === action.sourceInstanceId);
+  const plan = effectPlan(own, action, runtime);
+  if (!holder || plan?.selfKnockout !== true) return null;
+  const holderPrizes = prizes(holder);
+  const reserves = own.bench.filter(card => card !== holder).length;
+  // Giving away the last Prize(s) loses on the spot unless this also wins.
+  const fatalGift = opponent.prizes - holderPrizes <= 0;
+  if (plan.mechanic !== 'MASS_PLACE_COUNTERS' || plan.target !== 'choice' || plan.predicate) {
+    // Energy-route and other self-knockout effects are acceleration whose
+    // sacrifice is the printed cost; only the fatal gift is held back.
+    return { justified: !fatalGift, rank: fatalGift ? -80 : 18 };
+  }
+  const counters = (plan.amount || 0) * 10;
+  const targetId = action.selections?.target?.[0] || action.targetIds?.[0];
+  const target = field(opponent).find(card => id(card) === targetId) ||
+    [...field(opponent)].sort((a, b) => hp(a) - hp(b))[0];
+  if (!target || counters <= 0) return { justified: false, rank: -80 };
+  const lethal = counters >= hp(target);
+  const winsNow = lethal && own.prizes <= prizes(target);
+  if (fatalGift && !winsNow) return { justified: false, rank: -80 };
+  let attackDamage = 0;
+  if (holder !== own.active && own.active) {
+    const units = resolvedUnits(own.active, runtime);
+    for (const attack of cardAttacks(own.active, runtime)) {
+      if (Array.isArray(attack.cost) && attackMissing(attack.cost, units) === 0)
+        attackDamage = Math.max(attackDamage, printedDamageEstimate(attack).damage || 0);
+    }
+  }
+  const comboKO = target === opponent.active && !lethal &&
+    counters + attackDamage >= hp(target);
+  const early = own.prizes >= 5 && opponent.prizes >= 4;
+  if (lethal) {
+    const fairTrade = prizes(target) > holderPrizes || winsNow ||
+      (target.stage || 0) >= 1 || (reserves >= 2 && !early);
+    return fairTrade
+      ? { justified: true, rank: 300 + 60 * prizes(target) }
+      : { justified: false, rank: -60 };
+  }
+  if (comboKO && prizes(target) >= holderPrizes)
+    return { justified: true, rank: 280 + 50 * prizes(target) };
+  // Non-lethal counters only close a game that is already being closed:
+  // few Prizes left on our side, a multi-Prize target left in next-turn
+  // knockout range, and reserves to spare.
+  const closing = own.prizes <= 3 && opponent.prizes >= 3 && reserves >= 2 &&
+    prizes(target) >= 2 && hp(target) - counters <= Math.max(attackDamage, 120);
+  return closing
+    ? { justified: true, rank: 30 }
+    : { justified: false, rank: -80 };
 }
 
 // Only our known hand can establish an evolution route. Score marginal
@@ -1035,6 +1096,15 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     // worth more in the Active spot (a payable disruption attack, a main
     // attacker) than the current Active, credit the attachment with most
     // of that retreat's value so the two-step line competes fairly.
+    // Energy beyond an already payable main attack, or onto a Pokemon
+    // whose role is to knock itself out, is usually wasted while a
+    // reserve attacker is still short.
+    const readyAttack = cardAttacks(target, runtime).some(a => Array.isArray(a.cost)
+      && attackMissing(a.cost, resolvedUnits(target, runtime)) === 0
+      && ((printedDamageEstimate(a).damage || 0) >= 100 || DISRUPTION_BASE[a.plan?.mechanic])
+      && resolvedUnits(prepared, runtime).length > a.cost.length);
+    if (readyAttack) rank -= 34;
+    if (runtime.record?.(target)?.abilities?.some(a => a.plan?.selfKnockout === true)) rank -= 26;
     if (active && own.bench.length) {
       const unitsAfter = resolvedUnits(prepared, runtime).length;
       const cost = retreatCostOf(target, runtime);
@@ -1070,6 +1140,12 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   if (action.type === 'retreat') {
     const replacement = own.bench.find(c => id(c) === action.benchInstanceId);
     return replacement ? retreatRankValue(own, opponent, strategy, runtime, replacement, action.energyIds?.length || 0) : 0;
+  }
+  if (action.type === 'play_stadium') {
+    // Playing a Stadium is free: it costs neither the Supporter nor
+    // the attack, so it must outrank attacking now or it never happens.
+    if (!g.stadium) return 190;
+    return g.stadiumOwner === own.id ? 6 : 250;
   }
   if (!['play_item', 'play_supporter', 'use_ability', 'use_stadium'].includes(action.type) || action.referenceTrainerCoinStart) return 0;
   const plan = effectPlan(own, action, runtime);
@@ -1130,6 +1206,8 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
         const card=own.hand.find(c=>id(c)===ident),source=own.hand.find(c=>id(c)===action.cardId);
         return sum+(card?discardResourceCost(own,card,source,runtime)*0.48:0);
        },0):0);
+  const sacrifice = selfKnockoutAssessment(g, own, opponent, action, runtime);
+  if (sacrifice) return sacrifice.rank;
   return Math.max(0, draw + search + energy + enabling + pressure + healing + disruption - cost);
 }
 
@@ -2371,7 +2449,7 @@ function chooseTacticalCandidateCore(input) {
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
   if(gate.win)return gate.win;
   input={...input,legalActions:gate.actions};
-  input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
+  input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(holdPrematureSelfKO(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime),runtime);
   input=conserveProtectionBench(input,runtime);
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
@@ -2634,8 +2712,26 @@ function avoidLastPokemonSelfKO(input,runtime){
   if(alive.length!==1)return input;
   const holder=alive[0];
   const filtered=legalActions.filter(a=>a.type!=='use_ability'||a.sourceInstanceId!==id(holder)||
-    runtime.record(holder)?.abilities?.find(e=>e.effectId===a.abilityId)?.plan?.selfKnockout!==true);
+    runtime.record?.(holder)?.abilities?.find(e=>e.effectId===a.abilityId)?.plan?.selfKnockout!==true);
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
+}
+
+
+// Hold premature voluntary self-knockouts out of the policy menu entirely;
+// the human legal menu is unchanged. A safe alternative must remain.
+function holdPrematureSelfKO(input, runtime) {
+  const { observation: g, legalActions } = input;
+  if (!g?.referenceEffectValidation || g.pendingReferenceChoice || g.pendingPrizeSelection ||
+    !legalActions.some(a => a.type === 'end_turn' || a.type === 'attack_turn')) return input;
+  const own = g.players.find(p => p.id === g.turnPlayer);
+  const opponent = g.players.find(p => p.id !== g.turnPlayer);
+  if (!own?.active || !opponent?.active) return input;
+  const filtered = legalActions.filter(a => {
+    const assessment = selfKnockoutAssessment(g, own, opponent, a, runtime);
+    return !assessment || assessment.justified;
+  });
+  return filtered.length === legalActions.length || !filtered.length
+    ? input : { ...input, legalActions: filtered };
 }
 
 // With little time left before deck-out, conserve a bench slot and the next
@@ -2705,7 +2801,7 @@ function conserveProtectionBench(input,runtime){
 }
 // Preparation credit for the first two distinct counter-transfer roles.
 function counterDevelopment(own,target,runtime){
- if(!target||!runtime.record(target)?.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket))return false;
+ if(!target||!runtime.record?.(target)?.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket))return false;
  const profile=own.strategyDeckProfile;
  const brain=c=>runtime.record(c)?.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket);
  const checkup=field(own).some(c=>runtime.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'));
@@ -3230,7 +3326,7 @@ function holdCounterEvolution(input,runtime){
  const kept=legalActions.filter(a=>{
    if(a.type!=='evolve')return true;
    const target=field(own).find(c=>id(c)===a.targetInstanceId),next=own.hand.find(c=>id(c)===a.cardId);
-   if(!target||!next||target===own.active||hp(target)<=60||runtime.record(target)?.abilities?.length)return true;
+   if(!target||!next||target===own.active||hp(target)<=60||runtime.record?.(target)?.abilities?.length)return true;
    const plan=runtime.record(next)?.abilities?.find(x=>isDeckEvolutionAcceleration(x.plan))?.plan;
    if(!plan||plan.target!=='own'||!plan.team||plan.limit<2||plan.holderType||plan.holderTypes||plan.holderNames)return true;
    // Restrict to the counter setup with no other demonstrated switching line.
@@ -3840,7 +3936,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
     publish(action,detail);
   };
   const runtime=require('./pokeca_reference_effect_runtime');
-  input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
+  input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(holdPrematureSelfKO(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime),runtime);
   // Mandatory bounded direct-win check before the optional search deadline.
   // Use only the public legal menu and canonical terminal proof; never guess a win.
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
@@ -3914,5 +4010,77 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+// Called privately during action completion. Only eligible unordered candidates
+// enter this scorer. Never serialize the pool or its scores into policy input.
+function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium}) {
+ const name=c=>c.species||c.name;
+ const routes=profile.attackRoutes||[];
+ const follows=(line,n)=>line.name===n||line.from===n||
+   routes.some(mid=>mid.from===n&&mid.name===line.from);
+ const plans=c=>[...(record(c)?.abilities||c.abilities||[]),...(record(c)?.attacks||c.attacks||[])].map(a=>a.plan).filter(Boolean);
+ const draw=c=>plans(c).some(p=>p.commands?.includes('DRAW')||/RECON|DRAW/.test(p.mechanic));
+ const control=c=>plans(c).some(p=>/LOCK|DISRUPT|PREVENT_ITEM/.test(p.mechanic));
+ const needDraw=!field.some(draw)&&!held.some(draw);
+ const needControl=!field.some(control)&&!held.some(control);
+ const energy=new Map();
+ for(const mon of field){
+  const units=energyUnits(mon);
+  for(const line of routes){
+   if(!follows(line,name(mon)))continue;
+   for(const attack of line.attacks||[]){
+    const available=units.concat(held.filter(c=>c.kind==='energy').map(c=>[c.energyType]));
+    const missing=[];
+    for(const t of attack.cost.filter(t=>t!=='無')){
+     const i=available.findIndex(u=>u.includes(t));
+     if(i<0)missing.push(t);else available.splice(i,1);
+    }
+    for(const t of missing)energy.set(t,Math.max(energy.get(t)||0,
+      80+Math.min(30,attack.damage/10)+units.length*4-missing.length*5+(line.name===name(mon)?12:0)));
+   }
+  }
+ }
+ const scores=new Map();
+ for(const c of pool){
+  const n=name(c),facts=record(c)?.facts||c;
+  const copies=held.filter(h=>name(h)===n).length;
+  const present=field.filter(h=>name(h)===n).length;
+  const stranded=field[0]&&(record(field[0])?.facts?.retreatCost??field[0].retreatCost??0)>energyUnits(field[0]).length;
+  let score=0;
+  if(c.kind==='energy'){
+   score=energy.get(c.energyType)||Math.max(0,(stranded?30:20)-held.filter(h=>h.energyType===c.energyType).length*15);
+  }else if(c.kind==='pokemon'){
+   const targets=field.filter(h=>name(h)===facts.evolvesFrom);
+   const strong=routes.some(r=>follows(r,n)&&r.attacks?.length);
+   const role=(strong?24:0)+(needDraw&&draw(c)?26:0)+(needControl&&control(c)?18:0);
+   if(targets.length>copies){
+    const ready=targets.some(h=>turn>2&&h.enteredTurn<turn&&h.evolvedTurn!==turn);
+    score=(ready?66:55)+role+Math.min(16,8*Math.max(...targets.map(h=>energyUnits(h).length)));
+   }else if(facts.basic&&space){
+    score=35+Math.min(profile.evolutionLines?.[n]||0,4)*3+role+
+      (held.some(h=>(record(h)?.facts||h).evolvesFrom===n)?18:0)-present*28-copies*40;
+   }else if(!stadium&&facts.evolvesFrom&&!copies){
+    if(held.some(h=>name(h)===facts.evolvesFrom))score=42+role;
+    else if(routes.some(r=>r.name===facts.evolvesFrom&&field.some(h=>name(h)===r.from)))score=30+role;
+   }
+  }else{
+   const commands=record(c)?.mainPlan?.commands||[];
+   score=20+(needDraw&&commands.includes('DRAW')?40:0)+(stranded&&commands.some(x=>x.includes('SWITCH'))?55:0)-copies*35;
+  }
+  scores.set(c,score);
+ }
+ // Re-evaluate marginal value after each pick, including earlier stages
+ // selected in the same search. Stable ties keep canonical ID order.
+ return (remaining,picked)=>{
+  let best=null,value=-Infinity;
+  for(const c of remaining){
+   const from=(record(c)?.facts||c).evolvesFrom;
+   const score=scores.get(c)+(from&&picked.some(h=>name(h)===from)?58:0)
+     -picked.filter(h=>name(h)===name(c)).length*(bench?55:45);
+   if(score>value){best=c;value=score;}
+  }
+  return {best,value};
+ };
+}
+
+module.exports = { rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
