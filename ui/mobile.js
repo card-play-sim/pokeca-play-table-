@@ -3739,17 +3739,23 @@ window.PokecaMobileBuild='263';
     if(!guest){
       $('rtc-in-clear').onclick=()=>{$('rtc-in').value='';$('rtc-in').focus();$('rtc-note').textContent='';};
       $('rtc-apply').onclick=async()=>{
+        const text=$('rtc-in').value;
+        // Lock the field the moment the import starts: ICE events can
+        // show the connecting phase while setRemoteDescription is still
+        // pending, and the field must already read as consumed then (a
+        // second press must not look like a fresh failure either). A
+        // rejected answer re-enables the field so the paste can be fixed.
+        $('rtc-in').disabled=true;$('rtc-apply').disabled=true;$('rtc-in-clear').disabled=true;
         try{
           $('rtc-note').textContent='接続しています…';
-          await onApply($('rtc-in').value);
-          // The answer is consumed: lock the field so a second press
-          // cannot look like a fresh failure, and let the phase display
-          // report the connection progress from here.
-          $('rtc-in').disabled=true;$('rtc-apply').disabled=true;$('rtc-in-clear').disabled=true;
+          await onApply(text);
           $('rtc-note').textContent='応答を取り込みました。相手とつないでいます…';
           rtcRenderPhase();
         }
-        catch(error){$('rtc-note').textContent='取り込めません：'+error.message;}
+        catch(error){
+          $('rtc-in').disabled=false;$('rtc-apply').disabled=false;$('rtc-in-clear').disabled=false;
+          $('rtc-note').textContent='取り込めません：'+error.message;
+        }
       };
     }
     $('rtc-close').onclick=()=>closeSheet();

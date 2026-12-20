@@ -195,8 +195,12 @@ async def main():
         await click(host, "#rtc-apply")
         await host.wait_for_function(
             "document.querySelector('#rtc-status').textContent.includes('つないでいます')", timeout=10000)
-        assert await host.evaluate("document.querySelector('#rtc-in').disabled"), "answer field locked after import"
-        assert await host.evaluate("document.querySelector('#rtc-apply').disabled"), "apply button locked after import"
+        # The connecting phase can be displayed by an ICE event before
+        # the import handler finishes, so wait for the lock itself
+        # instead of reading it once right after the status text.
+        await host.wait_for_function(
+            "document.querySelector('#rtc-in').disabled && document.querySelector('#rtc-apply').disabled",
+            timeout=10000)
         await host.wait_for_function(
             "!document.querySelector('#rtc-failure').hidden", timeout=20000)
         status = await host.text_content("#rtc-status")
