@@ -1385,6 +1385,21 @@ window.PokecaMobileBuild='263';
   async function resolveAction(option,{entryConfirmed=false}={}){let action=clone(option.action);
     if(option.energyRequest){const ids=await selectCards({title:'にげるためのエネルギーを選ぶ',...option.energyRequest});if(!ids)return;action.energyIds=ids;}
     if(option.targets){const id=await selectCards({title:'特性の対象を選ぶ',min:1,max:1,candidates:option.targets.map(id=>{const state=view();const owner=state.players.find(p=>idOf(p.active)===id||p.bench.some(b=>idOf(b)===id));const index=owner?.bench.findIndex(b=>idOf(b)===id)??-1;const mon=owner?.active&&idOf(owner.active)===id?owner.active:owner?.bench[index];return {id,name:(owner?.id==='you'?'自分':'相手')+' '+(index>=0?'ベンチ'+(index+1):'バトル場')+' · '+(mon?.name||getCard(id)?.card.name||id)+(mon?.hp!=null?' · 残りHP '+Math.max(0,Number(mon.hp)-Number(mon.damage||0)):'')};})});if(!id)return;action.targetIds=id;}
+    const pump=option.kind==='attack'&&option.label==='げきりゅうポンプ';
+    if(pump){
+      // The engine pre-fills an action for legality checks. Never treat that
+      // preview as the player's decision, even when Active damage is lethal.
+      const energy=option.requests?.find(r=>r.key==='energy');
+      const bench=option.requests?.find(r=>r.key==='returnTarget');
+      if(!energy||!bench){
+        toast('げきりゅうポンプの選択情報がありません。ワザを中止しました','error');
+        return;
+      }
+      const reason=!energy.max?'もどせるエネルギーが3個ぶんありません。':!bench.max?'相手のベンチにポケモンがいません。':'';
+      const message=reason?reason+'バトル場だけに「げきりゅうポンプ」を使いますか？':'「げきりゅうポンプ」を使いますか？ 次に、山札にもどすエネルギーを選びます。';
+      if(!await confirmAction(message)){closeSheet();return;}
+      action.selections={};
+    }
     const counterMove=(option.requests||[]).some(r=>r.kind==='COUNT'&&r.key==='count')&&['source','target'].every(key=>(option.requests||[]).some(r=>r.key===key));
     // All bench targeting goes through the engine-provided legal candidate list.
     // Never permit free-form damage or counter placement from the UI.
@@ -1418,8 +1433,11 @@ window.PokecaMobileBuild='263';
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
     }
+    if(pump&&action.selections.energy?.length&&option.requests.some(r=>r.key==='returnTarget'&&r.max>0)&&!action.selections.returnTarget?.length){
+      toast('ベンチが未選択のためワザを中止しました','error');return;
+    }
     if(option.kind==='retreat'&&!await confirmAction(`エネルギー${action.energyIds.length}枚をトラッシュして、選んだベンチへにげます。実行しますか？`)){closeSheet();return;}
-    if(option.kind==='attack'&&!await confirmAction('「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
+    if(option.kind==='attack'&&!pump&&!await confirmAction('「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
     if(option.kind==='fossil_discard'&&!await confirmAction('この化石とついているカードをトラッシュしますか？')){closeSheet();return;}
     if(option.kind==='ability'&&!entryConfirmed&&!await confirmAction('特性「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
     const previousHistoryLength=view().history.length;
