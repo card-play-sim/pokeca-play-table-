@@ -64,11 +64,16 @@ async def use_pump(page, info, target_id):
     await page.locator('[data-action-kind="attack-menu"]').wait_for(timeout=10000)
     await page.locator('[data-action-kind="attack-menu"]').tap()
     await page.locator('[data-action-kind="attack"][data-attack-index="1"]').tap()
+    await page.locator('#confirm-dialog button', has_text='実行する').tap()
+    assert not (await snap(page)).get('pendingPrizeSelection')
     await page.locator('#selection-cards').wait_for(timeout=10000)
+    confirm = page.locator('#selection-confirm')
+    assert await confirm.inner_text() == 'バトル場のみ'
     for eid in info['energyIds']:
         await page.locator(f'#selection-cards [data-selection-id="{eid}"]').first.tap()
         await page.wait_for_timeout(150)
-    assert await page.locator('#selection-confirm').is_enabled()
+    assert await confirm.is_enabled()
+    assert await confirm.inner_text() == 'ベンチを選ぶ'
     await page.locator('#selection-confirm').tap()
     # The Bench target sheet must appear after the energy choice.
     await page.wait_for_function(
@@ -77,8 +82,6 @@ async def use_pump(page, info, target_id):
     await page.locator(f'#selection-cards [data-selection-id="{target_id}"]').first.tap()
     await page.wait_for_timeout(200)
     await page.locator('#selection-confirm').tap()
-    await page.locator('#confirm-dialog').wait_for(timeout=10000)
-    await page.locator('#confirm-dialog button', has_text='実行する').tap()
     await page.wait_for_function(
         "PokecaMobile.port.getSnapshot().players[0].active.energyCards.length===0",
         timeout=10000)
@@ -101,6 +104,8 @@ async def main():
         await page.locator(f'#self-active [data-card-id="{info["activeId"]}"]').tap()
         await page.locator('[data-action-kind="attack-menu"]').tap()
         await page.locator('[data-action-kind="attack"][data-attack-index="1"]').tap()
+        await page.locator('#confirm-dialog button', has_text='実行する').tap()
+        assert not (await snap(page)).get('pendingPrizeSelection')
         await page.locator('#selection-cards').wait_for(timeout=10000)
         for eid in info['energyIds']:
             await page.locator(f'#selection-cards [data-selection-id="{eid}"]').first.tap()
@@ -118,7 +123,6 @@ async def main():
         await page.locator(f'#selection-cards [data-selection-id="{info["teraId"]}"]').first.tap()
         await page.wait_for_timeout(200)
         await page.locator('#selection-confirm').tap()
-        await page.locator('#confirm-dialog button', has_text='実行する').tap()
         await page.wait_for_function(
             "PokecaMobile.port.getSnapshot().players[0].active.energyCards.length===0",
             timeout=10000)
@@ -155,6 +159,16 @@ async def main():
         prevented = [h for h in state['history'] if h.get('details', {}).get('command') == 'PREVENT_DAMAGE']
         assert prevented == [], prevented
 
+        # Active KO must not start prize selection before the Bench hit.
+        info = await page.evaluate(SETUP.replace(
+            "g.players[1].bench =",
+            "g.players[1].active.damage = 250; g.players[1].bench ="))
+        await use_pump(page, info, info['tankId'])
+        state = await snap(page)
+        foe = state['players'][1]
+        tank = next(c for c in [foe.get('active'), *foe['bench']] if c and c['id'] == info['tankId'])
+        assert tank['damage'] == 120
+        assert state.get('pendingPrizeSelection')
         assert not errors, errors
         await browser.close()
         print('GEKIRU_PUMP_BENCH_BROWSER_PASS')
