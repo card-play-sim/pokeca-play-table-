@@ -37,6 +37,7 @@ on:
       - 'tests/test_g_base_008_browser.py'
       - 'tests/test_control_002_browser.py'
       - 'tests/test_telepath_energy_browser.py'
+      - 'tests/test_gekiru_pump_bench_browser.py'
       - 'tests/test_battle_end_screen_browser.py'
       - 'tests/telepath-energy-drop-ui.test.cjs'
       - 'tests/browser_opening.py'
@@ -142,6 +143,7 @@ jobs:
                 python tests/test_ui_control_008_browser.py
                 python tests/test_control_002_browser.py
                 python tests/test_telepath_energy_browser.py
+                python tests/test_gekiru_pump_bench_browser.py
                 python tests/test_battle_end_screen_browser.py
                 python tests/test_g_base_008_browser.py
                 ;;
