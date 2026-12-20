@@ -179,8 +179,8 @@ function createSession({ seat, send, onEvent } = {}) {
     send(text);
   };
   const helloOf = () => pkg
-    ? { kind: 'hello', matchId: pkg.matchId, stage: pkg.stage, actions: pkg.actions.length, headHash: pkg.headHash }
-    : { kind: 'hello', matchId: null, stage: 'none', actions: 0, headHash: null };
+    ? { kind: 'hello', probeVersion: 1, matchId: pkg.matchId, stage: pkg.stage, actions: pkg.actions.length, headHash: pkg.headHash }
+    : { kind: 'hello', probeVersion: 1, matchId: null, stage: 'none', actions: 0, headHash: null };
 
   function adoptPackage(next, reason) {
     pkg = clone(next);
@@ -248,6 +248,14 @@ function createSession({ seat, send, onEvent } = {}) {
       else if (seat === 'host' && (pkg.stage === 'playing' || pkg.stage === 'finished')) transmit({ kind: 'start', pkg });
       else transmit(helloOf());
     },
+    // Health checks compare public heads without reloading an identical
+    // board (which would dismiss an in-progress local selection).
+    probe() {
+      if (!connected || peerHello?.probeVersion !== 1 || !pkg ||
+          !['playing','finished'].includes(pkg.stage)) return false;
+      transmit({ ...helloOf(), kind: 'probe' });
+      return true;
+    },
     onConnected() {
       connected = true;
       emit({ type: 'status', status: 'connected' });
@@ -273,6 +281,20 @@ function createSession({ seat, send, onEvent } = {}) {
       if (!message || message.format !== MESSAGE_FORMAT) throw Error('RTC_MESSAGE_FORMAT');
       switch (message.kind) {
         case 'hello': reconcile(message); return;
+        case 'probe':
+        case 'probe-reply': {
+          if (!pkg || !['playing','finished'].includes(pkg.stage)) return;
+          if (message.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          if (message.kind === 'probe') transmit({ ...helloOf(), kind: 'probe-reply' });
+          // On an ordered channel only the side that is behind asks for
+          // history. Never push a stale snapshot across an in-flight move.
+          if (message.actions > pkg.actions.length) requestSync();
+          else if (message.actions === pkg.actions.length) {
+            if (message.headHash !== pkg.headHash) emit({type:'error',code:'RTC_DIVERGED'});
+            else emit({type:'verified'});
+          }
+          return;
+        }
         case 'invitation': {
           if (seat !== 'guest') throw Error('RTC_INVITATION_SEAT');
           OB.validatePackage(message.pkg);

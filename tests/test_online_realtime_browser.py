@@ -202,6 +202,13 @@ async def main():
         _, host, herr = await new_page(browser, pw, decks)
         _, guest, gerr = await new_page(browser, pw, decks)
 
+        await host.evaluate("""() => {
+          const create=RTCPeerConnection.prototype.createDataChannel;
+          RTCPeerConnection.prototype.createDataChannel=function(...args){
+            window.testPC=this;
+            return window.testChannel=create.apply(this,args);
+          };
+        }""")
         # Host creates a realtime match and shows the offer payload.
         await click(host, "#online-battle-open")
         await click(host, "#online-realtime")
@@ -274,6 +281,23 @@ async def main():
         await receipt.wait_for(state="visible", timeout=5000)
         assert await receipt.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
         assert "相手の行動" in await receipt.inner_text()
+
+        # ICE can recover without another channel open event.
+        await host.evaluate("""() => {
+          const pc=window.testPC;
+          Object.defineProperty(pc,'iceConnectionState',{value:'disconnected',configurable:true});
+          pc.oniceconnectionstatechange();
+          if(PokecaMobile.onlineRealtime.debug().phase!=='disconnected')throw Error('missing outage');
+          delete pc.iceConnectionState;
+          pc.oniceconnectionstatechange();
+        }""")
+        await host.wait_for_function("PokecaMobile.onlineRealtime.status().includes('対戦できます')", timeout=10000)
+        assert (await package(host))["headHash"] == guest_pkg["headHash"]
+        # Real channel shutdown with the underlying peer still connected.
+        await host.evaluate("() => {window.oldChannel=window.testChannel;window.oldChannel.close()}")
+        await host.wait_for_function("window.testChannel!==window.oldChannel && PokecaMobile.onlineRealtime.status().includes('対戦できます')", timeout=15000)
+        await guest.wait_for_function("PokecaMobile.onlineRealtime.status().includes('対戦できます')", timeout=15000)
+        assert (await package(host))["headHash"] == (await package(guest))["headHash"]
 
         # Guest ends its turn; the host advances to turn 3.
         await end_turn(guest)
