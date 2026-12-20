@@ -35,11 +35,12 @@ async function step(m,id,fn){
 (async()=>{
  const decks=await loadTournamentDecks();
  const times=[[],[]],results=[];
+ let ties=0;
  for(let i=0;i<24;i++)for(const seat of seats){
   const seed=730011+i*7919;
   const m=start(decks,seed,seats[i%2]);
   let x=seed;
-  policyVM.math.random=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
+  policyVM.math.random=()=>{ties++;return (x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296;};
   for(let j=0;j<600&&m.state().status==='active';j++){
    const g=m.state(),id=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
    await step(m,id,q=>{
@@ -58,5 +59,5 @@ async function step(m,id,fn){
   a.sort((x,y)=>x-y);
   return {n:a.length,p95:a[Math.ceil(a.length*.95)-1],max:a.at(-1)};
  });
- console.log('SUMMARY',JSON.stringify({stage,results:results.join(''),stats}));
+ console.log('SUMMARY',JSON.stringify({stage,ties,results:results.join(''),stats}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
