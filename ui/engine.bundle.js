@@ -10365,7 +10365,9 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const exposure = threat * (6 + (prizes(card) - 1) * 20 + (hp(card) <= 70 ? 16 : 0) + (hp(card) <= 40 ? 8 : 0));
     const space = own.bench.length >= 4 ? 30 : own.bench.length === 3 ? 12 : 0;
     const redundancy = deployed && !evolutionInHand && own.bench.length >= 2 ? (deployed >= 2 ? 30 : own.bench.length >= 3 ? 22 : 16) : 0;
-    return (own.bench.length === 0 ? 95 : 8) + roleValue + lineValue + 10 * opening
+    const develop=phase==='setup'&&own.deckCount>=10&&own.bench.length<4&&deployed<2&&
+      (role.strongLine&&evolves||role.support||evolutionInHand)&&own.prizes>2&&opponent.prizes>2;
+    return (develop?24+redundancy*.75+space*.5:0)+(own.bench.length === 0 ? 95 : 8) + roleValue + lineValue + 10 * opening
       - exposure - (roleValue >= 40 ? space * 0.4 : space) - redundancy
       - (own.bench.length ? 30 * finishing : 0);
   }
@@ -10465,8 +10467,12 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   }
   const commands = plan?.commands || [];
   const hand = own.hand.length;
-  const draw = commands.includes('DRAW') && own.deckCount > 2 ? Math.max(0, (4+2*opening) - hand) * 9 : 0;
-  const search = commands.includes('SEARCH_DECK') && own.deckCount > 0 ? (11+19*opening) : 0;
+  const gaps=own.strategyDeckProfile?.inventory&&needsDevelopment(own,opponent,strategy.objective)&&
+    (commands.includes('DRAW')||commands.includes('SEARCH_DECK'))?openingGaps(own,runtime):null;
+  const draw = commands.includes('DRAW') && own.deckCount > 2 ? Math.max(0, (4+2*opening) - hand) * 9+
+    (gaps&&action.type!=='play_item'?24*Number(gaps.energy)+18*Number(gaps.evolution)+12*Number(gaps.bench):0) : 0;
+  const search = commands.includes('SEARCH_DECK') && own.deckCount > 0 ? (11+19*opening)+
+    (gaps?.energy&&(commands.includes('ATTACH_ENERGY')||/energy/i.test(plan.category||''))?48:gaps?.bench||gaps?.evolution?16:0) : 0;
   const energy = commands.includes('ATTACH_ENERGY') && Math.max(0, ...own.bench.map(power)) < 75 ? 22 : 0;
   // An energy search that can fetch exactly the types a main attack is
   // missing converts into that attack: attach-by-effect searches enable it
@@ -10764,7 +10770,7 @@ function preferMidgame(score, best, margin, random = Math.random) {
     ? random() < .5 + gap/5 : gap > 0;
 }
 
-function chooseStrategicCandidate(input, tactical = false) {
+function chooseStrategicCandidate(input, tactical = false, expired = () => false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
@@ -10825,6 +10831,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     let best = (tactical && attackScores.find(row => row.action === normal)) || { action: normal, score: 24 };
     for (const row of attackScores) if (row.score > best.score) best = row;
     for (const { action, preparation } of preparations) {
+      if (expired()) return best.action;
       const state = runtime.previewAITransition(g, actor, action, { tactical });
       let score = preparation;
       if (state && estimate.probes > 0) {
@@ -10836,6 +10843,7 @@ function chooseStrategicCandidate(input, tactical = false) {
           (action.type==='bench_basic'&&move.type==='attach_energy'&&move.target===own.bench.length?1000:0) }))
           .sort((a, b) => b.score - a.score).slice(0, 2);
         for (const { action: followup, score: followupScore } of ordered) {
+          if (expired()) return best.action;
           if (estimate.probes < 4) break;
           estimate.probes--;
           const after = runtime.previewAITransition(state, actor, followup, { tactical });
@@ -10871,6 +10879,7 @@ function chooseStrategicCandidate(input, tactical = false) {
             score = Math.max(score, preparation + chain);
           }
         }
+        if (expired()) return best.action;
         const plans = [];
         for (const position of positions) for (const move of position.moves) {
           const hit = runtime.previewAIAttack(position.state, actor, move, { evaluateKnockout: true });
@@ -11739,13 +11748,146 @@ function standardDecision(input){
  try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'));if(receipt)strategicReceipts.set(action,receipt);}catch{}
  return action;
 }
+// Two manual attachments can develop a line while its evolutions are still
+// unknown. Use only registered routes, visible cards and the legal menu.
+function needsDevelopment(own,enemy,objective){
+ // Reopen development after losing an attacker. Preserve resources near
+ // deck-out or a short prize race, even with an incomplete board.
+ return own.deckCount>=10&&own.prizes>2&&enemy.prizes>2&&
+   (objective.phase==='setup'||objective.readyCount<2||own.hand.length<=3);
+}
+
+function openingGaps(own,runtime){
+ const routes=own.strategyDeckProfile?.attackRoutes||[],roster=field(own);
+ const hand=own.hand.filter(c=>c.kind==='energy').map(c=>[c.energyType]);
+ let evolution=false,energy=false,main=false;
+ for(const mon of roster){
+  const name=mon.species||mon.name,units=runtime.energyUnits(mon);
+  for(const r of routes){
+   if(r.from===name&&!own.hand.some(h=>h.evolvesFrom===name))evolution=true;
+   if(r.name!==name&&r.from!==name&&!routes.some(m=>m.from===name&&m.name===r.from))continue;
+   for(const attack of r.attacks){
+    main=true;
+    const need=attackMissing(attack.cost,units);
+    if(need&&need-attackMissing(attack.cost,units.concat(hand))<Math.min(2,need))energy=true;
+   }
+  }
+ }
+ return {energy:energy||(!main&&!hand.length),evolution,bench:!main||own.bench.length<3};
+}
+
+function openingResource(input,runtime,closing=false){
+ const {observation:g,legalActions:menu}=input;
+ const own=g.players.find(p=>p.id===g.turnPlayer),enemy=g.players.find(p=>p!==own);
+ if(!own?.active||!enemy?.active||!own.strategyDeckProfile?.inventory||
+    !needsDevelopment(own,enemy,strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))return;
+ const gap=openingGaps(own,runtime);
+ // A full board can still run out of usable resources. Treat a hand with
+ // no playable development as thin, even when it contains several cards.
+ const development=menu.some(a=>['evolve','attach_energy','bench_basic'].includes(a.type));
+ const thin=own.hand.length<=3||(!development&&own.hand.length<=5);
+ const shortage=gap.energy||gap.bench||gap.evolution;
+ if(!shortage&&!thin&&!closing)return;
+ const attacking=menu.some(a=>a.type==='attack_turn');
+ const searchFirst=shortage&&!own.turnLimits?.supporterUsed&&
+   !menu.some(a=>a.type==='play_supporter')&&
+   !own.normalEnergyAttached&&own.bench.length<3;
+ let best=0,choice;
+ for(const a of menu){
+  if(!['play_item','play_supporter','use_ability'].includes(a.type)||a.referenceTrainerCoinStart)continue;
+  const plan=effectPlan(own,a,runtime),commands=plan?.commands||[];
+  const search=commands.includes('SEARCH_DECK'),draw=commands.includes('DRAW');
+  if(!search&&!draw||commands.some(k=>!['DRAW','RETURN_TO_DECK','SHUFFLE_DECK','SEARCH_DECK','ADD_TO_HAND','REVEAL','ATTACH_ENERGY','BENCH_FROM_ZONE'].includes(k)))continue;
+  const free=a.type==='use_ability'&&!commands.includes('ATTACH_ENERGY')&&
+    (commands.length===1&&draw||search&&commands.includes('ADD_TO_HAND'));
+  const energy=search&&(commands.includes('ATTACH_ENERGY')||/energy/i.test(plan.category||''));
+  const bench=commands.includes('BENCH_FROM_ZONE');
+  if(bench&&(!gap.bench||own.bench.length>=3))continue;
+  if(!closing&&!free&&!(searchFirst&&a.type==='play_item'&&(search||draw&&!commands.includes('RETURN_TO_DECK'))))continue;
+  if(!closing&&attacking){
+   // Spending a free draw before committing a resource may expose a better
+   // evolution or attachment. Keep immediate knockouts and opaque hits.
+   if(!free||!thin||commands.includes('RETURN_TO_DECK')&&!search||
+      menu.some(move=>{
+       if(move.type!=='attack_turn')return false;
+       const hit=runtime.previewAIAttack(g,g.turnPlayer,move,{evaluateKnockout:true});
+       return !hit?.exact||hit.win||hit.prizes||hit.damage>=hp(enemy.active);
+      }))continue;
+  }
+  if(!shortage&&!thin&&!(draw&&a.type==='play_supporter'&&!development))continue;
+  if(a.type==='play_item'&&draw&&commands.includes('RETURN_TO_DECK'))continue;
+  if(draw&&plan.limit&&plan.limit<=own.hand.length)continue;
+  if(commands.includes('ATTACH_ENERGY')&&!gap.energy)continue;
+  if(a.type==='play_supporter'&&draw&&commands.includes('RETURN_TO_DECK')&&
+     !thin&&!shortage&&own.hand.length>6)continue;
+  const score=free?110:energy&&gap.energy?100:bench?88:search&&!energy&&(gap.evolution||gap.bench)?74:
+    draw?40+18*Number(gap.energy)+10*Number(gap.evolution)+8*Number(gap.bench):0;
+  if(score>best){best=score;choice=a;}
+ }
+ return choice;
+}
+
+// Compare the lock with paid, legal attacks after a switch. A weak hit
+// without a knockout should not foreclose a useful draw or evolution.
+function openingBeforeClose(input,normal,runtime,expired){
+ const {observation:g,legalActions:menu}=input,actor=g.turnPlayer;
+ if(!['attack_turn','end_turn'].includes(normal?.type)||expired())return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||!own.strategyDeckProfile?.inventory||
+    !needsDevelopment(own,enemy,strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))return normal;
+ const hit=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true}):{damage:0};
+ if(hit?.win||hit?.prizes||hit?.damage>=hp(enemy.active))return normal;
+ // Before a strong non-KO, only replenish a short hand if the attack
+ // remains payable and its exact damage is preserved after emptying it.
+ if(hit?.damage>=120){
+  if(!hit.exact||own.hand.length>3||own.deckCount<10||expired())return normal;
+  const draw=menu.find(a=>{
+   if(a.type!=='play_supporter'||a.referenceTrainerCoinStart)return false;
+   const cmds=effectPlan(own,a,runtime)?.commands||[];
+   return cmds.includes('DRAW')&&cmds.every(c=>['RETURN_TO_DECK','SHUFFLE_DECK','DRAW'].includes(c));
+  });
+  if(!draw||menu.some(a=>a.type==='attach_energy'||a.type==='evolve'))return normal;
+  const empty={...g,players:g.players.map(p=>p===own?{...p,hand:[]}:p)};
+  const next=runtime.previewAIAttack(empty,actor,normal,{evaluateKnockout:true});
+  return next?.exact&&next.damage===hit.damage&&!normal.selections?draw:normal;
+ }
+ const lock=own.active.attacks?.some(a=>LOCK_ATTACK_VALUE[a.plan?.mechanic]);
+ if(lock){
+  const exits=menu.filter(a=>a.type==='retreat'||a.type==='play_item'&&effectPlan(own,a,runtime)?.commands?.includes('SWITCH'));
+  for(const a of exits.slice(0,5)){
+   if(expired())break;
+   const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+   if(!next)continue;
+   const promoted=next.players.find(p=>p.id===actor).active;
+   if(!promoted||id(promoted)===id(own.active))continue;
+   for(const move of runtime.previewAIOptions(next,actor,{attacks:4,preparations:0}).moves){
+    const after=runtime.previewAIAttack(next,actor,move,{evaluateKnockout:true});
+    if(after.exact&&(after.win||after.damage>=hp(enemy.active)||
+       after.damage>=Math.max(120,(hit.damage||0)+80+25*(a.energyIds?.length||0))))return a;
+   }
+  }
+  if(normal.type==='attack_turn'&&LOCK_ATTACK_VALUE[own.active.attacks?.[normal.attackIndex]?.plan?.mechanic])return normal;
+ }
+ const resource=openingResource(input,runtime,true);
+ if(!resource)return normal;
+ const plan=effectPlan(own,resource,runtime);
+ if(plan.commands.includes('RETURN_TO_DECK')&&resource.type==='play_supporter'){
+  const spend=menu.find(a=>a.type==='evolve'&&own.hand.some(c=>id(c)===a.cardId&&
+    c.abilities?.some(x=>x.plan?.commands?.some(k=>['DRAW','SEARCH_DECK'].includes(k)))));
+  if(spend)return spend;
+ }
+ return resource;
+}
+
 function chooseTacticalCandidateCore(input) {
   const g=input.observation,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection)return chooseTacticalBase(input);
   if(Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))
     return input.legalActions.find(a=>a.type==='end_turn')||input.legalActions[0];
   const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
-  const started=clock(),expired=()=>clock()-started>=850;
+  // Allow an in-flight synchronous preview and receipt generation to finish
+  // inside the standard policy's 900 ms wall-clock target.
+  const started=clock(),expired=()=>clock()-started>=640;
   const runtime=require('./pokeca_reference_effect_runtime');
   // Keep the canonical terminal gate before early/midgame preferences.
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
@@ -11753,6 +11895,8 @@ function chooseTacticalCandidateCore(input) {
   input={...input,legalActions:gate.actions};
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(holdPrematureSelfKO(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime),runtime);
   input=conserveProtectionBench(input,runtime);
+  const early=openingResource(input,runtime);
+  if(early)return early;
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
   try{
@@ -11782,6 +11926,7 @@ function chooseTacticalCandidateCore(input) {
     take(preserveItemLockAttack(input,chosen,runtime,expired));
     take(preservePublicSplashRoleAttachment(input,chosen,runtime,expired));
     take(avoidRedundantControlAttachment(input,chosen,runtime,expired));
+    take(openingBeforeClose(input,chosen,runtime,expired));
     take(choosePublicNextTurnSafety(input,chosen,runtime,expired));
   }catch(_){/* retain the last canonical legal decision */}
   return chosen;
@@ -11798,7 +11943,8 @@ function chooseTacticalBase(input,expired=()=>false) {
   }catch(_){/* preserve existing legal policy */}
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
-  const normal=chooseStrategicCandidate(input,true);
+  const normal=chooseStrategicCandidate(input,true,expired);
+  if(expired())return normal;
   if(input.observation?.pendingReferenceChoice){
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
   }
@@ -11812,16 +11958,22 @@ function chooseTacticalBase(input,expired=()=>false) {
         .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
       if(routes.length)return routes[0].a;
     }
+    if(expired())return normal;
     const ordered=chooseSelfAttachDrawOrder(input,normal,runtime);
     if(ordered!==normal)return ordered;
+    if(expired())return normal;
     const retreat=chooseRetreatExchange(input,normal,runtime);
     if(retreat!==normal)return retreat;
+    if(expired())return normal;
     const payment=chooseFieldEnergyAttack(input,normal,runtime);
     if(payment!==normal)return payment;
+    if(expired())return normal;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     if(recovered!==normal)return recovered;
+    if(expired())return normal;
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
+    if(expired())return normal;
     const development=chooseDevelopmentRoute(input,normal,runtime);
     return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired,evaluate:weightedEvaluator(input.observation,runtime),standardWeighted:true});
   }catch{return normal;}
@@ -12333,6 +12485,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         // Only stages already in our hand establish a known two-turn route.
         // Unknown draws stay unknown; the existing profile-based score remains.
         if(steps>0){
+          if(old<=2&&next<old&&needsDevelopment(own,enemy,
+             strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))gain+=move.damage*.18;
           const held=own.hand.filter(c=>c.kind==='pokemon');
           const finalHeld=held.some(c=>name(c)===r.name&&c.evolvesFrom===r.from);
           const intermediate=steps===1||held.some(c=>name(c)===r.from&&c.evolvesFrom===name(target));
