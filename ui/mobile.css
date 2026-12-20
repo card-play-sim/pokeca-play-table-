@@ -551,6 +551,7 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .board-target-panel .deck-selection-name{min-height:0;font-size:11px;font-weight:700}
 .board-target-position{display:block;font-size:11px;color:#375d4d;font-weight:800}
 .board-target-damage{display:block;background:#a9443b;color:white;border-radius:6px;padding:3px 4px;font-size:11px;white-space:nowrap}
+.selection-protection-note{display:block;background:#5b5ea6;color:white;border-radius:6px;padding:3px 4px;font-size:11px;line-height:1.35}
 .board-target-hp{display:block;font-size:11px;font-weight:800;color:#245642;white-space:nowrap}
 .board-target-panel .deck-selection-tile:has(button:disabled){opacity:.7}
 #deck-selection-panel.counter-count-panel #selection-cards{grid-template-columns:repeat(3,minmax(0,1fr));flex:0 0 auto;overflow:visible}

@@ -1148,6 +1148,20 @@ function opponentBenchAttackProtected(g,actor,mon){
  const owner=find(g,id(mon))?.player;
  return Boolean(owner&&owner.id!==actor&&owner.bench.includes(mon)&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&a.plan.opponentAttackEffects));
 }
+// Shared bench-damage prevention predicate: returns the reason attack damage
+// to this Bench Pokemon would be prevented, or null. Used by damages() so the
+// calculation, the prevention event, and selection guidance never diverge.
+function benchDamagePrevention(g,actor,mon,forAttack=false){
+ const other=opponent(g,actor);
+ if(opponentBenchAttackProtected(g,actor,mon)||enabledAbilities(g,mon).some(a=>a.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&!a.plan.opponentAttackEffects))return 'BENCH_DAMAGE_PROTECTION';
+ if(record(mon).facts.teraBenchProtection)return 'TERA_BENCH_PROTECTION';
+ if(find(g,id(mon))?.player.id===other.id&&typedEnergyEffects(g,mon,'benchGuard').length)return 'ENERGY_BENCH_GUARD';
+ if(!record(mon).facts.rulePokemon&&field(other).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='BENCH_NON_RULE_PROTECTION')))return 'BENCH_NON_RULE_PROTECTION';
+ // Team protection applies to attack damage; selection guidance passes
+ // forAttack because the attack being chosen will set the attack context.
+ if((forAttack||attackEffectActors.get(g)===actor)&&teamAttackProtected(g,actor,mon,true))return 'TEAM_BENCH_PROTECTION';
+ return null;
+}
 function teamAttackProtected(g,actor,mon,damage=false){
  const owner=find(g,id(mon))?.player;
  if(!owner||owner.id===actor)return false;
@@ -1981,10 +1995,7 @@ function damages(g,actor,mon,amount,{bench=false,ignore=false,skipWeakness=false
   if(futureTeamGuard(g,actor,mon))return 0;
   if(attackEffectActors.get(g)===actor&&find(g,id(mon))?.player.id===other.id&&enabledAbilities(g,mon).some(a=>a.plan.damage&&matchesOpponentImmunity(a.plan,source,true)))return 0;
   if(neutralCenterDamageGuard(g,actor,source,mon)||attackEffectActors.get(g)===actor&&teamAttackProtected(g,actor,mon,true))return 0;
-  if(bench&&(opponentBenchAttackProtected(g,actor,mon)||enabledAbilities(g,mon).some(a=>a.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&!a.plan.opponentAttackEffects)))return 0;
-  if(bench&&record(mon).facts.teraBenchProtection)return 0;
-  if(bench&&find(g,id(mon))?.player.id===other.id&&typedEnergyEffects(g,mon,'benchGuard').length)return 0;
-  if(bench&&!record(mon).facts.rulePokemon&&field(other).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='BENCH_NON_RULE_PROTECTION')))return 0;
+  if(bench&&benchDamagePrevention(g,actor,mon))return 0;
   if(mon.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,mon))return 0;
   if(find(g,id(mon))?.player.id===other.id&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_TYPED_ATTACK_IMMUNITY'&&(a.plan.attacker==='basicEx'?record(source).facts.basic&&record(source).name.endsWith('ex'):a.plan.attacker==='ex'?record(source).name.endsWith('ex'):a.plan.attacker==='mega'?isMegaEvolutionEx(source):record(source).abilities.some(x=>abilityEnabled(g,source,x)))))return 0;
   const conditional=mon.referenceBasicDamageProtection;
@@ -2275,6 +2286,12 @@ function damage(g,actor,mon,amount,options={}){
  if(bypass?.length)options={...options,ignore:true,skipResistance:options.skipResistance||bypass.some(a=>a.plan.ignoreResistance)};
  const previousDamage=mon.damage||0;
  let value=damages(g,actor,mon,amount,options);
+ // Bench damage silently becoming 0 reads as a failed snipe; record why it
+ // was prevented so the history can explain it (e.g. the Terastal rule).
+ if(options.bench&&amount>0&&value===0&&!options.ignore&&defender&&defender.player.id!==actor&&defender.player.bench.includes(mon)){
+  const reason=benchDamagePrevention(g,actor,mon);
+  if(reason)event(g,defender.player.id,'PREVENT_DAMAGE',{targetInstanceId:id(mon),amount,mechanic:reason});
+ }
  const mayDefend=!options.ignore&&defender?.player.id!==actor&&value>0;
  const abilities=mayDefend?enabledAbilities(g,mon):[];
  for(const a of abilities.filter(a=>a.plan.mechanic==='PASSIVE_COIN_DAMAGE_GUARD'&&(!a.plan.energyType||energyUnits(mon).some(u=>u.includes(a.plan.energyType))))){
@@ -3254,7 +3271,7 @@ function requests(g,actor,card,effect){
  if(m==='TRAINER_OGERPON_SWAP'){const plan=effect.plan;if(plan.pairRequired)cardRequest('swapPair',swapPairPool(p,card,plan),1,1);cardRequest('swapTarget',own.filter(c=>swapBasicCandidate(c,plan)),1,1);cardRequest('swapDiscard',p.discard.filter(c=>swapBasicCandidate(c,plan)),1,1);}
  if(m==='TRAINER_HP_QUIZ')cardRequest('quizCard',p.hand.filter(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp)),1,1);
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
- if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
+ if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>{const reason=m==='BENCH_EX_DAMAGE'?benchDamagePrevention(g,actor,c,true):null;return {instanceId:id(c),name:c.name,...(reason?{benchDamagePrevention:reason}:{})};}),1,1);
  if(m==='ANY_DAMAGE'||m==='ATTACK_SELECTED_ENERGY_DAMAGE'||m==='MASS_COUNT_COIN_DAMAGE'&&effect.plan.selectedTarget)add('targetIds','POKEMON',opp.map(c=>({instanceId:id(c),name:c.name})),1,1);
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&effect.plan.mode==='leastRemainingHp'){
   const pool=leastRemainingHpTargets(p,o,card),n=Math.min(1,pool.length);
@@ -3290,7 +3307,7 @@ function requests(g,actor,card,effect){
   const bench=(effect.plan.supporterName&&!namedSupporterPlayedThisTurn(g,p,effect.plan.supporterName))||(o.active.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,o.active))||energyAttackEffectGuard(g,actor,o.active)?[]:o.bench;
   add('targetIds','POKEMON',bench.map(c=>({instanceId:id(c),name:c.name})),Math.min(1,bench.length),Math.min(1,bench.length));
  }
- if(['ACTIVE_AND_BENCH_DAMAGE','ATTACK_SPLASH_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.map(c=>({instanceId:id(c),name:c.name})),Math.min(1,o.bench.length),Math.min(1,o.bench.length));
+ if(['ACTIVE_AND_BENCH_DAMAGE','ATTACK_SPLASH_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.map(c=>{const reason=benchDamagePrevention(g,actor,c,true);return {instanceId:id(c),name:c.name,...(reason?{benchDamagePrevention:reason}:{})};}),Math.min(1,o.bench.length),Math.min(1,o.bench.length));
  if(m==='ATTACK_ACCELERATE_BASIC_ENERGY'){
   const plan=effect.plan,targets=(plan.target==='self'?[card]:plan.target==='bench'?p.bench:own).filter(c=>!plan.holderType||effectiveTypes(g,c).includes(plan.holderType));
   const pool=targets.length?p[plan.zone].filter(c=>basicEnergy(c)&&(!plan.type||c.energyType===plan.type)):[];
@@ -3497,6 +3514,10 @@ function requests(g,actor,card,effect){
    cardRequest('energy',possible?eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,plan)})):[],0,possible?Math.min(plan.count,eligible.length):0);
    if(possible)out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:plan.count,optional:true,error:'RETURN_ENERGY_EXACT_UNITS'}];
    cardRequest('returnTarget',o.bench,0,Math.min(1,o.bench.length));
+   // Mark Bench targets whose attack damage would be prevented (e.g. the
+   // Terastal rule) so the selection screen can say so before the player
+   // commits to a snipe that cannot deal damage. The choice stays legal.
+   out.at(-1).candidates=out.at(-1).candidates.map(c=>{const reason=benchDamagePrevention(g,actor,c,true);return reason?{...c,benchDamagePrevention:reason}:c;});
    // Returning Energy requires naming the Bench target; declining requires
    // none. Without this dependency the UI could confirm an unmatched pair.
    if(o.bench.length)out.at(-1).dependencies=[{kind:'countFromSelection',key:'energy',threshold:1,count:1}];
@@ -7699,7 +7720,10 @@ function completeAction(g,actor,option){
     const units=selectedAttachmentUnits(card,energy,plan);if(units>0){chosen.push(id(energy));supplied+=units;}
    }
    action.selections.energy=supplied>=plan.count&&other.bench.length?chosen:[];
-   action.selections.returnTarget=action.selections.energy.length?[id(other.bench[0])]:[];
+   // Prefer a Bench target that can actually take the damage; a protected
+   // target (e.g. Terastal rule) would silently waste the snipe.
+   const snipeTarget=other.bench.find(c=>!benchDamagePrevention(g,actor,c,true))||other.bench[0];
+   action.selections.returnTarget=action.selections.energy.length?[id(snipeTarget)]:[];
   }else action.selections.returnTarget=[id(other.active)];
  }
  if(m==='AKAMATSU'){
