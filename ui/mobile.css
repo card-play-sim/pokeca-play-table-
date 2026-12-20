@@ -991,3 +991,13 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay[data-online] .opponent-replay-art {width:clamp(64px,19vw,86px)}
 #opponent-action-replay[data-online] strong {font-size:17px}
 #opponent-action-replay[data-online] .opponent-replay-copy span {font-size:15px;line-height:1.4;white-space:pre-line;max-height:7em}
+
+/* Keep every legal destination on screen, including overflow during discard. */
+.bench:has(>.bench-slot:nth-child(6)){grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.bench:has(>.bench-slot:nth-child(6)) .bench-slot{min-width:0}
+.bench:has(>.bench-slot:nth-child(6)) .card{width:100%;height:auto;max-height:100%}
+.bench:has(>.bench-slot:nth-child(6)) .field-hp strong{font-size:10px}
+.bench:has(>.bench-slot:nth-child(6)) .hp-total{display:none}
+.table>.stadium.has-stadium{min-height:46px!important;padding:2px 6px!important}
+.table>.stadium.has-stadium .stadium-print{width:30px;height:42px}
+.table>.stadium.has-stadium .stadium-full-print{width:60px;height:42px}
