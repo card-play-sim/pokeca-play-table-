@@ -64,7 +64,17 @@ async def use_pump(page, info, target_id):
     await page.locator('[data-action-kind="attack-menu"]').wait_for(timeout=10000)
     await page.locator('[data-action-kind="attack-menu"]').tap()
     await page.locator('[data-action-kind="attack"][data-attack-index="1"]').tap()
-    await page.locator('#selection-cards').wait_for(timeout=10000)
+    # The optional snipe asks のぞむ/のぞまない explicitly first; confirming
+    # an optional Energy sheet with nothing selected used to decline the
+    # whole effect silently and the Bench selection never appeared.
+    await page.wait_for_function(
+        "document.querySelector('#sheet-title')?.textContent.includes('追加効果を使いますか')",
+        timeout=10000)
+    await page.locator('#selection-cards [data-selection-id="return"]').tap()
+    await page.locator('#selection-confirm').tap()
+    await page.wait_for_function(
+        "document.querySelector('#sheet-title')?.textContent.includes('山札にもどすエネルギーを選ぶ')",
+        timeout=10000)
     for eid in info['energyIds']:
         await page.locator(f'#selection-cards [data-selection-id="{eid}"]').first.tap()
         await page.wait_for_timeout(150)
@@ -101,7 +111,14 @@ async def main():
         await page.locator(f'#self-active [data-card-id="{info["activeId"]}"]').tap()
         await page.locator('[data-action-kind="attack-menu"]').tap()
         await page.locator('[data-action-kind="attack"][data-attack-index="1"]').tap()
-        await page.locator('#selection-cards').wait_for(timeout=10000)
+        await page.wait_for_function(
+            "document.querySelector('#sheet-title')?.textContent.includes('追加効果を使いますか')",
+            timeout=10000)
+        await page.locator('#selection-cards [data-selection-id="return"]').tap()
+        await page.locator('#selection-confirm').tap()
+        await page.wait_for_function(
+            "document.querySelector('#sheet-title')?.textContent.includes('山札にもどすエネルギーを選ぶ')",
+            timeout=10000)
         for eid in info['energyIds']:
             await page.locator(f'#selection-cards [data-selection-id="{eid}"]').first.tap()
             await page.wait_for_timeout(150)
@@ -154,6 +171,25 @@ async def main():
         assert opp['bench'][1]['damage'] == 120, opp['bench'][1]
         prevented = [h for h in state['history'] if h.get('details', {}).get('command') == 'PREVENT_DAMAGE']
         assert prevented == [], prevented
+
+        # Declining at the gate: no Energy sheet, no Bench sheet, base
+        # damage only and the Energy stays attached.
+        info = await page.evaluate(SETUP)
+        await page.locator(f'#self-active [data-card-id="{info["activeId"]}"]').tap()
+        await page.locator('[data-action-kind="attack-menu"]').tap()
+        await page.locator('[data-action-kind="attack"][data-attack-index="1"]').tap()
+        await page.wait_for_function(
+            "document.querySelector('#sheet-title')?.textContent.includes('追加効果を使いますか')",
+            timeout=10000)
+        await page.locator('#selection-cards [data-selection-id="skip"]').tap()
+        await page.locator('#selection-confirm').tap()
+        await page.locator('#confirm-dialog button', has_text='実行する').tap()
+        await page.wait_for_function(
+            "PokecaMobile.port.getSnapshot().players[1].active.damage===100",
+            timeout=10000)
+        state = await snap(page)
+        assert state['players'][0]['active']['energyCards'].__len__() == 3, state['players'][0]['active']
+        assert state['players'][1]['bench'][1]['damage'] == 0, state['players'][1]['bench']
 
         assert not errors, errors
         await browser.close()

@@ -25,8 +25,9 @@ const dreepy = find(r => r.name === 'ドラメシヤ');
 const turbo = find(r => r.name === 'ダブルターボエネルギー');
 const fire = find(r => r.name === '基本炎エネルギー');
 const psychic = find(r => r.name === '基本超エネルギー');
+const crystal = find(r => r.officialCardId === '46033'); // きらめく結晶: Tera attack cost -1
 const print = (r, count) => ({ name: r.deckName, category: r.category, count, referenceOfficialCardId: r.officialCardId });
-const deckHost = { id: 'h', name: 'h', cards: [print(ogerpon, 4), print(dragapult, 3), print(dreepy, 4), print(basic, 4), print(tank, 4), print(turbo, 4), print(fire, 10), print(psychic, 10), print(water, 17)] };
+const deckHost = { id: 'h', name: 'h', cards: [print(ogerpon, 4), print(dragapult, 3), print(dreepy, 4), print(basic, 4), print(tank, 4), print(turbo, 4), print(fire, 10), print(psychic, 10), print(crystal, 4), print(water, 13)] };
 const deckGuest = { id: 'g', name: 'g', cards: [print(ogerpon, 4), print(dragapult, 3), print(dreepy, 4), print(basic, 4), print(tank, 4), print(water, 41)] };
 const clone = x => JSON.parse(JSON.stringify(x));
 
@@ -103,7 +104,7 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.teraId] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.teraId] } }, { origin: 'HUMAN' });
   assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   const opp = after.players.find(p => p.id === 'ai'), me = after.players.find(p => p.id === 'you');
@@ -123,7 +124,7 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.tankId] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.tankId] } }, { origin: 'HUMAN' });
   assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   assert.equal(after.players.find(p => p.id === 'ai').bench[1].damage, 120);
@@ -136,7 +137,7 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
   assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   assert.equal(after.players.find(p => p.id === 'ai').bench[0].damage, 0);
@@ -149,7 +150,7 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   const s = setup(startGame(), 'you', ['water', 'turbo']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.teraId] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.teraId] } }, { origin: 'HUMAN' });
   assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   assert.equal(after.players.find(p => p.id === 'ai').bench[0].damage, 0);
@@ -211,7 +212,7 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   assert(rt.candidates.some(c => c.benchDamagePrevention === 'TERA_BENCH_PROTECTION'), 'mirrored candidates mark prevention');
   const localTera = rt.candidates.find(c => c.benchDamagePrevention === 'TERA_BENCH_PROTECTION');
   const localEnergy = localActive.energyCards.map(c => c.id);
-  const action = { ...atk.action, selections: { energy: localEnergy, returnTarget: [localTera.id] } };
+  const action = { ...atk.action, selections: { returnMode: ['return'], energy: localEnergy, returnTarget: [localTera.id] } };
   const r = localPort.dispatch('you', clone(action), { origin: 'HUMAN' });
   assert(r.ok, 'guest mirrored dispatch ' + JSON.stringify(r.errors));
   const canonicalPort = loadPort(clone(canonical));
@@ -222,6 +223,98 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   assert.equal(events.length, 1, 'canonical prevention event recorded');
   assert.equal(events[0].details.mechanic, 'TERA_BENCH_PROTECTION');
   console.log('PASS guest-seat prevented snipe agrees across mirrored and canonical play');
+}
+
+// --- The optional snipe asks のぞむ/のぞまない before the Energy sheet ---
+// Regression: confirming the optional Energy sheet with nothing selected
+// silently declined the effect, so the Bench selection never appeared and
+// the player reported the snipe simply did not happen.
+{
+  const s = setup(startGame(), 'you', ['water', 'water', 'water']);
+  const port = loadPort(s.g);
+  const atk = pumpOption(port, 'you', s.activeId);
+  assert.equal(atk.requests[0].key, 'returnMode', 'explicit gate comes first');
+  assert.equal(JSON.stringify(atk.requests[0].candidates.map(c => c.id)), JSON.stringify(['return', 'skip']));
+  assert.equal(atk.requests[0].min, 1);
+  assert.equal(atk.requests[0].max, 1);
+  const energyReq = atk.requests.find(r => r.key === 'energy');
+  assert((energyReq.dependencies || []).some(d => d.kind === 'requiresSelection' && d.key === 'returnMode' && d.value === 'return'),
+    'Energy sheet only follows のぞむ');
+  // Gate answers that disagree with the coupled pair are rejected.
+  assert.equal(port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' }).ok, false,
+    'のぞむ without returning Energy is rejected');
+  assert.equal(port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: s.energyIds, returnTarget: [s.tankId] } }, { origin: 'HUMAN' }).ok, false,
+    'のぞまない with a snipe is rejected');
+  assert.equal(port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.tankId] } }, { origin: 'HUMAN' }).ok, false,
+    'missing gate answer is rejected');
+  console.log('PASS optional snipe asks のぞむ/のぞまない explicitly');
+}
+
+// --- KOing the Active still snipes the Bench before prize selection ---
+{
+  const s = setup(startGame(), 'you', ['water', 'water', 'water']);
+  const opp = s.g.players.find(p => p.id === 'ai');
+  opp.active.damage = opp.active.hp - 50; // 100 base damage KOs
+  const port = loadPort(s.g);
+  const atk = pumpOption(port, 'you', s.activeId);
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.tankId] } }, { origin: 'HUMAN' });
+  assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
+  const after = port.getSnapshot();
+  const oppAfter = after.players.find(p => p.id === 'ai');
+  const sniped = [oppAfter.active, ...oppAfter.bench].find(c => c && c.id === s.tankId);
+  assert(sniped, 'sniped Bench Pokemon still in play');
+  assert.equal(sniped.damage, 120, 'Bench snipe lands even when the Active is KOed');
+  assert.equal(after.pendingPrizeSelection?.playerId, 'you', 'prize selection follows the snipe');
+  console.log('PASS KO attack still snipes the Bench');
+}
+
+// --- No Bench target: the gate explains why there is no snipe ---
+{
+  const s = setup(startGame(), 'you', ['water', 'water', 'water']);
+  const opp = s.g.players.find(p => p.id === 'ai');
+  opp.hand.push(...opp.bench); opp.bench = [];
+  const port = loadPort(s.g);
+  const atk = pumpOption(port, 'you', s.activeId);
+  const gate = atk.requests.find(r => r.key === 'returnMode');
+  assert(gate, 'gate is shown even without a Bench target');
+  assert.equal(gate.candidates.length, 1);
+  assert.equal(gate.candidates[0].id, 'skip');
+  assert(gate.candidates[0].name.includes('相手のベンチポケモンがいない'), 'gate explains the missing Bench target: ' + gate.candidates[0].name);
+  const energyReq = atk.requests.find(r => r.key === 'energy');
+  assert.equal(energyReq.candidates.length, 0, 'no Energy return offered without a Bench target');
+  assert.equal(energyReq.max, 0);
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
+  assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
+  console.log('PASS no Bench target explains why there is no snipe selection');
+}
+
+// --- Cost discount with too little Energy: no silent skip ---
+// Regression (2026-12-20, ホタさん): with きらめく結晶 attached the attack
+// is usable with only 2 Energy, but returning 3 is impossible. Every
+// selection sheet was skipped silently and play went straight from the
+// attack confirmation to prize selection, so the Bench snipe looked like
+// it simply did not happen. The gate must say why.
+{
+  const s = setup(startGame(), 'you', ['water', 'water']);
+  const me = s.g.players.find(p => p.id === 'you');
+  me.active.tools = [take(me, 'きらめく結晶')];
+  const opp = s.g.players.find(p => p.id === 'ai');
+  opp.active.damage = opp.active.hp - 50; // 100 base damage KOs
+  const port = loadPort(s.g);
+  const atk = pumpOption(port, 'you', s.activeId);
+  const gate = atk.requests.find(r => r.key === 'returnMode');
+  assert(gate, 'gate is shown when the snipe cannot be performed');
+  assert.equal(gate.candidates.length, 1);
+  assert.equal(gate.candidates[0].id, 'skip');
+  assert(gate.candidates[0].name.includes('もどせるエネルギーが3個ない'), 'gate explains the Energy shortage: ' + gate.candidates[0].name);
+  const energyReq = atk.requests.find(r => r.key === 'energy');
+  assert.equal(energyReq.max, 0, 'no Energy return offered');
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
+  assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
+  const after = port.getSnapshot();
+  assert.equal(after.players.find(p => p.id === 'you').active.energyCards.length, 2, 'Energy stays attached');
+  assert.equal(after.pendingPrizeSelection?.playerId, 'you', 'prize selection follows the KO');
+  console.log('PASS cost-discounted pump with too little Energy explains why there is no snipe');
 }
 
 console.log('GEKIRU_PUMP_TERA_BENCH_PASS');
