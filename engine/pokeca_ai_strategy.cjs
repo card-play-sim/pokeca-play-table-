@@ -1468,7 +1468,7 @@ function preferMidgame(score, best, margin, random = Math.random) {
     ? random() < .5 + gap/5 : gap > 0;
 }
 
-function chooseStrategicCandidate(input, tactical = false) {
+function chooseStrategicCandidate(input, tactical = false, expired = () => false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
@@ -1529,6 +1529,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     let best = (tactical && attackScores.find(row => row.action === normal)) || { action: normal, score: 24 };
     for (const row of attackScores) if (row.score > best.score) best = row;
     for (const { action, preparation } of preparations) {
+      if (expired()) return best.action;
       const state = runtime.previewAITransition(g, actor, action, { tactical });
       let score = preparation;
       if (state && estimate.probes > 0) {
@@ -1540,6 +1541,7 @@ function chooseStrategicCandidate(input, tactical = false) {
           (action.type==='bench_basic'&&move.type==='attach_energy'&&move.target===own.bench.length?1000:0) }))
           .sort((a, b) => b.score - a.score).slice(0, 2);
         for (const { action: followup, score: followupScore } of ordered) {
+          if (expired()) return best.action;
           if (estimate.probes < 4) break;
           estimate.probes--;
           const after = runtime.previewAITransition(state, actor, followup, { tactical });
@@ -1575,6 +1577,7 @@ function chooseStrategicCandidate(input, tactical = false) {
             score = Math.max(score, preparation + chain);
           }
         }
+        if (expired()) return best.action;
         const plans = [];
         for (const position of positions) for (const move of position.moves) {
           const hit = runtime.previewAIAttack(position.state, actor, move, { evaluateKnockout: true });
@@ -2580,7 +2583,9 @@ function chooseTacticalCandidateCore(input) {
   if(Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))
     return input.legalActions.find(a=>a.type==='end_turn')||input.legalActions[0];
   const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
-  const started=clock(),expired=()=>clock()-started>=850;
+  // Allow an in-flight synchronous preview and receipt generation to finish
+  // inside the standard policy's 900 ms wall-clock target.
+  const started=clock(),expired=()=>clock()-started>=640;
   const runtime=require('./pokeca_reference_effect_runtime');
   // Keep the canonical terminal gate before early/midgame preferences.
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
@@ -2636,7 +2641,8 @@ function chooseTacticalBase(input,expired=()=>false) {
   }catch(_){/* preserve existing legal policy */}
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
-  const normal=chooseStrategicCandidate(input,true);
+  const normal=chooseStrategicCandidate(input,true,expired);
+  if(expired())return normal;
   if(input.observation?.pendingReferenceChoice){
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
   }
@@ -2650,16 +2656,22 @@ function chooseTacticalBase(input,expired=()=>false) {
         .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
       if(routes.length)return routes[0].a;
     }
+    if(expired())return normal;
     const ordered=chooseSelfAttachDrawOrder(input,normal,runtime);
     if(ordered!==normal)return ordered;
+    if(expired())return normal;
     const retreat=chooseRetreatExchange(input,normal,runtime);
     if(retreat!==normal)return retreat;
+    if(expired())return normal;
     const payment=chooseFieldEnergyAttack(input,normal,runtime);
     if(payment!==normal)return payment;
+    if(expired())return normal;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     if(recovered!==normal)return recovered;
+    if(expired())return normal;
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
+    if(expired())return normal;
     const development=chooseDevelopmentRoute(input,normal,runtime);
     return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired,evaluate:weightedEvaluator(input.observation,runtime),standardWeighted:true});
   }catch{return normal;}
