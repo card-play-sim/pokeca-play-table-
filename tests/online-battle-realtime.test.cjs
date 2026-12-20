@@ -347,3 +347,27 @@ console.log('PASS online realtime protocol');
  assert(!JSON.stringify(ctx.opponentActionTitle({type:'take_prizes',cardId:'hidden'},raw)).includes('SECRET_HAND'));
  console.log('PASS online public receipt, mirrored targets, private draw, unchanged wire, duplicate sync');
 }
+
+{
+  const {host,guest,link,events}=pair();
+  const pkg=startedPackage(8080);
+  host.setPackage(pkg);guest.setPackage(pkg);
+  host.onConnected();guest.onConnected();
+  events.host.length=events.guest.length=0;
+  assert.equal(host.probe(),true);
+  assert.deepEqual(events.host.map(x=>x.type),['verified']);
+  assert.deepEqual(events.guest.map(x=>x.type),['verified']);
+  link.open=false;
+  const {player,action}=policyAction(pkg);
+  const next=OB.applyCanonicalAction(pkg,player,action);
+  host.localPackageUpdated(next);
+  assert.equal(guest.package().actions.length,0);
+  link.open=true;
+  host.probe();
+  assert.equal(guest.package().headHash,next.headHash);
+  guest.probe();
+  assert.equal(host.package().actions.length,1);
+  host.onDisconnected();
+  assert.equal(host.probe(),false);
+  console.log('PASS idle probe, missed action recovery, no duplicate action');
+}
