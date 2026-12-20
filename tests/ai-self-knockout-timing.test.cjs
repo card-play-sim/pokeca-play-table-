@@ -119,9 +119,19 @@ const ownScene = own => {
       opp.hand = [takeEnergy(opp, '雷'), takeEnergy(opp, '雷')];
       opp.prizes = 4; opp.prizeCards = opp.prizeCards.slice(0, 4);
     });
-        assert([own.active, ...own.bench].some(c => nameOf(c) === 'サマヨール'),
+    // With improved search the AI may instead fetch the evolution, place
+    // enough counters, and knock the two-Prize Active out with this turn's
+    // attack -- a justified trade. What must never happen is the original
+    // scene: sacrificing the holder while the target survives.
+    const holderHeld = [own.active, ...own.bench].some(c => nameOf(c) === 'サマヨール');
+    const targetKnockedOut = ![opp.active, ...opp.bench].some(c => nameOf(c) === 'ピカチュウex');
+    assert(holderHeld || targetKnockedOut,
       'early: self-knockout holder is not sacrificed for non-lethal counters');
-    assert.equal(opp.prizes, 4, 'early: no Prize is given away');
+    if (holderHeld) assert.equal(opp.prizes, 4, 'early: no Prize is given away');
+    else {
+      assert.equal(own.prizes, 4, 'early: combo knockout takes two Prizes');
+      assert.equal(opp.prizes, 3, 'early: only one Prize is given away');
+    }
     assert(actions.some(a => a?.type === 'attack_turn'), 'early: AI still attacks');
   }
   // Lethal counters on a two-Prize Bench Pokemon: sacrifice is correct.
