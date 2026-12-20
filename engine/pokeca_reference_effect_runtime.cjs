@@ -6621,7 +6621,10 @@ function completeAction(g,actor,option){
    const stadiumSearch=action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch';
    const developmentSearch=r.unorderedDeckSearch&&sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('ADD_TO_HAND')&&
       candidates.every(c=>['pokemon','energy'].includes(c.kind));
-   if(actor==='ai'&&!g.onlineSeatSymmetric&&r.key==='cards'&&(stadiumSearch||developmentSearch)){
+   const benchSearch=r.unorderedDeckSearch&&sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('BENCH_FROM_ZONE')&&
+      candidates.every(c=>c.kind==='pokemon');
+   let searchValues=null;
+   if(actor==='ai'&&!g.onlineSeatSymmetric&&r.key==='cards'&&(stadiumSearch||developmentSearch||benchSearch)){
     const roster=field(p),discarded=new Set([...(action.selections?.discard||[]),...(action.selections?.discardCost||[])]);
     const held=p.hand.filter(c=>!discarded.has(id(c))&&id(c)!==id(source));
     const profile=p.strategyDeckProfile||{},routes=profile.attackRoutes||[];
@@ -6657,10 +6660,21 @@ function completeAction(g,actor,option){
      return 0;
     };
     const values=new Map(candidates.map(c=>[id(c),rank(c)]));
+    searchValues=values;
     candidates=[...candidates].sort((a,b)=>values.get(id(b))-values.get(id(a))||(String(id(a))<String(id(b))?-1:String(id(a))>String(id(b))?1:0));
    }
    for(const candidate of candidates){
     if(eligible.length>=r.max)break;
+    // Benching is a commitment: a bench search takes only basics whose
+    // marginal bench value clears a bar that rises as the bench fills, so
+    // duplicates and low-value basics stay in the deck instead of filling
+    // the last slots by default.
+    if(benchSearch&&searchValues){
+     const bar=14+8*Math.max(0,p.bench.length+eligible.length-2);
+     const species=candidate.species||candidate.name;
+     const sameChosen=eligible.filter(ident=>{const c=r.candidates.find(x=>id(x)===ident);return c&&(c.species||c.name)===species;}).length;
+     if((searchValues.get(id(candidate))||0)-12*sameChosen<=bar)continue;
+    }
     const next=[...eligible,id(candidate)];
     if(Selection.allows(r.candidates,next,r.constraints))eligible.push(id(candidate));
    }
