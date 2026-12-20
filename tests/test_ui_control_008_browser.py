@@ -28,8 +28,9 @@ async def main():
     assert await images.first.get_attribute('alt')==expected_name
     assert await images.first.evaluate('async img=>{await img.decode();return img.naturalWidth>0&&img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
    if background_close:
-    box=await page.locator('#card-zoom-art').bounding_box()
-    await page.touchscreen.tap(box['x']+4,box['y']+box['height']/2)
+    # Tap the area around the card art (outside the image), not the art itself.
+    pt=await page.evaluate('''()=>{const img=document.querySelector('#card-zoom-art img'),r=img.getBoundingClientRect();const y=r.y>=16?r.y-8:r.bottom+8;return {x:r.x+r.width/2,y};}''')
+    await page.touchscreen.tap(pt['x'],pt['y'])
     await page.locator('#card-zoom').wait_for(state='hidden')
    else:await page.locator('#card-zoom-close').tap()
    assert await snap()==before;await page.wait_for_timeout(750)
@@ -203,10 +204,18 @@ async def main():
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]});await page.wait_for_timeout(600)
   assert await page.evaluate('document.getElementById("card-zoom").open')
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
-  # The release click must not close the zoom, but a deliberate background
-  # tap right after releasing (well under the old 400ms guard) must close it.
+  # The release click must not close the zoom, but a deliberate tap right
+  # after releasing (well under the old 400ms guard) must close it.
+  # Tapping the card art itself closes it, and so does tapping around it.
   await page.wait_for_timeout(50);assert await page.evaluate('document.getElementById("card-zoom").open')
-  box=await page.locator('#card-zoom-art').bounding_box();await page.touchscreen.tap(box['x']+4,box['y']+box['height']/2);await page.locator('#card-zoom').wait_for(state='hidden')
+  img=await page.locator('#card-zoom-art img').first.bounding_box();await page.touchscreen.tap(img['x']+img['width']/2,img['y']+img['height']/2);await page.locator('#card-zoom').wait_for(state='hidden')
+  cdp=await c.new_cdp_session(page)
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]});await page.wait_for_timeout(600)
+  assert await page.evaluate('document.getElementById("card-zoom").open')
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
+  await page.wait_for_timeout(50);assert await page.evaluate('document.getElementById("card-zoom").open')
+  pt=await page.evaluate('''()=>{const img=document.querySelector('#card-zoom-art img'),r=img.getBoundingClientRect();const y=r.y>=16?r.y-8:r.bottom+8;return {x:r.x+r.width/2,y};}''')
+  await page.touchscreen.tap(pt['x'],pt['y']);await page.locator('#card-zoom').wait_for(state='hidden')
   assert await page.locator('#setup-confirm').is_disabled();assert await snap()==before
   await page.locator('#setup-cancel').tap()
   assert not errors,errors

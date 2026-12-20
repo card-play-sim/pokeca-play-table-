@@ -9,7 +9,10 @@
   function cancel(){clearTimeout(timer);timer=null;origin=null;}
   function open(el){const images=[...(el.matches('img')?[el]:el.matches('.card')?el.querySelectorAll(':scope > img'):el.querySelectorAll('img'))].filter(i=>!i.hidden);content.replaceChildren();for(const image of images){const copy=image.cloneNode(true);copy.removeAttribute('id');copy.removeAttribute('title');copy.draggable=false;copy.setAttribute('draggable','false');content.append(copy);}if(!images.length){const fallback=el.querySelector('.card-fallback');content.append(fallback?fallback.cloneNode(true):doc.createTextNode(el.getAttribute('aria-label')||'カード画像なし'));}doc.getElementById('card-zoom-title').textContent=el.dataset.cardName||el.getAttribute('aria-label')||images[0]?.alt||'カード拡大';until=Date.now()+800;held=true;if(!dialog.open)dialog.showModal();}
   doc.getElementById('card-zoom-close').onclick=()=>dialog.close();
-  dialog.addEventListener('click',e=>{if(releaseClick){releaseClick=false;return;}if(e.target===dialog||e.target===content)dialog.close();});
+  // Tapping anywhere in the zoom (the card art itself or the area around
+  // it) closes it; the close button keeps its own handler. Only the click
+  // produced by lifting the long-press finger is ignored (releaseClick).
+  dialog.addEventListener('click',e=>{if(releaseClick){releaseClick=false;return;}if(e.target.closest('#card-zoom-close'))return;dialog.close();});
   // Native Android image menus must never appear over the zoomed card.
   dialog.addEventListener('contextmenu',e=>e.preventDefault(),true);
   dialog.addEventListener('dragstart',e=>e.preventDefault(),true);
