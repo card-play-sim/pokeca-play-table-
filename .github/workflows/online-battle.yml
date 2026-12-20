@@ -9,6 +9,7 @@ on:
       - 'tests/online-battle-realtime.test.cjs'
       - 'tests/optional-effects-selection.test.cjs'
       - 'tests/return-energy-spread-selection.test.cjs'
+      - 'tests/gekiru-pump-tera-bench.test.cjs'
       - 'tests/energy-move-jammer-check.test.cjs'
       - 'tests/online-battle-realtime-guest-ko.test.cjs'
       - 'tests/online-battle-seat-symmetry.test.cjs'
@@ -25,6 +26,8 @@ on:
       - 'tests/test_online_realtime_browser.py'
       - 'tests/test_online_rtc_ui_browser.py'
       - 'tests/test_online_string_entry_hidden_browser.py'
+      - 'tests/test_optional_binary_choice_browser.py'
+      - 'tests/test_setup_coin_overlay_browser.py'
       - 'tests/deck-representative.test.cjs'
       - 'tests/test_deck_picker_images_browser.py'
       - 'ui/mobile.js'
@@ -56,6 +59,7 @@ jobs:
           node --test tests/online-battle-realtime.test.cjs
           node --test tests/optional-effects-selection.test.cjs
           node --test tests/return-energy-spread-selection.test.cjs
+          node --test tests/gekiru-pump-tera-bench.test.cjs
           node --test tests/energy-move-jammer-check.test.cjs
           node --test tests/online-battle-realtime-guest-ko.test.cjs
           node --test tests/online-battle-seat-symmetry.test.cjs
@@ -84,6 +88,8 @@ jobs:
           python tests/test_deck_picker_images_browser.py
           python tests/test_online_deck_name_privacy_browser.py
           python tests/test_online_string_entry_hidden_browser.py
+          python tests/test_optional_binary_choice_browser.py
+          python tests/test_setup_coin_overlay_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
