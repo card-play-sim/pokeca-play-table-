@@ -9702,7 +9702,15 @@ function strategicRoutePlan(own,profile,runtime,prior){
  return {primary,backup,control,draw,continuity:typeof prior?.destination!=='string'?'new':primary?.destination===prior.destination?'maintained':primary?'changed':'unavailable'};
 }
 
+let decisionStrategies;
 function strategyFor(g, own, opponent, runtime, prior) {
+  const cached = decisionStrategies?.get(g);
+  if (cached && cached.own === own && cached.prior === prior) return cached.result;
+  const result = computeStrategy(g,own,opponent,runtime,prior);
+  decisionStrategies?.set(g,{own,prior,result});
+  return result;
+}
+function computeStrategy(g, own, opponent, runtime, prior) {
   const profile = own.strategyDeckProfile?.size === 60 && own.strategyDeckProfile.energy && own.strategyDeckProfile.evolutionLines
     ? own.strategyDeckProfile : deckProfile([...field(own), ...own.hand, ...own.discard]);
   const resolveUnits=runtime?.energyUnits?card=>{
@@ -10590,6 +10598,108 @@ function openingTerminals(own,outcome){
   return {actions,terminal,probability:c.probability,value:terminal.ready?104:pay?86:c.value};
  });
 }
+// Benchmark replaces this constant in its isolated VM only.
+const MIDGAME_STAGE = 8;
+function midgameEvaluator(own, enemy, strategy, runtime, stage = MIDGAME_STAGE) {
+  const { primary, backup } = strategy.plan;
+  const draw = c => (c.abilities?.length ? c.abilities : runtime.record?.(c)?.abilities || []).some(a =>
+    ['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(a.plan?.mechanic));
+  const locks = a => Boolean(DISRUPTION_BASE[a.plan?.mechanic]);
+  const control = strategy.profile.openingRoles?.control > 0 ||
+    strategy.profile.planningRoutes?.some(r => r.attacks?.some(locks)) || strategy.plan.control?.length > 0;
+  const style = !control && strategy.deck === 'pressure' ? 'aggro' : control ? 'control' : 'balanced';
+  function inspect(c) {
+    const units = resolvedUnits(c, runtime);
+    let ready = 0, close = 0, lock = false;
+    const needed = new Set();
+    for (const a of cardAttacks(c,runtime)) {
+      if (!Array.isArray(a.cost)) continue;
+      const gap = attackMissing(a.cost, units);
+      const damage = printedDamageEstimate(a).damage;
+      if (!gap) {
+        ready = Math.max(ready, damage);
+        lock ||= locks(a);
+      } else if (gap === 1) {
+        close = Math.max(close, damage);
+        if (damage > ready) for (const t of missingTyped(a.cost, units)) needed.add(t);
+      }
+    }
+    return { c, ready, close, lock, needed };
+  }
+  // A ready reply dominates an uncertain attachment. A bench attacker
+  // also needs a switch. These are priors, never proof of a forced loss.
+  const threats = field(enemy).map(inspect);
+  function reply(target, discount = 0) {
+    const loss = damage => damage >= hp(target) ? 28 * prizes(target) :
+      12 * damage / Math.max(1,hp(target));
+    return Math.max(0, ...threats.map(({c,ready,close}) => {
+      const immediate = loss(ready);
+      return (c === enemy.active ? 1 : .45) *
+        (immediate * (c === enemy.active ? 1-discount : 1) + .45 * Math.max(0, loss(close) - immediate));
+    }));
+  }
+  function value(side) {
+    const [front,...bench] = field(side).map(inspect);
+    if (!front) return -100;
+    const team = [front,...bench];
+    const reserve = Math.max(0,...bench.map(b=>Math.max(b.ready,.52*b.close)));
+    const pressure = Math.min(240,front.ready,hp(enemy.active)) / 9;
+    let score = pressure + Math.min(240,reserve)/12;
+    // publicExchange already prices the active's ready attack. Discount
+    // that component here and retain the uncertain incremental threat.
+    if (stage >= 2) score -= reply(front.c,.5);
+    if (stage >= 3) {
+      const unique = new Set();
+      for (const card of side.hand || []) {
+        const key = card.energyType || card.species || card.name || id(card);
+        if (unique.has(key)) continue;
+        unique.add(key);
+        if (card.evolvesFrom && team.some(b=>(b.c.species||b.c.name)===card.evolvesFrom)) score += 8;
+        else if (card.kind === 'energy' && team.some(b=>b.needed.has('*')||b.needed.has(card.energyType))) score += 7;
+        else if (card.kind !== 'pokemon' && card.kind !== 'energy') {
+          const plan = card.mainPlan || card.plan || runtime.record?.(card)?.mainPlan;
+          if (plan?.commands?.some(k=>/DRAW|SEARCH/.test(k))) score += 5;
+        }
+      }
+    }
+    if (stage >= 4 && side.deckCount > 3) {
+      const engines = team.filter(b=>draw(b.c)).length;
+      score += Math.min(2, engines) * 6 + (engines ? 5 : 0);
+    }
+    if (stage >= 5) score -= Math.max(0,...bench.map(b =>
+      reply(b.c) * (prizes(b.c) >= enemy.prizes ? .5 : prizes(b.c)>1 ? .24 : .08)));
+    if (stage >= 6) {
+      const conditions = new Set([front.c.statusCondition,...(front.c.referenceExtraStatuses||[])]);
+      const tick = (conditions.has('POISONED') ? 10*(front.c.referencePoisonCounters||1) : 0)
+        + (conditions.has('BURNED') ? 20 : 0);
+      score -= tick >= hp(front.c) ? 30*prizes(front.c) : tick/2;
+      if (conditions.has('PARALYZED')) score -= 18;
+      if (conditions.has('ASLEEP') || conditions.has('CONFUSED')) score -= 10;
+    }
+    if (stage >= 7) {
+      const main = team.find(b=>id(b.c)===primary?.targetId);
+      const second = team.find(b=>id(b.c)===backup?.targetId);
+      const rebuild = !main?.ready || reply(main.c) >= 24*prizes(main.c);
+      if (style === 'aggro') score += .6*pressure;
+      if (front.lock) score += style === 'control' ? 18 : 6;
+      if (rebuild && second) {
+        // Trade a cheap threat for a turn to complete the main route.
+        if (second === front && (front.lock || front.ready) && prizes(front.c)<prizes(main?.c)) score += 14;
+        score += Math.max(second.ready,.6*second.close)/16;
+      } else if (main === front) score += 6;
+    }
+    return score;
+  }
+  const before = value(own);
+  return side => Math.max(-42,Math.min(42,value(side)-before));
+}
+
+function preferMidgame(score, best, margin, random = Math.random) {
+  const gap = score - best - margin;
+  return MIDGAME_STAGE >= 8 && Math.abs(gap) <= 2 && Math.max(Math.abs(score),Math.abs(best)) < 500
+    ? random() < .5 + gap/5 : gap > 0;
+}
+
 function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
@@ -10614,6 +10724,8 @@ function chooseStrategicCandidate(input, tactical = false) {
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g,own,opponent,runtime,input.priorStrategy);
+    const midgame = tactical && strategy.phase === 'exchange'
+      ? midgameEvaluator(own,opponent,strategy,runtime) : null;
     const estimate = { probes: 18 };
     const context = tactical ?
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
@@ -10720,7 +10832,12 @@ function chooseStrategicCandidate(input, tactical = false) {
         }
       }
       if (!state && action.type !== 'bench_basic') score *= 1-0.2*strategy.objective.priorities.finish;
-      if (score > best.score + (8+7*strategy.objective.priorities.finish)) best = { action, score };
+      const margin = 8+7*strategy.objective.priorities.finish;
+      if (midgame && state && score > -500 && score < 500)
+        score += midgame(state.players.find(p=>p.id===actor));
+      const comparable = midgame && best.prepared && action.type === best.action.type;
+      if (comparable ? preferMidgame(score,best.score,0) : score > best.score + margin)
+        best = { action, score, prepared:true };
     }
     // An expensive search must compete with an available multi-stage
     // search supporter. Both outcomes remain unknown until actual resolution.
@@ -11029,10 +11146,12 @@ function chooseTreeCandidate(input,normal,runtime,{
   const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
   // A proven winning direct attack takes priority over a nonterminal
   // knockout earlier in the menu. Otherwise preserve the old KO guard.
+  const directHits = new Map();
   let directKnockout=false;
   for(const action of direct){
     if(expired())return normal;
     const hit=runtime.previewAIAttack(g,actor,action,opts);
+    directHits.set(action,hit);
     if(hit.exact&&hit.win===true){
       if(pro)onProgress(action,{reason:'public_terminal_win',score:10000,transitions:0,depth:0});
       return action;
@@ -11040,10 +11159,12 @@ function chooseTreeCandidate(input,normal,runtime,{
     if(hit.exact&&hit.damage>=hp(enemy.active))directKnockout=true;
   }
   if(directKnockout&&!pro)return normal;
-  const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
+  const original=normal.type==='attack_turn'?(directHits.get(normal) || runtime.previewAIAttack(g,actor,normal,opts)):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?exchangeWithPlan(g,actor,original,normal,runtime,{probes:6,terminalThreats:true}):0;
   const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const midgame = standardWeighted && strategy.phase === 'exchange'
+    ? midgameEvaluator(own,enemy,strategy,runtime) : null;
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   const transitions=new WeakMap();
@@ -11062,13 +11183,14 @@ function chooseTreeCandidate(input,normal,runtime,{
     // The board heuristic breaks ties between lines; the exchange (damage,
     // prizes, the public reply) carries the decision. Cap the board term so
     // a readiness swing the exchange already prices cannot dominate it.
-    const board=weighted?Math.max(-30,Math.min(30,240*(evaluate(state,actor)-initialValue))):0;
+    const board=weighted?Math.max(-30,Math.min(30,240*(evaluate(state,actor)-initialValue) + (depth && midgame ? midgame(side) : 0))):0;
     let score=board-cost,proved=false,win=false;
     for(const move of option.moves){
       if(expired())break;
-      const hit=runtime.previewAIAttack(state,actor,move,opts);
+      const hit=depth===0 ? directHits.get(move) : runtime.previewAIAttack(state,actor,move,opts);
       if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0)continue;
-      const value=(hit.win?10000:exchangeWithPlan(state,actor,hit,move,runtime,{probes:6,terminalThreats:true})+board)-cost;
+      const exchange = !depth && move===normal ? baseline : exchangeWithPlan(state,actor,hit,move,runtime,{probes:6,terminalThreats:true});
+      const value=(hit.win?10000:exchange+board)-cost;
       if(value>score){
         score=value;proved=Boolean(hit.win||hit.damage>=hp(rival.active)&&hit.prizes>0);win=Boolean(hit.win);
       }
@@ -11080,7 +11202,12 @@ function chooseTreeCandidate(input,normal,runtime,{
     let cached=transitions.get(parent);
     if(!cached){cached=new Map();transitions.set(parent,cached);}
     const key=JSON.stringify(action);
-    if(pro&&cached.has(key))return cached.get(key);
+    // Rollouts revisit edges before expansion. Count the request against
+    // the standard search budget even when reusing its deterministic child.
+    if(cached.has(key)){
+      if(!pro) used++;
+      return cached.get(key);
+    }
     if(used>=nodeBudget)return null;
     used++;
     const state=runtime.previewAITransition(parent.state,actor,action,{tactical:true});
@@ -11095,15 +11222,15 @@ function chooseTreeCandidate(input,normal,runtime,{
         const leaf={state:parent.state,first:parent.first||action,depth:parent.depth+1,cost,
           score:baseline+preparationRank(parent.state,side,rival,action,strategy,runtime)*0.9,
           proved:false,win:false,committed:true,untried:[],children:[],visits:0,sum:0,best:null};
-        if(pro)cached.set(key,leaf);
+        cached.set(key,leaf);
         return leaf;
       }
-      if(pro)cached.set(key,null);return null;
+      cached.set(key,null);return null;
     }
     const cost=parent.cost+8+(action.energyIds?.length||0)*24+(action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
     const committed=parent.committed||action.type==='play_supporter'||action.type==='retreat';
     const child=make(state,parent.first||action,parent.depth+1,cost,committed);
-    if(pro)cached.set(key,child);
+    cached.set(key,child);
     return child;
   }
   const root=make(g,null,0,0);
@@ -11538,6 +11665,12 @@ function strategicDecisionSummary(input,action,runtime,reason){
 }
 function getStrategicDecisionReceipt(action){return strategicReceipts.get(action)||null;}
 function chooseTacticalCandidate(input){
+ const previous = decisionStrategies;
+ decisionStrategies = new WeakMap();
+ try { return standardDecision(input); }
+ finally { decisionStrategies = previous; }
+}
+function standardDecision(input){
  const action=chooseTacticalCandidateCore(input);
  try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'));if(receipt)strategicReceipts.set(action,receipt);}catch{}
  return action;
@@ -11548,7 +11681,7 @@ function chooseTacticalCandidateCore(input) {
   if(Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))
     return input.legalActions.find(a=>a.type==='end_turn')||input.legalActions[0];
   const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
-  const started=clock(),expired=()=>clock()-started>=900;
+  const started=clock(),expired=()=>clock()-started>=850;
   const runtime=require('./pokeca_reference_effect_runtime');
   // Keep the canonical terminal gate before early/midgame preferences.
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
@@ -12816,6 +12949,8 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
     directKO=directKO||row.ko;directTaken=Math.max(directTaken,row.taken);
     if(!base||row.score>base.score)base=row;
   }
+  const strategy = strategyFor(g,own,enemy,runtime,input.priorStrategy);
+  const midgame = strategy.phase === 'exchange' ? midgameEvaluator(own,enemy,strategy,runtime) : null;
   let best=base.score+20,choice=normal;
   // Fixed bound: at most six legal payment/target alternatives.
   for(const a of retreats.slice(0,6)){
@@ -12834,7 +12969,8 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
       if(row.win)return a;
       // A direct knockout is not traded for the same number of prizes.
       if(directKO&&row.taken<=directTaken)continue;
-      const score=row.score-24*a.energyIds.length;
+      const score=row.score-24*a.energyIds.length +
+        (midgame && Math.abs(row.score)<500 ? midgame(state.players.find(p=>p.id===actor)) : 0);
       if(score>best&&score>-600){best=score;choice=a;}
     }
   }
