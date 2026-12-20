@@ -128,6 +128,19 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
      }
     }
    }
+   // Enumerate every visible target of a self-knockout counter ability;
+   // the default completed action alone fixes the target to the Active,
+   // so a lethal Bench target could never be chosen.
+   if(option.action.type==='use_ability'&&plan?.mechanic==='MASS_PLACE_COUNTERS'&&plan.selfKnockout===true&&plan.target==='choice'){
+    const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1&&!r.hiddenUntilActivation);
+    const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
+    if(request&&request.candidates.every(c=>enemies.some(e=>idOf(e)===idOf(c)))){
+     for(const candidate of request.candidates){
+      if(truncated)break;
+      add({...option.action,selections:{...option.action.selections,target:[idOf(candidate)]}},option.requests);
+     }
+    }
+   }
    if(option.referenceEffect?.plan?.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'&&option.referenceEffect.plan.count===1){
     const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1);
     for(const candidate of request?.candidates||[]){
