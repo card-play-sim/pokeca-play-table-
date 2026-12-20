@@ -93,6 +93,15 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
      }
     }
    }
+   if(option.action.type==='use_ability'&&plan?.selfKnockout){
+    const target=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1&&!r.hiddenUntilActivation);
+    if(target){
+     const opponent=game.players.find(s=>s.id!==playerId);
+     const visible=new Set([opponent.active,...opponent.bench].filter(Boolean).map(idOf));
+     for(const c of target.candidates)if(visible.has(idOf(c)))
+      add({...option.action,selections:{...option.action.selections,target:[idOf(c)]}},option.requests);
+    }
+   }
    if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
     const source=option.requests?.find(r=>r.key==='source'),target=option.requests?.find(r=>r.key==='target');
     const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
@@ -299,6 +308,88 @@ function getAIPolicyOptions(game,playerId,options){
  return {observation,legalActions:[...policyCandidates(game,playerId,observation,legal.actions).values()].map(x=>x.shown),
   coverage:legal.coverage,truncated:legal.truncated};
 }
+// Resolve a declared whole-deck search at the gateway, never in the
+// public evaluator. Re-score after each pick so a line can be completed.
+function rankSupporterPool(own,request,held,allows){
+ const team=[own.active,...own.bench].filter(Boolean);
+ const species=c=>c.species||c.name;
+ const profile=own.strategyDeckProfile||{};
+ const routes=profile.planningRoutes||profile.attackRoutes||[];
+ const chosen=[],pool=[...request.candidates].sort((a,b)=>String(idOf(a)).localeCompare(String(idOf(b))));
+ const draws=c=>c.abilities?.some(a=>['DASH','RECON','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic));
+ const locks=c=>c.attacks?.some(a=>['ITEM_LOCK','RETREAT_LOCK_ATTACK','ATTACK_SUPPORTER_LOCK'].includes(a.plan?.mechanic));
+ const wantsDraw=!team.some(draws);
+ const wantsLock=!team.some(locks)&&!team.some(c=>c.attacks?.some(a=>Number(a.damage)>=120&&a.cost?.length<=(c.energyCards?.length||0)));
+ const lines=routes.filter(r=>team.some(c=>species(c)===r.name||species(c)===r.from||
+   routes.some(m=>m.from===species(c)&&m.name===r.from)));
+ const main=new Set(lines.filter(r=>r.attacks?.some(a=>Number(a.damage)>=120)).flatMap(r=>[r.name,r.from]));
+ function score(c){
+  const hand=held.concat(chosen);
+  if(c.kind==='energy'){
+   const have=hand.filter(h=>h.kind==='energy'&&h.energyType===c.energyType).length;
+   let value=0;
+   for(const mon of team){
+    const attached=(mon.energyCards||[]).filter(e=>e.energyType===c.energyType).length;
+    for(const route of lines){
+     if(route.name!==species(mon)&&route.from!==species(mon)&&!routes.some(m=>m.from===species(mon)&&m.name===route.from))continue;
+     for(const a of route.attacks||[]){
+      const need=(a.cost||[]).filter(t=>t===c.energyType).length-attached-have;
+      if(need>0)value=Math.max(value,80+Math.min(30,Number(a.damage||0)/10)+(mon===own.active?10:0));
+     }
+    }
+   }
+   return value||Math.max(0,18-18*have);
+  }
+  if(c.kind!=='pokemon')return c.mainPlan?.commands?.includes('DRAW')&&wantsDraw?55:15;
+  const name=species(c),copies=hand.filter(h=>species(h)===name).length;
+  const live=c.evolvesFrom?team.filter(m=>species(m)===c.evolvesFrom):[];
+  const linked=c.evolvesFrom&&hand.some(h=>species(h)===c.evolvesFrom&&
+    (h.basic||team.some(m=>species(m)===h.evolvesFrom)));
+  const basic=c.basic&&own.bench.length<5;
+  if(!(live.length>copies||linked||basic))return 0;
+  if(copies&&copies>=live.length)return 0;
+  let value=live.length?95:linked?75:30;
+  if(main.has(name))value+=22;
+  if(live.some(m=>m.energyCards?.length))value+=18;
+  if(draws(c)&&wantsDraw&&!hand.some(draws))value+=35;
+  if(locks(c)&&wantsLock&&!hand.some(locks))value+=26;
+  if(basic){
+   value+=Math.min(4,profile.evolutionLines?.[name]||0)*4;
+   if(hand.some(h=>h.evolvesFrom===name))value+=30;
+   if(team.some(m=>species(m)===name))value-=25;
+  }
+  return value;
+ }
+ while(chosen.length<request.max){
+  let pick=null,best=chosen.length<request.min?-Infinity:0;
+  for(const c of pool){
+   if(chosen.includes(c)||!allows(pool,[...chosen,c].map(idOf),request.constraints))continue;
+   const value=score(c);
+   if(value>best){best=value;pick=c;}
+  }
+  if(!pick)break;
+  chosen.push(pick);
+ }
+ return chosen.map(idOf);
+}
+
+function resolveSupporterSearch(game,actor,action){
+ if(action?.type!=='play_supporter'||action.referenceTrainerCoinStart||!game.referenceEffectValidation)return action;
+ const own=game.players.find(p=>p.id===actor);
+ const source=own.hand.find(c=>idOf(c)===action.cardId);
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const commands=runtime.record(source)?.mainPlan?.commands||[];
+ if(!commands.includes('SEARCH_DECK')||!commands.includes('ADD_TO_HAND'))return action;
+ const option=runtime.handOptions(game,actor,action.cardId).find(o=>o.action.type===action.type);
+ const request=option?.requests?.find(r=>r.unorderedDeckSearch&&r.hiddenUntilActivation&&r.kind==='CARD');
+ if(!request||request.dependencies?.length||!request.max||option.requests.some(r=>r.dependencies?.length))return action;
+ const spent=new Set([action.cardId,...(action.selections?.discard||[]),...(action.selections?.discardCost||[])]);
+ const ids=rankSupporterPool(own,request,own.hand.filter(c=>!spent.has(idOf(c))),require('./pokeca_selection_constraints').allows);
+ if(ids.length<request.min)return action;
+ const revised={...action,selections:{...action.selections,[request.key]:ids}};
+ return Adapter.accepts(game,actor,revised)?revised:action;
+}
+
 async function chooseAndDispatch(port,playerId,policy,options){
  const start=performance.now();
  const before=port.getSnapshot(),legal=getLegalActions(before,playerId,options);
@@ -309,7 +400,7 @@ async function chooseAndDispatch(port,playerId,policy,options){
  // Serialize the chosen action once, not once for every candidate.
  // Preserve exact JSON equality and the existing invalid-selection gateway.
  const chosenKey=JSON.stringify(chosen);
- const legalChoice=choices.get(chosenKey)?.action;
+ const legalChoice=resolveSupporterSearch(before,playerId,choices.get(chosenKey)?.action);
  const decisionMs=performance.now()-start-searchMs;
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
