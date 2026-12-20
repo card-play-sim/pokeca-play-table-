@@ -14009,6 +14009,7 @@ function createSession({ seat, send, onEvent } = {}) {
   let pkg = null;
   let connected = false;
   let peerHello = null;
+  let resuming = false;
   let lastFailedSyncHead = null;
 
   const transmit = message => {
@@ -14047,6 +14048,49 @@ function createSession({ seat, send, onEvent } = {}) {
     if (hello.actions < pkg.actions.length) { sendSync(); return; }
     if (hello.headHash && pkg.headHash && hello.headHash !== pkg.headHash) { emit({ type: 'error', code: 'RTC_DIVERGED' }); return; }
     emit({ type: 'ready', pkg: clone(pkg) });
+  }
+
+  // Manual recovery starts from two locally saved games. Never send a
+  // snapshot, deck list, seed or opening hands through this handshake.
+  function resumeHead(){
+    transmit({...helloOf(),kind:'resume-head'});
+  }
+  function resumeMessage(message){
+    if(!pkg||!['playing','finished'].includes(pkg.stage)||message.matchId!==pkg.matchId)
+      throw Error('RTC_MATCH_MISMATCH');
+    if(message.kind==='resume-head'){
+      if(!Number.isSafeInteger(message.actions)||message.actions<0)throw Error('RTC_RESUME_COUNT');
+      peerHello=message;
+      if(message.actions>pkg.actions.length)return; // ordered suffix follows
+      const prefix=message.actions?pkg.actions[message.actions-1].hashAfter:pkg.initialHash;
+      if(prefix!==message.headHash)throw Error('RTC_DIVERGED');
+      if(message.actions<pkg.actions.length){
+        const entries=pkg.actions.slice(message.actions);
+        const local=seat==='host'?OB.HOST:OB.GUEST;
+        if(entries.some(e=>e.player!==local))throw Error('RTC_DIVERGED');
+        transmit({kind:'resume-moves',matchId:pkg.matchId,base:prefix,headHash:pkg.headHash,entries});
+        return;
+      }
+      resuming=false;
+      emit({type:'ready',pkg:clone(pkg),reason:'resume'});
+      return;
+    }
+    if(!peerHello||message.base!==pkg.headHash||message.headHash!==peerHello.headHash||
+       !Array.isArray(message.entries)||!message.entries.length||
+       message.entries.length+pkg.actions.length!==peerHello.actions)throw Error('RTC_DIVERGED');
+    // Commit only after the entire suffix replays legally and matches.
+    const stepper=OB.createStepper(pkg);
+    const remote=seat==='host'?OB.GUEST:OB.HOST;
+    let next=pkg;
+    for(const entry of message.entries){
+      if(entry.player!==remote||entry.seq!==next.actions.length+1)throw Error('RTC_ACTION_ACTOR');
+      next=stepper.step(remote,entry.action);
+      if(next.headHash!==entry.hashAfter)throw Error('RTC_HASH_MISMATCH');
+    }
+    if(next.headHash!==message.headHash)throw Error('RTC_DIVERGED');
+    resuming=false;
+    adoptPackage(next,'resume');
+    resumeHead();
   }
 
   function receiveAction(entry) {
@@ -14089,15 +14133,18 @@ function createSession({ seat, send, onEvent } = {}) {
     // Health checks compare public heads without reloading an identical
     // board (which would dismiss an in-progress local selection).
     probe() {
-      if (!connected || peerHello?.probeVersion !== 1 || !pkg ||
+      if (resuming || !connected || peerHello?.probeVersion !== 1 || !pkg ||
           !['playing','finished'].includes(pkg.stage)) return false;
       transmit({ ...helloOf(), kind: 'probe' });
       return true;
     },
-    onConnected() {
+    onConnected({resume=false}={}) {
+      resuming=resume;
+      if(resume)peerHello=null;
       connected = true;
       emit({ type: 'status', status: 'connected' });
-      transmit(helloOf());
+      if(resuming)resumeHead();
+      else transmit(helloOf());
     },
     onDisconnected() {
       connected = false;
@@ -14117,6 +14164,11 @@ function createSession({ seat, send, onEvent } = {}) {
       let message;
       try { message = JSON.parse(text); } catch { throw Error('RTC_MESSAGE_PARSE'); }
       if (!message || message.format !== MESSAGE_FORMAT) throw Error('RTC_MESSAGE_FORMAT');
+      if(resuming){
+        if(!['resume-head','resume-moves'].includes(message.kind))throw Error('RTC_RESUME_REQUIRED');
+        resumeMessage(message);
+        return;
+      }
       switch (message.kind) {
         case 'hello': reconcile(message); return;
         case 'probe':
