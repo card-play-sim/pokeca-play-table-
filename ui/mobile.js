@@ -3879,8 +3879,9 @@ window.PokecaMobileBuild='263';
     rtcRenderPhase();
     render();
     if(phase==='failed'&&onlineSession?.mode==='realtime'&&onlineSession.pkg.stage==='playing'){
-      if(resumeFlow)resumeFlow.retry();
-      else if(location.hash==='#battle')showResume();
+      if(resumeFlow){
+        if(resumeFlow.attempt===rtc.pc)resumeFlow.retry();
+      }else if(location.hash==='#battle')showResume();
     }
   }
   // Live-update the signal sheet's status line, waiting text, and the
@@ -4021,6 +4022,7 @@ window.PokecaMobileBuild='263';
     if(rtc.pc)try{rtc.pc.close();}catch{}
     const pc=new RTCPeerConnection({iceServers:RT().buildIceServers(rtcTurnConfig())});
     rtc.pc=pc;rtc.channel=null;rtc.phase='waiting';rtc.phaseReason='';
+    if(resumeFlow&&rtc.manualResume)resumeFlow.attempt=pc;
     const failDirect=()=>{rtcSetPhase('failed','直接接続できませんでした。回線の組み合わせによっては中継（TURN）設定が必要です。');toast('直接接続できませんでした。案内を確認してください');};
     const noteDisconnected=()=>{if(rtc.phase==='connected'||rtc.phase==='connecting'){
       rtc.interrupted=rtc.interrupted||rtc.channel?.readyState==='open';
@@ -4279,6 +4281,7 @@ window.PokecaMobileBuild='263';
       if(dialog.open)$('resume-title').focus();
     }
     function retry(){
+      flow.attempt=null;
       screen(0,'つながりませんでした','対戦は残っています。回線を確認して、もう一度お試しください。','もう一度つなぎ直す',begin);
     }
     flow.retry=retry;
