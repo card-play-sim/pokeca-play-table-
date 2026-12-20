@@ -2376,7 +2376,7 @@ async def main():
    seeds=tuple(dict.fromkeys((focused['seed'],*seeds)))
   for seed in seeds:
    c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
-   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'#battle',wait_until='domcontentloaded')
+   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'?validation=1#battle',wait_until='domcontentloaded')
    await ready()
    await page.locator('#menu-open').tap()
    await page.get_by_role('button',name='公式証跡つき参照デッキJSONを開く',exact=True).tap()
