@@ -1409,9 +1409,10 @@ window.PokecaMobileBuild='263';
       const hammer=opponentAttachments&&playedCardSource('you',action)?.name==='クラッシュハンマー';
       const akamatsuHand=request.key==='toHand'&&playedCardSource('you',action)?.name==='アカマツ';
       const unitsRule=(request.constraints||[]).find(r=>r.kind==='exactUnits');
-      const selectionHint=akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):unitsRule?`合計${unitsRule.target}個ぶんのエネルギーを選ぶ${unitsRule.optional?'・選ばなければ追加効果なし':''}`:null;
+      const benchReturn=request.key==='energy'&&unitsRule?.optional&&option.requests.some(r=>r.key==='returnTarget'&&r.candidates.length);
+      const selectionHint=benchReturn?`山札にもどすエネルギーを${unitsRule.target}個ぶん選ぶと、次に相手のベンチを選べます。`:akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):unitsRule?`合計${unitsRule.target}個ぶんのエネルギーを選ぶ${unitsRule.optional?'・選ばなければ追加効果なし':''}`:null;
       const stepTitle=akamatsuHand?'手札に加えるエネルギーを選ぶ':counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':request.key==='returnTarget'?'ダメージを与える相手のベンチポケモンを選ぶ':title;
-      const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,
+      const choices=await selectCards({title:benchReturn?'ベンチも狙うならエネルギーを選ぶ':stepTitle,benchReturn,min:request.min,max:request.max,constraints:request.constraints,
         candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,selectionHint,attachmentHint:hammer?'コインがオモテなら、選んだエネルギーをトラッシュします。':null,
         privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
       if(!choices)return;
@@ -1499,7 +1500,7 @@ window.PokecaMobileBuild='263';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null,selectionHint=null}) {return new Promise(resolve=>{
+  function selectCards({title,benchReturn=false,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null,selectionHint=null}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     const state=view(), attachmentById=new Map(visible.map(c=>[idOf(c),attachmentTarget(choices.get(idOf(c))||c,state)]));
     const grouped=visible.length>0&&visible.every(c=>attachmentById.get(idOf(c)));
@@ -1543,6 +1544,7 @@ window.PokecaMobileBuild='263';
       if(compact)$('deck-selection-count').textContent=counterPreview?'選択中 '+([...selectedIds][0]||'0')+'個':unitsRule?'選択中 '+chosenUnits+' / '+unitsRule.target+'個ぶん':'選択中 '+selectedIds.size+' / '+max;
       if(counterPreview)$('counter-move-preview').innerHTML=counterMovePreview(counterPreview,[...selectedIds][0]);
       const unitsComplete=!unitsRule||(unitsRule.optional&&chosenUnits===0)||(chosenUnits>=unitsRule.target&&[...selectedIds].every(id=>chosenUnits-(Number(choices.get(id)?.[unitsRule.field])||0)<unitsRule.target));
+      if(benchReturn)$('selection-confirm').textContent=!selectedIds.size?'バトル場のみ':unitsComplete?'ベンチを選ぶ':'選択中';
       $('selection-confirm').disabled=selectedIds.size<min||!unitsComplete;
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
