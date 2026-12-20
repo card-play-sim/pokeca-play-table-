@@ -30,3 +30,25 @@ test('bounded variation',()=>{
  assert(!preferMidgame(25,30,0,()=>0));
  assert(!preferMidgame(-800,-800,0,()=>0));
 });
+test('energy matching and redundant copies',()=>{
+ const target=mon('charge',0,{attacks:[{cost:['R'],damage:200}]});
+ const utility=(...types)=>measure(3,{...own,active:target,hand:types.map(energyType=>({kind:'energy',energyType}))});
+ assert(utility('R')>utility('G'));
+ assert.equal(utility('R'),utility('R','R'));
+});
+test('search and draw are live trainer resources',()=>{
+ const utility=command=>measure(3,{...own,hand:[{kind:'trainer',mainPlan:{commands:[command]}}]});
+ assert(utility('SEARCH_DECK')>utility('DISCARD'));
+ assert(utility('DRAW')>utility('DISCARD'));
+});
+test('deck style changes relative value of pressure and lock',()=>{
+ const locked=mon('lock',0,{attacks:[{damage:0,cost:[],plan:{mechanic:'ITEM_LOCK'}}]});
+ const position={...own,active:locked};
+ const delta=(deck,profile)=>midgameEvaluator(own,rival,{...strategy,deck,profile},{},7)(position);
+ assert(delta('balanced',{openingRoles:{control:1}})>delta('balanced',{}));
+ assert(delta('pressure',{})<delta('balanced',{}));
+});
+test('opponent hand is never inspected by midgame scoring',()=>{
+ const visible={...rival,get hand(){throw Error('private');}};
+ assert.equal(measure(7,own,visible),0);
+});
