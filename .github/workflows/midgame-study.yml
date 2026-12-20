@@ -22,7 +22,8 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add ui/engine.bundle.js sw.js
           git diff --cached --quiet || (git commit -m 'Regenerate engine and PWA' && git push)
-      - run: node --test tests/*midgame*.test.cjs
+      - run: node --test tests/*midgame*.test.cjs tests/ai-*.test.cjs tests/late-opening.test.cjs tests/standard-strategy-evidence.test.cjs > /tmp/tests 2>&1 || (grep -E '^not ok|^✖|^# (pass|fail|tests)' /tmp/tests; exit 1)
+      - run: tail -12 /tmp/tests
   match:
     runs-on: ubuntu-latest
     strategy:
@@ -36,4 +37,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: cp ui/engine.bundle.js /tmp/main.js && node scripts/sync-reference-effects.cjs && node research/midgame.cjs ${{ matrix.stage }}
+      - uses: actions/checkout@v4
+        with:
+          ref: 24cbb044b4a631e91dd3c91b0444f47776a4cf0a
+          path: baseline
+          persist-credentials: false
+      - run: cp baseline/ui/engine.bundle.js /tmp/main.js && node scripts/sync-reference-effects.cjs && node research/midgame.cjs ${{ matrix.stage }}
