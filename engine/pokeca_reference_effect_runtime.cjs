@@ -6672,62 +6672,27 @@ function completeAction(g,actor,option){
    // The resolver already receives the eligible own-deck search pool.
    // Do not expose identities or shuffled positions to the policy.
    const stadiumSearch=action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch';
-   const developmentSearch=r.unorderedDeckSearch&&sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('ADD_TO_HAND')&&
-      candidates.every(c=>['pokemon','energy'].includes(c.kind));
-   const benchSearch=r.unorderedDeckSearch&&sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('BENCH_FROM_ZONE')&&
-      candidates.every(c=>c.kind==='pokemon');
-   let searchValues=null;
-   if(actor==='ai'&&!g.onlineSeatSymmetric&&r.key==='cards'&&(stadiumSearch||developmentSearch||benchSearch)){
-    const roster=field(p),discarded=new Set([...(action.selections?.discard||[]),...(action.selections?.discardCost||[])]);
-    const held=p.hand.filter(c=>!discarded.has(id(c))&&id(c)!==id(source));
-    const profile=p.strategyDeckProfile||{},routes=profile.attackRoutes||[];
-    const rank=c=>{
-     const facts=record(c)?.facts||{},name=c.species||c.name;
-     const copies=held.filter(h=>(h.species||h.name)===name).length;
-     if(c.kind==='energy'&&c.energyType){
-      const have=held.filter(h=>h.kind==='energy'&&h.energyType===c.energyType).length;
-      let need=0;
-      for(const mon of roster){
-       const species=mon.species||mon.name;
-       for(const route of routes){
-        if(route.name!==species&&route.from!==species&&!routes.some(m=>m.from===species&&m.name===route.from))continue;
-        const attached=energyUnits(mon).filter(u=>u.includes(c.energyType)).length;
-        for(const attack of route.attacks||[])need=Math.max(need,attack.cost.filter(t=>t===c.energyType).length-attached-have);
-       }
-      }
-      return need>0?60+need*5:Math.max(0,20-have*10);
-     }
-     const targets=roster.filter(h=>(h.species||h.name)===facts.evolvesFrom);
-     if(targets.length>copies){
-      const ready=targets.filter(h=>g.turnNumber>2&&h.enteredTurn<g.turnNumber&&h.evolvedTurn!==g.turnNumber).length;
-      return (ready>copies?100:70)+(facts.stage||0)*10;
-     }
-     // Preserve the next stage of an already committed evolution line.
-     if(!stadiumSearch&&facts.evolvesFrom&&copies===0&&held.some(h=>h.evolvesFrom&&
-       (h.species||h.name)===facts.evolvesFrom&&roster.some(mon=>(mon.species||mon.name)===h.evolvesFrom)))return 65;
-     if(facts.basic&&p.bench.length<benchLimit(g,p)){
-      const inPlay=roster.filter(h=>(h.species||h.name)===name).length;
-      const lines=profile.evolutionLines?.[name]||0;
-      return Math.max(0,35+Math.min(lines,4)*3-inPlay*12-copies*15);
-     }
-     return 0;
-    };
-    const values=new Map(candidates.map(c=>[id(c),rank(c)]));
-    searchValues=values;
-    candidates=[...candidates].sort((a,b)=>values.get(id(b))-values.get(id(a))||(String(id(a))<String(id(b))?-1:String(id(a))>String(id(b))?1:0));
-   }
-   for(const candidate of candidates){
-    if(eligible.length>=r.max)break;
-    // Benching is a commitment: a bench search takes only basics whose
-    // marginal bench value clears a bar that rises as the bench fills, so
-    // duplicates and low-value basics stay in the deck instead of filling
-    // the last slots by default.
-    if(benchSearch&&searchValues){
-     const bar=14+8*Math.max(0,p.bench.length+eligible.length-2);
-     const species=candidate.species||candidate.name;
-     const sameChosen=eligible.filter(ident=>{const c=r.candidates.find(x=>id(x)===ident);return c&&(c.species||c.name)===species;}).length;
-     if((searchValues.get(id(candidate))||0)-12*sameChosen<=bar)continue;
+   const ability=action.type==='use_ability'&&record(field(p).find(c=>id(c)===action.sourceInstanceId))?.abilities?.find(a=>a.effectId===action.abilityId);
+   const commands=(ability?.plan||sourcePlan)?.commands||[];
+   const benchSearch=commands.includes('BENCH_FROM_ZONE');
+   if(actor==='ai'&&!g.onlineSeatSymmetric&&r.unorderedDeckSearch&&r.key==='cards'&&
+      (stadiumSearch||benchSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
+    const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
+    const held=p.hand.filter(c=>!spent.has(id(c)));
+    const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
+      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch});
+    const picked=[];
+    while(eligible.length<r.max){
+     const remaining=candidates.filter(c=>!picked.includes(c)&&Selection.allows(r.candidates,[...eligible,id(c)],r.constraints));
+     const {best,value}=choose(remaining,picked);
+     const bar=benchSearch?14+8*Math.max(0,p.bench.length+picked.length-2):0;
+     if(!best||(eligible.length>=r.min&&value<=bar&&eligible.length))break;
+     if(benchSearch&&value<=bar&&eligible.length>=r.min)break;
+     picked.push(best);
+     eligible.push(id(best));
     }
+   }else for(const candidate of candidates){
+    if(eligible.length>=r.max)break;
     const next=[...eligible,id(candidate)];
     if(Selection.allows(r.candidates,next,r.constraints))eligible.push(id(candidate));
    }
