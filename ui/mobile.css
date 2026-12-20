@@ -940,3 +940,36 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .setup-card-name{overflow-wrap:anywhere;line-height:1.3}
 .setup-card-position{background:#21664d;color:#fff;border-radius:4px;padding:0 4px}
 .setup-card-bonus{position:absolute;top:2px;left:2px;background:#b87908;color:#fff;border-radius:4px;padding:0 4px;font-size:8px}
+
+/* Attached cards stay identifiable: labeled thumbnails on the board and a
+   readable name list inside the long-press zoom. */
+.card > .attached-energy-images { flex-wrap: nowrap !important; overflow: visible !important; max-width: calc(100% - 4px) !important; bottom: 2px !important; gap: 2px !important; }
+.card > .attached-energy-images > .attached-energy-card { display: flex !important; flex-direction: column; flex: 1 1 0 !important; max-width: 26px; height: auto !important; min-width: 0; border-radius: 3px; }
+.card > .attached-energy-images > .attached-energy-card .attached-energy-thumb { position: relative; display: block; width: 100%; height: 24px; }
+.card > .attached-energy-images > .attached-energy-card .attached-energy-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.card > .attached-energy-images > .attached-energy-card .attached-energy-thumb b { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 7px; background: #123d37; color: #fff; border: 1px solid #fff; font-size: 9px; line-height: 1; z-index: 1; }
+.card > .attached-energy-images > .attached-energy-card .attached-energy-label { display: block; max-width: 100%; padding: 0 1px; background: #123d37; color: #fff; font-size: 8px; line-height: 11px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 0 0 2px 2px; }
+.card > .attached-energy-images > .attached-energy-card.special-energy .attached-energy-label { background: #594077; }
+.card > .attached-energy-images > .attached-tool-card .attached-energy-label { background: #8a5f14; }
+.card > .attached-energy-images > .attached-energy-card .attached-energy-thumb .art-load-fallback:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 7px; overflow: hidden; }
+.card > .attached-energy-images > .attached-energy-card .attached-energy-thumb img[hidden], .card > .attached-energy-images > .attached-energy-card .attached-energy-thumb .art-load-fallback[hidden] { display: none !important; }
+
+/* Long-press zoom: card art plus the attached-card name list. */
+#card-zoom-art { flex-direction: column; gap: 10px; }
+#card-zoom-art.has-attachments img { max-height: 56dvh; }
+.zoom-attachments { width: min(92vw, 480px); max-height: 36dvh; overflow: auto; background: #10181ce8; color: #fff; border: 1px solid #ffffff40; border-radius: 12px; padding: 10px 12px; box-shadow: 0 4px 18px #0008; }
+.zoom-attachments h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.zoom-attachments ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.zoom-attachment { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.zoom-attachment-art { flex: 0 0 32px; width: 32px; height: 44px; display: grid; place-items: center; background: #fff; border-radius: 3px; overflow: hidden; }
+.zoom-attachment-art img { width: 100% !important; height: 100% !important; max-height: none !important; object-fit: contain; }
+.zoom-attachment-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.zoom-attachment-kind { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #cfe3da; border: 1px solid #ffffff40; border-radius: 8px; padding: 2px 6px; white-space: nowrap; }
+.zoom-attachment-count { flex: 0 0 auto; font-size: 13px; font-weight: 900; background: #1c604e; border-radius: 9px; padding: 2px 8px; white-space: nowrap; }
+.zoom-attachment[data-attached-kind="special-energy"] .zoom-attachment-count { background: #594077; }
+.zoom-attachment[data-attached-kind="tool"] .zoom-attachment-count { background: #8a5f14; }
+@media (max-height: 650px) {
+  .card > .attached-energy-images > .attached-energy-card .attached-energy-thumb { height: 14px; }
+  .card > .attached-energy-images > .attached-energy-card .attached-energy-label { font-size: 7px; line-height: 8px; }
+  .card > .attached-energy-images > .attached-energy-card .attached-energy-thumb b { min-width: 10px; height: 10px; font-size: 7px; right: -2px; bottom: -2px; }
+}

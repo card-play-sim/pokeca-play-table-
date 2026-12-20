@@ -7,7 +7,33 @@
  function installZoom(doc){
   const dialog=doc.getElementById('card-zoom'),content=doc.getElementById('card-zoom-art');let timer=null,origin=null,until=0,held=false,releaseClick=false;
   function cancel(){clearTimeout(timer);timer=null;origin=null;}
-  function open(el){const images=[...(el.matches('img')?[el]:el.matches('.card')?el.querySelectorAll(':scope > img'):el.querySelectorAll('img'))].filter(i=>!i.hidden);content.replaceChildren();for(const image of images){const copy=image.cloneNode(true);copy.removeAttribute('id');copy.removeAttribute('title');copy.draggable=false;copy.setAttribute('draggable','false');content.append(copy);}if(!images.length){const fallback=el.querySelector('.card-fallback');content.append(fallback?fallback.cloneNode(true):doc.createTextNode(el.getAttribute('aria-label')||'カード画像なし'));}doc.getElementById('card-zoom-title').textContent=el.dataset.cardName||el.getAttribute('aria-label')||images[0]?.alt||'カード拡大';until=Date.now()+800;held=true;if(!dialog.open)dialog.showModal();}
+  function open(el){const images=[...(el.matches('img')?[el]:el.matches('.card')?el.querySelectorAll(':scope > img'):el.querySelectorAll('img'))].filter(i=>!i.hidden);content.replaceChildren();content.classList.remove('has-attachments');for(const image of images){const copy=image.cloneNode(true);copy.removeAttribute('id');copy.removeAttribute('title');copy.draggable=false;copy.setAttribute('draggable','false');content.append(copy);}if(!images.length){const fallback=el.querySelector('.card-fallback');content.append(fallback?fallback.cloneNode(true):doc.createTextNode(el.getAttribute('aria-label')||'カード画像なし'));}
+   // A field Pokémon's zoom also lists its attached Energy and Tools by
+   // name, so a long press answers "what is attached?" without relying on
+   // the small board thumbnails.
+   const cardEl=el.matches('.card')?el:el.closest?.('.card');
+   const attached=cardEl?[...cardEl.querySelectorAll('.attached-energy-card')]:[];
+   if(attached.length){
+    content.classList.add('has-attachments');
+    const panel=doc.createElement('section');panel.className='zoom-attachments';panel.setAttribute('aria-label','付いているカード');
+    const heading=doc.createElement('h3');heading.textContent=(cardEl.dataset.cardName||'このポケモン')+' 付いているカード';panel.append(heading);
+    const list=doc.createElement('ul');
+    for(const thumb of attached){
+     const row=doc.createElement('li');row.className='zoom-attachment';row.dataset.attachedKind=thumb.dataset.attachedKind||'';
+     const art=doc.createElement('span');art.className='zoom-attachment-art';
+     const source=[...thumb.querySelectorAll('img')].find(i=>!i.hidden);
+     if(source){const copy=source.cloneNode(true);copy.removeAttribute('id');copy.removeAttribute('title');copy.draggable=false;copy.setAttribute('draggable','false');art.append(copy);}
+     else{const fallback=thumb.querySelector('.art-load-fallback:not([hidden]),.card-fallback');if(fallback)art.append(fallback.cloneNode(true));}
+     row.append(art);
+     const name=doc.createElement('span');name.className='zoom-attachment-name';name.textContent=thumb.dataset.attachedName||thumb.getAttribute('title')||'カード';row.append(name);
+     const count=Number(thumb.dataset.attachedCount||1);
+     const kind=doc.createElement('span');kind.className='zoom-attachment-kind';kind.textContent=thumb.dataset.attachedKind==='tool'?'どうぐ':thumb.dataset.attachedKind==='special-energy'?'特殊エネルギー':'エネルギー';row.append(kind);
+     const badge=doc.createElement('span');badge.className='zoom-attachment-count';badge.textContent=count+'枚';row.append(badge);
+     list.append(row);
+    }
+    panel.append(list);content.append(panel);
+   }
+   doc.getElementById('card-zoom-title').textContent=el.dataset.cardName||el.getAttribute('aria-label')||images[0]?.alt||'カード拡大';until=Date.now()+800;held=true;if(!dialog.open)dialog.showModal();}
   doc.getElementById('card-zoom-close').onclick=()=>dialog.close();
   // Tapping anywhere in the zoom (the card art itself or the area around
   // it) closes it; the close button keeps its own handler. Only the click
