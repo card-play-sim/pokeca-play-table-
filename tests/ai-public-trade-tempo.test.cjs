@@ -72,3 +72,15 @@ test('search missing color, preserve existing copy',()=>{
  const profile={attackRoutes:[{name:'base',attacks:[move(200,'水','雷')]}]};
  assert.deepEqual(search([energy('雷'),energy('水')],[energy('水')],1,profile),['雷']);
 });
+
+test('preview reuse is isolated by position, arguments and decision',()=>{
+ const {decisionRuntime}=load('pokeca_ai_strategy','decisionRuntime');
+ let calls=0;
+ const runtime={previewAIAttack:()=>++calls};
+ const a=decisionRuntime(runtime),b=decisionRuntime(runtime),position={};
+ assert.equal(a.previewAIAttack(position,'a',{attackIndex:1}),1);
+ assert.equal(a.previewAIAttack(position,'a',{attackIndex:1}),1);
+ assert.equal(a.previewAIAttack(position,'a',{attackIndex:0}),2);
+ assert.equal(a.previewAIAttack({},'a',{attackIndex:1}),3);
+ assert.equal(b.previewAIAttack(position,'a',{attackIndex:1}),4);
+});
