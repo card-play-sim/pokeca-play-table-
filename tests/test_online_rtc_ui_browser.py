@@ -7,7 +7,14 @@ Covers host-side flows that do not need a live WebRTC connection:
 - after a page reload, reconnect regenerates the invitation offer and a
   stale answer (previous offer generation) is rejected with Japanese
   guidance instead of a raw RTCPeerConnection state error;
-- discarding clears the saved session after confirmation.
+- discarding clears the saved session after confirmation;
+- the main copy button copies the bare signal string, not the URL;
+- paste fields have a one-tap clear, and messy pastes (chat text, link
+  form, line breaks inside the payload) still import;
+- when ICE never completes, the sheet moves through its connection
+  phases to a failure state with next-step guidance (shortened timeout
+  hook), the imported answer field locks, and TURN settings validate
+  and persist.
 Requires an HTTP server for the repository root (POKECA_TEST_URL).
 """
 import asyncio
@@ -70,7 +77,7 @@ async def main():
             executable_path=os.environ.get("CHROMIUM_EXECUTABLE"),
             args=["--disable-features=WebRtcHideLocalIpsWithMdns"])
         _, host, herr = await new_page(browser, pw, decks)
-        _, guest, gerr = await new_page(browser, pw, decks)
+        guest_ctx, guest, gerr = await new_page(browser, pw, decks)
 
         # Host creates a realtime invitation.
         await click(host, "#online-battle-open")
@@ -102,6 +109,18 @@ async def main():
             "note: document.querySelector('#rtc-note').textContent}; }")
         assert selection["start"] == 0 and selection["end"] == selection["len"], selection
         assert "コピー" in selection["note"], selection
+
+        # The main copy button copies the bare signal string (not the
+        # URL) and falls back to full textarea selection the same way.
+        assert await host.locator("#rtc-copy-main").count() == 1, "string copy button on invite sheet"
+        await click(host, "#rtc-copy-main")
+        await host.wait_for_function(
+            "document.querySelector('#rtc-note').textContent.includes('コピーしました') || "
+            "document.querySelector('#rtc-note').textContent.includes('長押し')", timeout=30000)
+        selection = await host.evaluate(
+            "() => { const t = document.querySelector('#rtc-out'); "
+            "return {start: t.selectionStart, end: t.selectionEnd, len: t.value.length}; }")
+        assert selection["start"] == 0 and selection["end"] == selection["len"], selection
 
         # Guest produces an answer for the first offer generation.
         await click(guest, "#online-battle-open")
@@ -139,6 +158,73 @@ async def main():
             "document.querySelector('#rtc-note').textContent.includes('古い招待')", timeout=30000)
         note = await host.text_content("#rtc-note")
         assert "wrong state" not in note and "setRemoteDescription" not in note, note
+
+        # The paste field has a one-tap clear for long stale strings.
+        await click(host, "#rtc-in-clear")
+        assert await host.input_value("#rtc-in") == "", "paste field cleared"
+
+        # Guest answers the regenerated offer. The join sheet is opened
+        # through the invite link (prefilled), its clear button empties
+        # the field, and a messy paste (chat text around a link whose
+        # payload is split by a line break) still produces an answer.
+        await guest.evaluate(
+            "(offer) => { location.hash = '#rtc=' + offer; location.reload(); }", offer2)
+        await guest.wait_for_selector("#rtc-join-in", timeout=30000)
+        assert await guest.input_value("#rtc-join-in") == offer2, "invite link prefilled the join field"
+        await click(guest, "#rtc-join-clear")
+        assert await guest.input_value("#rtc-join-in") == "", "join field cleared"
+        messy_offer = "招待です\nhttps://example.invalid/app/#rtc=%s\n%s\nよろしく" % (offer2[:60], offer2[60:])
+        await guest.fill("#rtc-join-in", messy_offer)
+        await click(guest, "#rtc-join-go")
+        await guest.wait_for_selector("#rtc-next", timeout=30000)
+        await guest.locator(".rtc-raw summary").click()
+        await guest.wait_for_selector("#rtc-out", timeout=30000)
+        answer2 = await guest.input_value("#rtc-out")
+        assert len(answer2) > 100 and answer2 != answer1, answer2[:80]
+
+        # The guest vanishes before the host applies the answer: ICE can
+        # never complete. With the test timeout hook shortened, the host
+        # sheet must move waiting -> connecting -> failed with guidance,
+        # instead of sitting on "connecting" forever.
+        await guest_ctx.close()
+        await host.evaluate(
+            "window.__POKECA_RTC_TIMEOUT_MS__ = 2000; "
+            "window.__POKECA_RTC_DISCONNECT_GRACE_MS__ = 500")
+        messy_answer = "応答です\n%s\n%s\nよろしく" % (answer2[:60], answer2[60:])
+        await host.fill("#rtc-in", messy_answer)
+        await click(host, "#rtc-apply")
+        await host.wait_for_function(
+            "document.querySelector('#rtc-status').textContent.includes('つないでいます')", timeout=10000)
+        # The connecting phase can be displayed by an ICE event before
+        # the import handler finishes, so wait for the lock itself
+        # instead of reading it once right after the status text.
+        await host.wait_for_function(
+            "document.querySelector('#rtc-in').disabled && document.querySelector('#rtc-apply').disabled",
+            timeout=10000)
+        await host.wait_for_function(
+            "!document.querySelector('#rtc-failure').hidden", timeout=20000)
+        status = await host.text_content("#rtc-status")
+        assert "つながりませんでした" in status, status
+        reason = await host.text_content("#rtc-failure-reason")
+        assert "TURN" in reason, reason
+        for sel in ("#rtc-failure-retry", "#rtc-failure-turn"):
+            assert await host.locator(sel).count() == 1, sel
+
+        # TURN settings: invalid addresses are rejected in place, a valid
+        # one is stored and returns to a regenerated invitation.
+        await click(host, "#rtc-failure-turn")
+        await host.wait_for_selector("#rtc-turn-save", timeout=30000)
+        await host.fill("#rtc-turn-urls", "https://bad.example")
+        await click(host, "#rtc-turn-save")
+        await host.wait_for_function(
+            "document.querySelector('#rtc-turn-note').textContent.includes('turn:')", timeout=10000)
+        await host.fill("#rtc-turn-urls", "turn:turn.example.invalid:3478")
+        await host.fill("#rtc-turn-user", "user1")
+        await host.fill("#rtc-turn-pass", "pass1")
+        await click(host, "#rtc-turn-save")
+        await host.wait_for_selector("#rtc-next", timeout=30000)
+        stored_turn = await host.evaluate("localStorage.getItem('pokeca-rtc-turn')")
+        assert stored_turn and "turn.example.invalid" in stored_turn, stored_turn
 
         # Discard from the reconnect sheet clears the saved session.
         assert await host.locator("#rtc-discard").count() == 1, "discard button on reconnect sheet"
