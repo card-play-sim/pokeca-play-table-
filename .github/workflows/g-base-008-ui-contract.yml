@@ -40,6 +40,7 @@ on:
       - 'tests/test_telepath_energy_browser.py'
       - 'tests/test_gekiru_pump_bench_browser.py'
       - 'tests/test_battle_end_screen_browser.py'
+      - 'tests/test_play_menu_items_browser.py'
       - 'tests/telepath-energy-drop-ui.test.cjs'
       - 'tests/browser_opening.py'
       - 'tests/control-002-opening.test.cjs'
@@ -147,6 +148,7 @@ jobs:
                 python tests/test_telepath_energy_browser.py
                 python tests/test_gekiru_pump_bench_browser.py
                 python tests/test_battle_end_screen_browser.py
+                python tests/test_play_menu_items_browser.py
                 python tests/test_g_base_008_browser.py
                 ;;
               7)
