@@ -991,3 +991,11 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay[data-online] .opponent-replay-art {width:clamp(64px,19vw,86px)}
 #opponent-action-replay[data-online] strong {font-size:17px}
 #opponent-action-replay[data-online] .opponent-replay-copy span {font-size:15px;line-height:1.4;white-space:pre-line;max-height:7em}
+
+.rtc-qr{text-align:center;margin:10px 0;font-size:15px;line-height:1.45}
+.rtc-qr canvas,.rtc-qr video:not([hidden]){display:block;width:min(100%,42dvh,360px);aspect-ratio:1;object-fit:cover;margin:8px auto;border-radius:6px}
+.rtc-qr canvas{image-rendering:pixelated}
+.rtc-qr button{min-height:44px;margin:2px;padding:8px 12px;font-size:14px}
+.rtc-qr .rtc-scan{width:100%;font-size:16px}
+.rtc-qr p{margin:6px 0;font-size:14px}
+.rtc-qr-warning{padding:9px 12px;border-left:4px solid #b36b00;background:#fff4d9;color:#503400;font-size:14px;line-height:1.5}
