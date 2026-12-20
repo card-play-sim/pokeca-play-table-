@@ -25,8 +25,9 @@ const dreepy = find(r => r.name === 'ドラメシヤ');
 const turbo = find(r => r.name === 'ダブルターボエネルギー');
 const fire = find(r => r.name === '基本炎エネルギー');
 const psychic = find(r => r.name === '基本超エネルギー');
+const crystal = find(r => r.officialCardId === '46033'); // きらめく結晶: Tera attack cost -1
 const print = (r, count) => ({ name: r.deckName, category: r.category, count, referenceOfficialCardId: r.officialCardId });
-const deckHost = { id: 'h', name: 'h', cards: [print(ogerpon, 4), print(dragapult, 3), print(dreepy, 4), print(basic, 4), print(tank, 4), print(turbo, 4), print(fire, 10), print(psychic, 10), print(water, 17)] };
+const deckHost = { id: 'h', name: 'h', cards: [print(ogerpon, 4), print(dragapult, 3), print(dreepy, 4), print(basic, 4), print(tank, 4), print(turbo, 4), print(fire, 10), print(psychic, 10), print(crystal, 4), print(water, 13)] };
 const deckGuest = { id: 'g', name: 'g', cards: [print(ogerpon, 4), print(dragapult, 3), print(dreepy, 4), print(basic, 4), print(tank, 4), print(water, 41)] };
 const clone = x => JSON.parse(JSON.stringify(x));
 
@@ -267,20 +268,53 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   console.log('PASS KO attack still snipes the Bench');
 }
 
-// --- No Bench target: no gate, no Energy sheet to decline by accident ---
+// --- No Bench target: the gate explains why there is no snipe ---
 {
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const opp = s.g.players.find(p => p.id === 'ai');
   opp.hand.push(...opp.bench); opp.bench = [];
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  assert(!atk.requests.some(r => r.key === 'returnMode'), 'no gate without a Bench target');
+  const gate = atk.requests.find(r => r.key === 'returnMode');
+  assert(gate, 'gate is shown even without a Bench target');
+  assert.equal(gate.candidates.length, 1);
+  assert.equal(gate.candidates[0].id, 'skip');
+  assert(gate.candidates[0].name.includes('相手のベンチポケモンがいない'), 'gate explains the missing Bench target: ' + gate.candidates[0].name);
   const energyReq = atk.requests.find(r => r.key === 'energy');
   assert.equal(energyReq.candidates.length, 0, 'no Energy return offered without a Bench target');
   assert.equal(energyReq.max, 0);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
   assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
-  console.log('PASS no Bench target offers no snipe selection');
+  console.log('PASS no Bench target explains why there is no snipe selection');
+}
+
+// --- Cost discount with too little Energy: no silent skip ---
+// Regression (2026-12-20, ホタさん): with きらめく結晶 attached the attack
+// is usable with only 2 Energy, but returning 3 is impossible. Every
+// selection sheet was skipped silently and play went straight from the
+// attack confirmation to prize selection, so the Bench snipe looked like
+// it simply did not happen. The gate must say why.
+{
+  const s = setup(startGame(), 'you', ['water', 'water']);
+  const me = s.g.players.find(p => p.id === 'you');
+  me.active.tools = [take(me, 'きらめく結晶')];
+  const opp = s.g.players.find(p => p.id === 'ai');
+  opp.active.damage = opp.active.hp - 50; // 100 base damage KOs
+  const port = loadPort(s.g);
+  const atk = pumpOption(port, 'you', s.activeId);
+  const gate = atk.requests.find(r => r.key === 'returnMode');
+  assert(gate, 'gate is shown when the snipe cannot be performed');
+  assert.equal(gate.candidates.length, 1);
+  assert.equal(gate.candidates[0].id, 'skip');
+  assert(gate.candidates[0].name.includes('もどせるエネルギーが3個ない'), 'gate explains the Energy shortage: ' + gate.candidates[0].name);
+  const energyReq = atk.requests.find(r => r.key === 'energy');
+  assert.equal(energyReq.max, 0, 'no Energy return offered');
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
+  assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
+  const after = port.getSnapshot();
+  assert.equal(after.players.find(p => p.id === 'you').active.energyCards.length, 2, 'Energy stays attached');
+  assert.equal(after.pendingPrizeSelection?.playerId, 'you', 'prize selection follows the KO');
+  console.log('PASS cost-discounted pump with too little Energy explains why there is no snipe');
 }
 
 console.log('GEKIRU_PUMP_TERA_BENCH_PASS');

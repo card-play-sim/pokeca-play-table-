@@ -3515,8 +3515,18 @@ function requests(g,actor,card,effect){
    // with only an optional Energy sheet, confirming with nothing selected
    // silently declined the whole effect and the Bench selection never
    // appeared, so the player could not tell the snipe was skipped.
-   const possible=o.bench.length>0&&eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0)>=plan.count;
+   const units=eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0);
+   const possible=o.bench.length>0&&units>=plan.count;
    if(possible)add('returnMode','CARD',[{id:'return',name:'のぞむ（エネルギーを山札にもどしてベンチにもダメージ）'},{id:'skip',name:'のぞまない（追加効果なし）'}],1,1);
+   else{
+    // The snipe cannot be performed at all (e.g. a cost discount such as
+    // きらめく結晶 lets the attack be used with fewer Energy attached than
+    // the return count, or there is no Bench target). Say so explicitly
+    // instead of skipping every selection sheet silently, which looked
+    // like the Bench snipe simply did not happen.
+    const reasons=[...(units<plan.count?[`もどせるエネルギーが${plan.count}個ない`]:[]),...(!o.bench.length?['相手のベンチポケモンがいない']:[])];
+    add('returnMode','CARD',[{id:'skip',name:`のぞまない（${reasons.join('・')}ため追加効果なし）`}],1,1);
+   }
    cardRequest('energy',possible?eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,plan)})):[],0,possible?Math.min(plan.count,eligible.length):0);
    if(possible){
     out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:plan.count,optional:true,error:'RETURN_ENERGY_EXACT_UNITS'}];
@@ -7749,7 +7759,7 @@ function completeAction(g,actor,option){
    }
    action.selections.energy=supplied>=plan.count&&other.bench.length?chosen:[];
    if(action.selections.energy.length)action.selections.returnMode=['return'];
-   else delete action.selections.returnMode;
+   else action.selections.returnMode=['skip'];
    // Prefer a Bench target that can actually take the damage; a protected
    // target (e.g. Terastal rule) would silently waste the snipe.
    const snipeTarget=other.bench.find(c=>!benchDamagePrevention(g,actor,c,true))||other.bench[0];
