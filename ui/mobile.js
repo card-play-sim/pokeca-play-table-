@@ -3381,6 +3381,21 @@ window.PokecaMobileBuild='263';
       el('setup-opponent-info').textContent=opponentInfo();
       paintBoard(el('setup-opponent-board'),state.data?.opponentPlacement||null,revealed);
     };
+    // Keep the first/second outcome readable until the battle starts
+    // without covering anything: the toss display shrinks to a compact
+    // in-flow summary in the guide area, and flows without a local
+    // toss (online guest/finalize) show the same small summary line.
+    const paintFirstSummary=()=>{
+      const host=el('setup-coin');
+      const node=host.querySelector(':scope > .coin-result-overlay');
+      if(node){node.classList.add('coin-result-compact');return;}
+      if(!state.firstPlayer)return;
+      host.innerHTML='';
+      const bar=document.createElement('div');
+      bar.className='setup-first-summary';
+      bar.textContent='開始順：'+(state.firstPlayer==='you'?'自分が先攻':'相手が先攻');
+      host.append(bar);
+    };
     const paintOwn=()=>{
       const pool=state.data?state.data.poolFor(state.bonusDraw):[];
       const byId=new Map(pool.map(c=>[c.id,c]));
@@ -3427,8 +3442,10 @@ window.PokecaMobileBuild='263';
         const proceed=()=>{if(prepare())stepDeclare();};
         if(coinHeads!==null&&coinHeads!==undefined){
           el('setup-guide-text').textContent='コイントス中…';
-          showCoinResults([coinHeads],'先攻・後攻のコイントス',result,el('setup-coin')).finished.then(()=>{state.firstSummary='コイントスの結果：'+result;proceed();});
-        }else{state.firstSummary='開始順：'+result;proceed();}
+          const shown=showCoinResults([coinHeads],'先攻・後攻のコイントス',result,el('setup-coin'));
+          el('setup-coin').scrollIntoView({block:'center'});
+          shown.finished.then(()=>{state.firstSummary='コイントスの結果：'+result;paintFirstSummary();proceed();});
+        }else{state.firstSummary='開始順：'+result;paintFirstSummary();proceed();}
       };
       actions([
         ['コイントスで決める',()=>{const heads=cfg.coin?cfg.coin():Math.random()<0.5;choose(heads?'you':'ai',heads);},{id:'setup-first-coin',primary:true}],
@@ -3452,6 +3469,7 @@ window.PokecaMobileBuild='263';
       setStep('reveal');paintOpponent(false);
       el('setup-opponent-reveals').innerHTML=reveals.map((hand,i)=>'<p>'+esc(cfg.opponentLabel)+'が引き直した手札'+(reveals.length>1?'（'+(i+1)+'回目）':'')+'</p><div class="setup-reveal-cards">'+hand.map(card=>'<span class="setup-card"><span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(card.name)+'</span></span>').join('')+'</div>').join('');
       el('setup-guide-text').textContent=cfg.opponentLabel+'が、たねポケモンがいない手札を見せて引き直しました。';
+      screen.scrollTop=0;
       actions([['確認した',()=>{el('setup-opponent-reveals').innerHTML='';stepBonus();},{id:'setup-reveal-ok',primary:true}]]);
     };
     const stepBonus=()=>{
@@ -3483,9 +3501,10 @@ window.PokecaMobileBuild='263';
       actions([[cfg.confirmLabel||'対戦開始',()=>finish(),{id:'setup-start',primary:true}]]);
     };
     if(cfg.revealOnly){
-      if(prepare()){state.activeId=cfg.ownPlacement?.active||null;state.benchIds=new Set(cfg.ownPlacement?.bench||[]);state.bonusDraw=cfg.ownBonusDraw||0;stepRevealPlacement();}
+      if(prepare()){paintFirstSummary();state.activeId=cfg.ownPlacement?.active||null;state.benchIds=new Set(cfg.ownPlacement?.bench||[]);state.bonusDraw=cfg.ownBonusDraw||0;stepRevealPlacement();}
     }else if(cfg.firstPlayerStep)stepFirst();
     else if(prepare()){
+      paintFirstSummary();
       if(cfg.skipDeclare){state.declared=state.data.attempts.length-1;stepReveal();}
       else stepDeclare();
     }

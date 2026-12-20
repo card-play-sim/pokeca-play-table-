@@ -599,6 +599,16 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .coin-result-overlay{position:fixed;z-index:60;left:50%;top:45%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:7px;width:max-content;max-width:88vw;max-height:70vh;overflow:hidden;padding:12px 15px;border:2px solid #d9c17a;border-radius:12px;background:#172e43f5;color:white;box-shadow:0 6px 24px #0007;pointer-events:none;text-align:center}
 .opening-coin-display:empty{display:none}
 .opening-coin-display .coin-result-overlay{position:static;transform:none;margin:0 auto;max-width:100%;box-sizing:border-box}
+/* Battle-screen setup: the toss result lives in the guide area in
+   normal flow (never a fixed centre overlay), then shrinks to a
+   compact summary so the revealed hands, boards, and own hand stay
+   fully visible through the reveal, bonus-draw, and placement steps. */
+#setup-coin:empty{display:none}
+#setup-coin .coin-result-overlay{position:static;transform:none;margin:0 auto 8px;max-width:100%;box-sizing:border-box}
+#setup-coin .coin-result-overlay.coin-result-compact{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:6px 10px}
+#setup-coin .coin-result-compact strong{font-size:12px}
+#setup-coin .coin-result-compact .coin-result-face{width:28px;height:28px;font-size:9px;border-width:2px}
+.setup-first-summary{margin:0 auto 8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#f7faf5;font-size:12px;font-weight:700;text-align:center}
 .coin-result-faces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .coin-result-face{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:3px solid #e6d6a0;background:#ad8130;color:#fff;font-size:12px;font-weight:800;box-sizing:border-box}
 .coin-result-face[data-face=tails]{background:#596b7c;border-color:#c2d0df}

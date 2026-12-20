@@ -26,6 +26,7 @@ on:
       - 'tests/test_online_realtime_browser.py'
       - 'tests/test_online_rtc_ui_browser.py'
       - 'tests/test_online_string_entry_hidden_browser.py'
+      - 'tests/test_setup_coin_overlay_browser.py'
       - 'tests/deck-representative.test.cjs'
       - 'tests/test_deck_picker_images_browser.py'
       - 'ui/mobile.js'
@@ -86,6 +87,7 @@ jobs:
           python tests/test_deck_picker_images_browser.py
           python tests/test_online_deck_name_privacy_browser.py
           python tests/test_online_string_entry_hidden_browser.py
+          python tests/test_setup_coin_overlay_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
