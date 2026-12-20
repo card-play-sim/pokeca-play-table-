@@ -1410,8 +1410,11 @@ window.PokecaMobileBuild='263';
       const akamatsuHand=request.key==='toHand'&&playedCardSource('you',action)?.name==='アカマツ';
       const unitsRule=(request.constraints||[]).find(r=>r.kind==='exactUnits');
       const selectionHint=akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):unitsRule?`合計${unitsRule.target}個ぶんのエネルギーを選ぶ${unitsRule.optional?'・選ばなければ追加効果なし':''}`:null;
-      const stepTitle=akamatsuHand?'手札に加えるエネルギーを選ぶ':counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':request.key==='returnTarget'?'ダメージを与える相手のベンチポケモンを選ぶ':title;
-      const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,
+      const stepTitle=akamatsuHand?'手札に加えるエネルギーを選ぶ':counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':request.key==='returnMode'?'追加効果を使いますか？':request.key==='energy'&&(option.requests||[]).some(r=>r.key==='returnTarget')?'山札にもどすエネルギーを選ぶ':request.key==='returnTarget'?'ダメージを与える相手のベンチポケモンを選ぶ':title;
+      // A gated optional effect (のぞむ chosen) must not be silently declined
+      // again on the Energy sheet: require the exact units before confirming.
+      const unitsRequired=!!unitsRule&&(originalRequest.dependencies||[]).some(d=>d.kind==='requiresSelection');
+      const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,unitsRequired,
         candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,selectionHint,attachmentHint:hammer?'コインがオモテなら、選んだエネルギーをトラッシュします。':null,
         privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
       if(!choices)return;
@@ -1499,7 +1502,7 @@ window.PokecaMobileBuild='263';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null,selectionHint=null}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null,selectionHint=null,unitsRequired=false}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     const state=view(), attachmentById=new Map(visible.map(c=>[idOf(c),attachmentTarget(choices.get(idOf(c))||c,state)]));
     const grouped=visible.length>0&&visible.every(c=>attachmentById.get(idOf(c)));
@@ -1542,8 +1545,11 @@ window.PokecaMobileBuild='263';
       $('selection-count').textContent=unitsRule?chosenUnits+'/'+unitsRule.target+'個ぶん':selectedIds.size+'/'+max;
       if(compact)$('deck-selection-count').textContent=counterPreview?'選択中 '+([...selectedIds][0]||'0')+'個':unitsRule?'選択中 '+chosenUnits+' / '+unitsRule.target+'個ぶん':'選択中 '+selectedIds.size+' / '+max;
       if(counterPreview)$('counter-move-preview').innerHTML=counterMovePreview(counterPreview,[...selectedIds][0]);
-      const unitsComplete=!unitsRule||(unitsRule.optional&&chosenUnits===0)||(chosenUnits>=unitsRule.target&&[...selectedIds].every(id=>chosenUnits-(Number(choices.get(id)?.[unitsRule.field])||0)<unitsRule.target));
+      const unitsComplete=!unitsRule||(!unitsRequired&&unitsRule.optional&&chosenUnits===0)||(chosenUnits>=unitsRule.target&&[...selectedIds].every(id=>chosenUnits-(Number(choices.get(id)?.[unitsRule.field])||0)<unitsRule.target));
       $('selection-confirm').disabled=selectedIds.size<min||!unitsComplete;
+      // Confirming an optional Energy selection with nothing chosen declines
+      // the extra effect; say so on the button instead of a plain 決定.
+      if(unitsRule&&unitsRule.optional&&!unitsRequired)$('selection-confirm').textContent=chosenUnits===0?'追加効果なしで決定':'決定';
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
         item.setAttribute('aria-pressed',String(chosen));

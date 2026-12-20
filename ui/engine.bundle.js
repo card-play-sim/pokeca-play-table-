@@ -3510,9 +3510,18 @@ function requests(g,actor,card,effect){
  if(m==='ATTACK_RETURN_ENERGY_SPREAD'){
   const plan=effect.plan,eligible=(card.energyCards||[]).filter(c=>selectedAttachmentUnits(card,c,plan)>0);
   if(plan.optional){
-   const possible=eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0)>=plan.count;
+   // The Bench snipe needs both enough Energy to return and a Bench target.
+   // Ask のぞむ/のぞまない explicitly first (the same pattern as HUNT):
+   // with only an optional Energy sheet, confirming with nothing selected
+   // silently declined the whole effect and the Bench selection never
+   // appeared, so the player could not tell the snipe was skipped.
+   const possible=o.bench.length>0&&eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0)>=plan.count;
+   if(possible)add('returnMode','CARD',[{id:'return',name:'のぞむ（エネルギーを山札にもどしてベンチにもダメージ）'},{id:'skip',name:'のぞまない（追加効果なし）'}],1,1);
    cardRequest('energy',possible?eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,plan)})):[],0,possible?Math.min(plan.count,eligible.length):0);
-   if(possible)out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:plan.count,optional:true,error:'RETURN_ENERGY_EXACT_UNITS'}];
+   if(possible){
+    out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:plan.count,optional:true,error:'RETURN_ENERGY_EXACT_UNITS'}];
+    out.at(-1).dependencies=[{kind:'requiresSelection',key:'returnMode',value:'return'}];
+   }
    cardRequest('returnTarget',o.bench,0,Math.min(1,o.bench.length));
    // Mark Bench targets whose attack damage would be prevented (e.g. the
    // Terastal rule) so the selection screen can say so before the player
@@ -3520,7 +3529,7 @@ function requests(g,actor,card,effect){
    out.at(-1).candidates=out.at(-1).candidates.map(c=>{const reason=benchDamagePrevention(g,actor,c,true);return reason?{...c,benchDamagePrevention:reason}:c;});
    // Returning Energy requires naming the Bench target; declining requires
    // none. Without this dependency the UI could confirm an unmatched pair.
-   if(o.bench.length)out.at(-1).dependencies=[{kind:'countFromSelection',key:'energy',threshold:1,count:1}];
+   if(o.bench.length)out.at(-1).dependencies=[{kind:'countFromSelection',key:'energy',threshold:1,count:1},...(possible?[{kind:'requiresSelection',key:'returnMode',value:'return'}]:[])];
   }else cardRequest('returnTarget',opp,1,1);
  }
  if(m==='ATTACK_RECYCLE_BASIC_ENERGY'&&effect.plan.counters){
@@ -3814,6 +3823,11 @@ function verifyRequests(g,actor,card,effect,action){
   if(plan.optional){
    const chosen=picked.map(i=>(card.energyCards||[]).find(c=>id(c)===i));
    assert(chosen.every(Boolean),'RETURN_ENERGY_NOT_ATTACHED');
+   // The explicit のぞむ/のぞまない gate must agree with the coupled pair:
+   // のぞむ requires the exact Energy return, のぞまない requires neither.
+   const mode=selected(action,'returnMode')[0];
+   if(mode==='return')assert(chosen.length>0,'RETURN_ENERGY_MODE_MISMATCH');
+   if(mode==='skip')assert(!chosen.length&&!targets.length,'RETURN_ENERGY_MODE_MISMATCH');
    if(chosen.length){
     const supplied=chosen.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0);
     assert(supplied>=plan.count&&chosen.every(c=>supplied-selectedAttachmentUnits(card,c,plan)<plan.count),'RETURN_ENERGY_EXACT_UNITS');
@@ -7734,6 +7748,8 @@ function completeAction(g,actor,option){
     const units=selectedAttachmentUnits(card,energy,plan);if(units>0){chosen.push(id(energy));supplied+=units;}
    }
    action.selections.energy=supplied>=plan.count&&other.bench.length?chosen:[];
+   if(action.selections.energy.length)action.selections.returnMode=['return'];
+   else delete action.selections.returnMode;
    // Prefer a Bench target that can actually take the damage; a protected
    // target (e.g. Terastal rule) would silently waste the snipe.
    const snipeTarget=other.bench.find(c=>!benchDamagePrevention(g,actor,c,true))||other.bench[0];

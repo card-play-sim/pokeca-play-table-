@@ -165,7 +165,7 @@ function setupHunt(seed, { ko = false } = {}) {
   const energyReq = pump.requests.find(r => r.key === 'energy');
   assert((energyReq.constraints || []).some(c => c.kind === 'exactUnits'), 'energy selection carries the unit constraint');
   const deckBefore = you.deck.length;
-  const action = { ...pump.action, selections: { energy: energies.map(idOf), returnTarget: [idOf(benchMon)] } };
+  const action = { ...pump.action, selections: { returnMode: ['return'], energy: energies.map(idOf), returnTarget: [idOf(benchMon)] } };
   const used = port.dispatch('you', action);
   assert(used.ok, '激流ポンプ resolves: ' + JSON.stringify(used.errors || ''));
   assert.equal(you.active.energyCards.length, 0, 'three energy returned to the deck');
@@ -197,7 +197,7 @@ function setupHunt(seed, { ko = false } = {}) {
     .find(o => (o.requests || []).some(r => r.key === 'returnTarget'));
   assert(pump, '激流ポンプ option exists');
   const deckBefore = you.deck.map(idOf).join(',');
-  const used = port.dispatch('you', { ...pump.action, selections: { energy: [], returnTarget: [] } });
+  const used = port.dispatch('you', { ...pump.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } });
   assert(used.ok, 'declined 激流ポンプ resolves: ' + JSON.stringify(used.errors || ''));
   assert.equal(you.active.energyCards.length, 3, 'no energy returned when declined');
   assert.equal(you.deck.map(idOf).join(','), deckBefore, 'declining does not shuffle the deck');
