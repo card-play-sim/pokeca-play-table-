@@ -713,7 +713,9 @@ function bestReplyHit(state, attackerId, defenderActive, runtime) {
     if (hit && Number.isFinite(hit.damage) &&
       attackReward(hit, defenderActive, side.prizes) > attackReward(best, defenderActive, side.prizes)) best = hit;
   };
-  const { moves } = runtime.previewAIOptions(state, attackerId, { attacks: 3, preparations: 0 });
+  const preview = typeof runtime.previewAIOptions === 'function'
+    ? runtime.previewAIOptions(state, attackerId, { attacks: 3, preparations: 0 }) : null;
+  const moves = preview?.moves || [];
   const seen = new Set();
   for (const move of moves) {
     seen.add(move.attackIndex);
