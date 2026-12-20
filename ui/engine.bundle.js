@@ -10603,13 +10603,13 @@ function midgameEvaluator(own, enemy, strategy, runtime, stage = MIDGAME_STAGE) 
   // A ready reply dominates an uncertain attachment. A bench attacker
   // also needs a switch. These are priors, never proof of a forced loss.
   const threats = field(enemy).map(inspect);
-  function reply(target) {
+  function reply(target, discount = 0) {
     const loss = damage => damage >= hp(target) ? 28 * prizes(target) :
       12 * damage / Math.max(1,hp(target));
     return Math.max(0, ...threats.map(({c,ready,close}) => {
       const immediate = loss(ready);
       return (c === enemy.active ? 1 : .45) *
-        (immediate + .45 * Math.max(0, loss(close) - immediate));
+        (immediate * (c === enemy.active ? 1-discount : 1) + .45 * Math.max(0, loss(close) - immediate));
     }));
   }
   function value(side) {
@@ -10619,7 +10619,9 @@ function midgameEvaluator(own, enemy, strategy, runtime, stage = MIDGAME_STAGE) 
     const reserve = Math.max(0,...bench.map(b=>Math.max(b.ready,.52*b.close)));
     const pressure = Math.min(240,front.ready,hp(enemy.active)) / 9;
     let score = pressure + Math.min(240,reserve)/12;
-    if (stage >= 2) score -= reply(front.c);
+    // publicExchange already prices the active's ready attack. Discount
+    // that component here and retain the uncertain incremental threat.
+    if (stage >= 2) score -= reply(front.c,.5);
     if (stage >= 3) {
       const unique = new Set();
       for (const card of side.hand || []) {
@@ -11118,10 +11120,12 @@ function chooseTreeCandidate(input,normal,runtime,{
   const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
   // A proven winning direct attack takes priority over a nonterminal
   // knockout earlier in the menu. Otherwise preserve the old KO guard.
+  const directHits = new Map();
   let directKnockout=false;
   for(const action of direct){
     if(expired())return normal;
     const hit=runtime.previewAIAttack(g,actor,action,opts);
+    directHits.set(action,hit);
     if(hit.exact&&hit.win===true){
       if(pro)onProgress(action,{reason:'public_terminal_win',score:10000,transitions:0,depth:0});
       return action;
@@ -11129,7 +11133,7 @@ function chooseTreeCandidate(input,normal,runtime,{
     if(hit.exact&&hit.damage>=hp(enemy.active))directKnockout=true;
   }
   if(directKnockout&&!pro)return normal;
-  const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
+  const original=normal.type==='attack_turn'?(directHits.get(normal) || runtime.previewAIAttack(g,actor,normal,opts)):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?exchangeWithPlan(g,actor,original,normal,runtime,{probes:6,terminalThreats:true}):0;
   const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
@@ -11157,9 +11161,10 @@ function chooseTreeCandidate(input,normal,runtime,{
     let score=board-cost,proved=false,win=false;
     for(const move of option.moves){
       if(expired())break;
-      const hit=runtime.previewAIAttack(state,actor,move,opts);
+      const hit=depth===0 ? directHits.get(move) : runtime.previewAIAttack(state,actor,move,opts);
       if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0)continue;
-      const value=(hit.win?10000:exchangeWithPlan(state,actor,hit,move,runtime,{probes:6,terminalThreats:true})+board)-cost;
+      const exchange = !depth && move===normal ? baseline : exchangeWithPlan(state,actor,hit,move,runtime,{probes:6,terminalThreats:true});
+      const value=(hit.win?10000:exchange+board)-cost;
       if(value>score){
         score=value;proved=Boolean(hit.win||hit.damage>=hp(rival.active)&&hit.prizes>0);win=Boolean(hit.win);
       }
@@ -11171,7 +11176,12 @@ function chooseTreeCandidate(input,normal,runtime,{
     let cached=transitions.get(parent);
     if(!cached){cached=new Map();transitions.set(parent,cached);}
     const key=JSON.stringify(action);
-    if(pro&&cached.has(key))return cached.get(key);
+    // Rollouts revisit edges before expansion. Count the request against
+    // the standard search budget even when reusing its deterministic child.
+    if(cached.has(key)){
+      if(!pro) used++;
+      return cached.get(key);
+    }
     if(used>=nodeBudget)return null;
     used++;
     const state=runtime.previewAITransition(parent.state,actor,action,{tactical:true});
@@ -11186,15 +11196,15 @@ function chooseTreeCandidate(input,normal,runtime,{
         const leaf={state:parent.state,first:parent.first||action,depth:parent.depth+1,cost,
           score:baseline+preparationRank(parent.state,side,rival,action,strategy,runtime)*0.9,
           proved:false,win:false,committed:true,untried:[],children:[],visits:0,sum:0,best:null};
-        if(pro)cached.set(key,leaf);
+        cached.set(key,leaf);
         return leaf;
       }
-      if(pro)cached.set(key,null);return null;
+      cached.set(key,null);return null;
     }
     const cost=parent.cost+8+(action.energyIds?.length||0)*24+(action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
     const committed=parent.committed||action.type==='play_supporter'||action.type==='retreat';
     const child=make(state,parent.first||action,parent.depth+1,cost,committed);
-    if(pro)cached.set(key,child);
+    cached.set(key,child);
     return child;
   }
   const root=make(g,null,0,0);
@@ -11645,7 +11655,7 @@ function chooseTacticalCandidateCore(input) {
   if(Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))
     return input.legalActions.find(a=>a.type==='end_turn')||input.legalActions[0];
   const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
-  const started=clock(),expired=()=>clock()-started>=900;
+  const started=clock(),expired=()=>clock()-started>=850;
   const runtime=require('./pokeca_reference_effect_runtime');
   // Keep the canonical terminal gate before early/midgame preferences.
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
