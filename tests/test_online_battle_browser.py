@@ -1,12 +1,17 @@
-"""Online async battle (file-exchange lockstep) in real Chromium.
+"""Online async battle (string-exchange lockstep) in real Chromium.
 
-Two browser contexts act as host and guest devices: host creates an
-invitation, guest accepts it, both exchange the continuation mainly as
-copy-paste strings through the actual UI (send sheet -> paste import),
-with the save-as-data fallback covered once, play turns, and the guest
-reloads mid-match to verify session reattach. Broken strings must be
-rejected without advancing the battle. Requires an HTTP server for the
-repository root (POKECA_TEST_URL, default http://127.0.0.1:8765).
+The string-exchange creation entry is hidden in the UI (realtime is
+the supported way to start), so this test seeds an in-progress
+string-exchange battle at the accepted stage (guest declaration,
+bonus draw, and placement done) on both devices. The host resumes
+and completes the official setup on the battle screen (opponent
+mulligan reveal, bonus draw, placement, placement reveal), the
+guest imports the start string and confirms the placement reveal,
+and play continues through the actual UI: copy-paste string
+exchange (send sheet -> paste import), the save-as-data fallback,
+and session reattach after a reload. Broken strings must be
+rejected without advancing the battle. Requires an HTTP server for
+the repository root (POKECA_TEST_URL, default http://127.0.0.1:8765).
 """
 import asyncio
 import base64
@@ -39,10 +44,51 @@ def seed_script(decks):
     return "localStorage.setItem('pokeca.deck-builder.v1', %s);" % json.dumps(json.dumps(saved))
 
 
-async def new_page(browser, pw, decks):
+BUILD_PACKAGE_JS = r"""
+const fs=require('fs'),vm=require('vm');
+const sandbox={window:{},performance,console,setTimeout};
+vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),sandbox);
+const OB=sandbox.window.Pokeca.onlineBattle;
+const records=JSON.parse(fs.readFileSync('data/reference-effects/plans.json','utf8')).records;
+const byId=new Map(records.map(r=>[r.officialCardId,r]));
+const print=(id,count)=>{const r=byId.get(id);if(!r)throw new Error('missing print '+id);return{name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
+const deckHost={id:'host-deck',name:'ホストデッキ',cards:[print('45770',4),print('49263',4),print('49460',26),print('49463',26)]};
+const deckGuest={id:'guest-deck',name:'ゲストデッキ',cards:[print('45202',4),print('46559',4),print('45770',4),print('49463',48)]};
+// Seed 6: host mulligans 0, guest mulligans 1, so the host finalize
+// step exercises the guest reveal and the host bonus draw.
+const seed=6;
+const draft={decks:{host:OB.canonicalDeck(deckHost)},seed,firstPlayer:OB.HOST};
+const hp=OB.previewOpening(draft,'host');
+const inv=OB.createInvitation({hostDeck:deckHost,seed,firstPlayer:OB.HOST,hostMulligans:hp.attempts.length-1,matchId:'seeded-string-battle',now:'2026-12-20T00:00:00.000Z'});
+const gp=OB.previewOpening(inv,'guest',OB.canonicalDeck(deckGuest));
+const gPool=[...gp.seven,...gp.bonusCandidates.slice(0,gp.bonus.max)];
+const gActive=gPool.find(c=>c.kind==='pokemon'&&c.basic===true);
+const gBench=gPool.filter(c=>c.kind==='pokemon'&&c.basic===true&&c.id!==gActive.id).slice(0,2).map(c=>c.id);
+const accepted=OB.acceptInvitation(inv,{guestDeck:deckGuest,guestMulligans:gp.attempts.length-1,guestBonusDraw:gp.bonus.max,guestPlacement:{active:gActive.id,bench:gBench},now:'2026-12-20T00:01:00.000Z'});
+process.stdout.write(JSON.stringify(accepted));
+"""
+
+
+def build_accepted_package():
+    cmd = ["node", "-e", BUILD_PACKAGE_JS]
+    return json.loads(subprocess.check_output(cmd, cwd=ROOT, text=True, timeout=100))
+
+
+def session_script(pkg, seat):
+    session = {"pkg": pkg, "seat": seat}
+    return (
+        "if(!localStorage.getItem('pokeca-online-session'))"
+        "localStorage.setItem('pokeca-online-session', %s);"
+        % json.dumps(json.dumps(session))
+    )
+
+
+async def new_page(browser, pw, decks, pkg=None, seat=None):
     device = {k: v for k, v in pw.devices["Pixel 5"].items() if k != "default_browser_type"}
     ctx = await browser.new_context(**device, service_workers="block", accept_downloads=True)
     await ctx.add_init_script(seed_script(decks))
+    if pkg is not None:
+        await ctx.add_init_script(session_script(pkg, seat))
     page = await ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -236,7 +282,6 @@ async def set_import_file(page, path):
     await page.set_input_files("#online-import-file", path)
 
 
-
 async def end_turn(page):
     await page.wait_for_selector("#end-turn:not([disabled])", timeout=30000)
     await page.click("#end-turn")
@@ -248,87 +293,82 @@ async def end_turn(page):
 async def main():
     OUT.mkdir(parents=True, exist_ok=True)
     decks = load_decks()
+    pkg = build_accepted_package()
+    assert pkg["stage"] == "accepted", pkg["stage"]
+    assert pkg["mulligans"] == {"host": 0, "guest": 1}, pkg["mulligans"]
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
-        # Host creates the invitation.
-        _, host, herr = await new_page(browser, pw, decks)
+        # Both devices hold the same in-progress string battle; the
+        # creation entry is hidden, so play continues from resume.
+        _, host, herr = await new_page(browser, pw, decks, pkg, "host")
+        _, guest, gerr = await new_page(browser, pw, decks, pkg, "guest")
         await click(host, "#online-battle-open")
-        await click(host, "#online-create")
-        await host.wait_for_selector("#online-deck-list button", timeout=30000)
-        await host.locator("#online-deck-list button").first.click()
-        await host.wait_for_selector("#setup-first-you", timeout=30000)
-        await host.click("#setup-first-you")
-        await setup_steps(host, place=False)
-        inv_code = await read_code(host)
-        # Guest accepts the invitation by pasting the string.
-        _, guest, gerr = await new_page(browser, pw, decks)
-        await click(guest, "#online-battle-open")
-        await click(guest, "#online-import")
-        # Broken or unrelated strings are rejected with a plain reason and
-        # do not advance the battle.
+        await host.wait_for_selector("#online-resume", timeout=30000)
+        assert await host.locator("#online-create").count() == 0, "string create entry must be hidden"
+        await click(host, "#online-resume")
+        # Host completes the official setup on the battle screen: the
+        # guest's mulligan reveal, the bonus draw (the guest
+        # mulliganed once more), placement, and the placement reveal.
+        await setup_steps(host)
+        start_pkg = json.loads(await host.evaluate("()=>localStorage.getItem('pokeca-online-session')"))["pkg"]
+        assert start_pkg["stage"] == "playing", start_pkg["stage"]
+        assert start_pkg["placements"]["guest"] and start_pkg["placements"]["host"]
+        assert start_pkg["bonusDraws"]["host"] == 1, start_pkg["bonusDraws"]
+        await wait_online_turn(host, start_pkg["headHash"], 1)
+        start_code = await read_code(host)
+        await close_sheet(host)
+        await end_turn(host)
+        f1_code = await read_code(host)
+        # Guest imports the start string. Broken or unrelated strings
+        # are rejected with a plain reason and do not advance the battle.
+        await open_online_import(guest)
         await guest.fill("#online-code-in", "これは対戦の文字列ではない")
         await click(guest, "#online-code-import")
         await guest.wait_for_function(
             "()=>document.querySelector('#online-import-status')?.textContent.includes('取り込めません')",
             timeout=10000,
         )
-        await guest.fill("#online-code-in", inv_code[: len(inv_code) // 2])
+        await guest.fill("#online-code-in", f1_code[: len(f1_code) // 2])
         await click(guest, "#online-code-import")
         await guest.wait_for_function(
             "()=>document.querySelector('#online-import-status')?.textContent.includes('取り込めません')",
             timeout=10000,
         )
-        assert await guest.locator("#online-accept").count() == 0
-        await guest.fill("#online-code-in", inv_code)
+        stored = await guest.evaluate(
+            "() => JSON.parse(localStorage.getItem('pokeca-online-session') || 'null')"
+        )
+        assert stored["pkg"]["stage"] == "accepted" and stored["pkg"]["headHash"] is None, "rejected strings must not advance the battle"
+        await guest.fill("#online-code-in", start_code)
         await click(guest, "#online-code-import")
-        await click(guest, "#online-accept")
-        await guest.wait_for_selector("#online-deck-list button", timeout=30000)
-        await guest.locator("#online-deck-list button").nth(1).click()
-        await setup_steps(guest)
-        acc_code = await read_code(guest)
-        # Host imports the acceptance, finishes its own setup (bonus and
-        # placement, then the placement reveal), and the battle starts.
-        await paste_import(host, acc_code)
-        await setup_steps(host)
-        start_pkg = json.loads(await host.evaluate("()=>localStorage.getItem('pokeca-online-session')"))["pkg"]
-        assert start_pkg["stage"] == "playing", start_pkg["stage"]
-        assert start_pkg["placements"]["guest"] and start_pkg["placements"]["host"]
-        await wait_online_turn(host, start_pkg["headHash"], 1)
-        # The start string goes to the guest; the host then plays turn 1.
-        start_code = await read_code(host)
-        await close_sheet(host)
-        await end_turn(host)
-        f2_code = await read_code(host)
-        # Guest imports the start string: the host placement is revealed on
-        # the setup screen, then the battle board loads.
-        await paste_import(guest, start_code)
+        # The host placement is revealed on the setup screen, then the
+        # battle board loads with the host to move.
         await setup_steps(guest, place=False)
         await wait_online_turn(guest, decode_code(start_code)["headHash"], 1, actor="ai")
         # Guest imports the host's turn and ends its own turn.
-        await paste_import(guest, f2_code)
-        await wait_online_turn(guest, decode_code(f2_code)["headHash"], 2)
+        await paste_import(guest, f1_code)
+        await wait_online_turn(guest, decode_code(f1_code)["headHash"], 2)
         await end_turn(guest)
-        f3_code = await read_code(guest)
+        f2_code = await read_code(guest)
         # The save-as-data fallback produces the same package.
-        f3 = await download_data(guest, "after-guest.json")
-        pkg = json.loads(Path(f3).read_text())
-        assert pkg["headHash"] == decode_code(f3_code)["headHash"]
-        assert len(pkg["actions"]) >= 2, pkg["actions"]
-        assert pkg["stage"] == "playing"
+        f2 = await download_data(guest, "after-guest.json")
+        pkg2 = json.loads(Path(f2).read_text())
+        assert pkg2["headHash"] == decode_code(f2_code)["headHash"]
+        assert len(pkg2["actions"]) >= 2, pkg2["actions"]
+        assert pkg2["stage"] == "playing"
         # Guest reloads: the online session must reattach.
         await guest.reload(wait_until="load")
-        await wait_online_turn(guest, pkg["headHash"], 3, actor="ai")
+        await wait_online_turn(guest, pkg2["headHash"], 3, actor="ai")
         # Host imports the guest's file from the battle menu.
         await close_sheet(host)
         await click(host, "#menu-open")
         await host.locator("#practice-menu button", has_text="通信対戦").click()
         await click(host, "#online-import")
-        await set_import_file(host, f3)
-        await wait_online_turn(host, json.loads(Path(f3).read_text())["headHash"], 3)
+        await set_import_file(host, f2)
+        await wait_online_turn(host, pkg2["headHash"], 3)
         assert not herr, herr
         assert not gerr, gerr
         await browser.close()
-    print("PASS online battle two-device file exchange in Chromium")
+    print("PASS online battle two-device string exchange continuation in Chromium")
 
 
 if __name__ == "__main__":
