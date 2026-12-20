@@ -75,6 +75,39 @@ function policyAction(pkg) {
   console.log('PASS signaling payload roundtrip');
 }
 
+// --- Paste normalization ------------------------------------------------------
+// Real pastes arrive as a full link, with line breaks inside the payload,
+// or with an older string still sitting in the field next to the new one.
+// decodeSignal must adopt the first token that fully validates.
+{
+  const sdp = { type: 'answer', sdp: 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=candidate:1 1 udp 1 192.168.0.2 5000 typ host\r\na=candidate:2 1 udp 1 203.0.113.9 5001 typ srflx\r\n' };
+  const answer = RT.encodeSignal({ role: 'answer', sdp, matchId: 'rtc-test-2', offerId: 'gen-9' });
+  const offer = RT.encodeSignal({ role: 'offer', sdp: { type: 'offer', sdp: sdp.sdp }, matchId: 'rtc-test-2', offerId: 'gen-9' });
+  // Full share link pasted into the answer field.
+  assert.equal(RT.decodeSignal(RT.signalUrl('https://example.invalid/app/', answer), 'answer').offerId, 'gen-9');
+  // Line breaks and spaces inside the payload.
+  const broken = answer.slice(0, 40) + '\n  ' + answer.slice(40, 90) + '\r\n' + answer.slice(90);
+  assert.equal(RT.decodeSignal(broken, 'answer').matchId, 'rtc-test-2');
+  // Surrounding chat text around the payload.
+  assert.equal(RT.decodeSignal('応答です\n' + answer + '\nよろしく', 'answer').role, 'answer');
+  // An old offer string left in the field next to the new answer: the
+  // answer token wins for the answer field, and vice versa.
+  assert.equal(RT.decodeSignal(offer + '\n' + answer, 'answer').role, 'answer');
+  assert.equal(RT.decodeSignal(answer + ' ' + offer, 'offer').role, 'offer');
+  // Garbage around a valid payload still decodes; pure garbage still fails.
+  assert.equal(RT.decodeSignal('!!! ' + answer + ' ???', 'answer').offerId, 'gen-9');
+  assert.throws(() => RT.decodeSignal('!!! ???'), /RTC_SIGNAL/);
+  assert.throws(() => RT.decodeSignal(''), /RTC_SIGNAL/);
+  // ICE candidate counting: decoded signals carry the count, and a
+  // candidate-less SDP reports zero (it can never connect).
+  assert.equal(RT.decodeSignal(answer, 'answer').candidates, 2);
+  assert.equal(RT.signalCandidates(sdp.sdp), 2);
+  const noCandidates = RT.encodeSignal({ role: 'answer', sdp: { type: 'answer', sdp: 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n' }, matchId: 'rtc-test-2', offerId: 'gen-9' });
+  assert.equal(RT.decodeSignal(noCandidates, 'answer').candidates, 0);
+  assert.equal(RT.signalCandidates({ sdp: { sdp: 'v=0\r\n' } }), 0);
+  console.log('PASS signaling paste normalization');
+}
+
 // --- ICE servers ------------------------------------------------------------
 {
   assert.ok(RT.buildIceServers(null)[0].urls.some(u => u.startsWith('stun:')));

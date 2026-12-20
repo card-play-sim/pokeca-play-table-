@@ -3630,25 +3630,92 @@ window.PokecaMobileBuild='263';
   // ===== Online realtime battle (WebRTC P2P, manual signaling) =====
   const RT=()=>Pokeca.onlineRealtime;
   const RTC_TURN_KEY='pokeca-rtc-turn';
-  let rtc=null; // {pc, channel, session, status, seat}
+  let rtc=null; // {pc, channel, session, phase, seat}
+  let rtcPhaseTimer=null;
   function rtcTurnConfig(){try{return JSON.parse(localStorage.getItem(RTC_TURN_KEY)||'null');}catch{return null;}}
-  function rtcStatusText(){
+  // Connection phases shown to the player: waiting for the answer ->
+  // connecting -> connected / failed. ICE can sit in 'checking' forever
+  // on some networks, so a connecting phase older than the timeout is
+  // reported as failed with next-step guidance instead of an endless
+  // "connecting" label.
+  function rtcConnectTimeoutMs(){const v=Number(window.__POKECA_RTC_TIMEOUT_MS__);return Number.isFinite(v)&&v>0?v:25000;}
+  function rtcDisconnectGraceMs(){const v=Number(window.__POKECA_RTC_DISCONNECT_GRACE_MS__);return Number.isFinite(v)&&v>0?v:10000;}
+  function rtcPhaseText(){
     if(!rtc)return '未接続';
-    if(rtc.status==='connected'){
+    if(rtc.phase==='connected'){
       // Never claim playable until the hello/sync handshake confirms both
       // boards agree; sync failures stay visible instead of a stale OK.
       if(rtc.sync==='error')return '同期エラー（再同期を試みています）';
-      if(rtc.sync!=='ok')return '接続中（同期中…）';
-      return '接続中（対戦できます）';
+      if(rtc.sync!=='ok')return 'つながりました（同期中…）';
+      return 'つながりました（対戦できます）';
     }
-    return {connecting:'接続中…',disconnected:'切断中（再接続できます）',failed:'接続できませんでした'}[rtc.status]||rtc.status;
+    return {waiting:rtc.seat==='guest'?'応答を送りました（接続待ち）':'応答待ち',connecting:'つないでいます…',disconnected:'切断中（再接続できます）',failed:'つながりませんでした'}[rtc.phase]||'未接続';
+  }
+  function rtcStatusText(){return rtcPhaseText();}
+  function rtcClearConnectTimers(){
+    if(!rtc)return;
+    if(rtc.connectTimer){clearTimeout(rtc.connectTimer);rtc.connectTimer=null;}
+    if(rtc.disconnectTimer){clearTimeout(rtc.disconnectTimer);rtc.disconnectTimer=null;}
+  }
+  function rtcStartConnectTimer(){
+    if(!rtc)return;
+    const owner=rtc;
+    if(owner.connectTimer)clearTimeout(owner.connectTimer);
+    owner.connectTimer=setTimeout(()=>{
+      if(rtc!==owner||owner.phase!=='connecting')return;
+      rtcSetPhase('failed','相手とつながる前に時間が過ぎました。相手が応答を取り込んでいるか、回線の状態を確認してください。');
+      toast('接続できませんでした。案内を確認してください');
+    },rtcConnectTimeoutMs());
+  }
+  function rtcStartDisconnectGrace(){
+    if(!rtc||rtc.disconnectTimer)return;
+    const owner=rtc;
+    owner.disconnectTimer=setTimeout(()=>{
+      if(rtc!==owner||owner.phase!=='disconnected')return;
+      rtcSetPhase('failed','接続が切れたまま戻りませんでした。再接続をお試しください。');
+    },rtcDisconnectGraceMs());
+  }
+  function rtcSetPhase(phase,reason){
+    if(!rtc)return;
+    rtc.phase=phase;
+    if(reason!==undefined)rtc.phaseReason=reason;
+    if(phase==='connected'||phase==='failed')rtcClearConnectTimers();
+    rtcRenderPhase();
+    render();
+  }
+  // Live-update the signal sheet's status line, waiting text, and the
+  // failure guidance block. Safe to call when the sheet is closed.
+  function rtcRenderPhase(){
+    const status=$('rtc-status');
+    if(status)status.textContent=rtcPhaseText();
+    if(!rtc)return;
+    const waiting=$('rtc-waiting');
+    if(waiting){
+      const guest=rtc.seat==='guest';
+      waiting.textContent={
+        waiting:guest?'ホストが応答を取り込むと自動で接続されます。接続されたら招待が届きます。':'まだ接続していません。相手がリンクを開いて応答を返してくれるのを待っています。',
+        connecting:'相手とつないでいます…',
+        connected:'つながりました。対戦が始まります。',
+        disconnected:'接続が切れました。戻るか確認しています…',
+        failed:'つながりませんでした。下の案内を確認してください。'
+      }[rtc.phase]||waiting.textContent;
+    }
+    const failure=$('rtc-failure');
+    if(failure){
+      const show=rtc.phase==='failed'||rtc.phase==='disconnected';
+      failure.hidden=!show;
+      if(show){
+        const reason=$('rtc-failure-reason');
+        if(reason)reason.textContent=(rtc.phaseReason||'直接接続できませんでした。')+(rtcTurnConfig()?'':' 回線によっては中継（TURN）設定でつながる場合があります。');
+      }
+    }
   }
   function rtcEnsureSession(seat){
     if(rtc&&rtc.seat===seat)return rtc;
     const session=RT().createSession({seat,send:text=>{
       if(rtc?.channel?.readyState==='open')rtc.channel.send(text);
     },onEvent:rtcOnEvent});
-    rtc={pc:null,channel:null,session,status:'disconnected',sync:'pending',seat};
+    rtc={pc:null,channel:null,session,phase:'idle',phaseReason:'',connectTimer:null,disconnectTimer:null,lastCandidates:null,offerText:'',sync:'pending',seat};
     if(onlineSession?.pkg)session.setPackage(onlineSession.pkg);
     return rtc;
   }
@@ -3661,7 +3728,7 @@ window.PokecaMobileBuild='263';
   }
   async function rtcOnEvent(event){
     try{
-      if(event.type==='status'){if(rtc){rtc.status=event.status==='connected'?'connected':'disconnected';if(event.status==='connected')rtc.sync='pending';}render();return;}
+      if(event.type==='status'){if(rtc){if(event.status==='connected'){rtc.sync='pending';rtcSetPhase('connected');}else if(rtc.phase!=='failed')rtcSetPhase('disconnected');}render();return;}
       if(event.type==='error'){if(rtc)rtc.sync='error';toast('通信対戦の同期エラー：'+event.code+'。再接続をお試しください');render();return;}
       if(event.type==='invitation'){onlineSession={pkg:event.pkg,seat:'guest',mode:'realtime'};onlineSave();rtcGuestAccept(event.pkg);return;}
       if(event.type==='package'||event.type==='ready'){
@@ -3684,22 +3751,38 @@ window.PokecaMobileBuild='263';
   }
   function rtcWireChannel(channel){
     rtc.channel=channel;
-    channel.onopen=()=>{if(!rtc||rtc.channel!==channel)return;rtc.status='connected';rtc.sync='pending';rtc.session.onConnected();render();};
-    channel.onclose=()=>{if(!rtc||rtc.channel!==channel)return;rtc.status='disconnected';rtc.session.onDisconnected();toast('相手との接続が切れました。再接続できます');render();};
-    channel.onerror=()=>{if(rtc&&rtc.channel===channel)rtc.status='failed';render();};
+    channel.onopen=()=>{if(!rtc||rtc.channel!==channel)return;rtc.sync='pending';rtcSetPhase('connected');rtc.session.onConnected();render();};
+    channel.onclose=()=>{if(!rtc||rtc.channel!==channel)return;rtc.session.onDisconnected();if(rtc.phase!=='failed'){rtcSetPhase('disconnected');rtcStartDisconnectGrace();}toast('相手との接続が切れました。再接続できます');render();};
+    channel.onerror=()=>{if(rtc&&rtc.channel===channel)rtcSetPhase('failed','接続でエラーが発生しました。再接続をお試しください。');render();};
     channel.onmessage=event=>{if(!rtc||rtc.channel!==channel)return;try{rtc.session.receive(String(event.data));}catch(error){if(rtc)rtc.sync='error';toast('受信データを確認できません：'+error.message);render();}};
   }
   function rtcNewPeer(seat){
     rtcEnsureSession(seat);
+    rtcClearConnectTimers();
     if(rtc.pc)try{rtc.pc.close();}catch{}
     const pc=new RTCPeerConnection({iceServers:RT().buildIceServers(rtcTurnConfig())});
-    rtc.pc=pc;rtc.channel=null;rtc.status='connecting';
+    rtc.pc=pc;rtc.channel=null;rtc.phase='waiting';rtc.phaseReason='';
+    const failDirect=()=>{rtcSetPhase('failed','直接接続できませんでした。回線の組み合わせによっては中継（TURN）設定が必要です。');toast('直接接続できませんでした。案内を確認してください');};
+    const noteDisconnected=()=>{if(rtc.phase==='connected'||rtc.phase==='connecting'){rtcSetPhase('disconnected');rtcStartDisconnectGrace();}};
+    pc.oniceconnectionstatechange=()=>{
+      if(!rtc||rtc.pc!==pc)return;
+      const state=pc.iceConnectionState;
+      if(state==='checking'){if(rtc.phase!=='connected'){rtcSetPhase('connecting');rtcStartConnectTimer();}}
+      else if(state==='connected'||state==='completed'){if(rtc.disconnectTimer){clearTimeout(rtc.disconnectTimer);rtc.disconnectTimer=null;}}
+      else if(state==='disconnected')noteDisconnected();
+      else if(state==='failed')failDirect();
+      else if(state==='closed'){if(rtc.phase!=='failed'&&rtc.phase!=='idle')rtcSetPhase('disconnected');}
+    };
     pc.onconnectionstatechange=()=>{
       if(!rtc||rtc.pc!==pc)return;
-      if(pc.connectionState==='failed'){rtc.status='failed';toast('直接接続できませんでした。招待を作り直すか、別の回線でお試しください。回線によっては中継（TURN）設定が必要です');render();}
-      if(pc.connectionState==='disconnected'){rtc.status='disconnected';render();}
+      const state=pc.connectionState;
+      if(state==='connecting'){if(rtc.phase==='waiting'||rtc.phase==='disconnected'){rtcSetPhase('connecting');rtcStartConnectTimer();}}
+      else if(state==='connected'){if(rtc.disconnectTimer){clearTimeout(rtc.disconnectTimer);rtc.disconnectTimer=null;}}
+      else if(state==='disconnected')noteDisconnected();
+      else if(state==='failed')failDirect();
     };
     pc.ondatachannel=event=>rtcWireChannel(event.channel);
+    rtcRenderPhase();
     return pc;
   }
   async function rtcGatheredDescription(pc){
@@ -3711,17 +3794,29 @@ window.PokecaMobileBuild='263';
     }
     return pc.localDescription;
   }
-  async function rtcHostOffer(){
-    const pc=rtcNewPeer('host');
-    rtcWireChannel(pc.createDataChannel('pokeca-online'));
-    await pc.setLocalDescription(await pc.createOffer());
+  async function rtcHostOffer(options={}){
+    let pc;
+    if(options.restart&&rtc?.pc&&rtc.pc.connectionState!=='closed'&&rtc.channel){
+      // Re-offer on the same PeerConnection with an ICE restart: the
+      // data channel and session survive, only connectivity is redone.
+      pc=rtc.pc;
+      rtcClearConnectTimers();
+      rtcSetPhase('waiting','');
+      await pc.setLocalDescription(await pc.createOffer({iceRestart:true}));
+    }else{
+      pc=rtcNewPeer('host');
+      rtcWireChannel(pc.createDataChannel('pokeca-online'));
+      await pc.setLocalDescription(await pc.createOffer());
+    }
     const description=await rtcGatheredDescription(pc);
     rtc.offerId=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+    rtc.lastCandidates=RT().signalCandidates(description.sdp);
     return RT().encodeSignal({role:'offer',sdp:description,matchId:onlineSession?.pkg?.matchId,offerId:rtc.offerId});
   }
   async function rtcHostApplyAnswer(text){
     if(!rtc?.pc)throw Error('先に接続情報を作ってください');
     const signal=RT().decodeSignal(text,'answer');
+    if(signal.candidates===0)throw Error('相手の応答に接続候補が含まれていないため、このままではつながりません。相手に別の回線で応答を作り直してもらうか、中継（TURN）設定をお使いください');
     const guard=RT().answerApplicationError({signalingState:rtc.pc.signalingState,expectedMatchId:onlineSession?.pkg?.matchId||null,signalMatchId:signal.matchId,expectedOfferId:rtc.offerId||null,signalOfferId:signal.offerId});
     if(guard)throw Error(guard);
     try{
@@ -3729,17 +3824,24 @@ window.PokecaMobileBuild='263';
     }catch{
       throw Error('この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください');
     }
+    rtcSetPhase('connecting');
+    rtcStartConnectTimer();
   }
   async function rtcGuestAnswer(text){
     const signal=RT().decodeSignal(text,'offer');
+    if(signal.candidates===0)throw Error('この招待には接続候補が含まれていないため、このままではつながりません。ホストに招待を作り直してもらうか、中継（TURN）設定をお使いください');
     const pc=rtcNewPeer('guest');
+    rtc.offerText=text;
     await pc.setRemoteDescription(signal.sdp);
     await pc.setLocalDescription(await pc.createAnswer());
     const description=await rtcGatheredDescription(pc);
+    rtc.lastCandidates=RT().signalCandidates(description.sdp);
+    rtcSetPhase('waiting','');
     return RT().encodeSignal({role:'answer',sdp:description,matchId:signal.matchId,offerId:signal.offerId});
   }
   async function rtcDiscardSession(){
     if(!await confirmAction('進行中の通信対戦を破棄しますか？ 相手との対戦は続けられなくなります。'))return;
+    rtcClearConnectTimers();
     await clearFinishedBattleData();
     toast('通信対戦を破棄しました');closeSheet();
   }
@@ -3766,11 +3868,27 @@ window.PokecaMobileBuild='263';
     const url=RT().signalUrl(location.href,payload);
     const guest=role==='guest';
     const hasSession=!!(onlineSession||onlineStored());
-    const sendLabel=guest?'応答を共有（LINEなど）':'接続リンクを共有（LINEなど）';
-    const copyLinkLabel=guest?'応答リンクをコピー':'接続リンクをコピー';
+    const sendLabel=guest?'応答リンクを共有（LINEなど）':'接続リンクを共有（LINEなど）';
+    const copyLabel=guest?'応答をコピー':'接続情報をコピー';
     const step2Title=guest?'2 接続を待つ':'2 応答を取り込む';
     const waitingText=guest?'ホストが応答を取り込むと自動で接続されます。接続されたら招待が届きます。':'まだ接続していません。相手がリンクを開いて応答を返してくれるのを待っています。';
-    openSheet(title,`<ol class="rtc-steps"><li class="now" id="rtc-step1-label">1 ${guest?'応答を送る':'リンクを送る'}</li><li id="rtc-step2-label">${esc(step2Title)}</li></ol><p id="rtc-body">${esc(body)}</p><p>接続状態：<span id="rtc-status">${esc(rtcStatusText())}</span></p><section id="rtc-step1"><div class="menu-list"><button type="button" id="rtc-share" class="primary rtc-big">${esc(sendLabel)}</button><button type="button" id="rtc-copy-link">${esc(copyLinkLabel)}</button></div><details class="rtc-raw"><summary>うまくいかないとき（接続情報を直接送る）</summary><label class="rtc-field">接続情報<textarea id="rtc-out" rows="4" readonly>${esc(payload)}</textarea></label><div class="menu-list"><button type="button" id="rtc-copy">接続情報をコピー</button></div></details><div class="menu-list"><button type="button" id="rtc-next" class="primary rtc-big">${guest?'送ったので次へ':'送ったので次へ（応答を取り込む）'}</button></div></section><section id="rtc-step2" hidden><p id="rtc-waiting">${esc(waitingText)}</p>${guest?'':'<label class="rtc-field">相手から返ってきた応答<textarea id="rtc-in" rows="4" placeholder="ここに貼り付け"></textarea></label><div class="menu-list"><button type="button" id="rtc-apply" class="primary rtc-big">'+esc(applyLabel)+'</button></div>'}<div class="menu-list"><button type="button" id="rtc-back">リンクをもう一度送る</button></div></section><p id="rtc-note" role="status"></p><div class="menu-list">${onRegenerate?'<button type="button" id="rtc-regenerate">招待を作り直す</button>':''}<button type="button" id="rtc-close">盤面に戻る</button>${hasSession?'<button type="button" id="rtc-discard">進行中の通信対戦を破棄する</button>':''}</div><p class="rtc-help">回線によっては直接繋がらない場合があります。その場合は招待を作り直すか、別の回線（Wi-Fiなど）でお試しください。</p>`);
+    const noCandidates=rtc?.lastCandidates===0?'<p id="rtc-nocand">この端末の接続候補が作れませんでした。このままではつながりにくいため、別の回線で試すか、中継（TURN）設定をお使いください。</p>':'';
+    openSheet(title,`<ol class="rtc-steps"><li class="now" id="rtc-step1-label">1 ${guest?'応答を送る':'接続情報を送る'}</li><li id="rtc-step2-label">${esc(step2Title)}</li></ol><p id="rtc-body">${esc(body)}</p><p>接続状態：<span id="rtc-status">${esc(rtcStatusText())}</span></p>${noCandidates}<section id="rtc-step1"><div class="menu-list"><button type="button" id="rtc-copy-main" class="primary rtc-big">${esc(copyLabel)}</button><button type="button" id="rtc-share" class="rtc-big">${esc(sendLabel)}</button></div><details class="rtc-raw"><summary>うまくいかないとき（接続情報を直接送る）</summary><label class="rtc-field">接続情報<textarea id="rtc-out" rows="4" readonly>${esc(payload)}</textarea></label><div class="menu-list"><button type="button" id="rtc-copy">接続情報をコピー</button></div></details><div class="menu-list"><button type="button" id="rtc-next" class="primary rtc-big">${guest?'送ったので次へ':'送ったので次へ（応答を取り込む）'}</button></div></section><section id="rtc-step2" hidden><p id="rtc-waiting">${esc(waitingText)}</p>${guest?'':'<label class="rtc-field">相手から返ってきた応答<textarea id="rtc-in" rows="4" placeholder="ここに貼り付け"></textarea></label><div class="menu-list"><button type="button" id="rtc-apply" class="primary rtc-big">'+esc(applyLabel)+'</button><button type="button" id="rtc-in-clear">貼り付け欄を一括クリア</button></div>'}<div class="menu-list"><button type="button" id="rtc-back">接続情報をもう一度送る</button></div></section><section id="rtc-failure" hidden><p id="rtc-failure-reason" role="alert"></p><div class="menu-list"><button type="button" id="rtc-failure-retry" class="primary rtc-big">${guest?'応答を作り直す':'招待を作り直す'}</button><button type="button" id="rtc-failure-turn">中継（TURN）設定</button></div></section><p id="rtc-note" role="status"></p><div class="menu-list">${onRegenerate?'<button type="button" id="rtc-regenerate">招待を作り直す</button>':''}<button type="button" id="rtc-close">盤面に戻る</button>${hasSession?'<button type="button" id="rtc-discard">進行中の通信対戦を破棄する</button>':''}</div><p class="rtc-help">回線によっては直接繋がらない場合があります。その場合は招待を作り直すか、別の回線（Wi-Fiなど）でお試しください。</p>`);
+    const retryConnection=async()=>{
+      if(guest){
+        if(!rtc?.offerText){rtcGuestJoin();return;}
+        const fresh=await rtcGuestAnswer(rtc.offerText);
+        rtcSignalSheet({title,body,payload:fresh,applyLabel,onApply,onRegenerate,role});
+        return;
+      }
+      if(onRegenerate){onRegenerate();return;}
+      rtcSignalSheet({title,body,payload,applyLabel,onApply,onRegenerate,role});
+    };
+    $('rtc-failure-retry').onclick=()=>retryConnection().catch(error=>toast('作り直せません：'+error.message));
+    $('rtc-failure-turn').onclick=()=>rtcTurnSettings(()=>retryConnection().catch(error=>toast('作り直せません：'+error.message)));
+    rtcRenderPhase();
+    if(rtcPhaseTimer)clearInterval(rtcPhaseTimer);
+    rtcPhaseTimer=setInterval(()=>{if(!$('rtc-status')){clearInterval(rtcPhaseTimer);rtcPhaseTimer=null;return;}rtcRenderPhase();},500);
     const showStep=step=>{
       $('rtc-step1').hidden=step!==1;$('rtc-step2').hidden=step!==2;
       $('rtc-step1-label').classList.toggle('now',step===1);
@@ -3787,10 +3905,13 @@ window.PokecaMobileBuild='263';
       if(ok){toast('接続情報をコピーしました');$('rtc-note').textContent='接続情報をコピーしました。相手に送ってください。';}
       else{$('rtc-out').focus();$('rtc-out').select();if($('rtc-out').setSelectionRange)$('rtc-out').setSelectionRange(0,$('rtc-out').value.length);$('rtc-note').textContent='自動でコピーできませんでした。文字列を長押しで選択してコピーしてください。';toast('文字列を長押しで選択してコピーしてください');}
     };
-    $('rtc-copy-link').onclick=async()=>{
-      const ok=await rtcCopyText(url,$('rtc-out'));
-      if(ok){toast('リンクをコピーしました');$('rtc-note').textContent='リンクをコピーしました。相手に送ってください。';}
-      else{$('rtc-note').textContent='自動でコピーできませんでした。「接続情報を直接送る」を開いて、文字列を長押しで選択してコピーしてください。';toast('文字列を長押しで選択してコピーしてください');}
+    // The main copy action copies the bare signal string, not the URL:
+    // chat apps wrap a pasted URL into one link object, which makes
+    // re-copying the payload error-prone. Sharing keeps the link form.
+    $('rtc-copy-main').onclick=async()=>{
+      const ok=await rtcCopyText(payload,$('rtc-out'));
+      if(ok){toast('接続情報をコピーしました');$('rtc-note').textContent='接続情報をコピーしました。相手に送ってください。';}
+      else{$('rtc-out').focus();$('rtc-out').select();if($('rtc-out').setSelectionRange)$('rtc-out').setSelectionRange(0,$('rtc-out').value.length);$('rtc-note').textContent='自動でコピーできませんでした。文字列を長押しで選択してコピーしてください。';toast('文字列を長押しで選択してコピーしてください');}
     };
     $('rtc-share').onclick=async()=>{
       try{
@@ -3799,10 +3920,28 @@ window.PokecaMobileBuild='263';
         showStep(2);
       }catch(error){if(error?.name!=='AbortError')toast('共有できません：'+error.message);}
     };
-    if(!guest)$('rtc-apply').onclick=async()=>{
-      try{$('rtc-note').textContent='接続しています…';await onApply($('rtc-in').value);$('rtc-note').textContent='応答を取り込みました。接続を待っています…';$('rtc-waiting').textContent='応答を取り込みました。接続されたら対戦が始まります。';}
-      catch(error){$('rtc-note').textContent='取り込めません：'+error.message;}
-    };
+    if(!guest){
+      $('rtc-in-clear').onclick=()=>{$('rtc-in').value='';$('rtc-in').focus();$('rtc-note').textContent='';};
+      $('rtc-apply').onclick=async()=>{
+        const text=$('rtc-in').value;
+        // Lock the field the moment the import starts: ICE events can
+        // show the connecting phase while setRemoteDescription is still
+        // pending, and the field must already read as consumed then (a
+        // second press must not look like a fresh failure either). A
+        // rejected answer re-enables the field so the paste can be fixed.
+        $('rtc-in').disabled=true;$('rtc-apply').disabled=true;$('rtc-in-clear').disabled=true;
+        try{
+          $('rtc-note').textContent='接続しています…';
+          await onApply(text);
+          $('rtc-note').textContent='応答を取り込みました。相手とつないでいます…';
+          rtcRenderPhase();
+        }
+        catch(error){
+          $('rtc-in').disabled=false;$('rtc-apply').disabled=false;$('rtc-in-clear').disabled=false;
+          $('rtc-note').textContent='取り込めません：'+error.message;
+        }
+      };
+    }
     $('rtc-close').onclick=()=>closeSheet();
   }
   function rtcHostCreate(){
@@ -3810,7 +3949,8 @@ window.PokecaMobileBuild='263';
   }
   function rtcGuestJoin(prefill=''){
     const hasSession=!!(onlineSession||onlineStored());
-    openSheet('リアルタイム対戦に参加',`<ol class="rtc-steps"><li class="now">1 接続情報を貼る</li><li>2 応答を送る</li></ol><p>ホストから受け取った接続リンクまたは接続情報を貼り付けてください。リンクを開いた場合は自動で入っています。</p><label class="rtc-field">接続情報<textarea id="rtc-join-in" rows="4" placeholder="ここに貼り付け"></textarea></label><div class="menu-list"><button type="button" id="rtc-join-go" class="primary rtc-big">応答を作る</button>${hasSession?'<button type="button" id="rtc-discard">進行中の通信対戦を破棄する</button>':''}</div><p id="rtc-join-note" role="status"></p>`);
+    openSheet('リアルタイム対戦に参加',`<ol class="rtc-steps"><li class="now">1 接続情報を貼る</li><li>2 応答を送る</li></ol><p>ホストから受け取った接続リンクまたは接続情報を貼り付けてください。リンクを開いた場合は自動で入っています。</p><label class="rtc-field">接続情報<textarea id="rtc-join-in" rows="4" placeholder="ここに貼り付け"></textarea></label><div class="menu-list"><button type="button" id="rtc-join-go" class="primary rtc-big">応答を作る</button><button type="button" id="rtc-join-clear">貼り付け欄を一括クリア</button>${hasSession?'<button type="button" id="rtc-discard">進行中の通信対戦を破棄する</button>':''}</div><p id="rtc-join-note" role="status"></p>`);
+    $('rtc-join-clear').onclick=()=>{$('rtc-join-in').value='';$('rtc-join-in').focus();$('rtc-join-note').textContent='';};
     if(hasSession)$('rtc-discard').onclick=()=>rtcDiscardSession();
     if(prefill)$('rtc-join-in').value=prefill;
     $('rtc-join-go').onclick=async()=>{
@@ -3834,18 +3974,38 @@ window.PokecaMobileBuild='263';
     const seat=onlineSession.seat;
     rtcEnsureSession(seat);rtc.session.setPackage(onlineSession.pkg);
     if(seat==='host'){
-      const showReconnect=async()=>{const fresh=await rtcHostOffer();rtcSignalSheet({title:'リアルタイム対戦：再接続',body:'まず新しい接続リンクを相手に送ってください。送れたら「送ったので次へ」を押してください。',payload:fresh,applyLabel:'応答を取り込む',onApply:text=>rtcHostApplyAnswer(text),onRegenerate:()=>showReconnect().catch(error=>toast(error.message)),role:'host'});};
+      const showReconnect=async()=>{const fresh=await rtcHostOffer({restart:true});rtcSignalSheet({title:'リアルタイム対戦：再接続',body:'まず新しい接続情報を相手に送ってください。送れたら「送ったので次へ」を押してください。',payload:fresh,applyLabel:'応答を取り込む',onApply:text=>rtcHostApplyAnswer(text),onRegenerate:()=>showReconnect().catch(error=>toast(error.message)),role:'host'});};
       await showReconnect();
     }else{
       rtcGuestJoin();
     }
+  }
+  // Optional TURN relay settings, stored per device. No relay is bundled
+  // or defaulted; players who run (or subscribe to) a TURN server enter
+  // it here, on both devices, and failed direct connections then retry
+  // through the relay.
+  function rtcTurnSettings(onBack){
+    const current=rtcTurnConfig()||{};
+    const urlsText=Array.isArray(current.urls)?current.urls.join(', '):(current.urls||'');
+    openSheet('中継（TURN）設定',`<p>回線の組み合わせによっては、直接接続できない場合があります。その場合は中継サーバー（TURN）経由でつなげます。使う場合は、TURNサーバーのアドレスとユーザー名・パスワードを設定してください。両方の端末で同じ設定が必要です。</p><p>現在の状態：${rtcTurnConfig()?'設定済み':'未設定'}</p><label class="rtc-field">TURNサーバーのアドレス（turn: または turns: で始まる）<input id="rtc-turn-urls" type="text" placeholder="turn:example.com:3478" value="${esc(urlsText)}"></label><label class="rtc-field">ユーザー名<input id="rtc-turn-user" type="text" value="${esc(current.username||'')}"></label><label class="rtc-field">パスワード<input id="rtc-turn-pass" type="password" value="${esc(current.credential||'')}"></label><div class="menu-list"><button type="button" id="rtc-turn-save" class="primary rtc-big">保存する</button><button type="button" id="rtc-turn-clear">設定を消す</button><button type="button" id="rtc-turn-back">戻る</button></div><p id="rtc-turn-note" role="status"></p>`);
+    const back=()=>{if(onBack)onBack();else rtcMenu();};
+    $('rtc-turn-save').onclick=()=>{
+      const urls=$('rtc-turn-urls').value.split(',').map(s=>s.trim()).filter(Boolean);
+      if(!urls.length||!urls.every(u=>/^turns?:/.test(u))){$('rtc-turn-note').textContent='アドレスは turn: または turns: で始まるものを入力してください';return;}
+      localStorage.setItem(RTC_TURN_KEY,JSON.stringify({urls,username:$('rtc-turn-user').value,credential:$('rtc-turn-pass').value}));
+      toast('中継（TURN）設定を保存しました');
+      back();
+    };
+    $('rtc-turn-clear').onclick=()=>{localStorage.removeItem(RTC_TURN_KEY);toast('中継（TURN）設定を消しました');back();};
+    $('rtc-turn-back').onclick=back;
   }
   function rtcMenu(){
     const stored=onlineSession||onlineStored();
     const realtimeStored=stored&&stored.mode==='realtime'?stored:null;
     const finished=onlineStoredFinished(realtimeStored);
     const status=realtimeStored?`<p>${finished?'終了した対戦':'進行中'}：${esc(onlineMatchupLine(realtimeStored.pkg,realtimeStored.seat))}／あなたは${realtimeStored.seat==='host'?'ホスト':'ゲスト'}</p><p>${finished?esc(onlineStatusLine(realtimeStored.pkg,realtimeStored.seat)):'接続状態：'+esc(rtcStatusText())}</p>`:'<p>相手と直接つないで、その場で手を送り合えます。サーバーは使いません。</p>';
-    openSheet('リアルタイム対戦',`${status}<div class="menu-list">${realtimeStored?`<button type="button" id="rtc-resume" class="primary">${finished?'結果を見る':'進行中の対戦を開く'}</button>${finished?'':'<button type="button" id="rtc-reconnect">再接続する</button>'}`:''}<button type="button" id="rtc-create" class="primary rtc-big">対戦を作る（招待する側）</button><button type="button" id="rtc-join">招待を受けて参加する</button>${realtimeStored?`<button type="button" id="rtc-discard">${finished?'終了した対戦のデータを消す':'進行中の通信対戦を破棄する'}</button>`:''}</div><p class="rtc-help">招待する側がリンクを送り、相手が開いて応答を返し、招待する側が取り込むと接続されます。画面の案内どおりに進めば大丈夫です。</p><p class="rtc-help">回線によっては直接繋がらない場合があります。その場合は招待を作り直すか、別の回線（Wi-Fiなど）でお試しください。</p>`);
+    openSheet('リアルタイム対戦',`${status}<div class="menu-list">${realtimeStored?`<button type="button" id="rtc-resume" class="primary">${finished?'結果を見る':'進行中の対戦を開く'}</button>${finished?'':'<button type="button" id="rtc-reconnect">再接続する</button>'}`:''}<button type="button" id="rtc-create" class="primary rtc-big">対戦を作る（招待する側）</button><button type="button" id="rtc-join">招待を受けて参加する</button><button type="button" id="rtc-turn">中継（TURN）設定${rtcTurnConfig()?'（設定済み）':''}</button>${realtimeStored?`<button type="button" id="rtc-discard">${finished?'終了した対戦のデータを消す':'進行中の通信対戦を破棄する'}</button>`:''}</div><p class="rtc-help">招待する側が接続情報を送り、相手が応答を返し、招待する側が取り込むと接続されます。画面の案内どおりに進めば大丈夫です。</p><p class="rtc-help">回線によっては直接繋がらない場合があります。その場合は招待を作り直すか、別の回線（Wi-Fiなど）でお試しください。中継（TURN）設定でつながる場合もあります。</p>`);
+    $('rtc-turn').onclick=()=>rtcTurnSettings(()=>rtcMenu());
     if(realtimeStored)$('rtc-resume').onclick=async()=>{try{onlineSession=realtimeStored;rtcEnsureSession(realtimeStored.seat);rtc.session.setPackage(realtimeStored.pkg);if(realtimeStored.pkg.stage==='accepted'){if(realtimeStored.seat==='host')onlineHostFinalizeFlow(realtimeStored.pkg,'realtime');else openSheet('リアルタイム対戦','<p>配置が終わりました。ホストの配置を待っています…</p><div class="menu-list"><button type="button" id="rtc-reconnect2">再接続する</button></div>'),$('rtc-reconnect2').onclick=()=>rtcReconnect().catch(error=>toast(error.message));}else if(realtimeStored.pkg.stage==='invitation'){await rtcReconnect();}else await onlineLoad(realtimeStored.pkg,realtimeStored.seat);}catch(error){toast(error.message);}};
     if(realtimeStored&&!finished)$('rtc-reconnect').onclick=()=>{onlineSession=realtimeStored;rtcReconnect().catch(error=>toast(error.message));};
     $('rtc-create').onclick=()=>rtcHostCreate();
@@ -3881,7 +4041,7 @@ window.PokecaMobileBuild='263';
       guestAccept:async(pkg,guestDeckSpec,placement)=>{const ob=OB();const preview=ob.previewOpening(pkg,'guest',ob.canonicalDeck(guestDeckSpec));const bonus=preview.bonus.actor===ob.GUEST?preview.bonus.max:0;const accepted=ob.acceptInvitation(pkg,{guestDeck:guestDeckSpec,guestMulligans:preview.mulligans.ai,guestBonusDraw:bonus,guestPlacement:placement,now:onlineNow()});onlineSession={pkg:accepted,seat:'guest',mode:'realtime'};onlineSave();rtc.session.setPackage(accepted);rtc.session.announce();return accepted;},
       guestStart:async pkg=>{onlineSession={pkg,seat:'guest',mode:'realtime'};onlineSave();rtc.session.setPackage(pkg);await onlineLoad(pkg,'guest',{protect:false});return pkg;},
       status:()=>rtcStatusText(),
-      debug:()=>rtc?.pc?{connectionState:rtc.pc.connectionState,iceConnectionState:rtc.pc.iceConnectionState,iceGatheringState:rtc.pc.iceGatheringState,signalingState:rtc.pc.signalingState,channelState:rtc.channel?.readyState||null}:null,
+      debug:()=>rtc?.pc?{connectionState:rtc.pc.connectionState,iceConnectionState:rtc.pc.iceConnectionState,iceGatheringState:rtc.pc.iceGatheringState,signalingState:rtc.pc.signalingState,channelState:rtc.channel?.readyState||null,phase:rtc.phase,lastCandidates:rtc.lastCandidates}:null,
       connected:()=>rtc?.channel?.readyState==='open',
       package:()=>onlineSession?JSON.parse(JSON.stringify(onlineSession.pkg)):null,
       disconnect:()=>{if(rtc?.pc)rtc.pc.close();},
