@@ -26,7 +26,6 @@ function start(decks,seed,firstPlayer,startingBench={}){
 async function step(m,id,policy,fn){
  // Each contestant uses its own gateway, including search completion.
  const result=await policy.e.chooseAndDispatch(m.port,id,fn);
-
  assert(result.ok&&!result.aiDiagnostic.truncated,JSON.stringify(result.errors));
  return result.aiDiagnostic.decisionMs;
 }
@@ -34,6 +33,7 @@ async function step(m,id,policy,fn){
 (async()=>{
  const decks=await loadTournamentDecks();
  const times=[[],[]],results=[];
+ // Keep resolver-inclusive diagnostics separate from policy wall time.
  const counts=[{},{}],gateway=[[],[]];
  for(let i=shard;i<24;i+=count)for(const seat of seats){
   const seed=730011+i*7919;
