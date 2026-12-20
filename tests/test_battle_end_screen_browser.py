@@ -6,10 +6,51 @@ not offer board operations or the AI resume button. Returning home or
 clearing data must erase the finished match so it cannot be resumed as
 an in-progress battle. Covers single-player and online (realtime) ends.
 """
-import asyncio, os
+import asyncio, os, json
 from playwright.async_api import async_playwright
 
 URL = os.environ.get('POKECA_TEST_URL', 'http://127.0.0.1:8765')
+
+SETUP_COMBO = r'''
+async () => {
+  const E = Pokeca;
+  const manifest = await (await fetch('data/fixed-test-decks.json')).json();
+  const swap = (deck, from, to, id, cat) => {
+    const at = deck.cards.findIndex(c => c.name === from);
+    if (at < 0) throw Error('Missing row ' + from);
+    deck.cards[at] = {name: to, category: cat, count: deck.cards[at].count, referenceOfficialCardId: id};
+  };
+  swap(manifest.decks[0], '基本超エネルギー', '基本水エネルギー', '49461', 'energy');
+  swap(manifest.decks[0], '基本悪エネルギー', '基本水エネルギー', '49461', 'energy');
+  swap(manifest.decks[1], 'ドロンチ', 'カビゴン', '45501', 'pokemon');
+  let seed = 2; const rng = () => { seed = (Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+  const g = E.createReferenceValidationMatch(manifest, {rng, firstDeck:0}).game;
+  delete g.pendingReferenceChoice; delete g.pendingPrizeSelection;
+  g.turnNumber = 10; g.turnPlayer = 'you'; g.history = []; g.effectStates = [];
+  const pools = g.players.map(p => [p.active, ...p.bench, ...p.hand, ...p.deck, ...p.prizeCards].filter(Boolean));
+  const take = (i,name) => { const a = pools[i].findIndex(c => c.name === name); if (a<0) throw Error('Missing '+name); return pools[i].splice(a,1)[0]; };
+  const mon = c => Object.assign(c, {cardId:c.id, damage:0, enteredTurn:0, energies:[], energyCards:[]});
+  const attacker = mon(take(0,'メガガルーラex'));
+  const waters = [take(0,'基本水エネルギー'), take(0,'基本水エネルギー'), take(0,'基本水エネルギー')];
+  attacker.energyCards = waters; attacker.energies = ['水','水','水'];
+  g.players[0].active = attacker; g.players[0].bench = []; g.players[0].hand = [];
+  g.players[1].active = mon(take(1,'ドラパルトex'));
+  g.players[1].bench = [mon(take(1,'ドラパルトex')), mon(take(1,'カビゴン'))];
+  g.players[1].hand = [];
+  g.players.forEach((p,i) => {
+    p.discard = []; p.prizes = 6; p.turnLimits = {supporterUsed:false, abilityUses:{}};
+    p.normalEnergyAttached = true;
+    p.prizeCards = pools[i].splice(0,6); p.deck = pools[i];
+  });
+  const loaded = PokecaMobile.port.loadGame(g);
+  if (!loaded.ok || loaded.viewError) throw Error(JSON.stringify(loaded));
+  const snap = PokecaMobile.port.getSnapshot();
+  return {activeId: snap.players[0].active.id,
+          energyIds: snap.players[0].active.energyCards.map(c=>c.id),
+          teraId: snap.players[1].bench[0].id,
+          tankId: snap.players[1].bench[1].id};
+}
+'''
 
 SETUP_FINISHED = r'''
 async () => {
@@ -87,6 +128,25 @@ async def main():
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
         await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
 
+        # The committed result is visible only after the last toss lands.
+        await page.evaluate(SETUP_COMBO)
+        await page.evaluate("""() => {
+          const r = PokecaMobile.dispatch('you',{type:'attack_turn',attackIndex:0});
+          if(!r.ok) throw Error(JSON.stringify(r.errors));
+        }""")
+        overlay = page.locator('body > .coin-result-overlay')
+        await page.wait_for_function("document.querySelector('body > .coin-result-overlay')?.textContent.includes('補正前')")
+        rolls = await page.evaluate("""() => PokecaMobile.port.getSnapshot().history
+          .filter(e=>e.details?.command==='COIN_FLIP'&&typeof e.details.heads==='boolean')
+          .map(e=>e.details.heads)""")
+        assert rolls and rolls[-1] is False and all(rolls[:-1])
+        summary = await overlay.inner_text()
+        assert 'マシンガンコンボ' in summary and f'オモテ {sum(rolls)}回' in summary
+        assert f'＝{200+50*sum(rolls)}' in summary
+        assert not await page.locator('#battle-result').is_visible()
+        await overlay.wait_for(state='hidden')
+        await page.reload(wait_until='domcontentloaded')
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"')
         # --- Single-player finished match: result panel + locked board ---
         info = await page.evaluate(SETUP_FINISHED)
         await page.locator('#battle-result').wait_for(state='visible', timeout=10000)
@@ -218,11 +278,20 @@ async def main():
         assert await page.locator('#battle-result-title').inner_text() == '相手の勝ち'
         assert '投了' in await page.locator('#battle-result-reason').inner_text()
         assert 'AIの番を再開' not in await page.locator('#end-turn').inner_text()
+        async def download_log(selector):
+            async with page.expect_download(timeout=10000) as saved:
+                await page.locator(selector).tap()
+            path = await (await saved.value).path()
+            return json.loads(path.read_text(encoding='utf-8'))
+        report = await download_log('#battle-result-download')
+        assert report['status'] == 'finished' and report['winner'] == 'ai'
         # Home from the result panel clears the finished match.
         await page.locator('#battle-result-home').tap()
         await page.wait_for_function('location.hash===""')
         await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
         assert not await page.locator('#app').is_visible()
+        archived = await download_log('#deck-home-log-download')
+        assert archived['matchId'] == report['matchId'] and archived['events'] == report['events']
         home_state = await page.evaluate('''async () => {
           const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
           const saves = await store.list();
