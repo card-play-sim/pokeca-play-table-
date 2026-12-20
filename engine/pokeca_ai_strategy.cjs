@@ -1063,7 +1063,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const exposure = threat * (6 + (prizes(card) - 1) * 20 + (hp(card) <= 70 ? 16 : 0) + (hp(card) <= 40 ? 8 : 0));
     const space = own.bench.length >= 4 ? 30 : own.bench.length === 3 ? 12 : 0;
     const redundancy = deployed && !evolutionInHand && own.bench.length >= 2 ? (deployed >= 2 ? 30 : own.bench.length >= 3 ? 22 : 16) : 0;
-    const develop=g.turnNumber<=4&&own.bench.length<4&&deployed<2&&
+    const develop=phase==='setup'&&own.deckCount>=10&&own.bench.length<4&&deployed<2&&
       (role.strongLine&&evolves||role.support||evolutionInHand)&&own.prizes>2&&opponent.prizes>2;
     return (develop?24+redundancy*.75+space*.5:0)+(own.bench.length === 0 ? 95 : 8) + roleValue + lineValue + 10 * opening
       - exposure - (roleValue >= 40 ? space * 0.4 : space) - redundancy
@@ -1165,7 +1165,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   }
   const commands = plan?.commands || [];
   const hand = own.hand.length;
-  const gaps=own.strategyDeckProfile?.inventory&&g.turnNumber<=8&&own.deckCount>=10&&own.prizes>2&&opponent.prizes>2&&
+  const gaps=own.strategyDeckProfile?.inventory&&needsDevelopment(own,opponent,strategy.objective)&&
     (commands.includes('DRAW')||commands.includes('SEARCH_DECK'))?openingGaps(own,runtime):null;
   const draw = commands.includes('DRAW') && own.deckCount > 2 ? Math.max(0, (4+2*opening) - hand) * 9+
     (gaps&&action.type!=='play_item'?24*Number(gaps.energy)+18*Number(gaps.evolution)+12*Number(gaps.bench):0) : 0;
@@ -2445,6 +2445,13 @@ function standardDecision(input){
 }
 // Two manual attachments can develop a line while its evolutions are still
 // unknown. Use only registered routes, visible cards and the legal menu.
+function needsDevelopment(own,enemy,objective){
+ // Reopen development after losing an attacker. Preserve resources near
+ // deck-out or a short prize race, even with an incomplete board.
+ return own.deckCount>=10&&own.prizes>2&&enemy.prizes>2&&
+   (objective.phase==='setup'||objective.readyCount<2||own.hand.length<=3);
+}
+
 function openingGaps(own,runtime){
  const routes=own.strategyDeckProfile?.attackRoutes||[],roster=field(own);
  const hand=own.hand.filter(c=>c.kind==='energy').map(c=>[c.energyType]);
@@ -2468,7 +2475,7 @@ function openingResource(input,runtime,closing=false){
  const {observation:g,legalActions:menu}=input;
  const own=g.players.find(p=>p.id===g.turnPlayer),enemy=g.players.find(p=>p!==own);
  if(!own?.active||!enemy?.active||!own.strategyDeckProfile?.inventory||
-    own.prizes<=2||enemy.prizes<=2||own.deckCount<10||g.turnNumber>8)return;
+    !needsDevelopment(own,enemy,strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))return;
  const gap=openingGaps(own,runtime);
  // A full board can still run out of usable resources. Treat a hand with
  // no playable development as thin, even when it contains several cards.
@@ -2477,7 +2484,9 @@ function openingResource(input,runtime,closing=false){
  const shortage=gap.energy||gap.bench||gap.evolution;
  if(!shortage&&!thin&&!closing)return;
  const attacking=menu.some(a=>a.type==='attack_turn');
- const first=g.turnNumber===1;
+ const searchFirst=shortage&&!own.turnLimits?.supporterUsed&&
+   !menu.some(a=>a.type==='play_supporter')&&
+   !own.normalEnergyAttached&&own.bench.length<3;
  let best=0,choice;
  for(const a of menu){
   if(!['play_item','play_supporter','use_ability'].includes(a.type)||a.referenceTrainerCoinStart)continue;
@@ -2489,7 +2498,7 @@ function openingResource(input,runtime,closing=false){
   const energy=search&&(commands.includes('ATTACH_ENERGY')||/energy/i.test(plan.category||''));
   const bench=commands.includes('BENCH_FROM_ZONE');
   if(bench&&(!gap.bench||own.bench.length>=3))continue;
-  if(!closing&&!free&&!(first&&a.type==='play_item'&&(search||draw&&!commands.includes('RETURN_TO_DECK'))))continue;
+  if(!closing&&!free&&!(searchFirst&&a.type==='play_item'&&(search||draw&&!commands.includes('RETURN_TO_DECK'))))continue;
   if(!closing&&attacking){
    // Spending a free draw before committing a resource may expose a better
    // evolution or attachment. Keep immediate knockouts and opaque hits.
@@ -2517,9 +2526,10 @@ function openingResource(input,runtime,closing=false){
 // without a knockout should not foreclose a useful draw or evolution.
 function openingBeforeClose(input,normal,runtime,expired){
  const {observation:g,legalActions:menu}=input,actor=g.turnPlayer;
- if(g.turnNumber>8||!['attack_turn','end_turn'].includes(normal?.type)||expired())return normal;
+ if(!['attack_turn','end_turn'].includes(normal?.type)||expired())return normal;
  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
- if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||!own.strategyDeckProfile?.inventory)return normal;
+ if(!own?.active||!enemy?.active||!own.strategyDeckProfile?.inventory||
+    !needsDevelopment(own,enemy,strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))return normal;
  const hit=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true}):{damage:0};
  if(hit?.win||hit?.prizes||hit?.damage>=hp(enemy.active))return normal;
  // Before a strong non-KO, only replenish a short hand if the attack
@@ -3161,7 +3171,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         // Only stages already in our hand establish a known two-turn route.
         // Unknown draws stay unknown; the existing profile-based score remains.
         if(steps>0){
-          if(g.turnNumber<=8&&old<=2&&next<old&&own.prizes>2&&enemy.prizes>2)gain+=move.damage*.18;
+          if(old<=2&&next<old&&needsDevelopment(own,enemy,
+             strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))gain+=move.damage*.18;
           const held=own.hand.filter(c=>c.kind==='pokemon');
           const finalHeld=held.some(c=>name(c)===r.name&&c.evolvesFrom===r.from);
           const intermediate=steps===1||held.some(c=>name(c)===r.from&&c.evolvesFrom===name(target));

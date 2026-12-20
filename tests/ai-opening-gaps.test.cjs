@@ -124,3 +124,13 @@ const refill=scenario(7,(p,take,mon,enemy)=>{
 assert(refill.menu.some(a=>a.type==='attack_turn'));
 assert.equal(refill.action.type,'play_supporter','refresh a one-card hand before a payable non-KO');
 console.log('PASS opening free information and short-hand replenishment');
+
+// The legal menu, not elapsed time, determines whether item search comes
+// before a commitment. Reuse the same cards across both former cutoffs.
+for(const turn of [4,5,8,9,20]){
+ const late=scenario(turn,(p,take,mon)=>{
+  p.active=mon('ドラメシヤ');
+  p.hand.push(take('なかよしポフィン'),take('基本超エネルギー'),take('ヨマワル'));
+ },['play_item','bench_basic','attach_energy','end_turn']);
+ assert.deepEqual(late.action,order.action,'same setup and legal menu at turn '+turn);
+}
