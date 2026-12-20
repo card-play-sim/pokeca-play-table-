@@ -454,6 +454,15 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
      }
     }
    }
+   if(option.action.type==='use_ability'&&plan?.selfKnockout){
+    const target=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1&&!r.hiddenUntilActivation);
+    if(target){
+     const opponent=game.players.find(s=>s.id!==playerId);
+     const visible=new Set([opponent.active,...opponent.bench].filter(Boolean).map(idOf));
+     for(const c of target.candidates)if(visible.has(idOf(c)))
+      add({...option.action,selections:{...option.action.selections,target:[idOf(c)]}},option.requests);
+    }
+   }
    if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
     const source=option.requests?.find(r=>r.key==='source'),target=option.requests?.find(r=>r.key==='target');
     const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
@@ -660,6 +669,88 @@ function getAIPolicyOptions(game,playerId,options){
  return {observation,legalActions:[...policyCandidates(game,playerId,observation,legal.actions).values()].map(x=>x.shown),
   coverage:legal.coverage,truncated:legal.truncated};
 }
+// Resolve a declared whole-deck search at the gateway, never in the
+// public evaluator. Re-score after each pick so a line can be completed.
+function rankSupporterPool(own,request,held,allows){
+ const team=[own.active,...own.bench].filter(Boolean);
+ const species=c=>c.species||c.name;
+ const profile=own.strategyDeckProfile||{};
+ const routes=profile.planningRoutes||profile.attackRoutes||[];
+ const chosen=[],pool=[...request.candidates].sort((a,b)=>String(idOf(a)).localeCompare(String(idOf(b))));
+ const draws=c=>c.abilities?.some(a=>['DASH','RECON','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic));
+ const locks=c=>c.attacks?.some(a=>['ITEM_LOCK','RETREAT_LOCK_ATTACK','ATTACK_SUPPORTER_LOCK'].includes(a.plan?.mechanic));
+ const wantsDraw=!team.some(draws);
+ const wantsLock=!team.some(locks)&&!team.some(c=>c.attacks?.some(a=>Number(a.damage)>=120&&a.cost?.length<=(c.energyCards?.length||0)));
+ const lines=routes.filter(r=>team.some(c=>species(c)===r.name||species(c)===r.from||
+   routes.some(m=>m.from===species(c)&&m.name===r.from)));
+ const main=new Set(lines.filter(r=>r.attacks?.some(a=>Number(a.damage)>=120)).flatMap(r=>[r.name,r.from]));
+ function score(c){
+  const hand=held.concat(chosen);
+  if(c.kind==='energy'){
+   const have=hand.filter(h=>h.kind==='energy'&&h.energyType===c.energyType).length;
+   let value=0;
+   for(const mon of team){
+    const attached=(mon.energyCards||[]).filter(e=>e.energyType===c.energyType).length;
+    for(const route of lines){
+     if(route.name!==species(mon)&&route.from!==species(mon)&&!routes.some(m=>m.from===species(mon)&&m.name===route.from))continue;
+     for(const a of route.attacks||[]){
+      const need=(a.cost||[]).filter(t=>t===c.energyType).length-attached-have;
+      if(need>0)value=Math.max(value,80+Math.min(30,Number(a.damage||0)/10)+(mon===own.active?10:0));
+     }
+    }
+   }
+   return value||Math.max(0,18-18*have);
+  }
+  if(c.kind!=='pokemon')return c.mainPlan?.commands?.includes('DRAW')&&wantsDraw?55:15;
+  const name=species(c),copies=hand.filter(h=>species(h)===name).length;
+  const live=c.evolvesFrom?team.filter(m=>species(m)===c.evolvesFrom):[];
+  const linked=c.evolvesFrom&&hand.some(h=>species(h)===c.evolvesFrom&&
+    (h.basic||team.some(m=>species(m)===h.evolvesFrom)));
+  const basic=c.basic&&own.bench.length<5;
+  if(!(live.length>copies||linked||basic))return 0;
+  if(copies&&copies>=live.length)return 0;
+  let value=live.length?95:linked?75:30;
+  if(main.has(name))value+=22;
+  if(live.some(m=>m.energyCards?.length))value+=18;
+  if(draws(c)&&wantsDraw&&!hand.some(draws))value+=35;
+  if(locks(c)&&wantsLock&&!hand.some(locks))value+=26;
+  if(basic){
+   value+=Math.min(4,profile.evolutionLines?.[name]||0)*4;
+   if(hand.some(h=>h.evolvesFrom===name))value+=30;
+   if(team.some(m=>species(m)===name))value-=25;
+  }
+  return value;
+ }
+ while(chosen.length<request.max){
+  let pick=null,best=chosen.length<request.min?-Infinity:0;
+  for(const c of pool){
+   if(chosen.includes(c)||!allows(pool,[...chosen,c].map(idOf),request.constraints))continue;
+   const value=score(c);
+   if(value>best){best=value;pick=c;}
+  }
+  if(!pick)break;
+  chosen.push(pick);
+ }
+ return chosen.map(idOf);
+}
+
+function resolveSupporterSearch(game,actor,action){
+ if(action?.type!=='play_supporter'||action.referenceTrainerCoinStart||!game.referenceEffectValidation)return action;
+ const own=game.players.find(p=>p.id===actor);
+ const source=own.hand.find(c=>idOf(c)===action.cardId);
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const commands=runtime.record(source)?.mainPlan?.commands||[];
+ if(!commands.includes('SEARCH_DECK')||!commands.includes('ADD_TO_HAND'))return action;
+ const option=runtime.handOptions(game,actor,action.cardId).find(o=>o.action.type===action.type);
+ const request=option?.requests?.find(r=>r.unorderedDeckSearch&&r.hiddenUntilActivation&&r.kind==='CARD');
+ if(!request||request.dependencies?.length||!request.max||option.requests.some(r=>r.dependencies?.length))return action;
+ const spent=new Set([action.cardId,...(action.selections?.discard||[]),...(action.selections?.discardCost||[])]);
+ const ids=rankSupporterPool(own,request,own.hand.filter(c=>!spent.has(idOf(c))),require('./pokeca_selection_constraints').allows);
+ if(ids.length<request.min)return action;
+ const revised={...action,selections:{...action.selections,[request.key]:ids}};
+ return Adapter.accepts(game,actor,revised)?revised:action;
+}
+
 async function chooseAndDispatch(port,playerId,policy,options){
  const start=performance.now();
  const before=port.getSnapshot(),legal=getLegalActions(before,playerId,options);
@@ -670,7 +761,7 @@ async function chooseAndDispatch(port,playerId,policy,options){
  // Serialize the chosen action once, not once for every candidate.
  // Preserve exact JSON equality and the existing invalid-selection gateway.
  const chosenKey=JSON.stringify(chosen);
- const legalChoice=choices.get(chosenKey)?.action;
+ const legalChoice=resolveSupporterSearch(before,playerId,choices.get(chosenKey)?.action);
  const decisionMs=performance.now()-start-searchMs;
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
@@ -11675,6 +11766,117 @@ function standardDecision(input){
  try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'));if(receipt)strategicReceipts.set(action,receipt);}catch{}
  return action;
 }
+// Compare only reachable public attacks. A possible future attachment is
+// useful for ordering reserves, never evidence of a forced win or loss.
+function readyPower(card,runtime){
+  const units=resolvedUnits(card,runtime);
+  let damage=0;
+  for(const a of cardAttacks(card,runtime)){
+    if(Array.isArray(a.cost)&&!attackMissing(a.cost,units))
+      damage=Math.max(damage,printedDamageEstimate(a).damage);
+  }
+  return damage;
+}
+
+function tradeValue(own,enemy,source,target,plan,action,runtime){
+  const conceded=prizes(source);
+  if(field(own).length<2||enemy.prizes<=conceded)return -Infinity;
+  const investment=(source.energyCards||[]).length*12+readyPower(source,runtime)/6;
+  const developing=(own.hand||[]).some(c=>c.evolvesFrom===(source.species||source.name)) ||
+    own.strategyDeckProfile?.evolutionLines?.[source.species||source.name]>0;
+  const cost=conceded*85+investment+(developing?28:0)+(own.bench.length===1?16:0);
+  if(plan.commands?.includes('ATTACH_ENERGY')){
+    for(const recipient of field(own)){
+      if(recipient===source)continue;
+      const units=resolvedUnits(recipient,runtime);
+      const extra=(action.selections?.energy||[]).flatMap((key,i)=>{
+        const energy=own.discard.find(e=>id(e)===key);
+        return energy?.energyType&&action.selections['attachTo'+(plan.multi?i:0)]?.[0]===id(recipient)?[[energy.energyType]]:[];
+      });
+      const enabled=cardAttacks(recipient,runtime).some(a=>Array.isArray(a.cost)&&
+        printedDamageEstimate(a).damage>=150&&attackMissing(a.cost,units)>0&&!attackMissing(a.cost,units.concat(extra)));
+      if(enabled)return (recipient===own.active?150:115)-cost;
+    }
+    return -Infinity;
+  }
+  if(!target||plan.predicate||!plan.commands?.includes('PLACE_DAMAGE_COUNTERS'))return -Infinity;
+  const damage=10*plan.amount;
+  if(!(damage>=hp(target)))return -Infinity;
+  const threat=readyPower(target,runtime);
+  const priority=threat>=120||threat>=hp(own.active)||target.abilities?.some(a=>
+    ['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(a.plan?.mechanic));
+  return 80*prizes(target)+(priority?55:0)+Math.min(30,threat/8)-
+    cost-(source===own.active?12:0);
+}
+
+// Filter premature sacrifices before the baseline or tree can select them.
+// Preserve proved wins, including a non-terminal KO followed by an attack.
+function publicTrades(input,runtime,expired){
+  const {observation:g,legalActions}=input, actor=g.turnPlayer;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  const rejected=new Set();
+  let preferred=null,best=0;
+  for(const a of legalActions){
+    if(a.type!=='use_ability'&&a.type!=='attack_turn')continue;
+    const source=a.type==='attack_turn'?own.active:field(own).find(c=>id(c)===a.sourceInstanceId);
+    if(!source)continue;
+    const plan=a.type==='attack_turn'?cardAttacks(source,runtime)[a.attackIndex]?.plan:
+      (source.abilities||runtime.record(source)?.abilities)?.find(e=>e.effectId===a.abilityId)?.plan;
+    if(!plan?.selfKnockout)continue;
+    const target=plan.target==='active'?enemy.active:field(enemy).find(c=>id(c)===a.selections?.target?.[0]);
+    const result=expired()?null:runtime.previewAITerminal(g,actor,a,{includeContinuation:true});
+    if(result?.outcome==='win')return {input,win:a};
+    if(result?.continuation&&!expired()){
+      const moves=runtime.previewAIOptions(result.continuation,actor,{attacks:4,preparations:0}).moves;
+      for(const move of moves)if(!expired()&&runtime.previewAITerminal(result.continuation,actor,move)?.outcome==='win')
+        return {input,win:a};
+    }
+    const score=tradeValue(own,enemy,source,target,plan,a,runtime);
+    if(result?.outcome==='loss'||(result&&plan.commands?.includes('PLACE_DAMAGE_COUNTERS')&&!result.taken&&result.knockouts<2)||!(score>=15))rejected.add(a);
+    else if(score>best){preferred=a;best=score;}
+  }
+  if(!rejected.size)return {input,preferred};
+  const kept=legalActions.filter(a=>!rejected.has(a));
+  return {input:kept.length?{...input,legalActions:kept}:input,preferred};
+}
+
+function stadiumValue(card,side,runtime){
+  const plan=runtime.record(card)?.mainPlan;
+  if(!plan)return 0;
+  const team=field(side);
+  if(plan.mechanic==='JAMMING')return -18*team.filter(c=>c.tools?.length).length;
+  if(plan.mechanic==='NIGHT_MINE')return -18*team.filter(c=>c.teraBenchProtection).length;
+  if(plan.mechanic==='STADIUM_ZERO_AREA')return team.some(c=>c.teraBenchProtection)?(side.bench.length>=5?28:6):0;
+  if(plan.mode==='basicBench')return side.bench.length<5?12:0;
+  if(plan.mode==='greatTree')return team.some(c=>c.stage<2)?14:0;
+  if(plan.mode==='lightningRecover')return side.discard?.some(c=>c.energyType==='雷')?18:0;
+  if(plan.commands?.includes('HEAL'))return team.some(c=>c.damage>0)?12:0;
+  if(plan.commands?.includes('DRAW'))return (side.deckCount||0)>4?10:0;
+  if(plan.commands?.includes('SEARCH_DECK'))return (side.deckCount||0)>2?12:0;
+  return 0;
+}
+
+function stadiumChoice(input,runtime){
+  const {observation:g,legalActions}=input;
+  const plays=legalActions.filter(a=>a.type==='play_stadium'&&!a.referenceTrainerCoinStart);
+  if(!plays.length)return null;
+  const own=g.players.find(p=>p.id===g.turnPlayer),enemy=g.players.find(p=>p.id!==g.turnPlayer);
+  if(own.bench.length>5)return null;
+  const value=c=>stadiumValue(c,own,runtime)-.75*stadiumValue(c,enemy,runtime);
+  const old=g.stadium?value(g.stadium):0;
+  // A rival's placement is weak evidence of synergy, not a reason to
+  // remove a field that is currently helping us more.
+  const denial=g.stadium&&g.stadiumOwner===enemy.id?9:0;
+  let best=0,choice=null;
+  for(const a of plays){
+    const card=own.hand.find(c=>id(c)===a.cardId);
+    if(!card)continue;
+    const score=value(card)-old+denial-(a.selections?.stadiumPartner?.length?6:2);
+    if(score>best){choice=a;best=score;}
+  }
+  return choice;
+}
+
 function chooseTacticalCandidateCore(input) {
   const g=input.observation,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection)return chooseTacticalBase(input);
@@ -11689,6 +11891,14 @@ function chooseTacticalCandidateCore(input) {
   input={...input,legalActions:gate.actions};
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
   input=conserveProtectionBench(input,runtime);
+  const trades=publicTrades(input,runtime,expired);
+  if(trades.win)return trades.win;
+  input=trades.input;
+  const stadium=stadiumChoice(input,runtime);
+  if(input.legalActions.some(a=>a.type==='play_stadium'&&!a.referenceTrainerCoinStart)){
+    const kept=input.legalActions.filter(a=>a.type!=='play_stadium'||a===stadium||a.referenceTrainerCoinStart);
+    if(kept.length)input={...input,legalActions:kept};
+  }
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
   try{
@@ -11718,6 +11928,11 @@ function chooseTacticalCandidateCore(input) {
     take(preserveItemLockAttack(input,chosen,runtime,expired));
     take(preservePublicSplashRoleAttachment(input,chosen,runtime,expired));
     take(avoidRedundantControlAttachment(input,chosen,runtime,expired));
+    if(trades.preferred&&chosen?.type==='use_ability'&&effectPlan(g.players.find(p=>p.id===actor),chosen,runtime)?.selfKnockout)take(trades.preferred);
+    if(['attack_turn','end_turn','play_stadium'].includes(chosen?.type)){
+      if(trades.preferred)take(trades.preferred);
+      else if(stadium)take(stadium);
+    }
     take(choosePublicNextTurnSafety(input,chosen,runtime,expired));
   }catch(_){/* retain the last canonical legal decision */}
   return chosen;
@@ -12204,6 +12419,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
      g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||expired())return normal;
+  if(!input.legalActions.some(a=>a.type==='attach_energy'||a.type==='attach_tool'))return normal;
   const name=c=>c.species||c.name;
   const visible=field(own).concat(own.hand.filter(c=>c.kind==='pokemon'));
   const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),
@@ -12227,6 +12443,10 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     if(r.stage===2&&(target.stage??0)===0&&routes.some(m=>m.stage===1&&m.name===r.from&&m.from===name(target)))return 2;
     return Infinity;
   }
+  const incoming=readyPower(enemy.active,runtime);
+  const exposed=incoming>=hp(own.active);
+  const activePower=readyPower(own.active,runtime);
+  const plan=strategyFor(g,own,enemy,runtime,input.priorStrategy).plan;
   function score(a){
     const energy=a.type==='attach_energy'?own.hand[a.cardIndex]:null;
     const tool=a.type==='attach_tool'?own.hand.find(c=>id(c)===a.cardId):null;
@@ -12234,12 +12454,12 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     if(!target||energy&&(!energy.energyType||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')||
        !energy&&!tool||tool&&runtime.record(tool)?.mainPlan?.mechanic!=='TOOL_TERA_ANY_COST_DISCOUNT')return 0;
     let best=0;
+    const before=runtime.energyUnits(target);
+    const after=energy?runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}):before;
     for(const r of routes){
       if(expired())return 0;
       const steps=distance(target,r);if(!Number.isFinite(steps))continue;
       if(steps&&(target.energyCards||[]).some(e=>e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'))continue;
-      const before=runtime.energyUnits(target);
-      const after=energy?runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}):before;
       for(const move of r.attacks){
         if(!move.cost.every(t=>colorless(t)||['草','炎','水','雷','超','闘','悪','鋼'].includes(t)))continue;
         const d=r.tera?discount(target.tools):0;
@@ -12260,6 +12480,15 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
             const lowHP=hp(target)<=30;
             if(horizon<=2&&!lowHP)gain+=Math.min(24,8+8*readyProgress+(next===0?8:0));
           }
+        }
+        if(energy){
+          const immediate=steps===0&&next===0;
+          const nextUp=target!==own.active&&(exposed||activePower>=120);
+          if(target===own.active&&exposed&&!immediate)gain*=.12;
+          if(nextUp)gain*=immediate?1.5:1.2;
+          if(id(target)===plan.primary?.targetId&&r.name===plan.primary.destination)gain*=1.2;
+          if(id(target)===plan.backup?.targetId&&nextUp)gain*=1.15;
+          if(target===own.active&&immediate&&move.damage>=hp(enemy.active))gain+=120;
         }
         best=Math.max(best,gain);
       }
@@ -12290,7 +12519,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     damage=Math.max(damage,h.damage||0);
   }
   const ranked=input.legalActions.filter(a=>['attach_energy','attach_tool'].includes(a.type)).map(a=>({a,s:score(a)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
-  const top=ranked[0];if(!top||top.a===normal||top.s<=score(normal)+0.001||expired())return normal;
+  const top=ranked[0];if(!top||top.a===normal||top.s<=(ranked.find(row=>row.a===normal)?.s||0)+0.001||expired())return normal;
   function immediate(a){
     const next=runtime.previewAITransition(g,actor,a,{tactical:true});
     if(!next)return null;
