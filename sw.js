@@ -2,8 +2,8 @@
 const BUILD="263";
 const CACHE='pokeca-first-playable-v263-67b73371df2853a0';
 const FILES={
-  "./": "37d218d5ef4851428f773f85159d8046a21f0dc5c996696460db06001039f65e",
-  "./index.html": "37d218d5ef4851428f773f85159d8046a21f0dc5c996696460db06001039f65e",
+  "./": "5b618774782366502231a7bb5e3bb823ef925eab7e8f714692064f2318c3aff1",
+  "./index.html": "5b618774782366502231a7bb5e3bb823ef925eab7e8f714692064f2318c3aff1",
   "./ui/deck-editor.css?savefix=20261205a": "1595ef72ef493d00cfd3fbdea49f05fe28a695f0b63fa5fa37ec1d004e530db7",
   "./ui/deck-storage.js?savefix=20261205a": "e71979a78dbe1a53586a2de8d9d044ec27f34139d8635a4f566f29f78104738c",
   "./ui/deck-code-import.js?savefix=20261205a": "10bb9bc6ffde42e6d4be9ba1d2c41de441236cb23704ad9c9345fde41a68977a",
