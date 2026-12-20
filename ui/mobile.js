@@ -1665,6 +1665,9 @@ window.PokecaMobileBuild='263';
     return entry;
   }
   function dispatchWithPlayedCard(playerId,action,options){
+    if(!opponentReplay&&isAttackAction(action))return dispatchHoldingAttack(view(),commit);
+    return commit();
+    function commit(){
     const source=playedCardSource(playerId,action);
     const result=port.dispatch(playerId,action,options);
     if(result.ok&&source){
@@ -1673,6 +1676,7 @@ window.PokecaMobileBuild='263';
       if(!opponentReplay?.holdBoard)updatePlayedCardLane();
     }
     return result;
+    }
   }
   // Only the player's own verified REVEAL effect may expose the opponent's hand.
   // The ordinary opponent-hand display stays face down.
@@ -1715,7 +1719,7 @@ window.PokecaMobileBuild='263';
     const legal=port.getHandActions('you',selectedEvolution[0]).find(o=>o.action.type==='evolve'&&o.action.targetInstanceId===targetId);
     if(legal)dispatch('you',legal.action);
   }
-  function dispatch(playerId,action){if(render.coinHold)return {ok:false,errors:['コイントス中です']};if(emptyBoard)return {ok:false,errors:['盤面は空です']};if(opponentReplay)return {ok:false,errors:['相手の行動を表示中です']};if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません','error');return {ok:false,errors:['相手の番です']};}const onlineBeforeHash=onlineSession&&playerId==='you'?Pokeca.onlineBattle.canonicalHashOfLocal(port.getSnapshot(),onlineSession.seat):null;const result=dispatchHoldingAttack(playerId,action,undefined,before);
+  function dispatch(playerId,action){if(render.coinHold)return {ok:false,errors:['コイントス中です']};if(emptyBoard)return {ok:false,errors:['盤面は空です']};if(opponentReplay)return {ok:false,errors:['相手の行動を表示中です']};if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません','error');return {ok:false,errors:['相手の番です']};}const onlineBeforeHash=onlineSession&&playerId==='you'?Pokeca.onlineBattle.canonicalHashOfLocal(port.getSnapshot(),onlineSession.seat):null;const result=dispatchWithPlayedCard(playerId,action);
     if(!result.ok){referenceStop(result.errors);toast((result.errors || ['操作できません']).map(e=>e==='Action player is not the current turn player'?'今は相手の番です':e).join(' / '),'error');return result;}
     if(onlineBeforeHash!==null)onlineRecordAction(action,onlineBeforeHash);
     selected=null;highlight();clearHandStatus();$('interaction-hint').textContent='カードをタップで操作・長押しで拡大';
@@ -1811,13 +1815,12 @@ window.PokecaMobileBuild='263';
   function isAttackAction(action){
     return ['attack','attack_turn','effect_attack'].includes(action.type)||action.type==='resolve_reference_choice'&&action.retryDecision!==undefined;
   }
-  function dispatchHoldingAttack(playerId,action,options,before){
-    if(!isAttackAction(action))return dispatchWithPlayedCard(playerId,action,options);
+  function dispatchHoldingAttack(before,commit){
     const session=port.getSessionId();
     render.coinHold=true;
     let wait;
     try{
-      const result=dispatchWithPlayedCard(playerId,action,options);
+      const result=commit();
       if(result.ok)wait=attackPresentation(before,view());
       return result;
     }finally{
@@ -2289,7 +2292,7 @@ window.PokecaMobileBuild='263';
   }
   function dispatchOpponentWithReplay(playerId,action,options,session){
     if(port.getSessionId()!==session||game.status!=='active')return {ok:false,errors:['対戦が終了または切り替わりました']};
-    if(location.hash!=='#battle'||opponentReplaySpeed==='fastest'||!animationsEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return dispatchHoldingAttack(playerId,action,options,view());
+    if(location.hash!=='#battle'||opponentReplaySpeed==='fastest'||!animationsEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return dispatchWithPlayedCard(playerId,action,options);
     const before=view(),title=opponentActionTitle(action),replay={session,holdBoard:true,done:null,card:title.card||null,label:title.label,speed:opponentReplaySpeed};
     opponentReplay=replay;
     let result;
