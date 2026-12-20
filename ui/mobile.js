@@ -1525,8 +1525,15 @@ window.PokecaMobileBuild='263';
     const grid='<div class="selection-grid" id="selection-cards"></div>';
     const footer=`<div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
     const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
-    const compact=privateDeck||boardTargets||!!counterPreview;
+    // Two-option prompts (e.g. のぞむ/のぞまない) render as two large
+    // full-width buttons instead of small card-shaped tiles. This takes
+    // priority over the compact deck-picker layout, which the engine
+    // requests for these pseudo-card options as well.
+    const isRealCardChoice=c=>!!(c.validationReference||c.officialCardId!=null||c.catalogCardId!=null||c.kind||c.cardType||getCard(c.instanceId||c.id)?.card);
+    const binaryChoice=!boardTargets&&!counterPreview&&min===1&&max===1&&candidates.length===2&&candidates.every(c=>!isRealCardChoice(c));
+    const compact=!binaryChoice&&(privateDeck||boardTargets||!!counterPreview);
     openSheet(title,compact?`<div id="deck-selection-panel" class="${grouped?'attachment-owner-panel':boardTargets?'board-target-panel'+(attachmentGrid?' attachment-grid-panel':''):counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${selectionHint?esc(selectionHint):counterPreview?'移動するダメカンの個数を選ぶ':grouped?(attachmentHint||'装着先のポケモンを確認して、カードを選ぶ・長押しで拡大'):boardTargets?'場の位置・ダメカン・現在の装着を確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small>${attachmentPreview?'<div class="selection-attachment-preview"><span class="selection-attachment-art">'+selectionArt(attachmentPreview)+'</span><strong>つけるカード：'+esc(attachmentPreview.name)+'</strong></div>':''}</div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
+    if(binaryChoice)$('selection-cards').classList.add('binary-choice-grid');
     addHandReview();
     sheet.addEventListener('close',cancel);
     const unitsRule=(constraints||[]).find(r=>r.kind==='exactUnits');
@@ -1542,7 +1549,7 @@ window.PokecaMobileBuild='263';
         item.setAttribute('aria-pressed',String(chosen));
         item.disabled=!chosen&&(!choices.has(id)||max===0||(max>1&&selectedIds.size>=max)||
           !Pokeca.isSelectionAllowed(candidates,[...(max===1?[]:selectedIds),id],constraints));
-        if(privateDeck||boardTargets){item.closest('.deck-selection-tile').dataset.selected=String(chosen);item.querySelector('.deck-selection-check').textContent=chosen?'✓ 選択中':'';}
+        if(!binaryChoice&&(privateDeck||boardTargets)){item.closest('.deck-selection-tile').dataset.selected=String(chosen);item.querySelector('.deck-selection-check').textContent=chosen?'✓ 選択中':'';}
       }
     }
     let lastHolder=null;
@@ -1563,17 +1570,17 @@ window.PokecaMobileBuild='263';
         update();
       });
       item.dataset.selectionId=id;
-      item.className='selection-card-art';
+      item.className=binaryChoice?'binary-choice-button':'selection-card-art';
       item.setAttribute('aria-label',[label,context,choice?'':'閲覧のみ'].filter(Boolean).join(' · '));
-      item.innerHTML=counterPreview?esc(label):privateDeck||boardTargets?'<span class="deck-selection-art">'+selectionArt(card)+'</span>':selectionArt(card);
-      if(!compact&&(context||!choice)){
+      item.innerHTML=binaryChoice?'<span class="binary-choice-label">'+esc(label)+'</span><span class="binary-choice-check" aria-hidden="true">✓ 選択中</span>':counterPreview?esc(label):privateDeck||boardTargets?'<span class="deck-selection-art">'+selectionArt(card)+'</span>':selectionArt(card);
+      if(!compact&&!binaryChoice&&(context||!choice)){
         item.classList.add('selection-with-context');
         const note=document.createElement('span');
         note.className='selection-target-context';
         note.textContent=context||'閲覧のみ';
         item.append(note);
       }
-      if(privateDeck||boardTargets){
+      if(!binaryChoice&&(privateDeck||boardTargets)){
         // Keep the original legal IDs and native disabled state. The wrapper
         // also receives long presses on disabled cards for read-only zoom.
         const tile=document.createElement('div');

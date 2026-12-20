@@ -310,6 +310,17 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .selection-grid button.selection-card-art:disabled{opacity:.42}
 .selection-grid button.selection-card-art .card-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-size:12px}
 
+/* Two-option prompts (のぞむ/のぞまない): two large full-width buttons,
+   sized in line with the other 44-48px controls. Selected state is shown
+   by border, background and a check label, not color alone. */
+#selection-cards.binary-choice-grid{grid-template-columns:1fr;gap:12px}
+#selection-cards.binary-choice-grid button.binary-choice-button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:14px 16px;font-size:16px;font-weight:700;line-height:1.4;text-align:left;border:2px solid #9fb8aa;border-radius:12px;background:#f3f8f3;color:#183f33;touch-action:manipulation}
+#selection-cards.binary-choice-grid button.binary-choice-button .binary-choice-check{visibility:hidden;font-size:13px;font-weight:800;color:var(--green);white-space:nowrap}
+#selection-cards.binary-choice-grid button.binary-choice-button[aria-pressed=true]{border:3px solid var(--green);background:#deeee2;box-shadow:0 0 0 2px #9fd3b4}
+#selection-cards.binary-choice-grid button.binary-choice-button[aria-pressed=true] .binary-choice-check{visibility:visible}
+.selection-footer button{min-height:48px;font-size:15px}
+.sheet-head button{min-width:44px;min-height:44px}
+
 /* Stadium effect is visible at a glance; hold the card strip to zoom. */
 .stadium .stadium-copy{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:1px;overflow:hidden}
 .stadium .stadium-copy #stadium-name{max-width:100%;font-weight:700}
