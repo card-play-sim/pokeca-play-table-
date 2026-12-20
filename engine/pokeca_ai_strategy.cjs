@@ -4010,5 +4010,77 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+// Called privately during action completion. Only eligible unordered candidates
+// enter this scorer. Never serialize the pool or its scores into policy input.
+function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium}) {
+ const name=c=>c.species||c.name;
+ const routes=profile.attackRoutes||[];
+ const follows=(line,n)=>line.name===n||line.from===n||
+   routes.some(mid=>mid.from===n&&mid.name===line.from);
+ const plans=c=>[...(record(c)?.abilities||c.abilities||[]),...(record(c)?.attacks||c.attacks||[])].map(a=>a.plan).filter(Boolean);
+ const draw=c=>plans(c).some(p=>p.commands?.includes('DRAW')||/RECON|DRAW/.test(p.mechanic));
+ const control=c=>plans(c).some(p=>/LOCK|DISRUPT|PREVENT_ITEM/.test(p.mechanic));
+ const needDraw=!field.some(draw)&&!held.some(draw);
+ const needControl=!field.some(control)&&!held.some(control);
+ const energy=new Map();
+ for(const mon of field){
+  const units=energyUnits(mon);
+  for(const line of routes){
+   if(!follows(line,name(mon)))continue;
+   for(const attack of line.attacks||[]){
+    const available=units.concat(held.filter(c=>c.kind==='energy').map(c=>[c.energyType]));
+    const missing=[];
+    for(const t of attack.cost.filter(t=>t!=='無')){
+     const i=available.findIndex(u=>u.includes(t));
+     if(i<0)missing.push(t);else available.splice(i,1);
+    }
+    for(const t of missing)energy.set(t,Math.max(energy.get(t)||0,
+      80+Math.min(30,attack.damage/10)+units.length*4-missing.length*5+(line.name===name(mon)?12:0)));
+   }
+  }
+ }
+ const scores=new Map();
+ for(const c of pool){
+  const n=name(c),facts=record(c)?.facts||c;
+  const copies=held.filter(h=>name(h)===n).length;
+  const present=field.filter(h=>name(h)===n).length;
+  const stranded=field[0]&&(record(field[0])?.facts?.retreatCost??field[0].retreatCost??0)>energyUnits(field[0]).length;
+  let score=0;
+  if(c.kind==='energy'){
+   score=energy.get(c.energyType)||Math.max(0,(stranded?30:20)-held.filter(h=>h.energyType===c.energyType).length*15);
+  }else if(c.kind==='pokemon'){
+   const targets=field.filter(h=>name(h)===facts.evolvesFrom);
+   const strong=routes.some(r=>follows(r,n)&&r.attacks?.length);
+   const role=(strong?24:0)+(needDraw&&draw(c)?26:0)+(needControl&&control(c)?18:0);
+   if(targets.length>copies){
+    const ready=targets.some(h=>turn>2&&h.enteredTurn<turn&&h.evolvedTurn!==turn);
+    score=(ready?66:55)+role+Math.min(16,8*Math.max(...targets.map(h=>energyUnits(h).length)));
+   }else if(facts.basic&&space){
+    score=35+Math.min(profile.evolutionLines?.[n]||0,4)*3+role+
+      (held.some(h=>(record(h)?.facts||h).evolvesFrom===n)?18:0)-present*28-copies*40;
+   }else if(!stadium&&facts.evolvesFrom&&!copies){
+    if(held.some(h=>name(h)===facts.evolvesFrom))score=42+role;
+    else if(routes.some(r=>r.name===facts.evolvesFrom&&field.some(h=>name(h)===r.from)))score=30+role;
+   }
+  }else{
+   const commands=record(c)?.mainPlan?.commands||[];
+   score=20+(needDraw&&commands.includes('DRAW')?40:0)+(stranded&&commands.some(x=>x.includes('SWITCH'))?55:0)-copies*35;
+  }
+  scores.set(c,score);
+ }
+ // Re-evaluate marginal value after each pick, including earlier stages
+ // selected in the same search. Stable ties keep canonical ID order.
+ return (remaining,picked)=>{
+  let best=null,value=-Infinity;
+  for(const c of remaining){
+   const from=(record(c)?.facts||c).evolvesFrom;
+   const score=scores.get(c)+(from&&picked.some(h=>name(h)===from)?58:0)
+     -picked.filter(h=>name(h)===name(c)).length*(bench?55:45);
+   if(score>value){best=c;value=score;}
+  }
+  return {best,value};
+ };
+}
+
+module.exports = { rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
