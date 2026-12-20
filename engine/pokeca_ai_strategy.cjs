@@ -964,7 +964,21 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const deployed = field(own).filter(c => (c.species || c.name) === species).length;
     const evolutionInHand = own.hand.some(c => c.kind === 'pokemon' && c.evolvesFrom === species);
     let roleValue = 0;
-    if (role.entry) roleValue = Math.max(roleValue, 26);
+    if (role.entry) {
+      // A hand-entry trigger pays immediately, unlike a deferred line: a
+      // deck search or draw on entry is worth roughly the card it finds,
+      // scaled by how much deck is left to find it in. With a nearly empty
+      // deck the trigger is close to worthless and only the exposure of a
+      // two-prize Bench Pokemon remains.
+      const entryCommands = (card.abilities || [])
+        .filter(a => String(a.text || '').replace(/\s+/g, '').includes('このカードを手札からベンチに出したとき')
+          || String(a.plan?.mechanic || '').startsWith('ABILITY_ENTRY') || /_ENTRY$/.test(String(a.plan?.mechanic || ''))
+          || a.plan?.fromHand === true || a.plan?.trigger === 'PLAY_FROM_HAND')
+        .flatMap(a => a.plan?.commands || []);
+      const findsCard = entryCommands.includes('SEARCH_DECK') || entryCommands.includes('DRAW');
+      const deckLeft = Number.isInteger(own.deckCount) ? own.deckCount : 20;
+      roleValue = Math.max(roleValue, findsCard ? 26 + 24 * Math.min(1, deckLeft / 10) : 26);
+    }
     if (supportRole(card, runtime)) roleValue = Math.max(roleValue, 36);
     if (role.strongLine) roleValue = Math.max(roleValue, 22);
     const dv = disruptionValue(card, own, opponent, strategy, runtime);
