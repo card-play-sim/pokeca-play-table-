@@ -4,12 +4,20 @@ const {loadTournamentDecks}=require('./teacher-ai/teacher-real-match-smoke.cjs')
 const seats=['ai','you'];
 function engine(dir){
  const math=Object.create(Math),ctx={window:{},Math:math,performance,console,setTimeout};
- vm.runInNewContext(fs.readFileSync(dir,'utf8').replace('const MIDGAME_STAGE = 8;', 'const MIDGAME_STAGE = '+stage+';'),ctx);
+ let code=fs.readFileSync(dir,'utf8');
+ if(dir==='ui/engine.bundle.js'){
+  assert(code.includes('const MIDGAME_STAGE = 8;'));
+  code=code.replace('const MIDGAME_STAGE = 8;', 'const MIDGAME_STAGE = '+stage+';');
+ } else assert(!code.includes('const MIDGAME_STAGE'));
+ vm.runInNewContext(code,ctx);
  return {e:ctx.window.Pokeca,math};
 }
 const stage=Number(process.argv[2]);
 assert(Number.isInteger(stage)&&stage>=1&&stage<=8);
-const current=engine('ui/engine.bundle.js'),base=engine('/tmp/main.js');
+// Pass the unmodified #475 bundle as argv[3] when running locally.
+const current=engine('ui/engine.bundle.js'),base=engine(process.argv[3]||'/tmp/main.js');
+const policyVM=engine('ui/engine.bundle.js');
+
 function start(decks,seed,firstPlayer,startingBench={}){
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  current.math.random=rng;
@@ -31,11 +39,11 @@ async function step(m,id,fn){
   const seed=730011+i*7919;
   const m=start(decks,seed,seats[i%2]);
   let x=seed;
-  current.math.random=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
+  policyVM.math.random=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
   for(let j=0;j<600&&m.state().status==='active';j++){
    const g=m.state(),id=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
    await step(m,id,q=>{
-    const n=Number(id===seat),policy=n?current:base;
+    const n=Number(id===seat),policy=n?policyVM:base;
     const start=performance.now(),choice=policy.e.chooseTacticalCandidate(q);
     times[n].push(performance.now()-start);
     return choice;
