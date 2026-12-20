@@ -207,7 +207,7 @@ async def main():
         assert "つながりませんでした" in status, status
         reason = await host.text_content("#rtc-failure-reason")
         assert "TURN" in reason, reason
-        for sel in ("#rtc-failure-retry", "#rtc-failure-string", "#rtc-failure-turn"):
+        for sel in ("#rtc-failure-retry", "#rtc-failure-turn"):
             assert await host.locator(sel).count() == 1, sel
 
         # TURN settings: invalid addresses are rejected in place, a valid
