@@ -1938,7 +1938,7 @@ window.PokecaMobileBuild='263';
     if(c==='APPLY_STATUS'&&target){const status={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'}[d.status||d.statusCondition];if(status)return row(target+'が'+status);}
     return none;
   }
-  function receiptContext(state,prior=null){
+  function receiptContext(state,prior=null,raw=game){
     const visible=receiptIndex(state,false,prior?receiptIndex(prior):new Map());
     // A field instance keeps the Basic card ID across evolution. Once knocked
     // out, the physical Basic in discard has the same ID but a different name.
@@ -1946,7 +1946,7 @@ window.PokecaMobileBuild='263';
     const fieldIdentity=prior?new Map():null;
     if(fieldIdentity)for(const snapshot of [prior,state])for(const p of snapshot.players||[])for(const card of [p.active,...(p.bench||[])])if(card&&idOf(card))fieldIdentity.set(idOf(card),card);
     // Lazy identity lookup is called solely for explicitly disclosed card IDs.
-    let index=null;return {visible,fieldIdentity,resolveRevealed:id=>(index||=receiptIndex(game,true)).get(id)};
+    let index=null;return {visible,fieldIdentity,resolveRevealed:id=>(index||=receiptIndex(raw,true)).get(id)};
   }
   function publicHistoryReceipt(event,index,context){
     const raw=Number.isInteger(index)?game.history[index]:null;
@@ -2167,8 +2167,8 @@ window.PokecaMobileBuild='263';
   // The canonical state and persistence commit immediately; only the board paint is delayed.
   const opponentActionLabels={play_item:'グッズを使用',play_supporter:'サポートを使用',play_stadium:'スタジアムを出す',attach_tool:'ポケモンのどうぐをつける',attach_energy:'エネルギーをつける',bench_basic:'ベンチに出す',play_active_basic:'バトル場に出す',evolve:'進化する',use_ability:'特性を使う',attack:'ワザを使う',attack_turn:'ワザを使う',retreat:'にげる',end_turn:'相手の番が終了',take_prizes:'サイドを取る',resolve_reference_choice:'効果を解決する',draw:'山札を引く',shuffle:'山札をシャッフル'};
   const publicHandActions=new Set(['play_item','play_supporter','play_stadium','attach_tool','attach_energy','bench_basic','play_active_basic','evolve']);
-  function opponentActionTitle(action){
-    const p=game.players.find(p=>p.id==='ai');
+  function opponentActionTitle(action,state=game){
+    const p=state.players.find(p=>p.id==='ai');
     const field=[p.active,...p.bench].filter(Boolean);
     const sourceId=action.sourceInstanceId??action.pokemonId??action.targetInstanceId;
     const source=field.find(c=>idOf(c)===sourceId);
@@ -2183,15 +2183,15 @@ window.PokecaMobileBuild='263';
       return {name:mon?.name||label,label:label+(mon?.attacks?.[action.attackIndex??0]?.name?'：'+mon.attacks[action.attackIndex??0].name:''),card:mon};
     }
     if(action.type==='use_ability'&&source){
-      const ability=source.abilities?.find(a=>a.id===action.abilityId);
+      const ability=source.abilities?.find(a=>(a.effectId??a.id)===action.abilityId);
       return {name:source.name,label:label+(ability?.name?'：'+ability.name:''),card:source};
     }
     if(action.type==='retreat'&&p.active)return {name:p.active.name,label,card:p.active};
     return {name:label,label,card:null};
   }
-  function publicBoardDelta(before,after){
-    const changes=[],targets=new Set(),cards=new Map(),groups=new Map(),context=receiptContext(after,before);
-    const events=game.history.slice(before.history.length);
+  function publicBoardDelta(before,after,raw=game){
+    const changes=[],targets=new Set(),cards=new Map(),groups=new Map(),context=receiptContext(after,before,raw);
+    const events=raw.history.slice(before.history.length);
     const receipts=events.map((event,i)=>publicEffectReceipt(event,context.visible,context.resolveRevealed,i?events[i-1]:null,context.fieldIdentity));
     const kinds=new Set(receipts.filter(r=>r.text).map(r=>r.kind));
     for(const receipt of receipts){
@@ -2247,6 +2247,10 @@ window.PokecaMobileBuild='263';
   });
   function showOpponentReplayStage(replay,phase,lines){
     if(opponentReplay!==replay||port.getSessionId()!==replay.session)return false;
+    delete opponentReplayNode().dataset.online;
+    return paintOpponentReplayStage(replay,phase,lines);
+  }
+  function paintOpponentReplayStage(replay,phase,lines){
     const node=opponentReplayNode();node.hidden=false;node.dataset.speed=replay.speed;node.dataset.phase=phase;
     // Card source is captured before dispatch, but rendered only after a successful public action.
     // Keep the same image element through all phases; never render private search or prize choices.
@@ -3250,9 +3254,66 @@ window.PokecaMobileBuild='263';
       render();
     }catch{}
   }
+  // Rebuild receipts locally from the verified action chain. No DOM, timer,
+  // session storage or network changes while the package is being validated.
+  function onlineReplayFrames(pkg,seat,cursor){
+    const ob=OB(),key=seat+'/'+pkg.matchId+'/'+pkg.initialHash;
+    const continued=cursor?.key===key&&cursor.count<=pkg.actions.length&&
+      (cursor.count?pkg.actions[cursor.count-1].hashAfter:pkg.initialHash)===cursor.hash;
+    const start=continued?cursor.count:Math.max(0,pkg.actions.length-12);
+    const frames=[];
+    const {game:canonical}=ob.replay(pkg,{
+      capture:entry=>entry.seq>start&&entry.player!==onlineSeatPlayer(seat),
+      observe(entry,prior,current){
+        try{
+          const before=ob.toLocalState(prior,seat),after=ob.toLocalState(current,seat);
+          const action=ob.toCanonicalAction(entry.action,seat);
+          const publicView=state=>Pokeca.createUIPort({getGame:()=>state}).getView('you');
+          const title=opponentActionTitle(action,before);
+          const delta=publicBoardDelta(publicView(before),publicView(after),after);
+          if(action.type==='use_ability'){
+            const ids=new Set([...(action.targetIds||[]),...(action.selections?.target||[]),...(action.selections?.attachTo||[])]);
+            const targets=before.players.flatMap(p=>[p.active,...p.bench]).filter(c=>c&&ids.has(idOf(c)));
+            if(targets.length)title.label+=' → '+targets.map(c=>c.name).join('、');
+          }
+          frames.push({...title,text:delta.text,resultGroups:delta.groups});
+        }catch(error){console.warn('通信対戦の行動表示をスキップ',error.name);}
+      }
+    });
+    return {canonical,frames,continued,cursor:{key,count:pkg.actions.length,hash:pkg.headHash}};
+  }
+  let onlineCursor=null,onlineTimer=null;
+  const onlineQueue=[];
+  function presentOnlineFrames(batch){
+    if(!batch.continued){
+      clearTimeout(onlineTimer);onlineTimer=null;onlineQueue.length=0;
+      const node=$('opponent-action-replay');
+      if(node?.dataset.online){node.hidden=true;node.replaceChildren();delete node.dataset.online;}
+    }
+    onlineCursor=batch.cursor;
+    onlineQueue.push(...batch.frames);
+    if(onlineTimer||!onlineQueue.length)return;
+    function advance(){
+      onlineTimer=null;
+      if(opponentReplay||!onlineSession||onlineCursor.key!==onlineSession.seat+'/'+onlineSession.pkg.matchId+'/'+onlineSession.pkg.initialHash){
+        onlineQueue.length=0;
+        const old=$('opponent-action-replay');
+        if(old?.dataset.online){old.hidden=true;old.replaceChildren();delete old.dataset.online;}
+        return;
+      }
+      const node=opponentReplayNode(),frame=onlineQueue.shift();
+      if(!frame){node.hidden=true;node.replaceChildren();delete node.dataset.online;return;}
+      node.dataset.online='true';
+      frame.speed=opponentReplaySpeed;
+      const lines=[frame.name,frame.label,frame.text];
+      for(const phase of ['name','action','result'])paintOpponentReplayStage(frame,phase,lines);
+      onlineTimer=setTimeout(advance,onlineQueue.length>2?1800:3200);
+    }
+    advance();
+  }
   async function onlineLoad(pkg,seat,{protect=true}={}){
     const ob=OB();
-    const {game:canonical}=ob.replay(pkg);
+    const batch=onlineReplayFrames(pkg,seat,onlineCursor),canonical=batch.canonical;
     if(protect&&!await protectBeforeNewMatch())return false;
     const loaded=port.loadGame(ob.toLocalState(canonical,seat));
     if(!loaded.ok)throw Error(loaded.errors.join(' / '));
@@ -3260,6 +3321,7 @@ window.PokecaMobileBuild='263';
     onlineSession={pkg,seat,mode:onlineSession?.mode||'file'};aiAutoMode=false;onlineSave();
     selected=null;clearGesture();closeSheet();render();
     location.hash='#battle';
+    presentOnlineFrames(batch);
     return true;
   }
   async function onlineRoute(pkg,seat){
@@ -3877,7 +3939,6 @@ window.PokecaMobileBuild='263';
           const current=onlineSession.pkg;
           await onlineLoad(current,seat,{protect:false});
           if(event.reason==='accept')toast('相手が参加しました。対戦開始です');
-          else if(event.reason==='remote-action')toast('相手の手が届きました');
           else if(event.reason==='sync')toast('対戦の同期が完了しました');
         }
       }

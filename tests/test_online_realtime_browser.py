@@ -270,6 +270,10 @@ async def main():
         guest_pkg = await package(guest)
         assert guest_pkg["headHash"] == host_pkg["headHash"], (guest_pkg["headHash"], host_pkg["headHash"])
         assert len(guest_pkg["actions"]) >= 1
+        receipt = guest.locator("#opponent-action-replay[data-online]")
+        await receipt.wait_for(state="visible", timeout=5000)
+        assert await receipt.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
+        assert "相手の行動" in await receipt.inner_text()
 
         # Guest ends its turn; the host advances to turn 3.
         await end_turn(guest)

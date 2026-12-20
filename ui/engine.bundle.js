@@ -13853,7 +13853,7 @@ function validatePackage(pkg) {
 // order, legality (canonical controller preflight + postflight audits,
 // the same validation UIPort.dispatch performs) and the hash chain.
 // Returns the canonical state and whose choice is next.
-function replay(pkg) {
+function replay(pkg, observer = null) {
   validatePackage(pkg);
   if (pkg.stage === 'invitation' || pkg.stage === 'accepted') throw Error('ONLINE_NOT_STARTED');
   const { port } = loadCanonical(pkg);
@@ -13865,10 +13865,12 @@ function replay(pkg) {
       const actor = actorOf(game);
       if (actor !== entry.player) throw Error('ONLINE_ACTOR_MISMATCH:' + entry.seq + ':' + actor + '!=' + entry.player);
     }
+    const prior = observer?.capture?.(entry) ? clone(game) : null;
     const result = applyCanonical(game, entry.player, entry.action);
     if (!result.ok) throw Error('ONLINE_ILLEGAL_ACTION:' + entry.seq + ':' + (result.errors || []).join(' / '));
     const hash = stateHash(game);
     if (hash !== entry.hashAfter) throw Error('ONLINE_HASH_MISMATCH:' + entry.seq);
+    if (prior) observer.observe(clone(entry), prior, clone(game));
   }
   if (stateHash(game) !== pkg.headHash) throw Error('ONLINE_HEAD_HASH_MISMATCH');
   return { game, nextActor: game.status === 'finished' ? null : actorOf(game), finished: game.status === 'finished', winner: game.winner || null };

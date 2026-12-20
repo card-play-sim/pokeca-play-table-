@@ -985,3 +985,9 @@ html,body{height:100%;max-height:100%;overflow:hidden}
   .card > .attached-energy-images > .attached-energy-card .attached-energy-label { font-size: 7px; line-height: 8px; }
   .card > .attached-energy-images > .attached-energy-card .attached-energy-thumb b { min-width: 10px; height: 10px; font-size: 7px; right: -2px; bottom: -2px; }
 }
+
+/* Online receipts never intercept a tap or hold up a mandatory choice. */
+#opponent-action-replay[data-online] {pointer-events:none;top:calc(env(safe-area-inset-top,0px) + 48px);max-height:36dvh;overflow:hidden}
+#opponent-action-replay[data-online] .opponent-replay-art {width:clamp(64px,19vw,86px)}
+#opponent-action-replay[data-online] strong {font-size:17px}
+#opponent-action-replay[data-online] .opponent-replay-copy span {font-size:15px;line-height:1.4;white-space:pre-line;max-height:7em}

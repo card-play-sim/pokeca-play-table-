@@ -294,3 +294,56 @@ function policyAction(pkg) {
 }
 
 console.log('PASS online realtime protocol');
+
+// Exercise the actual receipt builder in both directions with a real action packet.
+{
+ const code=fs.readFileSync('ui/mobile.js','utf8');
+ const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
+ const ctx={Pokeca:E,OB:()=>OB,idOf:c=>c?.id||c?.cardId,onlineSeatPlayer:s=>s==='host'?OB.HOST:OB.GUEST,console};
+ vm.runInNewContext(section('function receiptIndex(','function publicHistoryReceipt(')+
+   section('const opponentActionLabels=','function opponentReplayNode(')+
+   section('function onlineReplayFrames(','let onlineCursor='),ctx);
+ const frames=ctx.onlineReplayFrames;
+ let pkg=startedPackage(1768);
+ for(const seat of ['host','guest']){
+  const viewer=seat==='host'?'guest':'host';
+  const {game,nextActor}=OB.replay(pkg);
+  const own=game.players.find(p=>p.id===nextActor);
+  const action=E.getLegalActions(game,nextActor).actions.find(a=>a.type==='attach_energy');
+  assert(action);
+  const initial=frames(pkg,viewer,null);
+  const wire=[],session=RT.createSession({seat,send:t=>wire.push(t)});
+  session.setPackage(pkg);
+  pkg=OB.applyCanonicalAction(pkg,nextActor,action);
+  const untouched=JSON.stringify(pkg);
+  const batch=frames(pkg,viewer,initial.cursor);
+  assert.equal(JSON.stringify(pkg),untouched);
+  assert.equal(batch.frames.length,1);
+  assert.equal(frames(pkg,viewer,batch.cursor).frames.length,0);
+  assert.equal(frames(pkg,seat,null).frames.filter(x=>x.label==='エネルギーをつける').length,seat==='host'?0:1);
+  const frame=batch.frames[0];
+  assert(frame.card?.name.includes('エネルギー'));
+  assert(frame.text.includes(own.active.name)||own.bench.some(c=>frame.text.includes(c.name)),frame.text);
+  session.localPackageUpdated(pkg);
+  assert.equal(wire.length,1);
+  const packet=JSON.parse(wire[0]);
+  assert.deepEqual(Object.keys(packet).sort(),['entry','format','kind','version']);
+  assert.deepEqual(packet.entry,JSON.parse(JSON.stringify(pkg.actions.at(-1))));
+  for(const card of own.hand){
+   if(card.id===action.cardId||card.id===action.energyId||card===own.hand[action.cardIndex])continue;
+   const id=viewer==='host'?card.id:OB.mirrorAction({id:card.id}).id;
+   assert(!JSON.stringify(frame).includes('"'+id+'"'));
+   assert(!wire[0].includes('"'+card.id+'"'));
+  }
+  const end=E.getLegalActions(batch.canonical,nextActor).actions.find(a=>a.type==='end_turn');
+  pkg=OB.applyCanonicalAction(pkg,nextActor,end);
+ }
+ const secret={name:'SECRET_HAND',id:'hidden'};
+ const ai={id:'ai',hand:[secret],bench:[],active:null};
+ const before={players:[ai],history:[]};
+ const raw={players:[ai],history:[{player:'ai',type:'draw',details:{cardIds:['hidden'],privateTo:'ai'}}]};
+ const delta=ctx.publicBoardDelta(before,raw,raw);
+ assert(!JSON.stringify(delta).includes('SECRET_HAND'));
+ assert(!JSON.stringify(ctx.opponentActionTitle({type:'take_prizes',cardId:'hidden'},raw)).includes('SECRET_HAND'));
+ console.log('PASS online public receipt, mirrored targets, private draw, unchanged wire, duplicate sync');
+}
