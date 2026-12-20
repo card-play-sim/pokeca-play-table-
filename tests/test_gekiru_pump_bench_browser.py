@@ -65,10 +65,13 @@ async def use_pump(page, info, target_id):
     await page.locator('[data-action-kind="attack-menu"]').tap()
     await page.locator('[data-action-kind="attack"][data-attack-index="1"]').tap()
     await page.locator('#selection-cards').wait_for(timeout=10000)
+    confirm = page.locator('#selection-confirm')
+    assert await confirm.inner_text() == 'バトル場のみ'
     for eid in info['energyIds']:
         await page.locator(f'#selection-cards [data-selection-id="{eid}"]').first.tap()
         await page.wait_for_timeout(150)
-    assert await page.locator('#selection-confirm').is_enabled()
+    assert await confirm.is_enabled()
+    assert await confirm.inner_text() == 'ベンチを選ぶ'
     await page.locator('#selection-confirm').tap()
     # The Bench target sheet must appear after the energy choice.
     await page.wait_for_function(
