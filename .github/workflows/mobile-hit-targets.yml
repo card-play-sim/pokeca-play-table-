@@ -10,6 +10,7 @@ on:
       - 'index.html'
       - 'tests/test_mobile_hit_targets_browser.py'
       - 'tests/test_vertical_hand_replay_browser.py'
+      - 'tests/test_hand_status_message_browser.py'
       - 'tests/test_auto_stadium_halves_browser.py'
       - 'tests/auto-stadium-halves.test.cjs'
       - 'tests/test_ai_training_deck_choices_browser.py'
@@ -25,6 +26,7 @@ on:
       - 'tests/test_saved_opponent_selection_browser.py'
       - 'tests/test_mobile_hit_targets_browser.py'
       - 'tests/test_vertical_hand_replay_browser.py'
+      - 'tests/test_hand_status_message_browser.py'
       - 'tests/test_auto_stadium_halves_browser.py'
       - 'tests/auto-stadium-halves.test.cjs'
       - 'tests/test_ai_training_deck_choices_browser.py'
@@ -59,6 +61,8 @@ jobs:
           python tests/test_auto_stadium_halves_browser.py
       - name: Verify seven-column hand scrolling and public AI replay
         run: python tests/test_vertical_hand_replay_browser.py
+      - name: Verify battle guidance stays readable in the hand status line
+        run: python tests/test_hand_status_message_browser.py
       - name: Preserve target geometry and screenshot even on failure
         if: always()
         uses: actions/upload-artifact@v4
