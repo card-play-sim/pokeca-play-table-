@@ -288,12 +288,12 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   console.log('PASS no Bench target explains why there is no snipe selection');
 }
 
-// --- Cost discount with too little Energy: no silent skip ---
-// Regression (2026-12-20, ホタさん): with きらめく結晶 attached the attack
-// is usable with only 2 Energy, but returning 3 is impossible. Every
-// selection sheet was skipped silently and play went straight from the
-// attack confirmation to prize selection, so the Bench snipe looked like
-// it simply did not happen. The gate must say why.
+// --- Cost discount: return what is attached and still snipe ---
+// Official Q&A: with 2 Energy and きらめく結晶 attached, げきりゅうポンプ
+// may return the 2 Energy and still deal 120 to a Bench Pokemon (the same
+// holds when the attack is copied with only 2 Energy attached). PR #476
+// wrongly treated fewer than 3 attached Energy as "no additional effect"
+// and skipped every selection sheet silently.
 {
   const s = setup(startGame(), 'you', ['water', 'water']);
   const me = s.g.players.find(p => p.id === 'you');
@@ -303,18 +303,40 @@ const preventionEvents = snap => snap.history.filter(h => h.details?.command ===
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
   const gate = atk.requests.find(r => r.key === 'returnMode');
-  assert(gate, 'gate is shown when the snipe cannot be performed');
-  assert.equal(gate.candidates.length, 1);
-  assert.equal(gate.candidates[0].id, 'skip');
-  assert(gate.candidates[0].name.includes('もどせるエネルギーが3個ない'), 'gate explains the Energy shortage: ' + gate.candidates[0].name);
+  assert(gate, 'gate is shown with 2 Energy attached');
+  assert.equal(JSON.stringify(gate.candidates.map(c => c.id)), JSON.stringify(['return', 'skip']),
+    'のぞむ is offered even with fewer than 3 Energy');
   const energyReq = atk.requests.find(r => r.key === 'energy');
-  assert.equal(energyReq.max, 0, 'no Energy return offered');
+  assert.equal(energyReq.max, 2, 'return up to the attached Energy');
+  // Returning only part of what is attached is not the printed effect.
+  assert.equal(port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: [s.energyIds[0]], returnTarget: [s.tankId] } }, { origin: 'HUMAN' }).ok, false,
+    'returning only 1 of 2 attached Energy is rejected');
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.tankId] } }, { origin: 'HUMAN' });
+  assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
+  const after = port.getSnapshot();
+  const meAfter = after.players.find(p => p.id === 'you'), oppAfter = after.players.find(p => p.id === 'ai');
+  assert.equal(meAfter.active.energyCards.length, 0, 'both Energy returned');
+  assert(s.energyIds.every(id => meAfter.deck.some(c => c.id === id)), 'returned Energy is in the deck');
+  const sniped = [oppAfter.active, ...oppAfter.bench].find(c => c && c.id === s.tankId);
+  assert(sniped, 'sniped Bench Pokemon still in play');
+  assert.equal(sniped.damage, 120, 'Bench snipe lands with only 2 Energy returned');
+  assert.equal(after.pendingPrizeSelection?.playerId, 'you', 'prize selection follows the KO');
+  console.log('PASS cost-discounted pump returns 2 Energy and still snipes');
+}
+
+// --- Declining with 2 Energy attached keeps the Energy ---
+{
+  const s = setup(startGame(), 'you', ['water', 'water']);
+  const me = s.g.players.find(p => p.id === 'you');
+  me.active.tools = [take(me, 'きらめく結晶')];
+  const port = loadPort(s.g);
+  const atk = pumpOption(port, 'you', s.activeId);
   const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
   assert(r.ok, 'dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   assert.equal(after.players.find(p => p.id === 'you').active.energyCards.length, 2, 'Energy stays attached');
-  assert.equal(after.pendingPrizeSelection?.playerId, 'you', 'prize selection follows the KO');
-  console.log('PASS cost-discounted pump with too little Energy explains why there is no snipe');
+  assert.equal(after.players.find(p => p.id === 'ai').bench[1].damage, 0, 'no Bench damage when declining');
+  console.log('PASS declining with 2 Energy keeps the Energy');
 }
 
 console.log('GEKIRU_PUMP_TERA_BENCH_PASS');
