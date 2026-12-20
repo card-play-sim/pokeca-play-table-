@@ -814,6 +814,20 @@ function afterDamage(g, actor, hit, promotes) {
 }
 
 function publicExchange(g, actor, hit, runtime, budget) {
+  if(!runtime.exchangeCache)return computeExchange(g,actor,hit,runtime,budget);
+  let scores=runtime.exchangeCache.get(g);
+  if(!scores){scores=new Map();runtime.exchangeCache.set(g,scores);}
+  const key=JSON.stringify([actor,hit,budget.probes,budget.terminalThreats]);
+  if(scores.has(key)){
+    const entry=scores.get(key);
+    budget.probes=entry.left;
+    return entry.score;
+  }
+  const score=computeExchange(g,actor,hit,runtime,budget);
+  scores.set(key,{score,left:budget.probes});
+  return score;
+}
+function computeExchange(g, actor, hit, runtime, budget) {
   const own = g.players.find(side => side.id === actor);
   const opponent = g.players.find(side => side.id !== actor);
   const initial = attackReward(hit, opponent.active, own.prizes);
@@ -1396,7 +1410,7 @@ function chooseStrategicCandidate(input, tactical = false) {
   }
   const normal = baseline.chooseBaseline(input);
   if (!g?.referenceEffectValidation || g.pendingPrizeSelection) return normal;
-  const runtime = require('./pokeca_reference_effect_runtime');
+  const runtime = standardRuntime || require('./pokeca_reference_effect_runtime');
   try {
     if (g.pendingReferenceChoice) {
       const choice = g.pendingReferenceChoice;
@@ -2348,11 +2362,33 @@ function strategicDecisionSummary(input,action,runtime,reason){
  return {schema:2,...objective,plan,action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
 }
 function getStrategicDecisionReceipt(action){return strategicReceipts.get(action)||null;}
+// Public previews are pure for an immutable position and action. Share
+// identical branches between preparation, tree and retreat scoring only
+// during this synchronous choice. Never retain a match or a hidden zone.
+function decisionRuntime(base){
+  const local=Object.create(base);
+  for(const key of ['previewAITransition','previewAIAttack','previewAIOptions','previewAITerminal']){
+    if(typeof base[key]!=='function')continue;
+    const positions=new WeakMap();
+    local[key]=(state,...args)=>{
+      if(!state)return base[key](state,...args);
+      let entries=positions.get(state);
+      if(!entries){entries=new Map();positions.set(state,entries);}
+      const signature=JSON.stringify(args);
+      if(!entries.has(signature))entries.set(signature,base[key](state,...args));
+      return entries.get(signature);
+    };
+  }
+  local.exchangeCache=new WeakMap();
+  return local;
+}
+let standardRuntime;
 function chooseTacticalCandidate(input){
- const previous = decisionStrategies;
+ const previous = decisionStrategies, priorRuntime=standardRuntime;
+ standardRuntime=decisionRuntime(require('./pokeca_reference_effect_runtime'));
  decisionStrategies = new WeakMap();
  try { return standardDecision(input); }
- finally { decisionStrategies = previous; }
+ finally { decisionStrategies = previous; standardRuntime=priorRuntime; }
 }
 function standardDecision(input){
  const action=chooseTacticalCandidateCore(input);
@@ -2477,7 +2513,7 @@ function chooseTacticalCandidateCore(input) {
     return input.legalActions.find(a=>a.type==='end_turn')||input.legalActions[0];
   const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
   const started=clock(),expired=()=>clock()-started>=850;
-  const runtime=require('./pokeca_reference_effect_runtime');
+  const runtime=standardRuntime || require('./pokeca_reference_effect_runtime');
   // Keep the canonical terminal gate before early/midgame preferences.
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
   if(gate.win)return gate.win;
@@ -2547,7 +2583,7 @@ function chooseTacticalBase(input,expired=()=>false) {
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
   }
   try{
-    const runtime=require('./pokeca_reference_effect_runtime');
+    const runtime=standardRuntime || require('./pokeca_reference_effect_runtime');
     // Choose among genuinely useful routing candidates instead of the first
     // legal attachment target. Preserve non-routing decisions for tree search.
     if(repeatedEnergyMoveGain(input.observation.players.find(p=>p.id===input.observation.turnPlayer),normal,runtime)>0){
