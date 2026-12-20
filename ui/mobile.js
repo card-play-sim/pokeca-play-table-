@@ -2385,7 +2385,7 @@ window.PokecaMobileBuild='263';
     try{await chooseDemoOpening();}catch(error){toast('対戦準備を開始できません：'+error.message);}
   }
   const validationUI = new URLSearchParams(location.search).get('validation') === '1';
-  if(validationUI){$('demo-open').hidden=false;$('demo-open').style.removeProperty('display');$('demo-open').onclick=()=>{void referenceValidationMenu({fixedPair:true}).catch(error=>toast('固定デッキを読み込めません：'+error.message));};}
+  if(validationUI){$('demo-open').hidden=false;$('demo-open').style.removeProperty('display');$('demo-open').onclick=()=>{void referenceValidationMenu({fixedPair:true}).catch(error=>toast('固定デッキを読み込めません：'+error.message));};$('empty-board-practice').hidden=false;}
   let fixedImageBoard=null;
   // Source-backed, image-only representative prints for the fixed-deck list.
   // These IDs are NOT adopted card identities and must never enter the game state.
@@ -3010,6 +3010,7 @@ window.PokecaMobileBuild='263';
       if(aiAutoMode&&view().turnPlayer==='ai')void runOpponentPracticeTurn();
     },{disabled:!!onlineSession}));
     list.append(button('相手AIの番を実行（練習版）',()=>{closeSheet();void runOpponentPracticeTurn();},{disabled:emptyBoard||view().turnPlayer!=='ai'||aiPracticeRunning||!!onlineSession}));
+    if(validationUI){
     list.append(button('開発用：架空カードのAI試験対戦',()=>{void startDeveloperDemo();}));
     list.append(button('公式証跡つき参照デッキJSONを開く',()=>{
       openSheet('公式証跡つき参照デッキ', '<p>取込済みの公式参照版IDを指定した2デッキ各60枚のJSONを選んでください。正式採用版の認定とは別の検証対戦です。未対応の印刷版や効果は開始できません。</p><input id="reference-deck-import" type="file" accept="application/json,.json"><p id="reference-import-status" role="status"></p><div id="reference-import-choices" class="menu-list"></div>');
@@ -3036,8 +3037,9 @@ window.PokecaMobileBuild='263';
         }catch(error){toast('対戦開始不可：'+error.message);}
       };
     }));
+    }
     list.append(button('公式コード取り込み',()=>{location.href='deck-code-import.html';}));
-    Pokeca.listPracticeScenarios().forEach(({index,label})=>list.append(button(label+'の実証を準備',async()=>{if(await confirmAction('現在の対戦を保存して、新しい実証盤面を準備します。保存失敗時は先に再開用JSONを書き出してください。')){if(!await protectBeforeNewMatch())return;closeSheet();selected=null;clearGesture();const result=loadLiveGame(Pokeca.createPracticeGame(index));if(result.ok){idlePracticeSessionId=port.getSessionId();toast(`実証${index+1}：${label}を準備しました`);}else toast(result.errors.join(' / '));}})));
+    if(validationUI)Pokeca.listPracticeScenarios().forEach(({index,label})=>list.append(button(label+'の実証を準備',async()=>{if(await confirmAction('現在の対戦を保存して、新しい実証盤面を準備します。保存失敗時は先に再開用JSONを書き出してください。')){if(!await protectBeforeNewMatch())return;closeSheet();selected=null;clearGesture();const result=loadLiveGame(Pokeca.createPracticeGame(index));if(result.ok){idlePracticeSessionId=port.getSessionId();toast(`実証${index+1}：${label}を準備しました`);}else toast(result.errors.join(' / '));}})));
   };
   // ===== Online async battle (file-exchange lockstep) =====
   const ONLINE_STORAGE_KEY='pokeca-online-session';

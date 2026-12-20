@@ -29,12 +29,14 @@ async def replay_final_six(b,device,url,f,errors,select_effect_targets,expected_
   if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
   await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=n)
  async def navigate():
+  # The reference-deck JSON menu entry is developer-only (?validation=1).
+  nav_url=url.replace('#battle','?validation=1#battle') if ident=='47750' else url
   if expected_bundle_sha:
    async with page.expect_response(lambda response:response.request.resource_type=='script' and '/ui/engine.bundle.js?' in response.url) as bundle:
-    await page.goto(url,wait_until='domcontentloaded')
+    await page.goto(nav_url,wait_until='domcontentloaded')
    response=await bundle.value
    assert response.ok and hashlib.sha256(await response.body()).hexdigest()==expected_bundle_sha
-  else:await page.goto(url,wait_until='domcontentloaded')
+  else:await page.goto(nav_url,wait_until='domcontentloaded')
   await page.wait_for_function(ready,timeout=60000)
  try:
   await navigate()
