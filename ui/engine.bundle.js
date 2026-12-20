@@ -10576,17 +10576,17 @@ function openingTerminals(own,outcome){
 const MIDGAME_STAGE = 8;
 function midgameEvaluator(own, enemy, strategy, runtime, stage = MIDGAME_STAGE) {
   const { primary, backup } = strategy.plan;
-  const draw = c => c.abilities?.some(a =>
+  const draw = c => (c.abilities?.length ? c.abilities : runtime.record?.(c)?.abilities || []).some(a =>
     ['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(a.plan?.mechanic));
   const locks = a => Boolean(DISRUPTION_BASE[a.plan?.mechanic]);
   const control = strategy.profile.openingRoles?.control > 0 ||
-    strategy.profile.attackRoutes?.some(r => r.attacks?.some(locks));
+    strategy.profile.planningRoutes?.some(r => r.attacks?.some(locks)) || strategy.plan.control?.length > 0;
   const style = !control && strategy.deck === 'pressure' ? 'aggro' : control ? 'control' : 'balanced';
   function inspect(c) {
     const units = resolvedUnits(c, runtime);
     let ready = 0, close = 0, lock = false;
     const needed = new Set();
-    for (const a of c.attacks || []) {
+    for (const a of cardAttacks(c,runtime)) {
       if (!Array.isArray(a.cost)) continue;
       const gap = attackMissing(a.cost, units);
       const damage = printedDamageEstimate(a).damage;
@@ -10628,7 +10628,10 @@ function midgameEvaluator(own, enemy, strategy, runtime, stage = MIDGAME_STAGE) 
         unique.add(key);
         if (card.evolvesFrom && team.some(b=>(b.c.species||b.c.name)===card.evolvesFrom)) score += 8;
         else if (card.kind === 'energy' && team.some(b=>b.needed.has('*')||b.needed.has(card.energyType))) score += 7;
-        else if (card.plan?.commands?.some(k=>/DRAW|SEARCH/.test(k))) score += 5;
+        else if (card.kind !== 'pokemon' && card.kind !== 'energy') {
+          const plan = card.mainPlan || card.plan || runtime.record?.(card)?.mainPlan;
+          if (plan?.commands?.some(k=>/DRAW|SEARCH/.test(k))) score += 5;
+        }
       }
     }
     if (stage >= 4 && side.deckCount > 3) {
@@ -10804,7 +10807,7 @@ function chooseStrategicCandidate(input, tactical = false) {
       const margin = 8+7*strategy.objective.priorities.finish;
       if (midgame && state && score > -500 && score < 500)
         score += midgame(state.players.find(p=>p.id===actor));
-      const comparable = MIDGAME_STAGE >= 8 && midgame && best.prepared && action.type === best.action.type;
+      const comparable = midgame && best.prepared && action.type === best.action.type;
       if (comparable ? preferMidgame(score,best.score,0) : score > best.score + margin)
         best = { action, score, prepared:true };
     }
@@ -11130,6 +11133,8 @@ function chooseTreeCandidate(input,normal,runtime,{
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?exchangeWithPlan(g,actor,original,normal,runtime,{probes:6,terminalThreats:true}):0;
   const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const midgame = standardWeighted && strategy.phase === 'exchange'
+    ? midgameEvaluator(own,enemy,strategy,runtime) : null;
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   const transitions=new WeakMap();
@@ -11148,7 +11153,7 @@ function chooseTreeCandidate(input,normal,runtime,{
     // The board heuristic breaks ties between lines; the exchange (damage,
     // prizes, the public reply) carries the decision. Cap the board term so
     // a readiness swing the exchange already prices cannot dominate it.
-    const board=weighted?Math.max(-30,Math.min(30,240*(evaluate(state,actor)-initialValue))):0;
+    const board=weighted?Math.max(-30,Math.min(30,240*(evaluate(state,actor)-initialValue) + (depth && midgame ? midgame(side) : 0))):0;
     let score=board-cost,proved=false,win=false;
     for(const move of option.moves){
       if(expired())break;
@@ -12908,6 +12913,8 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
     directKO=directKO||row.ko;directTaken=Math.max(directTaken,row.taken);
     if(!base||row.score>base.score)base=row;
   }
+  const strategy = strategyFor(g,own,enemy,runtime,input.priorStrategy);
+  const midgame = strategy.phase === 'exchange' ? midgameEvaluator(own,enemy,strategy,runtime) : null;
   let best=base.score+20,choice=normal;
   // Fixed bound: at most six legal payment/target alternatives.
   for(const a of retreats.slice(0,6)){
@@ -12926,7 +12933,8 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
       if(row.win)return a;
       // A direct knockout is not traded for the same number of prizes.
       if(directKO&&row.taken<=directTaken)continue;
-      const score=row.score-24*a.energyIds.length;
+      const score=row.score-24*a.energyIds.length +
+        (midgame && Math.abs(row.score)<500 ? midgame(state.players.find(p=>p.id===actor)) : 0);
       if(score>best&&score>-600){best=score;choice=a;}
     }
   }
