@@ -4074,10 +4074,17 @@ window.PokecaMobileBuild='263';
     rtc.manualResume=onlineSession?.mode==='realtime'&&onlineSession.pkg.stage==='playing'&&onlineSession.seat===seat;
     rtc.channel=null;rtc.interrupted=false;rtc.reopening=false;
     if(rtc.pc)try{rtc.pc.close();}catch{}
-    const pc=new RTCPeerConnection({iceServers:RT().buildIceServers(rtcTurnConfig())});
-    rtc.pc=pc;rtc.channel=null;rtc.phase='waiting';rtc.phaseReason='';
+    // iceCandidatePoolSize pre-gathers candidates so the srflx candidate
+    // is ready sooner on slow devices; on a home Wi-Fi it is often the
+    // only path that works when .local host names do not resolve.
+    const pc=new RTCPeerConnection({iceServers:RT().buildIceServers(rtcTurnConfig()),iceCandidatePoolSize:2});
+    rtc.pc=pc;rtc.channel=null;rtc.phase='waiting';rtc.phaseReason='';rtc.localKinds=null;rtc.remoteKinds=null;
     if(resumeFlow&&rtc.manualResume)resumeFlow.attempt=pc;
-    const failDirect=()=>{rtcSetPhase('failed','直接接続できませんでした。回線の組み合わせによっては中継（TURN）設定が必要です。');toast('直接接続できませんでした。案内を確認してください');};
+    const failDirect=()=>{
+      const hint=RT().connectionGuidance?.(rtc.localKinds,rtc.remoteKinds)||'';
+      rtcSetPhase('failed','直接接続できませんでした。'+(hint||'回線の組み合わせによっては中継（TURN）設定が必要です。'));
+      toast('直接接続できませんでした。案内を確認してください');
+    };
     const noteDisconnected=()=>{if(rtc.phase==='connected'||rtc.phase==='connecting'){
       rtc.interrupted=rtc.interrupted||rtc.channel?.readyState==='open';
       rtcSetPhase('disconnected');rtcStartDisconnectGrace();
@@ -4104,12 +4111,27 @@ window.PokecaMobileBuild='263';
     return pc;
   }
   async function rtcGatheredDescription(pc){
+    // Wait for gathering to finish so the exchanged string carries every
+    // candidate. The old fixed 6s cap could cut off the srflx candidate
+    // on a slow device / slow STUN reply, leaving only .local host names
+    // that the peer may not resolve on the same Wi-Fi. Finish early once
+    // a usable non-mDNS candidate exists and gathering goes quiet, but
+    // keep waiting (up to the cap) while only .local names are present.
     if(pc.iceGatheringState!=='complete'){
-      await Promise.race([
-        new Promise(resolve=>{const check=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',check);resolve();}};pc.addEventListener('icegatheringstatechange',check);}),
-        new Promise(resolve=>setTimeout(resolve,6000))
-      ]);
+      await new Promise(resolve=>{
+        let done=false,quietTimer=null;
+        const finish=()=>{if(done)return;done=true;clearTimeout(capTimer);clearTimeout(quietTimer);pc.removeEventListener('icegatheringstatechange',check);pc.removeEventListener('icecandidate',onCandidate);resolve();};
+        const usable=()=>{const kinds=RT().candidateSummary(pc.localDescription?.sdp||'');return kinds.srflx>0||kinds.relay>0||kinds.hostIp>0;};
+        const armQuiet=()=>{clearTimeout(quietTimer);if(usable())quietTimer=setTimeout(finish,1200);};
+        const check=()=>{if(pc.iceGatheringState==='complete')finish();};
+        const onCandidate=event=>{if(!event.candidate)finish();else armQuiet();};
+        const capTimer=setTimeout(finish,12000);
+        pc.addEventListener('icegatheringstatechange',check);
+        pc.addEventListener('icecandidate',onCandidate);
+        armQuiet();
+      });
     }
+    if(rtc&&rtc.pc===pc)rtc.localKinds=RT().candidateSummary(pc.localDescription?.sdp||'');
     return pc.localDescription;
   }
   async function rtcHostOffer(options={}){
@@ -4134,6 +4156,7 @@ window.PokecaMobileBuild='263';
   async function rtcHostApplyAnswer(text){
     if(!rtc?.pc)throw Error('先に接続情報を作ってください');
     const signal=RT().decodeSignal(text,'answer');
+    rtc.remoteKinds=signal.candidateKinds||null;
     if(signal.candidates===0)throw Error('相手の応答に接続候補が含まれていないため、このままではつながりません。相手に別の回線で応答を作り直してもらうか、中継（TURN）設定をお使いください');
     const guard=RT().answerApplicationError({signalingState:rtc.pc.signalingState,expectedMatchId:onlineSession?.pkg?.matchId||null,signalMatchId:signal.matchId,expectedOfferId:rtc.offerId||null,signalOfferId:signal.offerId});
     if(guard)throw Error(guard);
@@ -4148,6 +4171,7 @@ window.PokecaMobileBuild='263';
     const signal=RT().decodeSignal(text,'offer');
     if(signal.candidates===0)throw Error('この招待には接続候補が含まれていないため、このままではつながりません。ホストに招待を作り直してもらうか、中継（TURN）設定をお使いください');
     const pc=rtcNewPeer('guest');
+    rtc.remoteKinds=signal.candidateKinds||null;
     rtc.offerText=text;
     await pc.setRemoteDescription(signal.sdp);
     await pc.setLocalDescription(await pc.createAnswer());
@@ -4467,7 +4491,7 @@ window.PokecaMobileBuild='263';
       guestAccept:async(pkg,guestDeckSpec,placement)=>{const ob=OB();const preview=ob.previewOpening(pkg,'guest',ob.canonicalDeck(guestDeckSpec));const bonus=preview.bonus.actor===ob.GUEST?preview.bonus.max:0;const accepted=ob.acceptInvitation(pkg,{guestDeck:guestDeckSpec,guestMulligans:preview.mulligans.ai,guestBonusDraw:bonus,guestPlacement:placement,now:onlineNow()});onlineSession={pkg:accepted,seat:'guest',mode:'realtime'};onlineSave();rtc.session.setPackage(accepted);rtc.session.announce();return accepted;},
       guestStart:async pkg=>{onlineSession={pkg,seat:'guest',mode:'realtime'};onlineSave();rtc.session.setPackage(pkg);await onlineLoad(pkg,'guest',{protect:false});return pkg;},
       status:()=>rtcStatusText(),
-      debug:()=>rtc?.pc?{connectionState:rtc.pc.connectionState,iceConnectionState:rtc.pc.iceConnectionState,iceGatheringState:rtc.pc.iceGatheringState,signalingState:rtc.pc.signalingState,channelState:rtc.channel?.readyState||null,phase:rtc.phase,lastCandidates:rtc.lastCandidates}:null,
+      debug:()=>rtc?.pc?{connectionState:rtc.pc.connectionState,iceConnectionState:rtc.pc.iceConnectionState,iceGatheringState:rtc.pc.iceGatheringState,signalingState:rtc.pc.signalingState,channelState:rtc.channel?.readyState||null,phase:rtc.phase,lastCandidates:rtc.lastCandidates,localKinds:rtc.localKinds||null,remoteKinds:rtc.remoteKinds||null}:null,
       connected:()=>rtc?.channel?.readyState==='open',
       package:()=>onlineSession?JSON.parse(JSON.stringify(onlineSession.pkg)):null,
       disconnect:()=>{if(rtc?.pc)rtc.pc.close();},
