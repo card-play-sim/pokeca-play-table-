@@ -1,0 +1,46 @@
+name: Win line verification
+on:
+  push:
+    branches: [research/persistent-win-line-20261221]
+    paths: [research/win-line-paired.cjs]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add ui/engine.bundle.js sw.js
+          git diff --cached --quiet || (git commit -m 'Regenerate win line bundle and PWA release' && git push)
+      - run: |
+          node --check ui/mobile.js
+          node --test tests/ai-*.test.cjs tests/late-opening.test.cjs tests/standard-*.test.cjs tests/board-phase-readiness.test.cjs tests/save-queue-status.test.cjs
+  match:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5ccf545705a18bd31d29070a4445173692f42b7b
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/sync-reference-effects.cjs && node research/win-line-paired.cjs baseline/ui/engine.bundle.js ${{ matrix.shard }} 6
