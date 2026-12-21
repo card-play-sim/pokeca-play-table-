@@ -6,12 +6,39 @@ from test_fixed_deck_browser_images import session_ca_args
 from browser_opening import capture_coin_spin, assert_coin_spin
 ROOT=Path(__file__).resolve().parents[1]
 FIXTURE=(ROOT/'tests/fixtures/g-base-008-browser.js').read_text()
+# Live delivery is checked separately by test_fixed_deck_browser_images.py.
+# Keep the app's URL selection and browser image decoding in this UI suite.
+ART_PREFIX='https://www.pokemon-card.com/assets/images/card_images/'
+ART={card['imageSourceUrl']:card['name'] for card in
+     json.loads((ROOT/'data/official-image-registry.json').read_text())['cards']
+     if card.get('verified') and card.get('imageSourceUrl','').startswith(ART_PREFIX)}
+CARD_SVG="""<svg xmlns="http://www.w3.org/2000/svg" width="315" height="440">
+<rect width="315" height="440" fill="#194675"/>
+<rect x="12" y="12" width="291" height="416" fill="#ffdc61"/></svg>"""
+
+async def serve_art(route):
+ if route.request.resource_type!='image' or route.request.url not in ART:
+  await route.abort()
+  return
+ await route.fulfill(content_type='image/svg+xml',body=CARD_SVG)
+
+async def assert_art(image,name):
+ await image.wait_for(state='visible')
+ assert await image.get_attribute('alt')==name
+ src=await image.evaluate("""async img=>{
+   await img.decode();
+   if(img.naturalWidth!==315||img.naturalHeight!==440)throw Error('Unexpected card art: '+img.currentSrc);
+   return img.currentSrc;
+ }""")
+ assert ART.get(src)==name,(name,src,ART.get(src))
+
 async def main():
  reports=[];errors=[]
  async with async_playwright() as p:
   b=await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=session_ca_args())
   device=dict(p.devices['Pixel 5']);device.pop('default_browser_type',None)
   c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+  await c.route(ART_PREFIX+'**',serve_art)
   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'?validation=1#battle',wait_until='domcontentloaded');await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"')
   await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',timeout=60000)
   await page.reload();await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
@@ -25,8 +52,7 @@ async def main():
    images=page.locator('#card-zoom-art img');assert await images.count()>0
    assert await images.first.evaluate('e=>getComputedStyle(e).objectFit')=='contain'
    if expected_name:
-    assert await images.first.get_attribute('alt')==expected_name
-    assert await images.first.evaluate('async img=>{await img.decode();return img.naturalWidth>0&&img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
+    await assert_art(images.first,expected_name)
    if background_close:
     # Tap the area around the card art (outside the image), not the art itself.
     pt=await page.evaluate('''()=>{const img=document.querySelector('#card-zoom-art img'),r=img.getBoundingClientRect();const y=r.y>=16?r.y-8:r.bottom+8;return {x:r.x+r.width/2,y};}''')
@@ -82,7 +108,7 @@ async def main():
   assert 'バトル場' in await page.locator('#selection-cards .selection-target-context').first.inner_text()
   await page.locator('#selection-cards button').first.tap();await page.locator('#selection-confirm').tap()
   move_target=page.locator(f'[data-selection-id="{bench}"]')
-  assert await move_target.locator('img:not([hidden])').evaluate('async img=>{await img.decode();return img.alt==="マシマシラ"&&img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
+  await assert_art(move_target.locator('img:not([hidden])'),'マシマシラ')
   assert 'ベンチ' in await move_target.locator('.board-target-position').inner_text()
   assert 'ダメカン' in await move_target.locator('.board-target-damage').inner_text()
   assert 'HP' in await move_target.locator('.board-target-hp').inner_text()
@@ -116,8 +142,7 @@ async def main():
   await hand('ヒーローマント').tap()
   await page.locator('#self-bench .card').first.tap()
   tool=page.locator('#self-bench .attached-tool-card img:not([hidden])')
-  assert await tool.get_attribute('alt')=='ヒーローマント'
-  assert await tool.evaluate('async img=>{await img.decode();return img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
+  await assert_art(tool,'ヒーローマント')
   await hand('ポケモンいれかえ').tap()
   assert await page.locator('#hand-actions button').all_text_contents()==['カードを使う']
   await page.locator('#hand-actions button:enabled').first.tap()
@@ -126,8 +151,8 @@ async def main():
   target=page.locator('#selection-cards button').first
   art=target.locator('.deck-selection-art img:not([hidden])')
   assert 'ヒーローマント' in await target.locator('.selection-attachments').inner_text()
-  assert await art.get_attribute('alt')=='マシマシラ'
-  assert await art.evaluate('async img=>{await img.decode();return img.currentSrc.startsWith("https://www.pokemon-card.com/")&&getComputedStyle(img).objectFit==="contain"}')
+  await assert_art(art,'マシマシラ')
+  assert await art.evaluate('img=>getComputedStyle(img).objectFit')=='contain'
   await target.tap();await page.locator('#selection-confirm').tap()
   await page.locator('#self-active .attached-tool-card').wait_for()
   assert await page.locator('#self-bench .attached-tool-card').count()==0
