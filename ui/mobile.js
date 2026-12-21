@@ -1419,8 +1419,41 @@ window.PokecaMobileBuild='263';
       if(request.kind==='COUNT'){const choice=await selectCards({title:'のせ替えるダメカンの数',min:1,max:1,candidates:Array.from({length:Math.max(0,request.max-request.min+1)},(_,i)=>({id:String(i+request.min),name:(i+request.min)+'個'})),counterPreview:counterMove?{source:action.selections?.source?.[0],target:action.selections?.target?.[0]}:null});if(!choice)return;action.selections||={};action.selections[request.key]=Number(choice[0]);continue;}
       const visual=request.inspection?.privateTo==='you'?request.inspection.cards:null;
       const eligibility=request.candidates.map(c=>({...c,id:c.instanceId||idOf(c)}));
-      const title=visual?'自分だけが見られる山札':request.key==='attachTo'?'エネルギーをつける先を選ぶ':
-        request.key==='energy'&&eligibility.some(c=>c.containerId)?'移動元のエネルギーを選ぶ':request.key==='stadiumPartner'?'組み合わせるもう片方を選ぶ':'効果の対象を選ぶ';
+      // Deck-top family: the order cards are tapped in becomes the order
+      // on top of (or at the bottom of) the deck, so say so on the sheet
+      // and badge each selected card with its position.
+      const effectPlan=option.referenceEffect?.plan||
+        (playedCardSource('you',action)&&Pokeca.getReferenceEffectRecord(playedCardSource('you',action))?.mainPlan);
+      const deckTop=(()=>{
+        if(request.key==='mode'&&effectPlan?.mechanic==='TRAINER_TOP_ORDER_OR_BOTTOM')
+          return {title:'山札の上に戻すか、下に置くか',hint:'見たカードを好きな順で山札の上に戻すか、切って山札の下に置くかを選びます。'};
+        if(request.key==='mode'&&effectPlan?.mechanic==='ATTACK_CHOSEN_DECK_ORDER')
+          return {title:'どちらの山札を並べ替えるか',hint:'選んだ山札の上を見て、好きな順番に並べ替えます。'};
+        if(request.key==='peekShuffle')
+          return {title:'相手の山札を切るか選ぶ',hint:'見たカードをそのまま山札の上に戻すか、山札を切るかを選びます。'};
+        if(request.key!=='cards')return null;
+        if(effectPlan?.mechanic==='DECK_ORDER_SELECT'&&effectPlan.search)
+          return {title:'山札の上に置くカードを順に選ぶ',ordered:'top',
+            hint:'タップした順に山札の上へ置きます。1枚目が一番上、2枚目がその次です。'};
+        if(effectPlan?.mechanic==='DECK_ORDER_SELECT')
+          return {title:(effectPlan.side==='opponent'?'相手の':'')+'山札の上を順に並べ替える',ordered:'top',
+            hint:'タップした順が山札の上の順番になります。1枚目が一番上です。'};
+        if(effectPlan?.mechanic==='TRAINER_TOP_ORDER_OR_BOTTOM')
+          return {title:'山札の上に戻す順に選ぶ',ordered:'top',
+            hint:'タップした順に山札の上へ戻します。1枚目が一番上です。'};
+        if(effectPlan?.mechanic==='SUPPORTER_ORDERED_BOTTOM_DRAW')
+          return {title:'山札の下に戻す手札を順に選ぶ',ordered:'bottom',
+            hint:'タップした順に山札の下へ置きます。最後に選んだカードが一番下です。'};
+        if(effectPlan?.mechanic==='ABILITY_TOP_CARD_OPERATION'&&effectPlan.mode==='swap')
+          return {title:'山札の上と入れ替える手札を選ぶ',hint:'選んだ手札を山札の一番上に置き、山札の一番上を手札に加えます。'};
+        if(effectPlan?.mechanic==='ABILITY_TOP_CARD_OPERATION'&&effectPlan.mode==='peekDiscard')
+          return {title:'山札の一番上をトラッシュするか選ぶ',hint:'選ぶとトラッシュします。選ばなければそのまま山札の上に戻します。'};
+        if(effectPlan?.mechanic==='STADIUM_ACTIVE'&&effectPlan.mode==='handTop')
+          return {title:'山札の上に置く手札を選ぶ',hint:'選んだ手札を山札の一番上に置きます。'};
+        return null;
+      })();
+      const title=deckTop?.title||(visual?'自分だけが見られる山札':request.key==='attachTo'?'エネルギーをつける先を選ぶ':
+        request.key==='energy'&&eligibility.some(c=>c.containerId)?'移動元のエネルギーを選ぶ':request.key==='stadiumPartner'?'組み合わせるもう片方を選ぶ':'効果の対象を選ぶ');
       const fieldOnly=!visual&&eligibility.length>0&&eligibility.every(c=>fieldTarget(idOf(c)));
       const owners=new Set(eligibility.map(c=>fieldTarget(idOf(c))?.owner.id));
       const fieldCards=fieldOnly&&counterMove?view().players.filter(p=>owners.has(p.id)).flatMap(p=>[p.active,...p.bench].filter(Boolean)):null;
@@ -1433,13 +1466,13 @@ window.PokecaMobileBuild='263';
       const hammer=opponentAttachments&&playedCardSource('you',action)?.name==='クラッシュハンマー';
       const akamatsuHand=request.key==='toHand'&&playedCardSource('you',action)?.name==='アカマツ';
       const unitsRule=(request.constraints||[]).find(r=>r.kind==='exactUnits');
-      const selectionHint=akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):unitsRule?`合計${unitsRule.target}個ぶんのエネルギーを選ぶ${unitsRule.optional?'・選ばなければ追加効果なし':''}`:null;
+      const selectionHint=deckTop?.hint||(akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):unitsRule?`合計${unitsRule.target}個ぶんのエネルギーを選ぶ${unitsRule.optional?'・選ばなければ追加効果なし':''}`:null);
       const stepTitle=akamatsuHand?'手札に加えるエネルギーを選ぶ':counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':request.key==='returnMode'?'追加効果を使いますか？':request.key==='energy'&&(option.requests||[]).some(r=>r.key==='returnTarget')?'山札にもどすエネルギーを選ぶ':request.key==='returnTarget'?'ダメージを与える相手のベンチポケモンを選ぶ':title;
       // A gated optional effect (のぞむ chosen) must not be silently declined
       // again on the Energy sheet: require the exact units before confirming.
       const unitsRequired=!!unitsRule&&(originalRequest.dependencies||[]).some(d=>d.kind==='requiresSelection');
       const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,unitsRequired,
-        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,selectionHint,attachmentHint:hammer?'コインがオモテなら、選んだエネルギーをトラッシュします。':null,
+        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,selectionHint,orderedSelection:deckTop?.ordered||null,attachmentHint:hammer?'コインがオモテなら、選んだエネルギーをトラッシュします。':null,
         privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
@@ -1527,7 +1560,7 @@ window.PokecaMobileBuild='263';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null,selectionHint=null,unitsRequired=false}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null,selectionHint=null,unitsRequired=false,orderedSelection=null}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     const state=view(), attachmentById=new Map(visible.map(c=>[idOf(c),attachmentTarget(choices.get(idOf(c))||c,state)]));
     const grouped=visible.length>0&&visible.every(c=>attachmentById.get(idOf(c)));
@@ -1581,7 +1614,12 @@ window.PokecaMobileBuild='263';
         item.setAttribute('aria-pressed',String(chosen));
         item.disabled=!chosen&&(!choices.has(id)||max===0||(max>1&&selectedIds.size>=max)||
           !Pokeca.isSelectionAllowed(candidates,[...(max===1?[]:selectedIds),id],constraints));
-        if(!binaryChoice&&(privateDeck||boardTargets)){item.closest('.deck-selection-tile').dataset.selected=String(chosen);item.querySelector('.deck-selection-check').textContent=chosen?'✓ 選択中':'';}
+        if(!binaryChoice&&(privateDeck||boardTargets)){item.closest('.deck-selection-tile').dataset.selected=String(chosen);
+          // Ordered deck-top/bottom placement: badge the tap order so the
+          // resulting deck order is visible before confirming.
+          const order=chosen?[...selectedIds].indexOf(id):-1;
+          item.querySelector('.deck-selection-check').textContent=!chosen?'':orderedSelection?
+            (order+1)+'枚目'+(orderedSelection==='top'&&order===0?'・一番上':orderedSelection==='bottom'&&order===selectedIds.size-1&&selectedIds.size===max?'・一番下':'')+' ✓':'✓ 選択中';}
       }
     }
     let lastHolder=null;
@@ -2710,7 +2748,7 @@ window.PokecaMobileBuild='263';
     if(choice.kind==='ATTACK_COIN_SELF_SWAP'||choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'||choice.kind==='DECK_POKEMON_SEARCH'){
       const order=choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'&&choice.mode==='order';
       const owner=port.getSnapshot().players.find(player=>player.id==='you');
-      const title=choice.kind==='ATTACK_COIN_SELF_SWAP'?'どっきりへんしん：山札から選ぶ':choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'?(order?'山札を上から順に選ぶ':'山札から好きなカードを選ぶ（残り'+(choice.limit-choice.picked.length)+'枚まで）'):choice.searchMode?(choice.searchMode==='energy'?'山札から基本エネルギーを選ぶ':choice.searchMode==='bench'?'山札からベンチに出すポケモンを選ぶ':'山札から好きなカードを選ぶ')+'（残り'+choice.remaining+'枚まで）':'山札からポケモンを選ぶ';
+      const title=choice.kind==='ATTACK_COIN_SELF_SWAP'?'どっきりへんしん：山札から選ぶ':choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'?(order?(choice.ownerId==='you'?'':'相手の')+'山札を上から順に選ぶ（'+(choice.picked.length+1)+'枚目'+(choice.picked.length===0?'・一番上':'')+'）':'山札から好きなカードを選ぶ（残り'+(choice.limit-choice.picked.length)+'枚まで）'):choice.searchMode?(choice.searchMode==='energy'?'山札から基本エネルギーを選ぶ':choice.searchMode==='bench'?'山札からベンチに出すポケモンを選ぶ':'山札から好きなカードを選ぶ')+'（残り'+choice.remaining+'枚まで）':'山札からポケモンを選ぶ';
       compactChoiceSheet(title);
       for(const value of choice.options){
         const card=order?choice.revealed.find(c=>c.id===value):owner.deck.find(c=>idOf(c)===value);

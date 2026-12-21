@@ -6673,10 +6673,15 @@ function completeAction(g,actor,option){
    // Do not expose identities or shuffled positions to the policy.
    const stadiumSearch=action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch';
    const ability=action.type==='use_ability'&&record(field(p).find(c=>id(c)===action.sourceInstanceId))?.abilities?.find(a=>a.effectId===action.abilityId);
-   const commands=(ability?.plan||sourcePlan)?.commands||[];
+   const plan=option.referenceEffect?.plan||ability?.plan||sourcePlan;
+   const commands=plan?.commands||[];
    const benchSearch=commands.includes('BENCH_FROM_ZONE');
+   // Cards searched out of the deck and placed on top of it (in the chosen
+   // order) are next draws, so they are picked by the same board-need
+   // ranking as cards searched into the hand, not by internal card order.
+   const deckTopSearch=plan?.mechanic==='DECK_ORDER_SELECT'&&plan.search&&plan.side==='own';
    if(actor==='ai'&&!g.onlineSeatSymmetric&&r.unorderedDeckSearch&&r.key==='cards'&&
-      (stadiumSearch||benchSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
+      (stadiumSearch||benchSearch||deckTopSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
@@ -6691,6 +6696,51 @@ function completeAction(g,actor,option){
      picked.push(best);
      eligible.push(id(best));
     }
+   }else if(actor==='ai'&&!g.onlineSeatSymmetric&&r.key==='cards'&&
+      ((plan?.mechanic==='DECK_ORDER_SELECT'&&!plan.search)||plan?.mechanic==='TRAINER_TOP_ORDER_OR_BOTTOM'||
+       plan?.mechanic==='ABILITY_TOP_CARD_OPERATION'||plan?.mechanic==='SUPPORTER_ORDERED_BOTTOM_DRAW'||
+       (plan?.mechanic==='STADIUM_ACTIVE'&&plan.mode==='handTop'))){
+    // Deck-top family: the order cards are chosen in becomes the order on
+    // top of the deck. Order a revealed window by board need (own deck:
+    // most needed first; opponent deck: least useful first), put the most
+    // needed hand card on top, and send the least needed hand cards to the
+    // bottom or swap them for the top card. General criteria only.
+    const strategy=require('./pokeca_ai_strategy');
+    const rankWindow=(pool,owner,held,profile)=>{
+     const choose=strategy.rankSearchPool(pool,field(owner),held,profile||{},
+       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber});
+     const picked=[],values=new Map();
+     while(picked.length<pool.length){
+      const {best,value}=choose(pool.filter(c=>!picked.includes(c)),picked);
+      if(!best)break;
+      picked.push(best);values.set(best,value);
+     }
+     return {picked,values};
+    };
+    if(plan.mechanic==='DECK_ORDER_SELECT'||plan.mechanic==='TRAINER_TOP_ORDER_OR_BOTTOM'){
+     const own=plan.mechanic!=='DECK_ORDER_SELECT'||plan.side==='own';
+     const owner=own?p:opponent(g,actor);
+     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
+     const {picked,values}=rankWindow(candidates,owner,own?p.hand.filter(c=>!spent.has(id(c))):[],
+       own?p.strategyDeckProfile:{});
+     const ordered=own?picked:[...picked].sort((a,b)=>values.get(a)-values.get(b));
+     eligible.push(...ordered.slice(0,r.max).map(id));
+    }else if(plan.mechanic==='STADIUM_ACTIVE'){
+     const {picked}=rankWindow(candidates,p,[],p.strategyDeckProfile);
+     eligible.push(...picked.slice(0,r.max).map(id));
+    }else if(plan.mechanic==='ABILITY_TOP_CARD_OPERATION'&&plan.mode==='peekDiscard'){
+     // Discard the revealed top card only when the board does not need it.
+     const {values}=rankWindow(candidates,p,p.hand,p.strategyDeckProfile);
+     if(candidates.length&&values.get(candidates[0])<=25)eligible.push(id(candidates[0]));
+    }else{
+     const cost=c=>strategy.discardResourceCost(p,p.hand.find(h=>id(h)===id(c))||c,source,{record});
+     const ascending=[...candidates].sort((a,b)=>cost(a)-cost(b));
+     const chosen=ascending.slice(0,r.max);
+     // Bottom order: the last card chosen sits deepest, so the most useful
+     // of the sent cards stays closest to the next draws.
+     if(plan.mechanic==='SUPPORTER_ORDERED_BOTTOM_DRAW')chosen.reverse();
+     eligible.push(...chosen.map(id));
+    }
    }else for(const candidate of candidates){
     if(eligible.length>=r.max)break;
     const next=[...eligible,id(candidate)];
@@ -6703,6 +6753,17 @@ function completeAction(g,actor,option){
  const card=option.copyResolutionCard||(action.type==='attach_energy'?p.hand[action.cardIndex]:action.cardId?p.hand.find(c=>id(c)===action.cardId):action.sourceInstanceId?[...field(p),...p.hand].find(c=>id(c)===action.sourceInstanceId):p.active);
  const effect=option.copyResolutionEffect||(action.type==='attack_turn'?attackForAction(g,card,action):action.type==='use_ability'?record(card)?.abilities.find(a=>a.effectId===action.abilityId):{plan:record(card)?.mainPlan});
  const m=effect?.plan?.mechanic;
+ if(actor==='ai'&&!g.onlineSeatSymmetric&&m==='TRAINER_TOP_ORDER_OR_BOTTOM'){
+  // Keep the revealed window on top (already ordered by need above) only
+  // when something in it is actually needed; otherwise shuffle it to the
+  // bottom instead of fixing weak draws.
+  const window=p.deck.slice(0,Math.min(effect.plan.count,p.deck.length));
+  const choose=require('./pokeca_ai_strategy').rankSearchPool(window,field(p),
+    p.hand.filter(c=>id(c)!==action.cardId),p.strategyDeckProfile||{},
+    {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber});
+  const {value}=choose(window,[]);
+  if(!(value>25)){action.selections.mode=['bottom'];action.selections.cards=[];}
+ }
  // AI completion of a legally initiated typed whole-deck evolution search.
  // This is the resolver boundary: no identities or exact deck counts are
  // returned to policy. Manual selections and non-evolution routes unchanged.
