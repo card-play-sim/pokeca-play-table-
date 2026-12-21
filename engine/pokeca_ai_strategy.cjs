@@ -861,6 +861,65 @@ function effectPlan(own, action, runtime) {
   return runtime.record?.(own.hand.find(card => id(card) === action.cardId))?.mainPlan;
 }
 
+// Entry abilities (played from hand to the Bench, evolved into, or moved
+// to the Active) are only legal in the action window right after the
+// Pokemon arrives: any other action first lets the window expire and the
+// effect is lost for the game. A free search/draw entry effect therefore
+// outranks every other preparation, however strong, because those plays
+// remain available afterwards and this one does not. Playtest 2026-12-21:
+// a benched search-entry Pokemon brought nothing because a Supporter /
+// Energy attachment was played first. General criteria only: the expiring
+// window, the effect commands, and a non-empty resolved selection.
+function expiringEntryAbility(g, own, legalActions, runtime) {
+  const sequence = g.referenceActionSequence;
+  if (!Number.isInteger(sequence)) return null;
+  for (const action of legalActions) {
+    if (action.type !== 'use_ability' || action.referenceTrainerCoinStart) continue;
+    const source = field(own).find(card => id(card) === action.sourceInstanceId);
+    if (!source) continue;
+    const windows = [source.entryWindow, source.referenceEvolutionWindow,
+      source.referenceActiveEntryWindow, source.referenceNamedActiveEntryWindow,
+      source.referenceBenchReturnWindow];
+    if (!windows.includes(sequence)) continue;
+    const plan = effectPlan(own, action, runtime);
+    const commands = plan?.commands || [];
+    if (!commands.some(c => ['SEARCH_DECK', 'DRAW', 'ADD_TO_HAND'].includes(c))) continue;
+    if (plan?.selfKnockout || commands.includes('DISCARD')) continue;
+    // A search whose resolved selection is empty finds nothing; do not
+    // spend the window announcement on it ahead of real preparations.
+    if (Array.isArray(action.selections?.cards) && !action.selections.cards.length) continue;
+    if ((own.deckCount ?? 1) <= (commands.includes('DRAW') ? 2 : 0)) continue;
+    return action;
+  }
+  return null;
+}
+
+// Evolving the Active main line before attacking is free development:
+// more HP, a stronger attack, and the Energy already attached carries
+// over. Attacking with the unevolved form while the evolution is in
+// hand wastes the turn's attack on the weaker body. Playtest 2026-12-21:
+// after the disruption Active was Knocked Out, the Energy-attached
+// middle evolution was promoted and attacked unevolved. Only a winning
+// attack now outranks evolving first. General criteria only.
+function evolveActiveBeforeAttack(g, own, opponent, legalActions, runtime) {
+  const evolve = legalActions.find(a => a.type === 'evolve' && a.targetInstanceId === id(own.active));
+  if (!evolve) return null;
+  const evolution = own.hand.find(c => id(c) === evolve.cardId);
+  if (!evolution) return null;
+  const supply = own.strategyDeckProfile?.energy;
+  const units = resolvedUnits(own.active, runtime);
+  const before = attackPotential(own.active, [], supply, units);
+  const after = attackPotential(evolution, [], supply, units);
+  if (after <= before && (evolution.hp || 0) <= (own.active.hp || 0)) return null;
+  for (const attack of legalActions.filter(a => a.type === 'attack_turn').slice(0, 4)) {
+    try {
+      const hit = runtime.previewAIAttack(g, own.id, attack, { evaluateKnockout: true });
+      if (hit?.win) return null;
+    } catch { /* preview unavailable: evolving first is still safe */ }
+  }
+  return evolve;
+}
+
 
 // Voluntary self-knockout abilities trade a Pokemon (and the Prize the
 // opponent takes for it) for their effect. That trade is only worth it for
@@ -1000,6 +1059,15 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
   const dv = disruptionValue(replacement, own, opponent, strategy, runtime);
   if (dv > 0 && disruptionValue(own.active, own, opponent, strategy, runtime) === 0) score += dv * 0.5;
   if (supportRole(own.active, runtime) && !supportRole(replacement, runtime)) score += 12;
+  // An Active that cannot attack this turn while a Bench Pokemon can is
+  // only donating Prizes by staying: paying the retreat cost (including
+  // attaching Energy first, which routes through this same value) is
+  // worth more than the Energy it spends. Playtest 2026-12-21: a
+  // two-Prize Active sat in front for many turns without retreating.
+  const payable = card => cardAttacks(card, runtime).some(a => Array.isArray(a.cost)
+    && attackMissing(a.cost, resolvedUnits(card, runtime)) === 0
+    && ((printedDamageEstimate(a).damage || 0) > 0 || DISRUPTION_BASE[a.plan?.mechanic]));
+  if (!payable(own.active) && payable(replacement)) score += 26 + 10 * Math.max(0, prizes(own.active) - 1);
   score -= energyCostCount * 16;
   let reply = 0;
   if (opponent?.active) {
@@ -1033,6 +1101,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const deployed = field(own).filter(c => (c.species || c.name) === species).length;
     const evolutionInHand = own.hand.some(c => c.kind === 'pokemon' && c.evolvesFrom === species);
     let roleValue = 0;
+    let entryHold = 0;
     if (role.entry) {
       // A hand-entry trigger pays immediately, unlike a deferred line: a
       // deck search or draw on entry is worth roughly the card it finds,
@@ -1046,7 +1115,26 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
         .flatMap(a => a.plan?.commands || []);
       const findsCard = entryCommands.includes('SEARCH_DECK') || entryCommands.includes('DRAW');
       const deckLeft = Number.isInteger(own.deckCount) ? own.deckCount : 20;
-      roleValue = Math.max(roleValue, findsCard ? 26 + 24 * Math.min(1, deckLeft / 10) : 26);
+      // A search-entry Pokemon is a reserve, not a default Bench play:
+      // benching it spends a Bench slot and exposes its Prizes, so it is
+      // only worth that when the hand is actually in trouble (no
+      // Supporter to play, a thin hand, no Energy for an Active that
+      // cannot attack, an empty Bench) or the searched card is the
+      // decisive play. With a comfortable hand it stays in hand.
+      const supporterGap = !own.turnLimits?.supporterUsed
+        && !own.hand.some(c => c.cardType === 'SUPPORTER');
+      const activeStuck = own.active && !own.hand.some(c => c.kind === 'energy')
+        && !cardAttacks(own.active, runtime).some(a => Array.isArray(a.cost)
+          && attackMissing(a.cost, resolvedUnits(own.active, runtime)) === 0
+          && ((printedDamageEstimate(a).damage || 0) > 0 || DISRUPTION_BASE[a.plan?.mechanic]));
+      const handInTrouble = supporterGap || own.hand.length <= 4 || activeStuck
+        || own.bench.length === 0;
+      if (findsCard && !handInTrouble) {
+        roleValue = Math.max(roleValue, 6);
+        entryHold = 20 + 16 * Math.max(0, prizes(card) - 1);
+      } else {
+        roleValue = Math.max(roleValue, findsCard ? 26 + 24 * Math.min(1, deckLeft / 10) : 26);
+      }
     }
     if (supportRole(card, runtime)) roleValue = Math.max(roleValue, 36);
     if (role.strongLine) roleValue = Math.max(roleValue, 22);
@@ -1066,7 +1154,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const develop=phase==='setup'&&own.deckCount>=10&&own.bench.length<4&&deployed<2&&
       (role.strongLine&&evolves||role.support||evolutionInHand)&&own.prizes>2&&opponent.prizes>2;
     return (develop?24+redundancy*.75+space*.5:0)+(own.bench.length === 0 ? 95 : 8) + roleValue + lineValue + 10 * opening
-      - exposure - (roleValue >= 40 ? space * 0.4 : space) - redundancy
+      - exposure - entryHold - (roleValue >= 40 ? space * 0.4 : space) - redundancy
       - (own.bench.length ? 30 * finishing : 0);
   }
   if (action.type === 'attach_energy') {
@@ -1252,10 +1340,26 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // even when its damage is small, so it counts toward readiness here.
     const lockValue = disruptionValue(candidate, own, opponent, null, runtime);
     // Hold back future attackers when there is no attack to use immediately.
-    // Sort by public prize exposure, preserving selection order on a tie.
-    const score = ready ? ready + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
+    // With no ready attack, promote a wall: few Prizes, enough HP to
+    // survive the reply, and little invested Energy or attack potential
+    // to lose, so the Bench can rebuild behind it instead of feeding the
+    // next attacker to the opponent. Playtest 2026-12-21.
+    const invested = resolvedUnits(candidate, runtime).length;
+    // A weak ready attack is not a reason to promote: feeding a
+    // developing line (evolutions still to come, Energy already
+    // invested) to a reply knockout for small damage loses the next
+    // attacker. Only a meaningful attack (a knockout or heavy damage,
+    // reward scale ~45+) or a disruption lock earns the Active spot
+    // outright; otherwise the candidate is scored as a wall, with the
+    // small attack as minor credit and the developing line protected.
+    // Playtest 2026-12-21.
+    const meaningful = ready >= 45;
+    const developing = (own.strategyDeckProfile?.evolutionLines?.[candidate.species || candidate.name] || 0) > 0;
+    const score = meaningful ? ready + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
       : lockValue > 0 ? lockValue * 0.8 - 20 * prizes(candidate) - (exposed ? 30 : 0)
-      : -60 * prizes(candidate) - (exposed ? 15 : 0);
+      : -60 * prizes(candidate) + 0.18 * hp(candidate) - 14 * invested - 0.12 * power
+        + ready * 0.5 - (developing ? 25 : 0)
+        + (exposed ? -15 - 20 * prizes(candidate) - 10 * invested : 18);
     if (!best || score > best.score) best = { score, action };
   }
   return best?.action;
@@ -1489,6 +1593,10 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
     }
     const own = g.players.find(side => side.id === actor), opponent = g.players.find(side => side.id !== actor);
     if (!own?.active || !opponent?.active) return normal;
+    const expiring = expiringEntryAbility(g, own, legalActions, runtime);
+    if (expiring) return expiring;
+    const evolveFirst = evolveActiveBeforeAttack(g, own, opponent, legalActions, runtime);
+    if (evolveFirst) return evolveFirst;
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g,own,opponent,runtime,input.priorStrategy);
@@ -2591,6 +2699,10 @@ function chooseTacticalCandidateCore(input) {
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
   if(gate.win)return gate.win;
   input={...input,legalActions:gate.actions};
+  const expiringEntry=expiringEntryAbility(g,g.players.find(p=>p.id===actor),input.legalActions,runtime);
+  if(expiringEntry)return expiringEntry;
+  const evolveFirst=evolveActiveBeforeAttack(g,g.players.find(p=>p.id===actor),g.players.find(p=>p.id!==actor),input.legalActions,runtime);
+  if(evolveFirst)return evolveFirst;
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(holdPrematureSelfKO(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime),runtime);
   input=conserveProtectionBench(input,runtime);
   const early=openingResource(input,runtime);
@@ -4099,6 +4211,11 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   input=conserveProtectionBench(input,runtime);
   const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true),runtime,expired);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
+  if(normal?.type==='use_ability'&&expiringEntryAbility(input.observation,
+    input.observation.players.find(p=>p.id===input.observation.turnPlayer),[normal],runtime))return normal;
+  if(normal?.type==='evolve'&&evolveActiveBeforeAttack(input.observation,
+    input.observation.players.find(p=>p.id===input.observation.turnPlayer),
+    input.observation.players.find(p=>p.id!==input.observation.turnPlayer),[normal],runtime))return normal;
   if(expired())return normal;
   const expiring=chooseExpiringEvolutionAcceleration(input,normal,runtime,expired);
   if(expiring!==normal){onProgress(expiring,{reason:'expiring_evolution_acceleration',transitions:0,depth:0});return expiring;}
