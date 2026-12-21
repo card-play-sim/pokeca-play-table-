@@ -1101,6 +1101,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const deployed = field(own).filter(c => (c.species || c.name) === species).length;
     const evolutionInHand = own.hand.some(c => c.kind === 'pokemon' && c.evolvesFrom === species);
     let roleValue = 0;
+    let entryHold = 0;
     if (role.entry) {
       // A hand-entry trigger pays immediately, unlike a deferred line: a
       // deck search or draw on entry is worth roughly the card it finds,
@@ -1114,7 +1115,26 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
         .flatMap(a => a.plan?.commands || []);
       const findsCard = entryCommands.includes('SEARCH_DECK') || entryCommands.includes('DRAW');
       const deckLeft = Number.isInteger(own.deckCount) ? own.deckCount : 20;
-      roleValue = Math.max(roleValue, findsCard ? 26 + 24 * Math.min(1, deckLeft / 10) : 26);
+      // A search-entry Pokemon is a reserve, not a default Bench play:
+      // benching it spends a Bench slot and exposes its Prizes, so it is
+      // only worth that when the hand is actually in trouble (no
+      // Supporter to play, a thin hand, no Energy for an Active that
+      // cannot attack, an empty Bench) or the searched card is the
+      // decisive play. With a comfortable hand it stays in hand.
+      const supporterGap = !own.turnLimits?.supporterUsed
+        && !own.hand.some(c => c.cardType === 'SUPPORTER');
+      const activeStuck = own.active && !own.hand.some(c => c.kind === 'energy')
+        && !cardAttacks(own.active, runtime).some(a => Array.isArray(a.cost)
+          && attackMissing(a.cost, resolvedUnits(own.active, runtime)) === 0
+          && ((printedDamageEstimate(a).damage || 0) > 0 || DISRUPTION_BASE[a.plan?.mechanic]));
+      const handInTrouble = supporterGap || own.hand.length <= 4 || activeStuck
+        || own.bench.length === 0;
+      if (findsCard && !handInTrouble) {
+        roleValue = Math.max(roleValue, 6);
+        entryHold = 20 + 16 * Math.max(0, prizes(card) - 1);
+      } else {
+        roleValue = Math.max(roleValue, findsCard ? 26 + 24 * Math.min(1, deckLeft / 10) : 26);
+      }
     }
     if (supportRole(card, runtime)) roleValue = Math.max(roleValue, 36);
     if (role.strongLine) roleValue = Math.max(roleValue, 22);
@@ -1134,7 +1154,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const develop=phase==='setup'&&own.deckCount>=10&&own.bench.length<4&&deployed<2&&
       (role.strongLine&&evolves||role.support||evolutionInHand)&&own.prizes>2&&opponent.prizes>2;
     return (develop?24+redundancy*.75+space*.5:0)+(own.bench.length === 0 ? 95 : 8) + roleValue + lineValue + 10 * opening
-      - exposure - (roleValue >= 40 ? space * 0.4 : space) - redundancy
+      - exposure - entryHold - (roleValue >= 40 ? space * 0.4 : space) - redundancy
       - (own.bench.length ? 30 * finishing : 0);
   }
   if (action.type === 'attach_energy') {
@@ -1325,10 +1345,21 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // to lose, so the Bench can rebuild behind it instead of feeding the
     // next attacker to the opponent. Playtest 2026-12-21.
     const invested = resolvedUnits(candidate, runtime).length;
-    const score = ready ? ready + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
+    // A weak ready attack is not a reason to promote: feeding a
+    // developing line (evolutions still to come, Energy already
+    // invested) to a reply knockout for small damage loses the next
+    // attacker. Only a meaningful attack (a knockout or heavy damage,
+    // reward scale ~45+) or a disruption lock earns the Active spot
+    // outright; otherwise the candidate is scored as a wall, with the
+    // small attack as minor credit and the developing line protected.
+    // Playtest 2026-12-21.
+    const meaningful = ready >= 45;
+    const developing = (own.strategyDeckProfile?.evolutionLines?.[candidate.species || candidate.name] || 0) > 0;
+    const score = meaningful ? ready + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
       : lockValue > 0 ? lockValue * 0.8 - 20 * prizes(candidate) - (exposed ? 30 : 0)
       : -60 * prizes(candidate) + 0.18 * hp(candidate) - 14 * invested - 0.12 * power
-        + (exposed ? -15 : 18);
+        + ready * 0.5 - (developing ? 25 : 0)
+        + (exposed ? -15 - 20 * prizes(candidate) - 10 * invested : 18);
     if (!best || score > best.score) best = { score, action };
   }
   return best?.action;
