@@ -110,11 +110,45 @@ function policyAction(pkg) {
 
 // --- ICE servers ------------------------------------------------------------
 {
-  assert.ok(RT.buildIceServers(null)[0].urls.some(u => u.startsWith('stun:')));
+  const servers = RT.buildIceServers(null);
+  assert.ok(servers[0].urls.some(u => u.startsWith('stun:')));
+  // Independent STUN operators: one unreachable operator must not cost
+  // the srflx candidate (often the only usable path on a home Wi-Fi).
+  const stunHosts = new Set(servers.flatMap(s => s.urls).map(u => u.replace(/^stuns?:/, '').split(':')[0].split('.').slice(-2).join('.')));
+  assert.ok(stunHosts.size >= 2, 'STUN servers span multiple operators');
   const withTurn = RT.buildIceServers({ urls: 'turn:turn.example.invalid:3478', username: 'u', credential: 'p' });
-  assert.equal(withTurn.length, 2);
-  assert.equal(RT.buildIceServers({ urls: 'https://bad.example' }).length, 1);
+  assert.equal(withTurn.length, servers.length + 1);
+  assert.equal(RT.buildIceServers({ urls: 'https://bad.example' }).length, servers.length);
   console.log('PASS ICE server config');
+}
+
+// --- Candidate breakdown / failure guidance ----------------------------------
+// Same-Wi-Fi failure case (2026-12-22 playtest): both phones on one
+// Wi-Fi, ICE still failed. Chrome hides LAN addresses behind .local
+// mDNS host candidates that some Android browsers / routers cannot
+// resolve between devices, so the breakdown must tell that case apart.
+{
+  const mdnsOnly = 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=candidate:1 1 udp 1 abcd1234.local 5000 typ host\r\na=candidate:2 1 udp 1 abcd1234.local 5001 typ host\r\n';
+  const withSrflx = mdnsOnly + 'a=candidate:3 1 udp 1 203.0.113.9 5002 typ srflx raddr 192.168.0.2 rport 5000\r\n';
+  const lanIp = 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=candidate:1 1 udp 1 192.168.0.2 5000 typ host\r\n';
+  assert.equal(JSON.stringify(RT.candidateSummary(mdnsOnly)), JSON.stringify({ total: 2, hostIp: 0, hostMdns: 2, srflx: 0, relay: 0, prflx: 0, other: 0 }));
+  assert.equal(RT.candidateSummary(withSrflx).srflx, 1);
+  assert.equal(RT.candidateSummary(lanIp).hostIp, 1);
+  assert.equal(RT.candidateSummary('').total, 0);
+  assert.equal(RT.candidateSummary(null).total, 0);
+  // Decoded signals carry the breakdown for the failure guidance.
+  const decoded = RT.decodeSignal(RT.encodeSignal({ role: 'answer', sdp: { type: 'answer', sdp: withSrflx } }), 'answer');
+  assert.equal(decoded.candidateKinds.srflx, 1);
+  assert.equal(decoded.candidateKinds.hostMdns, 2);
+  // Guidance: .local-only side points at name resolution / isolation,
+  // no-candidate side at recreating, relay present stays silent.
+  assert.match(RT.connectionGuidance(RT.candidateSummary(mdnsOnly), RT.candidateSummary(withSrflx)), /名前を解決できない/);
+  assert.match(RT.connectionGuidance(RT.candidateSummary(''), null), /接続候補が作れていない/);
+  assert.match(RT.connectionGuidance(RT.candidateSummary(withSrflx), RT.candidateSummary(withSrflx)), /プライバシーセパレータ/);
+  const relay = withSrflx + 'a=candidate:4 1 udp 1 198.51.100.7 5003 typ relay\r\n';
+  assert.equal(RT.connectionGuidance(RT.candidateSummary(relay), RT.candidateSummary(relay)), '');
+  assert.equal(RT.connectionGuidance(null, null), '');
+  console.log('PASS candidate breakdown and failure guidance');
 }
 
 // --- Invitation / accept / start flow ---------------------------------------

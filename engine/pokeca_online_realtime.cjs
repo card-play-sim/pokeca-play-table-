@@ -25,8 +25,15 @@ const MESSAGE_FORMAT = 'pokeca-rtc-message';
 const MAX_SIGNAL_BYTES = 64 * 1024;
 const MAX_MESSAGE_BYTES = 2 * 1024 * 1024;
 
+// Several STUN servers from different operators: on a home Wi-Fi the
+// host candidates are mDNS names (.local) that some Android browsers /
+// routers cannot resolve between devices, so the server-reflexive
+// (srflx) candidate is often the only usable path. More independent
+// STUN servers make that candidate appear reliably and quickly, even
+// when one operator is unreachable from the player's network.
 const DEFAULT_ICE_SERVERS = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  { urls: ['stun:stun.cloudflare.com:3478'] }
 ];
 // TURN is optional and user-configured (no TURN server is bundled).
 // turn: { urls, username, credential } as in RTCIceServer.
@@ -81,6 +88,52 @@ function signalCandidates(input) {
   if (typeof sdpText !== 'string') return 0;
   return (sdpText.match(/^a=candidate:/gm) || []).length;
 }
+// Breakdown of the ICE candidates in an SDP by kind. The distinction
+// that matters on a home Wi-Fi: Chrome hides the LAN address behind an
+// mDNS name (xxxx.local) host candidate, and some Android browsers /
+// routers cannot resolve the peer's .local name, so two phones on the
+// same Wi-Fi can still fail to connect when neither side has a usable
+// srflx/relay candidate. The UI shows this breakdown when a connection
+// fails so the player can see which case they are in.
+function candidateSummary(input) {
+  const sdpText = typeof input === 'string' ? input : input?.sdp?.sdp;
+  const summary = { total: 0, hostIp: 0, hostMdns: 0, srflx: 0, relay: 0, prflx: 0, other: 0 };
+  if (typeof sdpText !== 'string') return summary;
+  for (const line of sdpText.split(/\r?\n/)) {
+    if (!line.startsWith('a=candidate:')) continue;
+    summary.total++;
+    const fields = line.slice('a=candidate:'.length).trim().split(/\s+/);
+    const address = fields[4] || '';
+    const typIndex = fields.indexOf('typ');
+    const type = typIndex >= 0 ? fields[typIndex + 1] : '';
+    if (type === 'host') {
+      if (/\.local$/i.test(address)) summary.hostMdns++;
+      else summary.hostIp++;
+    } else if (type === 'srflx') summary.srflx++;
+    else if (type === 'relay') summary.relay++;
+    else if (type === 'prflx') summary.prflx++;
+    else summary.other++;
+  }
+  return summary;
+}
+// Plain-Japanese hint for a failed direct connection, derived from both
+// sides' candidate breakdowns (either may be null when unknown).
+// Returns '' when nothing specific can be said.
+function connectionGuidance(local, remote) {
+  const sides = [local, remote].filter(Boolean);
+  if (!sides.length) return '';
+  if (sides.some(s => s.total === 0)) {
+    return '接続候補が作れていない端末があります。回線を切り替えて作り直してください。';
+  }
+  const mdnsOnly = s => s.hostIp === 0 && s.srflx === 0 && s.relay === 0 && s.hostMdns > 0;
+  if (sides.some(mdnsOnly)) {
+    return '同じWi-Fiでも、端末同士で接続先の名前を解決できない組み合わせのようです。片方の端末をモバイル回線に切り替えるか、ルーターのプライバシーセパレータ（端末間通信の遮断）を切って、もう一度お試しください。';
+  }
+  if (sides.every(s => s.relay === 0)) {
+    return '同じWi-Fiの場合は、ルーターのプライバシーセパレータ（端末間通信の遮断）やゲスト用SSIDが原因のことがあります。両方の端末を同じ通常のSSIDにつないでお試しください。';
+  }
+  return '';
+}
 function tryDecodePayload(payload, expectedRole) {
   let body;
   try { body = JSON.parse(fromBase64Url(payload)); } catch { return { error: 'RTC_SIGNAL_PARSE' }; }
@@ -89,7 +142,7 @@ function tryDecodePayload(payload, expectedRole) {
   if (!['offer', 'answer'].includes(body.role)) return { error: 'RTC_SIGNAL_ROLE' };
   if (expectedRole && body.role !== expectedRole) return { error: 'RTC_SIGNAL_ROLE_MISMATCH:' + body.role };
   if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) return { error: 'RTC_SIGNAL_SDP' };
-  return { signal: { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null, offerId: body.offerId || null, candidates: signalCandidates(body.sdp.sdp) } };
+  return { signal: { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null, offerId: body.offerId || null, candidates: signalCandidates(body.sdp.sdp), candidateKinds: candidateSummary(body.sdp.sdp) } };
 }
 // Players paste whatever the chat app gave them: a full share URL, the
 // bare payload, a payload with line breaks, or a field where an old
@@ -432,6 +485,6 @@ function createSession({ seat, send, onEvent } = {}) {
 module.exports = {
   SIGNAL_FORMAT, SIGNAL_VERSION, MESSAGE_FORMAT,
   DEFAULT_ICE_SERVERS, buildIceServers,
-  encodeSignal, decodeSignal, signalUrl, signalCandidates, answerApplicationError,
+  encodeSignal, decodeSignal, signalUrl, signalCandidates, candidateSummary, connectionGuidance, answerApplicationError,
   createSession, isExtensionOf
 };
