@@ -373,7 +373,7 @@ function strategicRoutePlan(own,profile,runtime,prior){
      // Prior intent only breaks close comparisons. It is validated against
      // a current own-board route; it cannot introduce any legal action.
      const retained=typeof prior?.destination==='string'&&prior.destination.length<=100&&prior.destination===route.name;
-     const row={targetId:id(c),species:name(c),destination:route.name,steps:route.steps,missingEnergy:need,damage:estimate.damage,knownStages:route.held,score:score*(retained?1.05:1)};
+     const row={targetId:id(c),species:name(c),destination:route.name,steps:route.steps,missingEnergy:need,damage:estimate.damage,knownStages:route.held,score:score*(retained?1+.05*(prior.line?lineWeight():1):1)};
      if(!best||row.score>best.score)best=row;
    }
    if(best)rows.push(best);
@@ -509,6 +509,10 @@ function buildWinLine(g,own,enemy,profile,deck,runtime,previous){
 }
 
 function lineAdjustment(line,own,enemy,a,runtime){
+ const weight=lineWeight();
+ return weight?weight*rawLineAdjustment(line,own,enemy,a,runtime):0;
+}
+function rawLineAdjustment(line,own,enemy,a,runtime){
  if(!line||line.status==='stranded')return 0;
  const restore=line.status==='recover',ready=line.status==='ready';
  const boost=restore?42:24;
@@ -567,7 +571,13 @@ function previewScope(base){
  local.exchanges=new WeakMap();
  return local;
 }
+// Single tuning point. Safety applies to the whole comparison so a bonus
+// for a competing move cannot indirectly discount an urgent action.
+const WIN_LINE_WEIGHT = 1.5;
 let decisionStrategies;
+function lineWeight(){
+ return decisionStrategies?.urgent ? 0 : WIN_LINE_WEIGHT;
+}
 function strategyFor(g, own, opponent, runtime, prior) {
   if(decisionStrategies?.root===g)prior=decisionStrategies.prior;
   const cached = decisionStrategies?.get(g);
@@ -902,7 +912,7 @@ function exchangeWithPlan(g, actor, hit, move, runtime, budget) {
       DISRUPTION_BASE[own.active.attacks?.[move.attackIndex]?.plan?.mechanic])alignment=18;
     else if(line.status==='ready'&&speciesOf(own.active)!==line.main&&hit.damage<line.damage*.5)alignment=-14;
   }
-  return base+attackPlanBonus(g,actor,move,runtime)+alignment;
+  return base+attackPlanBonus(g,actor,move,runtime)+lineWeight()*alignment;
 }
 
 // Best public attack a side can answer with. previewAIOptions omits attacks
@@ -2267,7 +2277,7 @@ function chooseTreeCandidate(input,normal,runtime,{
   function make(state,first,depth,cost,committed=false){
     const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
     const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:16,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true});
-    const ranked=option.next.filter(a=>{if(!allowed.has(a.type)||a.referenceTrainerCoinStart)return false;const gain=repeatedEnergyMoveGain(side,a,runtime);return gain===null||gain>0.001;}).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
+    const ranked=depth>=maxDepth?[]:option.next.filter(a=>{if(!allowed.has(a.type)||a.referenceTrainerCoinStart)return false;const gain=repeatedEnergyMoveGain(side,a,runtime);return gain===null||gain>0.001;}).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
     const keys=new Set();
     const unique=ranked.filter(({action:a})=>{
       const e=a.type==='attach_energy'?side.hand[a.cardIndex]:null;
@@ -2916,7 +2926,12 @@ function chooseTacticalCandidateCore(input) {
   const started=clock(),expired=()=>clock()-started>=640;
   const runtime=standardRuntime || require('./pokeca_reference_effect_runtime');
   // Keep the canonical terminal gate before early/midgame preferences.
-  const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
+  const side=g.players.find(p=>p.id===actor),rival=g.players.find(p=>p.id!==actor);
+  // Reserve the entire public reply safety window, board-out and deck-out.
+  decisionStrategies.urgent=rival.prizes<=3||side.prizes<=2||!side.bench?.length||side.deckCount<=2;
+  const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{
+    expired:()=>clock()-started>=120,onUrgent:()=>{decisionStrategies.urgent=true;}
+  });
   if(gate.win)return gate.win;
   input={...input,legalActions:gate.actions};
   const expiringEntry=expiringEntryAbility(g,g.players.find(p=>p.id===actor),input.legalActions,runtime);
@@ -3499,13 +3514,13 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     const target=tool?field(own).find(c=>id(c)===a.targetInstanceId):a.target==='active'?own.active:own.bench[a.target];
     if(!target||energy&&(!energy.energyType||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')||
        !energy&&!tool||tool&&runtime.record(tool)?.mainPlan?.mechanic!=='TOOL_TERA_ANY_COST_DISCOUNT')return 0;
-    let best=0;
+    let best=0,before,after;
     for(const r of routes){
       if(expired())return 0;
       const steps=distance(target,r);if(!Number.isFinite(steps))continue;
       if(steps&&(target.energyCards||[]).some(e=>e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'))continue;
-      const before=runtime.energyUnits(target);
-      const after=energy?runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}):before;
+      before??=runtime.energyUnits(target);
+      after??=energy?runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}):before;
       for(const move of r.attacks){
         if(!move.cost.every(t=>colorless(t)||['草','炎','水','雷','超','闘','悪','鋼'].includes(t)))continue;
         const d=r.tera?discount(target.tools):0;
@@ -3559,7 +3574,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     damage=Math.max(damage,h.damage||0);
   }
   const ranked=input.legalActions.filter(a=>['attach_energy','attach_tool'].includes(a.type)).map(a=>({a,s:score(a)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
-  const top=ranked[0];if(!top||top.a===normal||top.s<=score(normal)+0.001||expired())return normal;
+  const top=ranked[0];if(!top||top.a===normal||top.s<=(ranked.find(x=>x.a===normal)?.s??0)+0.001||expired())return normal;
   function immediate(a){
     const next=runtime.previewAITransition(g,actor,a,{tactical:true});
     if(!next)return null;
