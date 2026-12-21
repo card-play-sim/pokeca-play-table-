@@ -2,17 +2,25 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const {loadTournamentDecks}=require('./teacher-ai/teacher-real-match-smoke.cjs');
 const seats=['ai','you'];
-function engine(dir){
+const weights={weak:0.5,medium:1,strong:1.5};
+const variant=process.argv[5];
+if(variant)assert(Object.hasOwn(weights,variant));
+function engine(dir,weight){
  const math=Object.create(Math),ctx={window:{},Math:math,performance,console,setTimeout};
  let code=fs.readFileSync(dir,'utf8');
+ if(weight!==undefined){
+  const marker=/const WIN_LINE_WEIGHT = [0-9.]+;/g;
+  assert.equal(code.match(marker)?.length,1);
+  code=code.replace(marker,'const WIN_LINE_WEIGHT = '+weight+';');
+ }
  vm.runInNewContext(code,ctx);
  return {e:ctx.window.Pokeca,math};
 }
-// node research/win-line-paired.cjs /path/to/main.bundle.js [shard index] [count]
+// node research/win-line-paired.cjs /path/to/main.bundle.js [shard index] [count] [weak|medium|strong]
 const shard=Number(process.argv[3]||0),count=Number(process.argv[4]||1);
 assert(Number.isInteger(shard)&&Number.isInteger(count)&&shard>=0&&shard<count&&count<=24);
 const current=engine('ui/engine.bundle.js'),base=engine(process.argv[2]);
-const policyVM=engine('ui/engine.bundle.js');
+const policyVM=engine('ui/engine.bundle.js',weights[variant]);
 
 function start(decks,seed,firstPlayer,startingBench={}){
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -71,7 +79,7 @@ async function step(m,id,policy,fn){
   return {n:a.length,p95:a[Math.ceil(a.length*.95)-1],max:a.at(-1)};
  });
  assert(Object.keys(states).length);
- console.log('SUMMARY',JSON.stringify({shard,states,counts,results:results.join(''),stats}));
+ console.log('SUMMARY',JSON.stringify({variant,shard,states,counts,results:results.join(''),stats}));
  for(const [metric,groups] of Object.entries({times,gateway}))for(const [seat,a] of groups.entries())
   console.log('SAMPLES',JSON.stringify({metric,seat,ms:a.map(x=>+x.toFixed(3))}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
