@@ -290,19 +290,20 @@ function policyCandidates(game, playerId, observation, actions) {
 }
 // Only public, deterministic terminal proofs can alter the AI menu. This
 // opt-in is used by the live application, not by human or replay dispatch.
-function publicTerminalSafety(observation,playerId,actions,{expired=()=>false}={}){
+function publicTerminalSafety(observation,playerId,actions,{expired=()=>false,onUrgent}={}){
  if(!observation?.referenceEffectValidation||observation.status!=='active'||observation.pendingPrizeSelection||observation.pendingReferenceChoice||observation.turnPlayer!==playerId||
     Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==playerId&&(p.hand?.length||p.strategyDeckProfile)))return {actions,win:null};
  const runtime=require('./pokeca_reference_effect_runtime');
  const losses=new Set();
  for(const a of actions){
-  if(expired())break;
+  if(expired()){onUrgent?.();break;}
   if(!['attack_turn','use_ability','discard_fossil','end_turn'].includes(a.type))continue;
   try{
    const result=runtime.previewAITerminal(observation,playerId,a);
    if(result?.outcome==='win')return {actions:[a],win:a};
    if(result?.outcome==='loss')losses.add(a);
-  }catch(_){/* Unknown does not imply either win or loss. */}
+   if(result?.taken>0||result?.knockouts>0||result?.outcome==='loss')onUrgent?.();
+  }catch(_){onUrgent?.();/* Unknown does not imply either win or loss. */}
  }
  const safe=actions.filter(a=>!losses.has(a));
  return {actions:safe.length?safe:actions,win:null};
