@@ -14,10 +14,26 @@ window.PokecaMobileBuild='263';
   let standardReceiptSession=null,standardReceipts=[];
   function standardChoice(input,session){
     if(standardReceiptSession!==session){standardReceiptSession=session;standardReceipts=[];}
-    const action=Pokeca.chooseTacticalCandidate({...input,priorStrategy:priorStrategy(standardReceipts.at(-1))});
+    const last=standardReceipts.at(-1);
+    const intent=last?.line?{destination:last.line.main,line:last.line}:priorStrategy(last);
+    const action=Pokeca.chooseTacticalCandidate({...input,priorStrategy:intent});
     const receipt=Pokeca.getStrategicDecisionReceipt?.(action);
     if(receipt){standardReceipts.push({turnNumber:input.observation.turnNumber,...receipt});if(standardReceipts.length>2000)standardReceipts.shift();}
     return action;
+  }
+  function winLinePanel(){
+    if(!validationUI||standardReceiptSession!==port.getSessionId())return '';
+    const latest=standardReceipts.at(-1),line=latest?.line;
+    if(!line)return '<p>標準AIの計画はまだありません。</p>';
+    const style={control:'妨害',aggro:'速攻',balanced:'バランス',evolution:'進化'}[line.style];
+    const status={ready:'攻撃準備完了',build:'育成中',recover:'立て直し中',stranded:'代替ルート待ち'}[line.status];
+    const reason={opening:'初期計画',exhausted:'主軸の育成が困難',race:'相手の勝利が近い',available:'新しいルートを確保'}[line.cause];
+    const secondary=line.backup?line.backup+(line.secondary==='decoy'?'（おとり）':'（切り替え先）'):'同じ系統の後続';
+    return '<section id="ai-win-line" class="log-overview"><strong>標準AIの勝ち筋 · '+esc(style)+'型</strong>'+
+      '<p>'+esc('計画 '+line.revision+' ／ '+reason+' ／ '+status+'（ターン '+latest.turnNumber+' 判断時）')+'</p>'+
+      '<p>'+esc(line.path.join(' → ')+' ／ 目標ターン '+line.deadline+' ／ 残り進化 '+line.steps+'・必要エネ '+line.need)+'</p>'+
+      '<p>'+esc('サイド '+line.prizeOrder.join(' → ')+' ／ 次の目標 '+line.nextPrize+'枚')+'</p>'+
+      '<p>'+esc('第2軸 '+secondary)+'</p></section>';
   }
   function priorStrategy(receipt){
     const destination=(receipt?.strategy||receipt)?.plan?.primary?.destination;
@@ -2030,7 +2046,7 @@ window.PokecaMobileBuild='263';
     const logClass=e=>e.player==='ai'?'log-opponent':'log-self';
     const overview=highlights.length?highlights.map(e=>'<div class="log-highlight '+logClass(e)+'"><span class="log-player">'+(e.player==='ai'?'相手':'自分')+'</span><span class="log-description">'+esc(describe(e))+'</span></div>').join(''):'<p>まだ主な行動はありません。</p>';
     const rows=groups.map((g,i)=>'<details class="log-turn '+(g.player==='相手'?'log-turn-opponent':'log-turn-self')+'" '+(i<2?'open':'')+'><summary><strong>ターン '+esc(g.turn)+' · '+g.player+'</strong><span>'+g.events.length+'件</span></summary><ol class="log-events">'+g.events.map(e=>'<li class="'+(relevant(e)?'log-important':'log-minor')+' '+logClass(e)+'"><span class="log-event-label">'+(e.player==='ai'?'相手':'自分')+'</span><span>'+esc(describe(e))+'</span></li>').join('')+'</ol></details>').join('');
-    openSheet('対戦履歴',`<button type="button" class="primary" id="export-log" style="width:100%">↓ ログをダウンロード（JSON）</button><div class="menu-list"><button type="button" id="copy-match-log">ログをコピー（ChatGPTに貼り付け）</button><button type="button" id="share-match-log">ログファイルを共有</button></div><p>ChatGPTには保存したJSONを添付、またはコピーしたログを貼り付けてください。</p><div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div>${validationUI?'<details class="log-export"><summary>研究用（開発者向け）</summary><div class="menu-list">':''}${validationUI?'<button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button>':''}${validationUI?'</div></details>':''}`);
+    openSheet('対戦履歴',`${validationUI?winLinePanel():''}<button type="button" class="primary" id="export-log" style="width:100%">↓ ログをダウンロード（JSON）</button><div class="menu-list"><button type="button" id="copy-match-log">ログをコピー（ChatGPTに貼り付け）</button><button type="button" id="share-match-log">ログファイルを共有</button></div><p>ChatGPTには保存したJSONを添付、またはコピーしたログを貼り付けてください。</p><div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div>${validationUI?'<details class="log-export"><summary>研究用（開発者向け）</summary><div class="menu-list">':''}${validationUI?'<button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button>':''}${validationUI?'</div></details>':''}`);
     if(validationUI){$('research-open').onclick=researchHistory;$('export-research').onclick=()=>downloadJSON(port.getResearchLog(),'pokeca-research-'+port.getResearchLog().matchId+'.json');}
     $('export-log').onclick=downloadMatchLog;
     $('copy-match-log').onclick=copyMatchLog;

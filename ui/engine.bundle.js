@@ -9688,8 +9688,190 @@ function strategicRoutePlan(own,profile,runtime,prior){
  return {primary,backup,control,draw,continuity:typeof prior?.destination!=='string'?'new':primary?.destination===prior.destination?'maintained':primary?'changed':'unavailable'};
 }
 
+// The commitment is serializable and travels with the standard player's
+// receipt. Only the status and progress cursor change on ordinary moves.
+const speciesOf=c=>c?.species||c?.name;
+function lineProgress(axis,own,runtime){
+ const board=field(own);
+ let best=null;
+ for(const c of board){
+  const index=axis.path.indexOf(speciesOf(c));
+  if(index<0||!hp(c))continue;
+  const units=resolvedUnits(c,runtime);
+  const need=attackMissing(axis.cost,units);
+  const steps=axis.path.length-index-1;
+  const gap=steps+need;
+  if(!best||gap<best.gap||gap===best.gap&&index>best.index)
+    best={card:c,index,need,steps,gap,units};
+ }
+ return best||{card:null,index:-1,need:axis.cost.length,steps:axis.path.length,
+   gap:axis.path.length+axis.cost.length,units:[]};
+}
+
+function lineBlocked(axis,progress,own,profile){
+ // Unseen cards are not treated as known prizes. Only public exhaustion
+ // or a board that cannot accommodate a replacement forces a pivot.
+ if(!progress.card&&own.bench.length>=5&&!own.bench.some(c=>c.teraBenchProtection))return true;
+ const missing=axis.path.slice(progress.index+1);
+ for(const name of missing){
+  if(own.hand.some(c=>speciesOf(c)===name))continue;
+  const total=profile.pokemonCopies?.[name];
+  if(own.deckCount===0||total&&own.discard.filter(c=>speciesOf(c)===name).length>=total)return true;
+ }
+ if(progress.need&&own.deckCount===0){
+  const available=own.hand.filter(c=>c.kind==='energy').map(c=>[c.energyType]);
+  if(attackMissing(axis.cost,progress.units.concat(available))>0)return true;
+ }
+ return false;
+}
+
+function prizeRoute(enemy,left,style,damage){
+ const visible=field(enemy).map(c=>({count:prizes(c),hp:hp(c)}));
+ visible.sort((a,b)=>{
+  const priority=x=>(x.hp<=damage?4:0)+(style==='control'?-x.hp/200:x.count);
+  return priority(b)-priority(a);
+ });
+ const route=[];
+ while(left>0){
+  const count=Math.min(left,Math.max(1,visible.shift()?.count||(style==='control'?1:2)));
+  route.push(count);left-=count;
+ }
+ return route;
+}
+
+function lineResources(own){
+ return JSON.stringify([field(own).map(speciesOf),own.discard.length,own.deckCount,own.hand.length]);
+}
+function buildWinLine(g,own,enemy,profile,deck,runtime,previous){
+ const routes=profile.planningRoutes||profile.attackRoutes||[];
+ if(!routes.length)return null;
+ const style=profile.openingRoles?.control||profile.openingRoles?.counter&&profile.openingRoles?.checkup?
+   'control':deck==='pressure'?'aggro':deck;
+ const prior=previous?.version===1&&previous.actor===own.id&&
+   Array.isArray(previous.path)&&Array.isArray(previous.cost)&&Array.isArray(previous.prizeOrder)&&
+   routes.some(r=>r.name===previous.main&&r.attacks?.some(a=>a.damage===previous.damage&&
+     JSON.stringify(a.cost)===JSON.stringify(previous.cost)))?previous:null;
+ let line=prior,progress=prior&&lineProgress(prior,own,runtime);
+ const blocked=prior&&lineBlocked(prior,progress,own,profile);
+ // Losing the primary with a short opposing prize clock can leave no
+ // time for multiple evolutions. Prefer a real, ready alternative then.
+ const urgent=prior&&!progress.card&&prior.onBoard&&enemy.prizes<=2;
+ if(prior?.status==='stranded'&&blocked&&prior.resources===lineResources(own))return prior;
+ if(!prior||blocked||urgent||prior.status==='stranded'){
+  const options=[];
+  for(const route of routes){
+   if(!route.name)continue;
+   const path=[route.name];
+   for(let from=route.from;from&&path.length<3&&!path.includes(from);){
+    path.unshift(from);from=routes.find(r=>r.name===from)?.from;
+   }
+   for(const attack of route.attacks||[]){
+    if(!Array.isArray(attack.cost)||!(attack.damage>0))continue;
+    const axis={main:route.name,path,cost:attack.cost,damage:attack.damage};
+    const p=lineProgress(axis,own,runtime);
+    if(lineBlocked(axis,p,own,profile))continue;
+    const absent=attack.cost.some(t=>!colorless(t)&&!profile.energy?.[t]&&!p.units.some(u=>u.includes(t)));
+    const copies=Math.min(4,profile.pokemonCopies?.[axis.main]||1);
+    const score=axis.damage*(absent ? .25 : 1)/(1+p.need*(style==='aggro' ? .26 : .11)+p.steps*.1)
+      +copies*8+(p.card?26:0)+(p.gap===0?35:0)+(urgent&&p.gap===0?200:0);
+    options.push({axis,p,score});
+   }
+  }
+  options.sort((a,b)=>b.score-a.score);
+  const first=options[0];
+  if(!first)return prior?{...prior,status:'stranded',resources:lineResources(own)}:null;
+  if(!prior||blocked||urgent&&!first.p.gap||prior.status==='stranded'){
+   const second=options.find(o=>!o.axis.path.some(n=>first.axis.path.includes(n)));
+   const screen=field(own).find(c=>!first.axis.path.includes(speciesOf(c))&&prizes(c)===1&&
+      c.attacks?.some(a=>DISRUPTION_BASE[a.plan?.mechanic]));
+   progress=first.p;
+   const lead=Math.max(progress.steps,Math.max(0,progress.need-Number(!own.normalEnergyAttached)));
+   line={version:1,actor:own.id,revision:(prior?.revision||0)+1,style,...first.axis,
+     backup:screen?speciesOf(screen):second?.axis.main||null,
+     secondary:screen?'decoy':second?'switch':'reserve',
+     secondaryPath:screen?[speciesOf(screen)]:second?.axis.path||[],
+     created:g.turnNumber,deadline:g.turnNumber+2*lead,
+     startPrizes:own.prizes,prizeOrder:prizeRoute(enemy,own.prizes,style,first.axis.damage),
+     cause:blocked?'exhausted':urgent?'race':prior?'available':'opening'};
+  }
+ }
+ let taken=Math.max(0,line.startPrizes-own.prizes),cursor=0;
+ while(cursor<line.prizeOrder.length&&taken>=line.prizeOrder[cursor])taken-=line.prizeOrder[cursor++];
+ const nextPrize=Math.min(own.prizes,Math.max(1,(line.prizeOrder[cursor]||1)-taken));
+ const lostGround=line===prior&&progress.gap>prior.gap;
+ const nextStage=line.path[progress.index+1];
+ const canImprove=own.hand.some(c=>nextStage&&speciesOf(c)===nextStage||
+    progress.need&&c.kind==='energy'&&attackMissing(line.cost,progress.units.concat([[c.energyType]]))<progress.need);
+ const stalled=!canImprove&&progress.gap>0;
+ const recovering=lostGround||line===prior&&prior.status==='recover'&&progress.gap>prior.bestGap||
+    stalled&&(own.hand.length<=3||g.turnNumber>=line.deadline);
+ return {...line,cursor,nextPrize,onBoard:!!progress.card,gap:progress.gap,
+   bestGap:Math.min(line.bestGap??Infinity,progress.gap),need:progress.need,steps:progress.steps,
+   status:!progress.gap?'ready':recovering?'recover':'build'};
+}
+
+function lineAdjustment(line,own,enemy,a,runtime){
+ if(!line||line.status==='stranded')return 0;
+ const restore=line.status==='recover',ready=line.status==='ready';
+ const boost=restore?42:24;
+ if(a.type==='bench_basic'||a.type==='evolve'){
+  const c=own.hand.find(h=>id(h)===a.cardId);
+  if(!c)return 0;
+  const name=speciesOf(c);
+  if(line.path.includes(name))return ready?7:boost;
+  if(line.secondaryPath.includes(name))return ready||line.secondary==='decoy'?16:4;
+  return !ready&&a.type==='bench_basic'&&own.bench.length>=3?-16:0;
+ }
+ if(a.type==='attach_energy'){
+  const target=a.target==='active'?own.active:own.bench[a.target],energy=own.hand[a.cardIndex];
+  if(!target||!energy?.energyType||energy.isSpecial)return 0;
+  const units=resolvedUnits(target,runtime),after=units.concat([[energy.energyType]]);
+  if(line.path.includes(speciesOf(target))&&attackMissing(line.cost,after)<attackMissing(line.cost,units))
+    return boost;
+  if(ready)return line.secondary==='switch'&&line.secondaryPath.includes(speciesOf(target))?16:0;
+  // Keep immediate attacks and enabling retreats available.
+  if(target===own.active)return 0;
+  return -14;
+ }
+ if(['play_item','play_supporter','use_ability'].includes(a.type)){
+  const commands=effectPlan(own,a,runtime)?.commands||[];
+  if(restore&&(commands.includes('SEARCH_DECK')||commands.includes('DRAW'))&&own.deckCount>4)return 22;
+  if(commands.includes('FORCE_SWITCH')){
+   const target=enemy.bench.find(c=>id(c)===a.selections?.bench?.[0]);
+   if(ready&&target&&hp(target)<=line.damage)return prizes(target)>=line.nextPrize?24:4;
+  }
+ }
+ if(a.type==='retreat'){
+  const to=own.bench.find(c=>id(c)===a.benchInstanceId);
+  if(ready&&speciesOf(to)===line.main)return 18;
+  if(!ready&&line.secondary==='decoy'&&speciesOf(to)===line.backup)return 14;
+ }
+ return 0;
+}
+
+// Reuse deterministic public previews between route ranking and the
+// tactical guards. The wrapper is discarded at the end of this decision.
+let standardRuntime;
+function previewScope(base){
+ const local=Object.create(base);
+ for(const key of ['previewAITransition','previewAIAttack','previewAIOptions','previewAITerminal']){
+  if(typeof base[key]!=='function')continue;
+  const positions=new WeakMap();
+  local[key]=(state,...args)=>{
+   if(!state)return base[key](state,...args);
+   let entries=positions.get(state);
+   if(!entries){entries=new Map();positions.set(state,entries);}
+   const keyArgs=JSON.stringify(args);
+   if(!entries.has(keyArgs))entries.set(keyArgs,base[key](state,...args));
+   return entries.get(keyArgs);
+  };
+ }
+ local.exchanges=new WeakMap();
+ return local;
+}
 let decisionStrategies;
 function strategyFor(g, own, opponent, runtime, prior) {
+  if(decisionStrategies?.root===g)prior=decisionStrategies.prior;
   const cached = decisionStrategies?.get(g);
   if (cached && cached.own === own && cached.prior === prior) return cached.result;
   const result = computeStrategy(g,own,opponent,runtime,prior);
@@ -9706,7 +9888,10 @@ function computeStrategy(g, own, opponent, runtime, prior) {
   const phase = objective.phase;
   const deck = profile.evolutions >= 3 && profile.evolutions * 2 >= profile.basics ? 'evolution' :
     profile.fastBasics >= 3 && profile.fastBasics * 2 >= profile.basics ? 'pressure' : 'balanced';
-  return { phase, objective, plan:strategicRoutePlan(own,profile,runtime,prior), deck, profile, behind: own.prizes > opponent.prizes };
+  const line=decisionStrategies?.root===g&&profile.size===60?
+    buildWinLine(g,own,opponent,profile,deck,runtime,prior?.line):null;
+  if(decisionStrategies?.root===g)decisionStrategies.line=line;
+  return { phase, objective, line, plan:strategicRoutePlan(own,profile,runtime,prior), deck, profile, behind: own.prizes > opponent.prizes };
 }
 
 // Attack potential depends only on the print, attached units, hypothetical
@@ -10008,7 +10193,18 @@ function attackPlanBonus(g, actor, move, runtime) {
   return bonus;
 }
 function exchangeWithPlan(g, actor, hit, move, runtime, budget) {
-  return publicExchange(g, actor, hit, runtime, budget) + (hit?.win ? 0 : attackPlanBonus(g, actor, move, runtime));
+  const base=publicExchange(g,actor,hit,runtime,budget);
+  if(hit?.win)return base;
+  const line=decisionStrategies?.line;
+  let alignment=0;
+  if(line&&hit?.exact&&base>-500){
+    const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+    if(hit.damage>=hp(enemy.active))alignment=(hit.prizes??prizes(enemy.active))>=line.nextPrize?16:4;
+    else if(line.status!=='ready'&&line.secondary==='decoy'&&speciesOf(own.active)===line.backup&&
+      DISRUPTION_BASE[own.active.attacks?.[move.attackIndex]?.plan?.mechanic])alignment=18;
+    else if(line.status==='ready'&&speciesOf(own.active)!==line.main&&hit.damage<line.damage*.5)alignment=-14;
+  }
+  return base+attackPlanBonus(g,actor,move,runtime)+alignment;
 }
 
 // Best public attack a side can answer with. previewAIOptions omits attacks
@@ -10116,6 +10312,20 @@ function afterDamage(g, actor, hit, promotes) {
 }
 
 function publicExchange(g, actor, hit, runtime, budget) {
+  if(!runtime.exchanges)return computeExchange(g,actor,hit,runtime,budget);
+  let scores=runtime.exchanges.get(g);
+  if(!scores){scores=new Map();runtime.exchanges.set(g,scores);}
+  const key=JSON.stringify([actor,hit,budget.probes,budget.terminalThreats]);
+  if(scores.has(key)){
+    const entry=scores.get(key);
+    budget.probes=entry.left;
+    return entry.score;
+  }
+  const score=computeExchange(g,actor,hit,runtime,budget);
+  scores.set(key,{score,left:budget.probes});
+  return score;
+}
+function computeExchange(g, actor, hit, runtime, budget) {
   const own = g.players.find(side => side.id === actor);
   const opponent = g.players.find(side => side.id !== actor);
   const initial = attackReward(hit, opponent.active, own.prizes);
@@ -10384,6 +10594,12 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
 }
 
 function preparationRank(g, own, opponent, action, strategy, runtime) {
+  const base=localPreparation(g,own,opponent,action,strategy,runtime);
+  if(!strategy.line||base<=0)return base;
+  const delta=lineAdjustment(strategy.line,own,opponent,action,runtime);
+  return base+Math.max(-base*.45,delta);
+}
+function localPreparation(g, own, opponent, action, strategy, runtime) {
   const { phase, deck, profile, behind } = strategy;
   const {setup:opening,finish:finishing}=strategy.objective?.priorities||{setup:0.33,finish:0.33};
   const supply = profile.energy;
@@ -10886,7 +11102,7 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
   }
   const normal = baseline.chooseBaseline(input);
   if (!g?.referenceEffectValidation || g.pendingPrizeSelection) return normal;
-  const runtime = require('./pokeca_reference_effect_runtime');
+  const runtime = standardRuntime || require('./pokeca_reference_effect_runtime');
   try {
     if (g.pendingReferenceChoice) {
       const choice = g.pendingReferenceChoice;
@@ -11842,17 +12058,21 @@ function strategicDecisionSummary(input,action,runtime,reason){
  const publicRoute=r=>r?{species:r.species===r.targetId?null:r.species,destination:r.destination===r.targetId?null:r.destination,steps:r.steps,missingEnergy:r.missingEnergy,knownStages:r.knownStages}:null;
  const plan={primary:publicRoute(strategy.plan?.primary),backup:publicRoute(strategy.plan?.backup),control:strategy.plan?.control,draw:strategy.plan?.draw,continuity:strategy.plan?.continuity};
  const itemLock=action.type==='attack_turn'&&runtime.record(own.active)?.attacks?.[action.attackIndex]?.plan?.mechanic==='ITEM_LOCK';
- return {schema:2,...objective,plan,action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
+ return {schema:2,...objective,plan,...(strategy.line?{line:strategy.line}:{}),action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
 }
 function getStrategicDecisionReceipt(action){return strategicReceipts.get(action)||null;}
 function chooseTacticalCandidate(input){
- const previous = decisionStrategies;
+ const previous = decisionStrategies,oldRuntime=standardRuntime;
  decisionStrategies = new WeakMap();
+ decisionStrategies.root=input.observation;
+ decisionStrategies.prior=input.priorStrategy;
+ standardRuntime=previewScope(require('./pokeca_reference_effect_runtime'));
  try { return standardDecision(input); }
- finally { decisionStrategies = previous; }
+ finally { decisionStrategies = previous; standardRuntime=oldRuntime; }
 }
 function standardDecision(input){
  const action=chooseTacticalCandidateCore(input);
+ strategicReceipts.delete(action);
  try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'));if(receipt)strategicReceipts.set(action,receipt);}catch{}
  return action;
 }
@@ -11996,7 +12216,7 @@ function chooseTacticalCandidateCore(input) {
   // Allow an in-flight synchronous preview and receipt generation to finish
   // inside the standard policy's 900 ms wall-clock target.
   const started=clock(),expired=()=>clock()-started>=640;
-  const runtime=require('./pokeca_reference_effect_runtime');
+  const runtime=standardRuntime || require('./pokeca_reference_effect_runtime');
   // Keep the canonical terminal gate before early/midgame preferences.
   const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
   if(gate.win)return gate.win;
@@ -12061,7 +12281,7 @@ function chooseTacticalBase(input,expired=()=>false) {
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
   }
   try{
-    const runtime=require('./pokeca_reference_effect_runtime');
+    const runtime=standardRuntime || require('./pokeca_reference_effect_runtime');
     // Choose among genuinely useful routing candidates instead of the first
     // legal attachment target. Preserve non-routing decisions for tree search.
     if(repeatedEnergyMoveGain(input.observation.players.find(p=>p.id===input.observation.turnPlayer),normal,runtime)>0){
@@ -12550,6 +12770,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
      g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||expired())return normal;
+  if(!input.legalActions.some(a=>a.type==='attach_energy'||a.type==='attach_tool'))return normal;
+  const line=strategyFor(g,own,enemy,runtime,input.priorStrategy).line;
   const name=c=>c.species||c.name;
   const visible=field(own).concat(own.hand.filter(c=>c.kind==='pokemon'));
   const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),
@@ -12626,8 +12848,9 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
       }
     }
     const value=Math.max(best,role);
+    const alignment=value>0&&energy?lineAdjustment(line,own,enemy,a,runtime):0;
     if(value>0&&energy&&target!==own.active&&earlyCounterExposure(g,own,enemy,target,runtime,expired))return value*0.2;
-    return value;
+    return Math.max(0,value+alignment);
   }
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);let damage=0;const knockouts=[];
   for(const a of direct){
