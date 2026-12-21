@@ -105,7 +105,11 @@ async def main():
         await page.wait_for_function(
             'PokecaMobile.port.getSnapshot().players[1].active.damage===150', timeout=10000)
         state = await snap(page)
-        assert state['players'][0]['hand'].__len__() == info['hand'], 'declining the search adds no cards'
+        # The AI turn may already be over by the time the damage is
+        # observed; then the player's turn draw accounts for one card.
+        drawn = 1 if state.get('turnPlayer') == 'you' else 0
+        assert len(state['players'][0]['hand']) == info['hand'] + drawn, \
+            'declining the search adds no cards'
 
         # Accept: choose the search, then pick one card from the deck.
         info = await page.evaluate(SETUP)
@@ -120,7 +124,9 @@ async def main():
         await page.wait_for_function(
             'PokecaMobile.port.getSnapshot().players[1].active.damage===150', timeout=10000)
         state = await snap(page)
-        assert len(state['players'][0]['hand']) == info['hand'] + 1, 'accepting the search adds the chosen card'
+        drawn = 1 if state.get('turnPlayer') == 'you' else 0
+        assert len(state['players'][0]['hand']) == info['hand'] + 1 + drawn, \
+            'accepting the search adds the chosen card'
 
         # 320px width: buttons stay tappable and the sheet does not overflow.
         narrow = await browser.new_context(
