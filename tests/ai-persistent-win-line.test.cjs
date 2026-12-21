@@ -80,3 +80,32 @@ test('no plan on an unprojected opponent hand',()=>{
  const q={observation:{turnPlayer:'a',referenceEffectValidation:true,players:[base,{...enemy,hand:[energy]}]},legalActions:[end]};
  assert.equal(ai.getStrategicDecisionReceipt(ai.chooseTacticalCandidate(q)),null);
 });
+
+test('same board, different action with a retained objective',()=>{
+ const tempting=card('B',260,['炎','炎']);
+ const opening={...base,bench:[leader],strategyDeckProfile:ai.deckProfile([leader,tempting,wall,...Array(57).fill(energy)])};
+ const line=choose(opening,[end]).line;
+ const now={...opening,bench:[tempting,leader]};
+ assert.equal(choose(now,[attach(0),attach(1),end],undefined,5).action.target,0);
+ assert.equal(choose(now,[attach(0),attach(1),end],line,5).action.target,1);
+});
+test('standard UI restores the saved line, hides it normally and resets on session change',()=>{
+ const ui=fs.readFileSync('ui/mobile.js','utf8');
+ const block=ui.slice(ui.indexOf('  let standardReceiptSession='),ui.indexOf('  const proVersion='));
+ const make=validation=>new Function('Pokeca','port','validationUI','esc',block+
+  ';return {standardChoice,winLinePanel,save:()=>JSON.stringify(standardReceipts),restore:s=>{standardReceiptSession=1;standardReceipts=JSON.parse(s)}}')
+  (ai,{getSessionId:()=>1},validation,String);
+ const q={observation:{status:'active',turnPlayer:'a',turnNumber:1,referenceEffectValidation:true,players:[base,enemy]},legalActions:[end]};
+ const ui1=make(true);
+ ui1.standardChoice(q,1);
+ const ui2=make(true);
+ ui2.restore(ui1.save());
+ q.observation.turnNumber=7;
+ ui2.standardChoice(q,1);
+ assert.equal(JSON.parse(ui2.save()).at(-1).line.created,1);
+ assert.match(ui2.winLinePanel(),/標準AIの勝ち筋/);
+ const normal=make(false);normal.restore(ui2.save());
+ assert.equal(normal.winLinePanel(),'');
+ ui2.standardChoice(q,2);
+ assert.equal(JSON.parse(ui2.save()).at(-1).line.created,7);
+});
