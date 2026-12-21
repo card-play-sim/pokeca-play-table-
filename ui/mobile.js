@@ -1060,7 +1060,7 @@ window.PokecaMobileBuild='263';
   async function clearFinishedBattleData(){
     if(rtc?.channel)try{rtc.channel.close();}catch{}
     if(rtc?.pc)try{rtc.pc.close();}catch{}
-    rtc=null;onlineSession=null;onlineSave();
+    finishResume();rtc=null;onlineSession=null;onlineSave();
     selected=null;clearGesture();closeSheet();
     loadLiveGame(Pokeca.createPracticeGame());
     idlePracticeSessionId=port.getSessionId();
@@ -3878,6 +3878,11 @@ window.PokecaMobileBuild='263';
     if(phase==='connected'||phase==='failed')rtcClearConnectTimers();
     rtcRenderPhase();
     render();
+    if(phase==='failed'&&onlineSession?.mode==='realtime'&&onlineSession.pkg.stage==='playing'){
+      if(resumeFlow){
+        if(resumeFlow.attempt===rtc.pc)resumeFlow.retry();
+      }else if(location.hash==='#battle')showResume();
+    }
   }
   // Live-update the signal sheet's status line, waiting text, and the
   // failure guidance block. Safe to call when the sheet is closed.
@@ -3952,7 +3957,7 @@ window.PokecaMobileBuild='263';
     try{
       if(event.type==='verified'){
         if(rtc&&(rtc.interrupted||rtc.sync==='pending')){
-          rtc.interrupted=false;rtc.sync='ok';rtcSetPhase('connected','');
+          rtc.interrupted=false;rtc.sync='ok';rtcSetPhase('connected','');finishResume();
         }
         return;
       }
@@ -3970,7 +3975,11 @@ window.PokecaMobileBuild='263';
         if((event.pkg.stage==='playing'||event.pkg.stage==='finished')&&seat==='guest'&&previousStage==='accepted'){onlineGuestStartReveal(event.pkg,'realtime');return;}
         if(event.pkg.stage==='playing'||event.pkg.stage==='finished'){
           const current=onlineSession.pkg;
+          if(event.reason==='resume'&&location.hash==='#battle'&&OB().canonicalHashOfLocal(port.getSnapshot(),seat)===current.headHash){
+            finishResume();render();toast('つながりました。対戦を続けられます');return;
+          }
           await onlineLoad(current,seat,{protect:false});
+          finishResume();
           if(event.reason==='accept')toast('相手が参加しました。対戦開始です');
           else if(event.reason==='sync')toast('対戦の同期が完了しました');
         }
@@ -3984,7 +3993,7 @@ window.PokecaMobileBuild='263';
     channel.onopen=()=>{
       if(!current())return;
       owner.reopening=false;owner.interrupted=false;
-      owner.sync='pending';rtcSetPhase('connected','');owner.session.onConnected();
+      owner.sync='pending';rtcSetPhase('connected','');owner.session.onConnected({resume:owner.manualResume});owner.manualResume=false;
       const tick=()=>{
         if(!current()||channel.readyState!=='open')return;
         if(onlineSession?.pkg?.stage==='playing')rtcProbe();
@@ -4003,15 +4012,17 @@ window.PokecaMobileBuild='263';
       if(pc.connectionState!=='closed')toast('相手との接続を確認しています。対戦は端末に保存されています');
     };
     channel.onerror=()=>{if(rtc&&rtc.channel===channel)rtcSetPhase('failed','接続でエラーが発生しました。再接続をお試しください。');render();};
-    channel.onmessage=event=>{if(!rtc||rtc.channel!==channel)return;try{rtc.session.receive(String(event.data));}catch(error){if(rtc)rtc.sync='error';toast('受信データを確認できません：'+error.message);render();}};
+    channel.onmessage=event=>{if(!rtc||rtc.channel!==channel)return;try{rtc.session.receive(String(event.data));}catch(error){if(rtc)rtc.sync='error';if(resumeFlow){resumeFlow.retry();return;}toast('受信データを確認できません：'+error.message);render();}};
   }
   function rtcNewPeer(seat){
     rtcEnsureSession(seat);
     rtcClearConnectTimers();
+    rtc.manualResume=onlineSession?.mode==='realtime'&&onlineSession.pkg.stage==='playing'&&onlineSession.seat===seat;
     rtc.channel=null;rtc.interrupted=false;rtc.reopening=false;
     if(rtc.pc)try{rtc.pc.close();}catch{}
     const pc=new RTCPeerConnection({iceServers:RT().buildIceServers(rtcTurnConfig())});
     rtc.pc=pc;rtc.channel=null;rtc.phase='waiting';rtc.phaseReason='';
+    if(resumeFlow&&rtc.manualResume)resumeFlow.attempt=pc;
     const failDirect=()=>{rtcSetPhase('failed','直接接続できませんでした。回線の組み合わせによっては中継（TURN）設定が必要です。');toast('直接接続できませんでした。案内を確認してください');};
     const noteDisconnected=()=>{if(rtc.phase==='connected'||rtc.phase==='connecting'){
       rtc.interrupted=rtc.interrupted||rtc.channel?.readyState==='open';
@@ -4077,8 +4088,7 @@ window.PokecaMobileBuild='263';
     }catch{
       throw Error('この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください');
     }
-    rtcSetPhase('connecting');
-    rtcStartConnectTimer();
+    if(rtc.channel?.readyState!=='open'){rtcSetPhase('connecting');rtcStartConnectTimer();}
   }
   async function rtcGuestAnswer(text){
     const signal=RT().decodeSignal(text,'offer');
@@ -4222,10 +4232,112 @@ window.PokecaMobileBuild='263';
       onlineDeckPicker('リアルタイム対戦：自分のデッキ',spec=>onlineGuestSetupFlow(pkg,spec,'realtime'));
     };
   }
+  // A separate dialog leaves pending card selections and the board intact.
+  let resumeFlow=null;
+  function finishResume(){
+    if(!resumeFlow)return;
+    const flow=resumeFlow;resumeFlow=null;
+    clearTimeout(flow.timer);
+    flow.dialog.close();flow.dialog.remove();flow.returnButton.remove();
+  }
+  function showResume(start=false){
+    if(onlineSession?.mode!=='realtime'||onlineSession.pkg.stage!=='playing'||!rtc)return;
+    if(resumeFlow?.matchId!==onlineSession.pkg.matchId)finishResume();
+    if(resumeFlow){
+      if(!resumeFlow.dialog.open)resumeFlow.dialog.showModal();
+      if(start)resumeFlow.begin();
+      return;
+    }
+    const dialog=document.createElement('dialog'),returnButton=document.createElement('button');
+    const host=onlineSession.seat==='host',matchId=onlineSession.pkg.matchId;
+    const flow=resumeFlow={dialog,returnButton,matchId};
+    dialog.id='rtc-recovery';dialog.setAttribute('aria-labelledby','resume-title');
+    returnButton.id='resume-return';returnButton.textContent='つなぎ直す';returnButton.hidden=true;
+    document.body.append(dialog,returnButton);
+    returnButton.onclick=()=>{returnButton.hidden=true;dialog.showModal();};
+    dialog.oncancel=()=>{returnButton.hidden=false;};
+    const active=()=>resumeFlow===flow&&onlineSession?.pkg?.matchId===matchId;
+    function screen(step,title,guide,label,run,field=''){
+      if(!active())return;
+      clearTimeout(flow.timer);
+      dialog.innerHTML=`<p class="resume-step">${step?'手順 '+step+' / 3':'通信対戦'}</p>
+        <h2 id="resume-title" tabindex="-1">${title}</h2><p>${guide}</p>
+        ${field?'<textarea id="resume-text" aria-label="つなぎ直し用の文字" spellcheck="false" autocapitalize="off" rows="2"></textarea>':''}
+        <p id="resume-note" role="status"></p>
+        ${label?'<button id="resume-next" type="button">'+label+'</button>':''}
+        <button type="button" id="resume-hide" aria-label="対戦画面を見る">×</button>`;
+      $('resume-hide').onclick=()=>{dialog.close();returnButton.hidden=false;};
+      const box=$('resume-text'),button=$('resume-next'),note=$('resume-note');
+      if(box&&field==='out'){box.readOnly=true;box.value=flow.text;}
+      if(box&&field==='in')box.placeholder='ここを長押しして貼り付け';
+      if(button)button.onclick=async()=>{
+        if(button.disabled||!active())return;
+        button.disabled=true;
+        try{await run(box,note);}
+        catch{
+          if(active()&&note.isConnected)note.textContent='この対戦の最新の文字を、最初から最後まで貼り直してください。';
+        }finally{button.disabled=false;}
+      };
+      if(dialog.open)$('resume-title').focus();
+    }
+    function retry(){
+      flow.attempt=null;
+      screen(0,'つながりませんでした','対戦は残っています。回線を確認して、もう一度お試しください。','もう一度つなぎ直す',begin);
+    }
+    flow.retry=retry;
+    function waiting(){
+      screen(3,'相手を待っています','つながると自動で対戦に戻ります。このままお待ちください。');
+      flow.timer=setTimeout(()=>{if(active())retry();},60000);
+    }
+    function paste(){
+      screen(host?3:1,host?'返事を貼り付ける':'届いた文字を貼り付ける',
+        host?'相手から返事が届いたら、下の欄に貼り付けてください。':'相手から文字が届くまでお待ちください。届いたら下の欄に貼り付けてください。',
+        host?'対戦に戻る':'返事を作る',async box=>{
+          const text=box.value.trim();
+          const signal=RT().decodeSignal(text,host?'answer':'offer');
+          if(signal.matchId!==matchId||!signal.offerId)throw Error('wrong match');
+          if(host){
+            if(signal.offerId!==rtc.offerId)throw Error('old answer');
+            await rtcHostApplyAnswer(text);
+            if(active())waiting();
+          }else{
+            flow.text=await rtcGuestAnswer(text);
+            if(active())copyStep();
+          }
+        },'in');
+    }
+    function sendStep(){
+      screen(host?2:3,host?'相手に送る':'返事を送る',
+        host?'いつものメッセージアプリで、コピーした文字を相手に送ってください。送ったらこの画面に戻ります。':'コピーした返事を相手に送ってください。この画面に戻って待つと、自動で対戦が再開します。',
+        '送ったので次へ',host?paste:waiting);
+    }
+    function copyStep(){
+      screen(host?1:2,host?'文字をコピーする':'返事をコピーする',
+        '下のボタンで、対戦相手に送る文字をコピーします。','コピーする',async(box,note)=>{
+          if(await rtcCopyText(flow.text,box)){if(active())sendStep();return;}
+          note.textContent='文字を長押ししてすべてコピーし、下のボタンを押してください。';
+          $('resume-next').textContent='コピーしました';
+          $('resume-next').onclick=sendStep;
+        },'out');
+    }
+    async function begin(){
+      if(!active())return;
+      rtc.session.setPackage(onlineSession.pkg);
+      if(!host){paste();return;}
+      screen(1,'文字を準備しています','このまま少しお待ちください。');
+      try{flow.text=await rtcHostOffer();if(active())copyStep();}
+      catch{if(active())retry();}
+    }
+    flow.begin=begin;
+    screen(0,'接続が切れました',host?'対戦は残っています。相手とつなぎ直して、続きから遊べます。':'対戦は残っています。相手から文字が届くまでお待ちください。届いたら下のボタンを押してください。','つなぎ直す',begin);
+    dialog.showModal();
+    if(start)begin();
+  }
   async function rtcReconnect(){
     if(!onlineSession||onlineSession.mode!=='realtime')return;
     const seat=onlineSession.seat;
     rtcEnsureSession(seat);rtc.session.setPackage(onlineSession.pkg);
+    if(onlineSession.pkg.stage==='playing'){closeSheet();showResume(true);return;}
     if(seat==='host'){
       const showReconnect=async()=>{const fresh=await rtcHostOffer({restart:true});rtcSignalSheet({title:'リアルタイム対戦：再接続',body:'まず新しい接続情報を相手に送ってください。送れたら「送ったので次へ」を押してください。',payload:fresh,applyLabel:'応答を取り込む',onApply:text=>rtcHostApplyAnswer(text),onRegenerate:()=>showReconnect().catch(error=>toast(error.message)),role:'host'});};
       await showReconnect();
@@ -4259,7 +4371,7 @@ window.PokecaMobileBuild='263';
     const status=realtimeStored?`<p>${finished?'終了した対戦':'進行中'}：${esc(onlineMatchupLine(realtimeStored.pkg,realtimeStored.seat))}／あなたは${realtimeStored.seat==='host'?'ホスト':'ゲスト'}</p><p>${finished?esc(onlineStatusLine(realtimeStored.pkg,realtimeStored.seat)):'接続状態：'+esc(rtcStatusText())}</p>`:'<p>相手と直接つないで、その場で手を送り合えます。サーバーは使いません。</p>';
     openSheet('リアルタイム対戦',`${status}<div class="menu-list">${realtimeStored?`<button type="button" id="rtc-resume" class="primary">${finished?'結果を見る':'進行中の対戦を開く'}</button>${finished?'':'<button type="button" id="rtc-reconnect">再接続する</button>'}`:''}<button type="button" id="rtc-create" class="primary rtc-big">対戦を作る（招待する側）</button><button type="button" id="rtc-join">招待を受けて参加する</button><button type="button" id="rtc-turn">中継（TURN）設定${rtcTurnConfig()?'（設定済み）':''}</button>${realtimeStored?`<button type="button" id="rtc-discard">${finished?'終了した対戦のデータを消す':'進行中の通信対戦を破棄する'}</button>`:''}</div><p class="rtc-help">招待する側が接続情報を送り、相手が応答を返し、招待する側が取り込むと接続されます。画面の案内どおりに進めば大丈夫です。</p><p class="rtc-help">回線によっては直接繋がらない場合があります。その場合は招待を作り直すか、別の回線（Wi-Fiなど）でお試しください。中継（TURN）設定でつながる場合もあります。</p>`);
     $('rtc-turn').onclick=()=>rtcTurnSettings(()=>rtcMenu());
-    if(realtimeStored)$('rtc-resume').onclick=async()=>{try{onlineSession=realtimeStored;rtcEnsureSession(realtimeStored.seat);rtc.session.setPackage(realtimeStored.pkg);if(realtimeStored.pkg.stage==='accepted'){if(realtimeStored.seat==='host')onlineHostFinalizeFlow(realtimeStored.pkg,'realtime');else openSheet('リアルタイム対戦','<p>配置が終わりました。ホストの配置を待っています…</p><div class="menu-list"><button type="button" id="rtc-reconnect2">再接続する</button></div>'),$('rtc-reconnect2').onclick=()=>rtcReconnect().catch(error=>toast(error.message));}else if(realtimeStored.pkg.stage==='invitation'){await rtcReconnect();}else await onlineLoad(realtimeStored.pkg,realtimeStored.seat);}catch(error){toast(error.message);}};
+    if(realtimeStored)$('rtc-resume').onclick=async()=>{try{onlineSession=realtimeStored;rtcEnsureSession(realtimeStored.seat);rtc.session.setPackage(realtimeStored.pkg);if(realtimeStored.pkg.stage==='accepted'){if(realtimeStored.seat==='host')onlineHostFinalizeFlow(realtimeStored.pkg,'realtime');else openSheet('リアルタイム対戦','<p>配置が終わりました。ホストの配置を待っています…</p><div class="menu-list"><button type="button" id="rtc-reconnect2">再接続する</button></div>'),$('rtc-reconnect2').onclick=()=>rtcReconnect().catch(error=>toast(error.message));}else if(realtimeStored.pkg.stage==='invitation'){await rtcReconnect();}else if(await onlineLoad(realtimeStored.pkg,realtimeStored.seat)&&!rtc.channel?.readyState)showResume();}catch(error){toast(error.message);}};
     if(realtimeStored&&!finished)$('rtc-reconnect').onclick=()=>{onlineSession=realtimeStored;rtcReconnect().catch(error=>toast(error.message));};
     $('rtc-create').onclick=()=>rtcHostCreate();
     $('rtc-join').onclick=()=>rtcGuestJoin();

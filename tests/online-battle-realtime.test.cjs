@@ -371,3 +371,35 @@ console.log('PASS online realtime protocol');
   assert.equal(host.probe(),false);
   console.log('PASS idle probe, missed action recovery, no duplicate action');
 }
+
+{
+  const pkg=startedPackage(8080),{player,action}=policyAction(pkg);
+  const next=OB.applyCanonicalAction(pkg,player,action);
+  const wire=[],sent=[],errors=[];
+  const make=seat=>RT.createSession({seat,send:text=>{
+    const message=JSON.parse(text);
+    sent.push(message);
+    wire.push([seat,text]);
+  },onEvent:event=>{if(event.type==='error')errors.push(event.code);}});
+  const host=make('host'),guest=make('guest');
+  host.setPackage(next);guest.setPackage(pkg);
+  host.onConnected({resume:true});guest.onConnected({resume:true});
+  while(wire.length){
+    const [seat,text]=wire.shift(),to=seat==='host'?guest:host;
+    const m=JSON.parse(text);
+    if(m.kind==='resume-moves'){
+      const bad=JSON.parse(text);bad.entries[0].hashAfter='bad';
+      assert.throws(()=>to.receive(JSON.stringify(bad)),/HASH_MISMATCH/);
+      assert.equal(to.package().headHash,pkg.headHash);
+    }
+    to.receive(text);
+  }
+  assert.equal(guest.package().headHash,next.headHash);
+  assert.deepEqual(errors,[]);
+  assert.equal(sent.filter(m=>m.kind==='resume-moves').length,1);
+  for(const m of sent){
+    assert(['resume-head','resume-moves'].includes(m.kind));
+    assert(!/"(pkg|decks|hand|seed|placements|prizeCards|mulligans)":/.test(JSON.stringify(m)));
+  }
+  console.log('PASS manual resume replays only missed moves, rejects tampering and omits private snapshots');
+}

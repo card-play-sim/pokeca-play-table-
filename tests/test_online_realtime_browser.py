@@ -324,6 +324,62 @@ async def main():
         assert guest_pkg["headHash"] == host_pkg["headHash"]
         assert len(guest_pkg["actions"]) == len(host_pkg["actions"])
 
+        # Full disconnect. Both users follow only the visible three-step flow.
+        before = []
+        for page in (host, guest):
+            before.append(await page.evaluate("""() => {
+              window.__POKECA_RTC_DISCONNECT_GRACE_MS__=500;
+              Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+                writeText:async text=>{window.copied=text}
+              }});
+              const s=PokecaMobile.port.getSnapshot();
+              return [s.players,s.history, PokecaMobile.onlineRealtime.package().actions];
+            }"""))
+        await host.evaluate("PokecaMobile.onlineRealtime.disconnect()")
+        for page in (host, guest):
+            await page.wait_for_selector('#rtc-recovery[open]', timeout=20000)
+            assert await page.inner_text('#resume-title') == '接続が切れました'
+            assert await page.locator('#resume-next').bounding_box() is not None
+            assert (await page.locator('#resume-next').bounding_box())['height'] >= 52
+            assert await page.inner_text('#resume-next') == 'つなぎ直す'
+        assert 'お待ちください' in await guest.inner_text('#rtc-recovery')
+        await click(host, '#resume-next')
+        await host.wait_for_selector('#resume-text[readonly]', timeout=15000)
+        await click(host, '#resume-next')
+        offer = await host.evaluate('window.copied')
+        await click(host, '#resume-next')
+        await click(guest, '#resume-next')
+        await guest.fill('#resume-text','invalid')
+        await click(guest, '#resume-next')
+        await guest.wait_for_selector('#resume-note:not(:empty)')
+        await guest.fill('#resume-text',offer)
+        await click(guest, '#resume-next')
+        await guest.wait_for_selector('#resume-text[readonly]', timeout=15000)
+        await click(guest, '#resume-next')
+        answer = await guest.evaluate('window.copied')
+        await click(guest, '#resume-next')
+        for text in (offer,answer):
+            import base64
+            body=json.loads(base64.urlsafe_b64decode(text+'='*(-len(text)%4)))
+            assert set(body)=={'format','version','role','sdp','matchId','offerId'}
+            assert set(body['sdp'])=={'type','sdp'}
+        await host.fill('#resume-text',answer2)
+        await click(host, '#resume-next')
+        await host.wait_for_selector('#resume-note:not(:empty)')
+        await host.fill('#resume-text',answer)
+        await click(host, '#resume-next')
+        for i,page in enumerate((host,guest)):
+            await page.wait_for_selector('#rtc-recovery',state='detached',timeout=30000)
+            await wait_connected(page)
+            after=await page.evaluate("""() => {
+              const s=PokecaMobile.port.getSnapshot();
+              return [s.players,s.history,PokecaMobile.onlineRealtime.package().actions];
+            }""")
+            assert before[i]==after, 'board, hands, prizes or history changed'
+        await end_turn(guest)
+        guest_pkg=await package(guest)
+        await wait_online_board(host,guest_pkg['headHash'],5)
+
         # Discarding from the realtime menu clears the saved session and
         # the PeerConnection after confirmation.
         await click(host, "#battle-home")
