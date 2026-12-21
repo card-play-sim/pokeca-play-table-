@@ -11,6 +11,14 @@ function deficit(mon,a,extra){
  return missing+Math.max(0,a.cost.filter(t=>!types.has(t)).length-pool.length);
 }
 function readiness(mon){return Math.min(Infinity,...(mon?.attacks||[]).map(a=>deficit(mon,a)));}
+// Conditional/scaling damage (damage-counter-proportional, Bench snipes,
+// count-scaled prints) makes a role a real attacker, not a wall, however
+// weak its fixed swing is; the fixed printed number undervalues it.
+function conditionalDamageAttack(attack){
+ const mechanic=attack?.plan?.mechanic||'';
+ return /^BENCH_.*DAMAGE$/.test(mechanic)||/COUNTER_DAMAGE|COUNT_DAMAGE/.test(mechanic)
+  ||String(attack?.damage??'').includes('×')||/数×\d+ダメージ/.test(attack?.text||'');
+}
 function attachmentScore(a,p,o){
  const c=p.hand?.[a.cardIndex],m=a.target==='active'?p.active:p.bench?.[a.target];
  if(!c||!m||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||!types.has(c.energyType))return 0;
@@ -31,9 +39,13 @@ function attachmentScore(a,p,o){
  const abilityType=(m.abilities||[]).some(x=>(x.plan?.type===c.energyType||x.plan?.mechanic==='ADRENA_BRAIN'&&c.energyType==='悪')
   &&!(m.energyCards||[]).some(e=>e.energyType===c.energyType));
  if((m.abilities||[]).some(x=>x.plan?.selfKnockout===true)&&!knockout&&!evolutionInHand)best-=90;
- if(bestDamage<80&&!knockout&&!evolutionInHand&&!abilityType
+ // Charging a Bench reserve on a turn the Active already takes a
+ // knockout is useful preparation, not wall parking.
+ const knockoutReady=a.target!=='active'&&p.active&&o?.active&&(p.active.attacks||[]).some(x=>
+  deficit(p.active,x)===0&&(Number.parseInt(x.damage,10)||0)>=hp(o.active));
+ if(bestDamage<80&&!knockout&&!knockoutReady&&!evolutionInHand&&!abilityType
   &&p.strategyDeckProfile?.evolutionLines&&!(p.strategyDeckProfile.evolutionLines[m.species||m.name]>0)
-  &&!(m.attacks||[]).some(x=>locks.includes(x.plan?.mechanic)))best-=90;
+  &&!(m.attacks||[]).some(x=>locks.includes(x.plan?.mechanic)||conditionalDamageAttack(x)))best-=90;
  return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}

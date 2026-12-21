@@ -145,6 +145,14 @@ function deficit(mon,a,extra){
  return missing+Math.max(0,a.cost.filter(t=>!types.has(t)).length-pool.length);
 }
 function readiness(mon){return Math.min(Infinity,...(mon?.attacks||[]).map(a=>deficit(mon,a)));}
+// Conditional/scaling damage (damage-counter-proportional, Bench snipes,
+// count-scaled prints) makes a role a real attacker, not a wall, however
+// weak its fixed swing is; the fixed printed number undervalues it.
+function conditionalDamageAttack(attack){
+ const mechanic=attack?.plan?.mechanic||'';
+ return /^BENCH_.*DAMAGE$/.test(mechanic)||/COUNTER_DAMAGE|COUNT_DAMAGE/.test(mechanic)
+  ||String(attack?.damage??'').includes('×')||/数×\d+ダメージ/.test(attack?.text||'');
+}
 function attachmentScore(a,p,o){
  const c=p.hand?.[a.cardIndex],m=a.target==='active'?p.active:p.bench?.[a.target];
  if(!c||!m||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||!types.has(c.energyType))return 0;
@@ -165,9 +173,13 @@ function attachmentScore(a,p,o){
  const abilityType=(m.abilities||[]).some(x=>(x.plan?.type===c.energyType||x.plan?.mechanic==='ADRENA_BRAIN'&&c.energyType==='悪')
   &&!(m.energyCards||[]).some(e=>e.energyType===c.energyType));
  if((m.abilities||[]).some(x=>x.plan?.selfKnockout===true)&&!knockout&&!evolutionInHand)best-=90;
- if(bestDamage<80&&!knockout&&!evolutionInHand&&!abilityType
+ // Charging a Bench reserve on a turn the Active already takes a
+ // knockout is useful preparation, not wall parking.
+ const knockoutReady=a.target!=='active'&&p.active&&o?.active&&(p.active.attacks||[]).some(x=>
+  deficit(p.active,x)===0&&(Number.parseInt(x.damage,10)||0)>=hp(o.active));
+ if(bestDamage<80&&!knockout&&!knockoutReady&&!evolutionInHand&&!abilityType
   &&p.strategyDeckProfile?.evolutionLines&&!(p.strategyDeckProfile.evolutionLines[m.species||m.name]>0)
-  &&!(m.attacks||[]).some(x=>locks.includes(x.plan?.mechanic)))best-=90;
+  &&!(m.attacks||[]).some(x=>locks.includes(x.plan?.mechanic)||conditionalDamageAttack(x)))best-=90;
  return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
@@ -7811,7 +7823,18 @@ function completeAction(g,actor,option){
    const abilityType=record(target)?.abilities?.some(a=>(a.plan?.type===type||a.plan?.mechanic==='ADRENA_BRAIN'&&type==='悪')
     &&!units.some(u=>u.includes(type)));
    const supportWall=record(target)?.abilities?.some(a=>/DRAW|SEARCH|ADRENA_BRAIN/.test(a.plan?.mechanic||''));
-   if((bestDamage<80||supportWall&&bestDamage<120)&&!hasLock&&!abilityType
+   // Conditional/scaling damage (damage-counter-proportional, Bench
+   // snipes, count-scaled prints) makes a role a real attacker, not a
+   // wall; charging a reserve on a knockout turn is preparation too.
+   const conditional=attacks.some(a=>{const mechanic=a.plan?.mechanic||'';
+    return /^BENCH_.*DAMAGE$/.test(mechanic)||/COUNTER_DAMAGE|COUNT_DAMAGE/.test(mechanic)
+     ||String(a.damage??'').includes('×')||/数×\d+ダメージ/.test(a.text||'');});
+   const foe=opponent(g,actor);
+   const knockoutReady=target!==p.active&&p.active&&foe?.active
+    &&(record(p.active)?.attacks||[]).some(a=>Array.isArray(a.cost)
+     &&deficit(a.cost,energyUnits(p.active))===0
+     &&(strategyDamageEstimate(a).damage||0)>=Math.max(0,(foe.active.hp||0)-(foe.active.damage||0)));
+   if((bestDamage<80||supportWall&&bestDamage<120)&&!hasLock&&!abilityType&&!conditional&&!knockoutReady
     &&!(p.strategyDeckProfile?.evolutionLines?.[target.species||target.name]>0))score-=30;
    if(score>0&&(p.strategyDeckProfile?.evolutionLines?.[target.species||target.name]||0)>0)score+=12;
    if(score>0&&target===p.active)score+=4;
@@ -10042,6 +10065,15 @@ function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
 // attack already carries heavy damage (counted by damage value instead).
 // Roles come from card data only, never from card names.
 const DISRUPTION_BASE = { ITEM_LOCK: 68, ATTACK_SUPPORTER_LOCK: 52, ATTACK_HAND_ACTION_LOCK: 44, ATTACK_LOCK_UNTIL_SWITCH: 36, RETREAT_LOCK_ATTACK: 30 };
+// Conditional/scaling damage (damage-counter-proportional, Bench snipes,
+// count-scaled prints) is undervalued by the fixed printed estimate: such
+// a role is a real attacker, not a wall, however weak its fixed swing is.
+function conditionalDamageAttack(attack) {
+  const mechanic = attack?.plan?.mechanic || '';
+  return /^BENCH_.*DAMAGE$/.test(mechanic) || /COUNTER_DAMAGE|COUNT_DAMAGE/.test(mechanic)
+    || String(attack?.damage ?? '').includes('×')
+    || /数×\d+ダメージ/.test(attack?.text || '');
+}
 const BENCH_SUPPORT_MECHANICS = ['ADRENA_BRAIN', 'RECON', 'DASH', 'HAND_LIMIT_DRAW_ABILITY', 'ABILITY_DRAW_CARDS', 'BENCH_NON_RULE_PROTECTION'];
 function attackMissing(cost, units) {
   const typed = cost.filter(type => !colorless(type));
@@ -10836,9 +10868,17 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     const knockout = active && opponent?.active && attacks.some(a => Array.isArray(a.cost)
       && attackMissing(a.cost, resolvedUnits(prepared, runtime)) === 0
       && (printedDamageEstimate(a).damage || 0) >= hp(opponent.active));
+    // Charging a Bench reserve on a turn the Active already takes a
+    // knockout is useful preparation, not wall parking; a conditional/
+    // scaling-damage role is a real attacker, not a wall.
+    const knockoutReady = !active && own.active && opponent?.active
+      && cardAttacks(own.active, runtime).some(a => Array.isArray(a.cost)
+        && attackMissing(a.cost, resolvedUnits(own.active, runtime)) === 0
+        && (printedDamageEstimate(a).damage || 0) >= hp(opponent.active));
+    const conditional = attacks.some(conditionalDamageAttack);
     const supportWall = supportRole(target, runtime)
       || runtime.record?.(target)?.abilities?.some(a => /DRAW|SEARCH/.test(a.plan?.mechanic || ''));
-    if (!(planned?.damage >= 80) && !abilityEnergy && !disruption && !knockout
+    if (!(planned?.damage >= 80) && !abilityEnergy && !disruption && !knockout && !knockoutReady && !conditional
       && knownProfile && (role.lineDamage < 80 && bestDamage < 80 || supportWall && role.lineDamage < 120 && bestDamage < 120)) rank -= 58;
     if (active && own.bench.length) {
       const unitsAfter = resolvedUnits(prepared, runtime).length;
@@ -11038,12 +11078,12 @@ function developmentContext(g, own, opponent, strategy, actions, runtime) {
     const hit = runtime.previewAIAttack(next, opponent.id, move, { evaluateKnockout: true });
     if (hit.exact && hit.damage > retaliation.damage) retaliation = hit;
   }
-  return { own, strategy, power, readyByTarget, playableDevelopment, stalled,
+  return { own, opponent, strategy, power, readyByTarget, playableDevelopment, stalled,
     exposed: retaliation.exact && retaliation.damage >= hp(own.active) };
 }
 
 function developmentBonus(action, context, runtime) {
-  const { own, strategy, power, readyByTarget, playableDevelopment, stalled, exposed } = context;
+  const { own, opponent, strategy, power, readyByTarget, playableDevelopment, stalled, exposed } = context;
   const opening = strategy.objective?.priorities.setup??0.33;
   const energy = action.type === 'attach_energy' ? own.hand[action.cardIndex] : null;
   if (energy?.kind === 'energy') {
@@ -11063,9 +11103,16 @@ function developmentBonus(action, context, runtime) {
     const wallDamage = Math.max(0, ...(target.attacks || []).map(a => printedDamageEstimate(a).damage || 0));
     const supportWall = supportRole(target, runtime)
       || (target.abilities || []).some(a => /DRAW|SEARCH/.test(a.plan?.mechanic || ''));
+    // Conditional/scaling-damage roles are real attackers, and charging
+    // a reserve on a knockout turn is preparation, not wall parking.
+    const knockoutReady = !active && own.active && opponent?.active
+      && cardAttacks(own.active, runtime).some(a => Array.isArray(a.cost)
+        && attackMissing(a.cost, resolvedUnits(own.active, runtime)) === 0
+        && (printedDamageEstimate(a).damage || 0) >= hp(opponent.active));
     const wall = Boolean(strategy.profile?.evolutionLines || strategy.profile?.planningRoutes) && (role.lineDamage < 80 && wallDamage < 80
       || supportWall && role.lineDamage < 120 && wallDamage < 120)
-      && !(target.attacks || []).some(a => DISRUPTION_BASE[a.plan?.mechanic]);
+      && !knockoutReady
+      && !cardAttacks(target, runtime).some(a => DISRUPTION_BASE[a.plan?.mechanic] || conditionalDamageAttack(a));
     return Math.min(26, growth * (0.5+0.3*opening)) + (!active && exposed && gain > 0 && !wall ? 17 : 0) -
       (gain <= 0 && growth <= 0 ? 24 : 0) - (wall && growth <= 0 ? 18 : 0)
       - ((target.abilities || []).some(a => a.plan?.selfKnockout === true) && growth <= 0 ? 18 : 0);

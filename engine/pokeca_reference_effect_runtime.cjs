@@ -6841,7 +6841,18 @@ function completeAction(g,actor,option){
    const abilityType=record(target)?.abilities?.some(a=>(a.plan?.type===type||a.plan?.mechanic==='ADRENA_BRAIN'&&type==='悪')
     &&!units.some(u=>u.includes(type)));
    const supportWall=record(target)?.abilities?.some(a=>/DRAW|SEARCH|ADRENA_BRAIN/.test(a.plan?.mechanic||''));
-   if((bestDamage<80||supportWall&&bestDamage<120)&&!hasLock&&!abilityType
+   // Conditional/scaling damage (damage-counter-proportional, Bench
+   // snipes, count-scaled prints) makes a role a real attacker, not a
+   // wall; charging a reserve on a knockout turn is preparation too.
+   const conditional=attacks.some(a=>{const mechanic=a.plan?.mechanic||'';
+    return /^BENCH_.*DAMAGE$/.test(mechanic)||/COUNTER_DAMAGE|COUNT_DAMAGE/.test(mechanic)
+     ||String(a.damage??'').includes('×')||/数×\d+ダメージ/.test(a.text||'');});
+   const foe=opponent(g,actor);
+   const knockoutReady=target!==p.active&&p.active&&foe?.active
+    &&(record(p.active)?.attacks||[]).some(a=>Array.isArray(a.cost)
+     &&deficit(a.cost,energyUnits(p.active))===0
+     &&(strategyDamageEstimate(a).damage||0)>=Math.max(0,(foe.active.hp||0)-(foe.active.damage||0)));
+   if((bestDamage<80||supportWall&&bestDamage<120)&&!hasLock&&!abilityType&&!conditional&&!knockoutReady
     &&!(p.strategyDeckProfile?.evolutionLines?.[target.species||target.name]>0))score-=30;
    if(score>0&&(p.strategyDeckProfile?.evolutionLines?.[target.species||target.name]||0)>0)score+=12;
    if(score>0&&target===p.active)score+=4;
