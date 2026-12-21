@@ -1421,6 +1421,15 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       && resolvedUnits(prepared, runtime).length > a.cost.length);
     if (readyAttack) rank -= 34;
     if (runtime.record?.(target)?.abilities?.some(a => a.plan?.selfKnockout === true)) rank -= 26;
+    // An attachment that enables no attack, no known evolution and no
+    // Energy-gated Ability is a wasted resource: a zero-cost disruption
+    // Active or an already-ready Bench Pokemon gains nothing from it,
+    // while the Energy in hand could develop the main line next turn.
+    // Retreat-enabling attachments are credited separately below.
+    const abilityEnergy = runtime.record?.(target)?.abilities?.some(a =>
+      (a.plan?.type === energy.energyType || a.plan?.mechanic === 'ADRENA_BRAIN' && energy.energyType === '悪')
+      && !resolvedUnits(target, runtime).some(u => u.includes(energy.energyType)));
+    if (active && !useful && !abilityEnergy) rank -= 38;
     if (active && own.bench.length) {
       const unitsAfter = resolvedUnits(prepared, runtime).length;
       const cost = retreatCostOf(target, runtime);

@@ -6800,8 +6800,62 @@ function completeAction(g,actor,option){
   }else action.selections.returnTarget=[id(other.active)];
  }
  if(m==='AKAMATSU'){
-  const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates,types=new Set(),chosen=candidates.filter(c=>{if(types.has(c.energyType))return false;types.add(c.energyType);return true;}).slice(0,2);
-  action.selections.cards=chosen.map(id);action.selections.toHand=chosen.slice(0,1).map(id);action.selections.attachTo=chosen.length>1?[id(p.active)]:[];
+  // Choose the pair, the hand card and the attachment target by need, not
+  // by deck order and the Active spot: attaching to a Pokemon whose
+  // attacks are already payable (a zero-cost disruption Active, a ready
+  // main attacker) wastes the Energy while a Bench line is still short.
+  // General criteria only: attack-cost deficit, printed damage, lock
+  // value, known evolutions in hand, deck evolution lines, self-KO role.
+  const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates;
+  const byType=new Map();
+  for(const c of candidates)if(!byType.has(c.energyType))byType.set(c.energyType,c);
+  const deficit=(cost,units)=>{
+   const typed=cost.filter(t=>t!=='無色'&&t!=='C'),assigned=Array(units.length).fill(-1);
+   const place=(i,seen)=>units.some((u,j)=>{if(seen.has(j)||!u.includes(typed[i]))return false;seen.add(j);
+    if(assigned[j]>=0&&!place(assigned[j],seen))return false;assigned[j]=i;return true;});
+   let matched=0;for(let i=0;i<typed.length;i++)if(place(i,new Set()))matched++;
+   return typed.length-matched+Math.max(0,cost.length-typed.length-(units.length-matched));
+  };
+  const attachScore=(target,type)=>{
+   const units=energyUnits(target),after=[...units,[type]];
+   const attacks=[...(record(target)?.attacks||[])];
+   for(const h of p.hand)if(h.kind==='pokemon'&&h.evolvesFrom===(target.species||target.name))
+    attacks.push(...(record(h)?.attacks||[]));
+   let score=0,payable=false;
+   for(const a of attacks){
+    if(!Array.isArray(a.cost))continue;
+    const before=deficit(a.cost,units),missing=deficit(a.cost,after);
+    const damage=strategyDamageEstimate(a).damage||0;
+    const lock=['ITEM_LOCK','ATTACK_SUPPORTER_LOCK','ATTACK_HAND_ACTION_LOCK','ATTACK_LOCK_UNTIL_SWITCH','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic);
+    if(before===0&&(damage>=80||lock))payable=true;
+    if(missing<before)score=Math.max(score,(damage||(lock?68:20))*(missing===0?1:0.55)/(1+missing));
+   }
+   if(payable)score-=60;
+   if(record(target)?.abilities?.some(a=>a.plan?.selfKnockout===true))score-=50;
+   if(score>0&&(p.strategyDeckProfile?.evolutionLines?.[target.species||target.name]||0)>0)score+=12;
+   if(score>0&&target===p.active)score+=4;
+   const retreat=record(target)?.facts?.retreatCost;
+   if(Number.isFinite(retreat)&&retreat>units.length&&after.length>=retreat)score+=8;
+   return score;
+  };
+  const types=[...byType.keys()];
+  let best=null;
+  for(const attachType of types)for(const handType of types){
+   if(handType===attachType)continue;
+   for(const target of field(p)){
+    const score=attachScore(target,attachType)
+     +0.35*Math.max(0,...field(p).map(t=>attachScore(t,handType)));
+    if(!best||score>best.score)best={score,attachType,handType,target};
+   }
+  }
+  if(best){
+   const chosen=[byType.get(best.handType),byType.get(best.attachType)];
+   action.selections.cards=chosen.map(id);action.selections.toHand=[id(chosen[0])];
+   action.selections.attachTo=[id(best.target)];
+  }else{
+   const chosen=[...byType.values()].slice(0,1);
+   action.selections.cards=chosen.map(id);action.selections.toHand=chosen.map(id);action.selections.attachTo=[];
+  }
  }
  if(m==='HILDA'&&actor!=='ai'){const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates;action.selections.cards=[candidates.find(c=>c.kind==='pokemon'&&!record(c).facts.basic),candidates.find(c=>c.kind==='energy')].filter(Boolean).map(id);}
  if(m==='BROCK'){const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates,basics=candidates.filter(c=>record(c).facts.basic).slice(0,2);action.selections.cards=basics.length?basics.map(id):candidates.slice(0,1).map(id);}
