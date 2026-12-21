@@ -7655,10 +7655,15 @@ function completeAction(g,actor,option){
    // Do not expose identities or shuffled positions to the policy.
    const stadiumSearch=action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch';
    const ability=action.type==='use_ability'&&record(field(p).find(c=>id(c)===action.sourceInstanceId))?.abilities?.find(a=>a.effectId===action.abilityId);
-   const commands=(ability?.plan||sourcePlan)?.commands||[];
+   const plan=option.referenceEffect?.plan||ability?.plan||sourcePlan;
+   const commands=plan?.commands||[];
    const benchSearch=commands.includes('BENCH_FROM_ZONE');
+   // Cards searched out of the deck and placed on top of it (in the chosen
+   // order) are next draws, so they are picked by the same board-need
+   // ranking as cards searched into the hand, not by internal card order.
+   const deckTopSearch=plan?.mechanic==='DECK_ORDER_SELECT'&&plan.search&&plan.side==='own';
    if(actor==='ai'&&!g.onlineSeatSymmetric&&r.unorderedDeckSearch&&r.key==='cards'&&
-      (stadiumSearch||benchSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
+      (stadiumSearch||benchSearch||deckTopSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
@@ -7673,6 +7678,51 @@ function completeAction(g,actor,option){
      picked.push(best);
      eligible.push(id(best));
     }
+   }else if(actor==='ai'&&!g.onlineSeatSymmetric&&r.key==='cards'&&
+      ((plan?.mechanic==='DECK_ORDER_SELECT'&&!plan.search)||plan?.mechanic==='TRAINER_TOP_ORDER_OR_BOTTOM'||
+       plan?.mechanic==='ABILITY_TOP_CARD_OPERATION'||plan?.mechanic==='SUPPORTER_ORDERED_BOTTOM_DRAW'||
+       (plan?.mechanic==='STADIUM_ACTIVE'&&plan.mode==='handTop'))){
+    // Deck-top family: the order cards are chosen in becomes the order on
+    // top of the deck. Order a revealed window by board need (own deck:
+    // most needed first; opponent deck: least useful first), put the most
+    // needed hand card on top, and send the least needed hand cards to the
+    // bottom or swap them for the top card. General criteria only.
+    const strategy=require('./pokeca_ai_strategy');
+    const rankWindow=(pool,owner,held,profile)=>{
+     const choose=strategy.rankSearchPool(pool,field(owner),held,profile||{},
+       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber});
+     const picked=[],values=new Map();
+     while(picked.length<pool.length){
+      const {best,value}=choose(pool.filter(c=>!picked.includes(c)),picked);
+      if(!best)break;
+      picked.push(best);values.set(best,value);
+     }
+     return {picked,values};
+    };
+    if(plan.mechanic==='DECK_ORDER_SELECT'||plan.mechanic==='TRAINER_TOP_ORDER_OR_BOTTOM'){
+     const own=plan.mechanic!=='DECK_ORDER_SELECT'||plan.side==='own';
+     const owner=own?p:opponent(g,actor);
+     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
+     const {picked,values}=rankWindow(candidates,owner,own?p.hand.filter(c=>!spent.has(id(c))):[],
+       own?p.strategyDeckProfile:{});
+     const ordered=own?picked:[...picked].sort((a,b)=>values.get(a)-values.get(b));
+     eligible.push(...ordered.slice(0,r.max).map(id));
+    }else if(plan.mechanic==='STADIUM_ACTIVE'){
+     const {picked}=rankWindow(candidates,p,[],p.strategyDeckProfile);
+     eligible.push(...picked.slice(0,r.max).map(id));
+    }else if(plan.mechanic==='ABILITY_TOP_CARD_OPERATION'&&plan.mode==='peekDiscard'){
+     // Discard the revealed top card only when the board does not need it.
+     const {values}=rankWindow(candidates,p,p.hand,p.strategyDeckProfile);
+     if(candidates.length&&values.get(candidates[0])<=25)eligible.push(id(candidates[0]));
+    }else{
+     const cost=c=>strategy.discardResourceCost(p,p.hand.find(h=>id(h)===id(c))||c,source,{record});
+     const ascending=[...candidates].sort((a,b)=>cost(a)-cost(b));
+     const chosen=ascending.slice(0,r.max);
+     // Bottom order: the last card chosen sits deepest, so the most useful
+     // of the sent cards stays closest to the next draws.
+     if(plan.mechanic==='SUPPORTER_ORDERED_BOTTOM_DRAW')chosen.reverse();
+     eligible.push(...chosen.map(id));
+    }
    }else for(const candidate of candidates){
     if(eligible.length>=r.max)break;
     const next=[...eligible,id(candidate)];
@@ -7685,6 +7735,17 @@ function completeAction(g,actor,option){
  const card=option.copyResolutionCard||(action.type==='attach_energy'?p.hand[action.cardIndex]:action.cardId?p.hand.find(c=>id(c)===action.cardId):action.sourceInstanceId?[...field(p),...p.hand].find(c=>id(c)===action.sourceInstanceId):p.active);
  const effect=option.copyResolutionEffect||(action.type==='attack_turn'?attackForAction(g,card,action):action.type==='use_ability'?record(card)?.abilities.find(a=>a.effectId===action.abilityId):{plan:record(card)?.mainPlan});
  const m=effect?.plan?.mechanic;
+ if(actor==='ai'&&!g.onlineSeatSymmetric&&m==='TRAINER_TOP_ORDER_OR_BOTTOM'){
+  // Keep the revealed window on top (already ordered by need above) only
+  // when something in it is actually needed; otherwise shuffle it to the
+  // bottom instead of fixing weak draws.
+  const window=p.deck.slice(0,Math.min(effect.plan.count,p.deck.length));
+  const choose=require('./pokeca_ai_strategy').rankSearchPool(window,field(p),
+    p.hand.filter(c=>id(c)!==action.cardId),p.strategyDeckProfile||{},
+    {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber});
+  const {value}=choose(window,[]);
+  if(!(value>25)){action.selections.mode=['bottom'];action.selections.cards=[];}
+ }
  // AI completion of a legally initiated typed whole-deck evolution search.
  // This is the resolver boundary: no identities or exact deck counts are
  // returned to policy. Manual selections and non-evolution routes unchanged.
@@ -10947,8 +11008,22 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     (commands.includes('DRAW')||commands.includes('SEARCH_DECK'))?openingGaps(own,runtime):null;
   const draw = commands.includes('DRAW') && own.deckCount > 2 ? Math.max(0, (4+2*opening) - hand) * 9+
     (gaps&&action.type!=='play_item'?24*Number(gaps.energy)+18*Number(gaps.evolution)+12*Number(gaps.bench):0) : 0;
-  const search = commands.includes('SEARCH_DECK') && own.deckCount > 0 ? (11+19*opening)+
+  let search = commands.includes('SEARCH_DECK') && own.deckCount > 0 ? (11+19*opening)+
     (gaps?.energy&&(commands.includes('ATTACH_ENERGY')||/energy/i.test(plan.category||''))?48:gaps?.bench||gaps?.evolution?16:0) : 0;
+  if (plan?.mechanic === 'DECK_ORDER_SELECT' && plan.search && plan.side === 'own') {
+    // Searched cards go on top of the deck, not into the hand: they only
+    // convert this turn when a draw effect can still be used after this
+    // card, and otherwise merely fix the next draw. Without a draw combo
+    // or a stuck hand that is not worth a Supporter, so do not waste it.
+    const drawReady = field(own).some(mon => (runtime.record?.(mon)?.abilities || []).some(a =>
+        a.plan?.commands?.includes('DRAW') &&
+        !own.turnLimits?.abilityUses?.[id(mon) + ':' + a.effectId])) ||
+      own.hand.some(c => id(c) !== action.cardId &&
+        runtime.record?.(c)?.mainPlan?.commands?.includes('DRAW') &&
+        runtime.record?.(c)?.category === 'item');
+    const stuck = hand <= 3 || Boolean(gaps?.energy || gaps?.evolution || gaps?.bench);
+    search = drawReady ? search + 26 : stuck ? Math.min(search, 24) : 0;
+  }
   const energy = commands.includes('ATTACH_ENERGY') && Math.max(0, ...own.bench.map(power)) < 75 ? 22 : 0;
   // An energy search that can fetch exactly the types a main attack is
   // missing converts into that attack: attach-by-effect searches enable it
@@ -11279,6 +11354,43 @@ function preferMidgame(score, best, margin, random = Math.random) {
     ? random() < .5 + gap/5 : gap > 0;
 }
 
+// Attack effect that looks at the top of a deck and reorders it one pick
+// at a time: each pick becomes the next card from the top. Put the most
+// needed card first on the own deck and the least useful first on the
+// opponent deck, using the same board-need ranking as deck searches. Only
+// the revealed window and public board state are read.
+function chooseDeckOrderChoice(g, choice, legalActions, runtime) {
+  if (choice.kind !== 'ATTACK_PRIVATE_DECK_CHOICE' || choice.mode !== 'order') return null;
+  const actor = choice.playerId;
+  const owner = g.players.find(side => side.id === choice.ownerId);
+  const own = g.players.find(side => side.id === actor);
+  if (!owner || !own || !Array.isArray(choice.revealed)) return null;
+  const pool = choice.revealed.filter(c => choice.options.includes(c.id)).map(c => {
+    const rec = runtime.referenceRecord?.(c.officialCardId);
+    const energyType = /^基本(.+)エネルギー$/.exec(c.name || '')?.[1];
+    return { ...c, kind: rec?.category === 'energy' ? 'energy' : rec?.category,
+      ...(energyType ? { energyType } : {}) };
+  });
+  if (!pool.length) return null;
+  const mine = owner.id === actor;
+  const choose = rankSearchPool(pool, field(owner), mine ? own.hand : [],
+    mine ? own.strategyDeckProfile || {} : {},
+    { record: c => runtime.referenceRecord?.(c.officialCardId) || runtime.record?.(c),
+      energyUnits: runtime.energyUnits, space: owner.bench.length < 5, turn: g.turnNumber });
+  const picked = (choice.picked || []).map(ident => {
+    const c = choice.revealed.find(x => x.id === ident);
+    const rec = c && runtime.referenceRecord?.(c.officialCardId);
+    return c && { ...c, kind: rec?.category === 'energy' ? 'energy' : rec?.category };
+  }).filter(Boolean);
+  let best = null, bestValue = mine ? -Infinity : Infinity;
+  for (const card of pool) {
+    const { value } = choose([card], picked);
+    if (mine ? value > bestValue : value < bestValue) { best = card; bestValue = value; }
+  }
+  return legalActions.find(a => a.type === 'resolve_reference_choice' &&
+    a.deckCardId === best?.id) || null;
+}
+
 function chooseStrategicCandidate(input, tactical = false, expired = () => false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
@@ -11295,6 +11407,8 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
   try {
     if (g.pendingReferenceChoice) {
       const choice = g.pendingReferenceChoice;
+      if (choice.kind === 'ATTACK_PRIVATE_DECK_CHOICE' && choice.mode === 'order')
+        return chooseDeckOrderChoice(g, choice, legalActions, runtime) || normal;
       if (!['PROMOTE', 'SWITCH'].includes(choice.kind)) return normal;
       return choosePublicReplacement(g, choice.playerId, legalActions, runtime) || normal;
     }
