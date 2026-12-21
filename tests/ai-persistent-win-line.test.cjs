@@ -109,3 +109,27 @@ test('standard UI restores the saved line, hides it normally and resets on sessi
  ui2.standardChoice(q,2);
  assert.equal(JSON.parse(ui2.save()).at(-1).line.created,7);
 });
+
+test('prize KO and loss prevention suspend both sides of the line comparison',()=>{
+ const port={exports:{}};
+ new Function('module','require',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'))(port,()=>runtime);
+ const old=modules['./pokeca_ai_port'];
+ const tempting=card('B',260,['炎','炎']);
+ const opening={...base,bench:[leader],strategyDeckProfile:ai.deckProfile([leader,tempting,wall,...Array(57).fill(energy)])};
+ const line=choose(opening,[end]).line;
+ const now={...opening,bench:[tempting,leader]};
+ const pick=(opp=enemy)=>choose(now,[attach(0),attach(1),end],line,5,opp).action.target;
+ try{
+  modules['./pokeca_ai_port']=port.exports;
+  runtime.previewAITerminal=()=>({taken:1,knockouts:1});
+  assert.equal(pick(),0);
+  runtime.previewAITerminal=()=>({outcome:'loss'});
+  assert.equal(pick(),0);
+  runtime.previewAITerminal=()=>({});
+  assert.equal(pick({...enemy,prizes:3}),0);
+  assert.equal(pick(),1);
+ }finally{
+  delete runtime.previewAITerminal;
+  modules['./pokeca_ai_port']=old;
+ }
+});
