@@ -11,14 +11,42 @@ function deficit(mon,a,extra){
  return missing+Math.max(0,a.cost.filter(t=>!types.has(t)).length-pool.length);
 }
 function readiness(mon){return Math.min(Infinity,...(mon?.attacks||[]).map(a=>deficit(mon,a)));}
-function attachmentScore(a,p){
+// Conditional/scaling damage (damage-counter-proportional, Bench snipes,
+// count-scaled prints) makes a role a real attacker, not a wall, however
+// weak its fixed swing is; the fixed printed number undervalues it.
+function conditionalDamageAttack(attack){
+ const mechanic=attack?.plan?.mechanic||'';
+ return /^BENCH_.*DAMAGE$/.test(mechanic)||/COUNTER_DAMAGE|COUNT_DAMAGE/.test(mechanic)
+  ||String(attack?.damage??'').includes('×')||/数×\d+ダメージ/.test(attack?.text||'');
+}
+function attachmentScore(a,p,o){
  const c=p.hand?.[a.cardIndex],m=a.target==='active'?p.active:p.bench?.[a.target];
  if(!c||!m||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||!types.has(c.energyType))return 0;
- let best=0;for(const attack of m.attacks||[]){
+ let best=0,knockout=false;for(const attack of m.attacks||[]){
   const before=deficit(m,attack),after=deficit(m,attack,c.energyType);if(after>=before)continue;
   const typed=attack.cost.filter(t=>t===c.energyType).length>(m.energyCards||[]).filter(e=>!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.energyType===c.energyType).length;
   best=Math.max(best,(after===0?120:after===1?85:45)+(a.target==='active'?20:0)+(typed?10:0)-after);
- }return best;
+  const damage=Number.parseInt(attack.damage,10);
+  if(a.target==='active'&&after===0&&Number.isFinite(damage)&&o?.active&&damage>=hp(o.active))knockout=true;
+ }
+ // A wall/support Pokemon with only weak attacks and no known evolution
+ // in hand should not absorb the turn's Energy for a weak swing; hold it
+ // for the main line. Disruption attacks, an Energy-gated Ability type
+ // and a knockout this turn are exempt. Playtest 2026-12-21.
+ const locks=['ITEM_LOCK','ATTACK_SUPPORTER_LOCK','ATTACK_HAND_ACTION_LOCK','ATTACK_LOCK_UNTIL_SWITCH','RETREAT_LOCK_ATTACK'];
+ const bestDamage=Math.max(0,...(m.attacks||[]).map(x=>Number.parseInt(x.damage,10)||0));
+ const evolutionInHand=(p.hand||[]).some(x=>x.kind==='pokemon'&&x.evolvesFrom&&(x.evolvesFrom===(m.species||m.name)));
+ const abilityType=(m.abilities||[]).some(x=>(x.plan?.type===c.energyType||x.plan?.mechanic==='ADRENA_BRAIN'&&c.energyType==='悪')
+  &&!(m.energyCards||[]).some(e=>e.energyType===c.energyType));
+ if((m.abilities||[]).some(x=>x.plan?.selfKnockout===true)&&!knockout&&!evolutionInHand)best-=90;
+ // Charging a Bench reserve on a turn the Active already takes a
+ // knockout is useful preparation, not wall parking.
+ const knockoutReady=a.target!=='active'&&p.active&&o?.active&&(p.active.attacks||[]).some(x=>
+  deficit(p.active,x)===0&&(Number.parseInt(x.damage,10)||0)>=hp(o.active));
+ if(bestDamage<80&&!knockout&&!knockoutReady&&!evolutionInHand&&!abilityType
+  &&p.strategyDeckProfile?.evolutionLines&&!(p.strategyDeckProfile.evolutionLines[m.species||m.name]>0)
+  &&!(m.attacks||[]).some(x=>locks.includes(x.plan?.mechanic)||conditionalDamageAttack(x)))best-=90;
+ return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
 function preview(g,p,o,a,{evaluateKnockout=false}={}){
@@ -101,14 +129,14 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
   const prep=legalActions.map(a=>({a,score:preparationScore(g,p,a,legalActions)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
   if(prep.length)return prep[0].a;
  }
- const attachments=actions('attach_energy').sort((a,b)=>attachmentScore(b,p)-attachmentScore(a,p));
- if(attachments[0]&&attachmentScore(attachments[0],p)>=80)return attachments[0];
+ const attachments=actions('attach_energy').sort((a,b)=>attachmentScore(b,p,o)-attachmentScore(a,p,o));
+ if(attachments[0]&&attachmentScore(attachments[0],p,o)>=80)return attachments[0];
  const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&(g.referenceEffectValidation?(followup(a)?.damage??0)>0:readiness(target)===0),cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
  if(retreats.length&&!best?.ko&&(!best||best.damage===0)&&retreats[0].cost<=2)return retreats[0].a;
  if(best&&best.damage!==0)return best.a;
  if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
  for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
-  const candidates=type==='attach_energy'?attachments:actions(type);if(candidates.length)return candidates[0];
+  const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60):actions(type);if(candidates.length)return candidates[0];
  }
  return best?.a||legalActions[0];
 }
@@ -123,7 +151,7 @@ function rankPreparation(g,p,o,action,legalActions){
   return target?85+Math.min(25,Math.max(0,(planSource?.hp||0)-target.hp)/3)+(target===p.active?15:0):0;
  }
  if(action.type==='attach_energy'){
-  const score=attachmentScore(action,p);
+  const score=attachmentScore(action,p,o);
   // Build immediately usable attacks and reserve attackers before low-value chip damage.
   return score>=80?score+82:score;
  }
