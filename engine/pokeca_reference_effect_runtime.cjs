@@ -6831,7 +6831,18 @@ function completeAction(g,actor,option){
     if(missing<before)score=Math.max(score,(damage||(lock?68:20))*(missing===0?1:0.55)/(1+missing));
    }
    if(payable)score-=60;
-   if(record(target)?.abilities?.some(a=>a.plan?.selfKnockout===true))score-=50;
+   const bestDamage=Math.max(0,...attacks.map(a=>strategyDamageEstimate(a).damage||0));
+   if(record(target)?.abilities?.some(a=>a.plan?.selfKnockout===true)&&bestDamage<80)score-=80;
+   // A wall/support Pokemon whose attacks (including a known evolution
+   // in hand) top out weak, with no lock and no evolution line in the
+   // deck, should not absorb the searched Energy; keep it for the main
+   // line or in hand. An Energy-gated Ability type is exempt.
+   const hasLock=attacks.some(a=>['ITEM_LOCK','ATTACK_SUPPORTER_LOCK','ATTACK_HAND_ACTION_LOCK','ATTACK_LOCK_UNTIL_SWITCH','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic));
+   const abilityType=record(target)?.abilities?.some(a=>(a.plan?.type===type||a.plan?.mechanic==='ADRENA_BRAIN'&&type==='悪')
+    &&!units.some(u=>u.includes(type)));
+   const supportWall=record(target)?.abilities?.some(a=>/DRAW|SEARCH|ADRENA_BRAIN/.test(a.plan?.mechanic||''));
+   if((bestDamage<80||supportWall&&bestDamage<120)&&!hasLock&&!abilityType
+    &&!(p.strategyDeckProfile?.evolutionLines?.[target.species||target.name]>0))score-=30;
    if(score>0&&(p.strategyDeckProfile?.evolutionLines?.[target.species||target.name]||0)>0)score+=12;
    if(score>0&&target===p.active)score+=4;
    const retreat=record(target)?.facts?.retreatCost;
@@ -6843,17 +6854,21 @@ function completeAction(g,actor,option){
   for(const attachType of types)for(const handType of types){
    if(handType===attachType)continue;
    for(const target of field(p)){
-    const score=attachScore(target,attachType)
+    const attach=attachScore(target,attachType);
+    const score=attach
      +0.35*Math.max(0,...field(p).map(t=>attachScore(t,handType)));
-    if(!best||score>best.score)best={score,attachType,handType,target};
+    if(!best||score>best.score)best={score,attach,attachType,handType,target};
    }
   }
-  if(best){
+  if(best&&best.attach>0){
    const chosen=[byType.get(best.handType),byType.get(best.attachType)];
    action.selections.cards=chosen.map(id);action.selections.toHand=[id(chosen[0])];
    action.selections.attachTo=[id(best.target)];
   }else{
-   const chosen=[...byType.values()].slice(0,1);
+   // Every attachment target is a wall/self-KO role: take one Energy
+   // to hand only (the card allows up to two) instead of wasting one.
+   const handType=best?best.handType:types[0];
+   const chosen=handType?[byType.get(handType)]:[];
    action.selections.cards=chosen.map(id);action.selections.toHand=chosen.map(id);action.selections.attachTo=[];
   }
  }
