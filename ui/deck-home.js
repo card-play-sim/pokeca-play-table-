@@ -12,6 +12,7 @@
   const status = $('deck-home-status');
   const confirm = $('deck-home-confirm');
   let cards = new Map();
+  let plans = null;
   let pending;
   let blindRandom = false;
   let preparing = false;
@@ -105,7 +106,7 @@
           !saved.blocked(deck).some(row => matches(row.name))) continue;
       const tile = document.createElement('article');
       tile.className = 'deck-home-card';
-      const card = saved.cover(deck,cards);
+      const card = saved.representative(deck,cards,plans);
       const image = document.createElement('img');
       image.src = card?.url || 'ui/card-back.svg';
       image.alt = card?.name || '';
@@ -217,7 +218,7 @@
       refreshOpponent();
     });
     const image = document.createElement('img');
-    image.src = saved.cover(deck,catalogCards)?.url || 'ui/card-back.svg';
+    image.src = saved.representative(deck,catalogCards,chosen?.plans || plans)?.url || 'ui/card-back.svg';
     image.alt = '';
     image.loading = 'lazy';
     const details = document.createElement('span');
@@ -406,6 +407,7 @@
   window.addEventListener('pokeca-deck-ai-imported', () => {if(!home.hidden)render();});
   catalog.then(async result => {
     cards = result.cards;
+    plans = result.plans;
     let restored=0, migrationError=null;
     try {restored=await storage.mutate(staged=>window.PokecaDeckCodeImport.migrateImports(staged,cards));}
     catch(error){migrationError=error;}

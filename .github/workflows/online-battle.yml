@@ -7,12 +7,33 @@ on:
       - 'engine/pokeca_online_realtime.cjs'
       - 'tests/online-battle-async.test.cjs'
       - 'tests/online-battle-realtime.test.cjs'
+      - 'tests/optional-effects-selection.test.cjs'
       - 'tests/return-energy-spread-selection.test.cjs'
+      - 'tests/gekiru-pump-tera-bench.test.cjs'
+      - 'tests/energy-move-jammer-check.test.cjs'
+      - 'tests/online-battle-realtime-guest-ko.test.cjs'
+      - 'tests/online-battle-seat-symmetry.test.cjs'
+      - 'tests/online-battle-cursed-bomb.test.cjs'
+      - 'tests/online-battle-ko-paths.test.cjs'
+      - 'tests/mulligan-setup-order.test.cjs'
+      - 'tests/active-ability-scope.test.cjs'
+      - 'tests/online-battle-deck-name-privacy.test.cjs'
+      - 'tests/test_online_deck_name_privacy_browser.py'
+      - 'tests/poison-checkup.test.cjs'
       - 'engine/pokeca_reference_effect_runtime.cjs'
       - 'engine/pokeca_selection_constraints.cjs'
       - 'tests/test_online_battle_browser.py'
       - 'tests/test_online_realtime_browser.py'
+      - 'tests/test_online_rtc_ui_browser.py'
+      - 'tests/test_online_string_entry_hidden_browser.py'
+      - 'tests/test_optional_binary_choice_browser.py'
+      - 'tests/test_setup_coin_overlay_browser.py'
+      - 'tests/deck-representative.test.cjs'
+      - 'tests/test_deck_picker_images_browser.py'
       - 'ui/mobile.js'
+      - 'ui/mobile.css'
+      - 'ui/saved-decks.js'
+      - 'ui/deck-home.js'
       - 'ui/engine.bundle.js'
       - 'scripts/sync-reference-effects.cjs'
       - '.github/workflows/online-battle.yml'
@@ -36,7 +57,19 @@ jobs:
           node --check ui/mobile.js
           node --test tests/online-battle-async.test.cjs
           node --test tests/online-battle-realtime.test.cjs
+          node --test tests/optional-effects-selection.test.cjs
           node --test tests/return-energy-spread-selection.test.cjs
+          node --test tests/gekiru-pump-tera-bench.test.cjs
+          node --test tests/energy-move-jammer-check.test.cjs
+          node --test tests/online-battle-realtime-guest-ko.test.cjs
+          node --test tests/online-battle-seat-symmetry.test.cjs
+          node --test tests/online-battle-cursed-bomb.test.cjs
+          node --test tests/online-battle-ko-paths.test.cjs
+          node --test tests/mulligan-setup-order.test.cjs
+          node --test tests/active-ability-scope.test.cjs
+          node --test tests/online-battle-deck-name-privacy.test.cjs
+          node --test tests/poison-checkup.test.cjs
+          node --test tests/deck-representative.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
       - uses: actions/setup-python@v5
@@ -51,6 +84,12 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/online-server.log 2>&1 &
           python tests/test_online_battle_browser.py
           python tests/test_online_realtime_browser.py
+          python tests/test_online_rtc_ui_browser.py
+          python tests/test_deck_picker_images_browser.py
+          python tests/test_online_deck_name_privacy_browser.py
+          python tests/test_online_string_entry_hidden_browser.py
+          python tests/test_optional_binary_choice_browser.py
+          python tests/test_setup_coin_overlay_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

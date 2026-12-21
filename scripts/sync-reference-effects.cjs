@@ -61,8 +61,8 @@ replaceOnceOrPresent(
  "  if(game?.stadium)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:0,card:game.stadium,id:instanceId(game.stadium)});",
  "  if(game?.stadium)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:0,card:game.stadium,id:instanceId(game.stadium)});\n  if(game?.referenceStadiumPair)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:1,card:game.referenceStadiumPair,id:instanceId(game.referenceStadiumPair)});");
 replaceOnceOrPresent("  if(game?.referenceStadiumPair)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:1,card:game.referenceStadiumPair,id:instanceId(game.referenceStadiumPair)});","  if(game?.referenceStadiumPair)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:1,card:game.referenceStadiumPair,id:instanceId(game.referenceStadiumPair)});\n  if(game?.referenceLateCopyWindow)game.referenceLateCopyWindow.cards.forEach((card,index)=>zones.push({playerId:game.referenceLateCopyWindow.ownerId,zone:'copyReveal',index,card,id:instanceId(card)}));");
-replaceOnceOrPresent('    if (knockedOut.length) {',
- '    if (knockedOut.length && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {');
+replaceOnceOrPresent('    if (knockedOut.length && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {',
+ '    if (knockedOut.length && !simultaneousKnockout && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {');
 replaceOnceOrPresent("['attack','effect_attack','attack_turn'].includes(action.type)) errors.push('First player cannot attack on the first turn');",
  "['attack','effect_attack','attack_turn'].includes(action.type) && !require('./pokeca_reference_effect_runtime').openingAttackAllowed(game,playerId,action)) errors.push('First player cannot attack on the first turn');");
 replaceOnceOrPresent("if (game.turnNumber <= 2 || (target.enteredTurn ?? game.turnNumber) >= game.turnNumber || target.evolvedTurn === game.turnNumber) errors.push('この番は進化できません');",
@@ -77,8 +77,32 @@ const bonusPrizeGuard="      const basePrizeCount = pokemon.prizeCount === undef
 if(bundle.includes(oldPrizeGuard))replaceOnceOrPresent(oldPrizeGuard,referencePrizeGuard);
 replaceOnceOrPresent(referencePrizeGuard,bonusPrizeGuard);
 if(bundle.split(bonusPrizeGuard).length!==2||bundle.includes(oldPrizeGuard)||bundle.includes(referencePrizeGuard))throw Error('KNOCKOUT_PRIZE_GUARD_MISMATCH');
-replaceOnceOrPresent("if (game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards))",
- "if (prizeCount > 0 && game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards))");
+// Online lockstep (onlineSeatSymmetric) must defer prize choice for
+// BOTH seats so a guest KO recorded on the mirrored local game replays
+// identically in the canonical game. Solo AI games keep auto-taking.
+replaceOnceOrPresent("if (prizeCount > 0 && game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards))",
+ "if (prizeCount > 0 && game.manualPrizeSelection && (recipient.id === 'you' || game.onlineSeatSymmetric) && Array.isArray(recipient.prizeCards))");
+// Simultaneous knockouts can owe prizes to both seats. Keep one head
+// pendingPrizeSelection and queue the other recipient instead of mixing
+// counts into the first recipient's pending entry.
+replaceOnceOrPresent("        recipient.prizeSlots ||= recipient.prizeCards.map(cardId);\n        game.pendingPrizeSelection ||= {playerId:recipient.id,count:0};\n        game.pendingPrizeSelection.count += Math.min(prizeCount,recipient.prizeCards.length-game.pendingPrizeSelection.count);",
+ "        recipient.prizeSlots ||= recipient.prizeCards.map(cardId);\n        game.pendingPrizeSelection ||= {playerId:recipient.id,count:0};\n        if (game.pendingPrizeSelection.playerId === recipient.id) {\n          game.pendingPrizeSelection.count += Math.min(prizeCount, recipient.prizeCards.length - game.pendingPrizeSelection.count);\n        } else {\n          game.pendingPrizeSelectionQueue ||= [];\n          let queuedPrizeSelection = game.pendingPrizeSelectionQueue.find(q => q.playerId === recipient.id);\n          if (!queuedPrizeSelection) { queuedPrizeSelection = {playerId:recipient.id,count:0}; game.pendingPrizeSelectionQueue.push(queuedPrizeSelection); }\n          queuedPrizeSelection.count += Math.min(prizeCount, recipient.prizeCards.length - queuedPrizeSelection.count);\n        }");
+replaceOnceOrPresent("  delete game.pendingPrizeSelection;\n  record(game,'prize_selected'",
+ "  delete game.pendingPrizeSelection;\n  if (Array.isArray(game.pendingPrizeSelectionQueue) && game.pendingPrizeSelectionQueue.length) {\n    game.pendingPrizeSelection = game.pendingPrizeSelectionQueue.shift();\n    if (!game.pendingPrizeSelectionQueue.length) delete game.pendingPrizeSelectionQueue;\n  }\n  record(game,'prize_selected'");
+// Decide the winner only after every queued prize selection is taken;
+// both seats reaching zero prizes in one simultaneous knockout is a draw.
+replaceOnceOrPresent("  const opponent=opponentOf(game,playerId);\n  if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}",
+ "  const opponent=opponentOf(game,playerId);\n  if(!game.pendingPrizeSelection && !(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true)){\n    if(!p.prizes && !opponent.prizes){game.status='finished';game.winner=null;}\n    else if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}\n    else if(!opponent.prizes){game.status='finished';game.winner=opponent.id;}\n  }");
+replaceOnceOrPresent("{game.status='finished';game.winner=recipient.id;delete game.pendingPrizeSelection;}",
+ "{game.status='finished';game.winner=recipient.id;delete game.pendingPrizeSelection;delete game.pendingPrizeSelectionQueue;}");
+// Simultaneous knockouts on both sides (e.g. recoil attacks) must defer
+// promotion and win determination to the reference runtime, which queues
+// both prize selections and both promotions in order. Without this the
+// per-defender promotion choice overwrites the other side's.
+replaceOnceOrPresent("function resolveKnockouts(game, attackingPlayerId) {\n  for (const defender of game.players) {",
+ "function resolveKnockouts(game, attackingPlayerId) {\n  const simultaneousKnockout = game.referenceEffectValidation && game.players.every(d => [d.active, ...d.bench].some(p => p && Number.isFinite(Number(p.hp)) && (p.damage || 0) >= Number(p.hp)));\n  if (simultaneousKnockout) game.referenceSimultaneousKnockout = true;\n  for (const defender of game.players) {");
+replaceOnceOrPresent("if (knockedOut.length && !(game.referenceEffectValidation && require(\"./pokeca_reference_effect_runtime\").knockoutBatchDeferred(game))) {",
+ "if (knockedOut.length && !simultaneousKnockout && !(game.referenceEffectValidation && require(\"./pokeca_reference_effect_runtime\").knockoutBatchDeferred(game))) {");
 replaceOnceOrPresent('    for (const pokemon of knockedOut) {\n      if (defender.active === pokemon) defender.active = null;',
  '    for (const pokemon of knockedOut) {\n      const extraPrizes = game.referenceEffectValidation ? require("./pokeca_reference_effect_runtime").activeKnockoutPrizeBonus(game,defender,recipient,pokemon) : 0;\n      if (defender.active === pokemon) defender.active = null;');
 replaceOnceOrPresent('p.bench?.length > 5','p.bench?.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
@@ -98,6 +122,7 @@ replaceOnceOrPresent("chooseStrategicCandidate:req('pokeca_ai_strategy').chooseS
 replaceOnceOrPresent("chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,","chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,");
 replaceOnceOrPresent("chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,","chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,");
 replaceOnceOrPresent("getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,","getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,");
+replaceOnceOrPresent("applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,","applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,printedDamageEstimate:req('pokeca_ai_strategy').printedDamageEstimate,");
 if(!bundle.slice(bundle.lastIndexOf('window.Pokeca={')).includes('getStrategicDecisionReceipt:'))throw Error('STRATEGIC_RECEIPT_BROWSER_EXPORT_MISSING');
 replaceOnceOrPresent(
  "blocked=R.blockers(snapshot,playerId),legal=require('./pokeca_ai_port').getLegalActions(snapshot,playerId);if(blocked.length&&legal.actions.every(a=>a.type==='end_turn'))",

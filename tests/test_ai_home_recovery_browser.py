@@ -22,10 +22,14 @@ async def ready(page):
 async def check_home(page,count):
  await page.locator('#deck-home').wait_for(state='visible')
  await page.wait_for_function('n=>document.querySelectorAll("#deck-home-grid .deck-home-card").length===n',arg=count,timeout=90000)
- for id in ('deck-home-ai-tools','ai-training-open','ai-deck-training-open','ai-deck-transfer-open','ai-duel-open'):
-  element=page.locator('#'+id)
-  assert await element.count()==1,id
-  assert await element.is_hidden(),id
+ # Ordinary home intentionally does not create the AI training launchers
+ # at all (they exist only under ?aiTraining=1); the grouping container
+ # therefore stays absent too. Assert non-exposure, matching
+ # test_saved_opponent_selection_browser.py, instead of the older
+ # exists-but-hidden contract.
+ for id in ('ai-training-open','ai-deck-training-open','ai-deck-transfer-open','ai-duel-open'):
+  assert await page.locator('#'+id).count()==0,id
+ assert await page.locator('#deck-home-ai-tools').is_hidden()
  assert await page.locator('#deck-home-list-title').is_visible()
  assert await page.locator('#deck-home-list-title').evaluate('e=>e.getBoundingClientRect().top-document.getElementById("deck-home-search").getBoundingClientRect().bottom<65')
  assert await page.locator('#deck-home-grid').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===4')

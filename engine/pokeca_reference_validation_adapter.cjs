@@ -2,7 +2,7 @@
 const R=require('./pokeca_reference_effect_runtime');
 const {deckProfile,chooseOpeningPlacement}=require('./pokeca_ai_strategy');
 const copy=x=>JSON.parse(JSON.stringify(x));
-function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={}}={}){
+function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={},mulligans={},bonusDraws=undefined}={}){
  if(manifest?.decks?.length!==2||![0,1].includes(firstDeck))throw Error('REFERENCE_DECK_SCHEMA');
  for(const deck of manifest.decks){if(!Array.isArray(deck.cards)||deck.cards.some(c=>!Number.isInteger(c.count)||c.count<1||c.count>60)||deck.cards.reduce((n,c)=>n+c.count,0)!==60)throw Error('REFERENCE_DECK_COUNT');}
  const order=firstDeck?[1,0]:[0,1],used=new Set();
@@ -31,7 +31,7 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  // The AI uses only its own seven opening cards and registered deck composition.
  // Manual/test choices override the policy. Neither mulligans nor prize/RNG order changes.
  const strategicAI=startingActive?.ai===undefined&&startingBench?.ai===undefined;
- const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench:strategicAI?{...startingBench,ai:[]}:startingBench});
+ const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench:strategicAI?{...startingBench,ai:[]}:startingBench,mulligans,bonusDraws});
  if(!result.ok)return result;
  const g=result.game;
  if(strategicAI){
@@ -42,7 +42,9 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
   const drawnIds=new Set(g.history.filter(h=>h.type==='draw'&&h.details?.playerId==='ai').flatMap(h=>h.details.cardIds||[]));
   const drawnCards=side.hand.filter(c=>drawnIds.has(c.id));
   const openingHand=side.hand.filter(c=>!drawnIds.has(c.id));
-  if(!openingActive||side.bench.length||openingHand.length!==6||drawnCards.length!==drawnIds.size)throw Error('AI_OPENING_STATE');
+  // The placement pool is the opening seven plus any bonus-draw cards.
+  const poolSize=7+(result.bonus?.draws?.ai||0);
+  if(!openingActive||side.bench.length||openingHand.length!==poolSize-1||drawnCards.length!==drawnIds.size)throw Error('AI_OPENING_STATE');
   const seven=[copy(openingActive),...openingHand];
   const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||R.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
   const choice=chooseOpeningPlacement(seven,deckProfile(decks[1]),firstPlayer==='ai',activeAllowed);
@@ -62,7 +64,10 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  if(!Number.isFinite(effectSeedSample)||effectSeedSample<0||effectSeedSample>=1)throw Error('INVALID_REFERENCE_EFFECT_SEED');
  g.referenceRngState=Math.floor(effectSeedSample*4294967296)>>>0;
  g.manualPrizeSelection=true;g.referenceActionSequence=0;
- const difference=result.mulligans.you-result.mulligans.ai;if(difference){const actor=difference>0?'ai':'you';g.pendingReferenceChoice={kind:'MULLIGAN',playerId:actor,options:Array.from({length:Math.min(Math.abs(difference),g.players.find(p=>p.id===actor).deck.length)+1},(_,i)=>i)};}
+ // Legacy path only: when the caller did not resolve the bonus draw during
+ // setup, keep the post-setup pending choice. New flows pass bonusDraws and
+ // the compensation is applied before placement instead.
+ if(bonusDraws===undefined){const difference=result.mulligans.you-result.mulligans.ai;if(difference){const actor=difference>0?'ai':'you';g.pendingReferenceChoice={kind:'MULLIGAN',playerId:actor,options:Array.from({length:Math.min(Math.abs(difference),g.players.find(p=>p.id===actor).deck.length)+1},(_,i)=>i)};}}
  R.refresh(g);
  return {...result,officialDeckAdoptionPass:false};
 }

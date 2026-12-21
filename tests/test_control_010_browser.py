@@ -10,10 +10,17 @@ async def main():
  fixtures=json.loads(subprocess.check_output(['node','-e',PREPARE],cwd=ROOT));cases=[];errors=[]
  async with async_playwright() as pw:
   b=await pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=session_ca_args());device=dict(pw.devices['Pixel 5']);device.pop('default_browser_type',None);c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
-  await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'#battle',wait_until='domcontentloaded')
+  await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'?validation=1#battle',wait_until='domcontentloaded')
   async def ready():await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',timeout=60000)
   async def snap():return await page.evaluate('PokecaMobile.port.getSnapshot()')
   async def off():
+   # The battle header is static HTML whose visibility only depends on the
+   # battle route having been applied; on slow published-site loads (service
+   # worker swap, busy runners) that can lag behind loadGame. Wait for the
+   # menu button explicitly with a longer budget so a slow route/render is
+   # not mistaken for a missing control; a genuinely absent menu still
+   # fails here.
+   await page.locator('#menu-open').wait_for(state='visible',timeout=60000)
    await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
    if await toggle.count():await toggle.tap()
    else:await page.locator('#sheet-close').tap()

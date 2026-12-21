@@ -73,34 +73,29 @@ async def click(page, sel, timeout=30000):
     await page.click(sel)
 
 
-async def resolve_initial_mulligan(host, guest, timeout_ms=30000):
-    """Resolve the initial mulligan bonus-draw choice on whichever side holds it.
-
-    The player whose opponent mulliganed more often must choose the bonus
-    draw before the first turn can proceed; with a random seed that can be
-    either the guest or the host.
-    """
-    waited = 0
-    while waited <= timeout_ms:
-        resolved = False
-        for page in (guest, host):
-            buttons = page.locator("#reference-choice button", has_text="引き直しにより追加で")
-            if await buttons.count():
-                await buttons.last.click()  # options ascend 0..n; take the full bonus draw
-                resolved = True
-                break
-        if resolved:
-            break
-        if await host.evaluate("!!document.querySelector('#end-turn') && !document.querySelector('#end-turn').disabled"):
-            return
-        await host.wait_for_timeout(100)
-        waited += 100
-    try:
-        await host.wait_for_selector("#end-turn:not([disabled])", timeout=30000)
-    except Exception as error:
-        raise AssertionError(
-            f"Host could not start the first turn; host: {await diagnostics(host)}; guest: {await diagnostics(guest)}"
-        ) from error
+async def setup_steps(page, place=True):
+    """Drive the battle-screen setup: declarations, opponent reveal,
+    bonus draw, placement, and the placement reveal, in official order."""
+    await page.wait_for_selector("#battle-setup-screen", timeout=30000)
+    for _ in range(12):
+        if await page.locator("#mulligan-declare").count():
+            await page.click("#mulligan-declare")
+            continue
+        break
+    if await page.locator("#mulligan-keep").count():
+        await page.click("#mulligan-keep")
+    if await page.locator("#setup-reveal-ok").count():
+        await page.click("#setup-reveal-ok")
+    bonus = page.locator("[data-bonus-draw]")
+    if await bonus.count():
+        await bonus.last.click()
+    if place:
+        await page.wait_for_selector(".setup-card[data-setup-card]:not([disabled])", timeout=30000)
+        await page.locator(".setup-card[data-setup-card]:not([disabled])").first.click()
+        await page.wait_for_selector("#setup-confirm:not([disabled])", timeout=10000)
+        await page.click("#setup-confirm")
+    if await page.locator("#setup-start").count():
+        await page.click("#setup-start")
 
 
 async def online_engine_state(page):
@@ -176,13 +171,6 @@ async def wait_online_board(page, head_hash, turn_number, actor="you", timeout=3
     return state
 
 
-async def placement(page):
-    await page.wait_for_selector("#opening-choices .opening-compact-card:not([disabled])", timeout=30000)
-    await page.click("#opening-choices .opening-compact-card:not([disabled])")
-    await page.wait_for_selector("#opening-start:not([disabled])", timeout=10000)
-    await page.click("#opening-start")
-
-
 async def wait_connected(page):
     try:
         await page.wait_for_function("window.PokecaMobile.onlineRealtime.connected()", timeout=60000)
@@ -214,17 +202,39 @@ async def main():
         _, host, herr = await new_page(browser, pw, decks)
         _, guest, gerr = await new_page(browser, pw, decks)
 
+        await host.evaluate("""() => {
+          const create=RTCPeerConnection.prototype.createDataChannel;
+          RTCPeerConnection.prototype.createDataChannel=function(...args){
+            window.testPC=this;
+            return window.testChannel=create.apply(this,args);
+          };
+        }""")
         # Host creates a realtime match and shows the offer payload.
         await click(host, "#online-battle-open")
         await click(host, "#online-realtime")
         await click(host, "#rtc-create")
         await host.wait_for_selector("#online-deck-list button", timeout=30000)
         await host.locator("#online-deck-list button").first.click()
-        await click(host, "#rtc-first-host")
-        await placement(host)
+        await host.wait_for_selector("#setup-first-you", timeout=30000)
+        await host.click("#setup-first-you")
+        await setup_steps(host, place=False)
+        # Wizard step 1: only the send actions are shown; step 2 stays hidden.
+        await host.wait_for_selector("#rtc-next", timeout=30000)
+        assert await host.locator("#rtc-step2").is_hidden()
+        await host.locator(".rtc-raw summary").click()
         await host.wait_for_selector("#rtc-out", timeout=30000)
         offer = await host.input_value("#rtc-out")
         assert len(offer) > 100, offer[:80]
+        # The invite sheet must offer session discard while a session exists.
+        assert await host.locator("#rtc-discard").count() == 1, "discard button on host invite sheet"
+        assert await host.locator("#rtc-regenerate").count() == 1, "regenerate button on host invite sheet"
+        await click(host, "#rtc-next")
+        assert await host.locator("#rtc-step2").is_visible()
+        assert await host.locator("#rtc-step1").is_hidden()
+        # The paste field sits below its label without overlapping it.
+        label_box = await host.locator("label.rtc-field", has=host.locator("#rtc-in")).bounding_box()
+        field_box = await host.locator("#rtc-in").bounding_box()
+        assert label_box and field_box and field_box["y"] >= label_box["y"] and field_box["width"] > 200, (label_box, field_box)
 
         # Guest pastes the offer and produces the answer payload.
         await click(guest, "#online-battle-open")
@@ -232,6 +242,9 @@ async def main():
         await click(guest, "#rtc-join")
         await guest.fill("#rtc-join-in", offer)
         await click(guest, "#rtc-join-go")
+        await guest.wait_for_selector("#rtc-next", timeout=30000)
+        assert await guest.locator("#rtc-step2").is_hidden()
+        await guest.locator(".rtc-raw summary").click()
         await guest.wait_for_selector("#rtc-out", timeout=30000)
         answer = await guest.input_value("#rtc-out")
         assert len(answer) > 100, answer[:80]
@@ -246,13 +259,16 @@ async def main():
         await click(guest, "#rtc-accept")
         await guest.wait_for_selector("#online-deck-list button", timeout=30000)
         await guest.locator("#online-deck-list button").nth(1).click()
-        await placement(guest)
-        # The host board must show the accepted match at turn 1 with the
-        # host as turn player; the initial mulligan choice may still
-        # belong to either side, so do not require a specific actor yet.
-        guest_pkg = await package(guest)
-        await wait_online_board(host, guest_pkg["headHash"], 1, actor=None)
-        await resolve_initial_mulligan(host, guest)
+        await setup_steps(guest)
+        # The host receives the acceptance and finishes its own setup on
+        # the battle screen; the start message then reveals the host
+        # placement to the guest.
+        await setup_steps(host)
+        await setup_steps(guest, place=False)
+        host_pkg = await package(host)
+        assert host_pkg["stage"] == "playing", host_pkg["stage"]
+        assert host_pkg["placements"]["guest"] and host_pkg["placements"]["host"]
+        await wait_online_board(host, host_pkg["headHash"], 1)
 
         # Host ends its turn; the action reaches the guest in realtime.
         await end_turn(host)
@@ -261,6 +277,27 @@ async def main():
         guest_pkg = await package(guest)
         assert guest_pkg["headHash"] == host_pkg["headHash"], (guest_pkg["headHash"], host_pkg["headHash"])
         assert len(guest_pkg["actions"]) >= 1
+        receipt = guest.locator("#opponent-action-replay[data-online]")
+        await receipt.wait_for(state="visible", timeout=5000)
+        assert await receipt.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
+        assert "相手の行動" in await receipt.inner_text()
+
+        # ICE can recover without another channel open event.
+        await host.evaluate("""() => {
+          const pc=window.testPC;
+          Object.defineProperty(pc,'iceConnectionState',{value:'disconnected',configurable:true});
+          pc.oniceconnectionstatechange();
+          if(PokecaMobile.onlineRealtime.debug().phase!=='disconnected')throw Error('missing outage');
+          delete pc.iceConnectionState;
+          pc.oniceconnectionstatechange();
+        }""")
+        await host.wait_for_function("PokecaMobile.onlineRealtime.status().includes('対戦できます')", timeout=10000)
+        assert (await package(host))["headHash"] == guest_pkg["headHash"]
+        # Real channel shutdown with the underlying peer still connected.
+        await host.evaluate("() => {window.oldChannel=window.testChannel;window.oldChannel.close()}")
+        await host.wait_for_function("window.testChannel!==window.oldChannel && PokecaMobile.onlineRealtime.status().includes('対戦できます')", timeout=15000)
+        await guest.wait_for_function("PokecaMobile.onlineRealtime.status().includes('対戦できます')", timeout=15000)
+        assert (await package(host))["headHash"] == (await package(guest))["headHash"]
 
         # Guest ends its turn; the host advances to turn 3.
         await end_turn(guest)
@@ -286,6 +323,77 @@ async def main():
         guest_pkg = await package(guest)
         assert guest_pkg["headHash"] == host_pkg["headHash"]
         assert len(guest_pkg["actions"]) == len(host_pkg["actions"])
+
+        # Full disconnect. Both users follow only the visible three-step flow.
+        before = []
+        for page in (host, guest):
+            before.append(await page.evaluate("""() => {
+              window.__POKECA_RTC_DISCONNECT_GRACE_MS__=500;
+              Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+                writeText:async text=>{window.copied=text}
+              }});
+              const s=PokecaMobile.port.getSnapshot();
+              return [s.players,s.history, PokecaMobile.onlineRealtime.package().actions];
+            }"""))
+        await host.evaluate("PokecaMobile.onlineRealtime.disconnect()")
+        for page in (host, guest):
+            await page.wait_for_selector('#rtc-recovery[open]', timeout=20000)
+            assert await page.inner_text('#resume-title') == '接続が切れました'
+            assert await page.locator('#resume-next').bounding_box() is not None
+            assert (await page.locator('#resume-next').bounding_box())['height'] >= 52
+            assert await page.inner_text('#resume-next') == 'つなぎ直す'
+        assert 'お待ちください' in await guest.inner_text('#rtc-recovery')
+        await click(host, '#resume-next')
+        await host.wait_for_selector('#resume-text[readonly]', timeout=15000)
+        await click(host, '#resume-next')
+        offer = await host.evaluate('window.copied')
+        await click(host, '#resume-next')
+        await click(guest, '#resume-next')
+        await guest.fill('#resume-text','invalid')
+        await click(guest, '#resume-next')
+        await guest.wait_for_selector('#resume-note:not(:empty)')
+        await guest.fill('#resume-text',offer)
+        await click(guest, '#resume-next')
+        await guest.wait_for_selector('#resume-text[readonly]', timeout=15000)
+        await click(guest, '#resume-next')
+        answer = await guest.evaluate('window.copied')
+        await click(guest, '#resume-next')
+        for text in (offer,answer):
+            import base64
+            body=json.loads(base64.urlsafe_b64decode(text+'='*(-len(text)%4)))
+            assert set(body)=={'format','version','role','sdp','matchId','offerId'}
+            assert set(body['sdp'])=={'type','sdp'}
+        await host.fill('#resume-text',answer2)
+        await click(host, '#resume-next')
+        await host.wait_for_selector('#resume-note:not(:empty)')
+        await host.fill('#resume-text',answer)
+        await click(host, '#resume-next')
+        for i,page in enumerate((host,guest)):
+            await page.wait_for_selector('#rtc-recovery',state='detached',timeout=30000)
+            await wait_connected(page)
+            after=await page.evaluate("""() => {
+              const s=PokecaMobile.port.getSnapshot();
+              return [s.players,s.history,PokecaMobile.onlineRealtime.package().actions];
+            }""")
+            assert before[i]==after, 'board, hands, prizes or history changed'
+        await end_turn(guest)
+        guest_pkg=await package(guest)
+        await wait_online_board(host,guest_pkg['headHash'],5)
+
+        # Discarding from the realtime menu clears the saved session and
+        # the PeerConnection after confirmation.
+        await click(host, "#battle-home")
+        await host.wait_for_selector("#online-battle-open", timeout=30000)
+        await click(host, "#online-battle-open")
+        await click(host, "#online-realtime")
+        assert await host.locator("#rtc-discard").count() == 1, "discard button on realtime menu"
+        await click(host, "#rtc-discard")
+        await host.wait_for_selector("#confirm-dialog[open]", timeout=30000)
+        await click(host, "#confirm-ok")
+        await host.wait_for_function(
+            "localStorage.getItem('pokeca-online-session') === null", timeout=30000)
+        assert await host.evaluate("window.PokecaMobile.onlineRealtime.package()") is None
+        assert await host.evaluate("window.PokecaMobile.onlineRealtime.debug()") is None
         assert not herr, herr
         assert not gerr, gerr
         await browser.close()

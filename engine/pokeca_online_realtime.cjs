@@ -59,30 +59,89 @@ function fromBase64Url(payload) {
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
-function encodeSignal({ role, sdp, matchId } = {}) {
+function encodeSignal({ role, sdp, matchId, offerId } = {}) {
   if (!['offer', 'answer'].includes(role)) throw Error('RTC_SIGNAL_ROLE');
   if (!sdp || sdp.type !== role || typeof sdp.sdp !== 'string' || !sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
   const body = { format: SIGNAL_FORMAT, version: SIGNAL_VERSION, role, sdp: { type: sdp.type, sdp: sdp.sdp } };
   if (matchId) body.matchId = String(matchId);
+  // offerId identifies one invitation generation: an answer created for an
+  // older offer (regenerated invitation, double import) must be rejected
+  // with guidance instead of a raw RTCPeerConnection state error.
+  if (offerId) body.offerId = String(offerId);
   const text = toBase64Url(JSON.stringify(body));
   if (text.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_TOO_LARGE');
   return text;
 }
+// Number of ICE candidates carried by an SDP (or a decoded signal).
+// A signal with zero candidates can never connect: ICE has no pair to
+// check. The UI uses this to explain that case instead of leaving the
+// player staring at a permanent "connecting" state.
+function signalCandidates(input) {
+  const sdpText = typeof input === 'string' ? input : input?.sdp?.sdp;
+  if (typeof sdpText !== 'string') return 0;
+  return (sdpText.match(/^a=candidate:/gm) || []).length;
+}
+function tryDecodePayload(payload, expectedRole) {
+  let body;
+  try { body = JSON.parse(fromBase64Url(payload)); } catch { return { error: 'RTC_SIGNAL_PARSE' }; }
+  if (!body || body.format !== SIGNAL_FORMAT) return { error: 'RTC_SIGNAL_FORMAT' };
+  if (body.version !== SIGNAL_VERSION) return { error: 'RTC_SIGNAL_VERSION:' + body.version };
+  if (!['offer', 'answer'].includes(body.role)) return { error: 'RTC_SIGNAL_ROLE' };
+  if (expectedRole && body.role !== expectedRole) return { error: 'RTC_SIGNAL_ROLE_MISMATCH:' + body.role };
+  if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) return { error: 'RTC_SIGNAL_SDP' };
+  return { signal: { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null, offerId: body.offerId || null, candidates: signalCandidates(body.sdp.sdp) } };
+}
+// Players paste whatever the chat app gave them: a full share URL, the
+// bare payload, a payload with line breaks, or a field where an old
+// string still sits next to the new one. Collect every plausible
+// base64url token and adopt the first one (longest first) that fully
+// validates, instead of failing on the whole field.
+function signalPayloadCandidates(text) {
+  const found = new Set();
+  for (const match of text.matchAll(/#rtc=([A-Za-z0-9_-]+)/g)) found.add(match[1]);
+  for (const token of text.split(/\s+/)) {
+    const cleaned = token.replace(/^[^A-Za-z0-9_-]+/, '').replace(/[^A-Za-z0-9_-]+$/, '').replace(/^rtc:/, '');
+    if (cleaned) found.add(cleaned);
+  }
+  // A payload pasted with line breaks inside it: removing all whitespace
+  // rejoins it into one token.
+  const joined = text.replace(/\s+/g, '');
+  for (const match of joined.matchAll(/[A-Za-z0-9_-]{40,}/g)) found.add(match[0]);
+  return [...found].sort((a, b) => b.length - a.length);
+}
 function decodeSignal(text, expectedRole) {
   if (typeof text !== 'string') throw Error('RTC_SIGNAL_TYPE');
-  // Accept a full share URL or a bare payload.
-  const trimmed = text.trim();
-  const fragment = trimmed.match(/#rtc=([A-Za-z0-9_-]+)/);
-  const payload = fragment ? fragment[1] : trimmed.replace(/^rtc:/, '');
-  if (!payload || payload.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_SIZE');
-  let body;
-  try { body = JSON.parse(fromBase64Url(payload)); } catch { throw Error('RTC_SIGNAL_PARSE'); }
-  if (!body || body.format !== SIGNAL_FORMAT) throw Error('RTC_SIGNAL_FORMAT');
-  if (body.version !== SIGNAL_VERSION) throw Error('RTC_SIGNAL_VERSION:' + body.version);
-  if (!['offer', 'answer'].includes(body.role)) throw Error('RTC_SIGNAL_ROLE');
-  if (expectedRole && body.role !== expectedRole) throw Error('RTC_SIGNAL_ROLE_MISMATCH:' + body.role);
-  if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
-  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null };
+  const candidates = signalPayloadCandidates(text);
+  if (!candidates.length) throw Error('RTC_SIGNAL_SIZE');
+  let specificError = null;
+  let oversized = false;
+  for (const payload of candidates) {
+    if (payload.length > MAX_SIGNAL_BYTES) { oversized = true; continue; }
+    const result = tryDecodePayload(payload, expectedRole);
+    if (result.signal) return result.signal;
+    // Keep the most specific failure (a parseable signal with the wrong
+    // role/format explains more than a generic parse failure).
+    if (result.error !== 'RTC_SIGNAL_PARSE' && !specificError) specificError = result.error;
+  }
+  if (specificError) throw Error(specificError);
+  throw Error(oversized ? 'RTC_SIGNAL_SIZE' : 'RTC_SIGNAL_PARSE');
+}
+// Guard for applying a guest answer on the host. Returns a plain-Japanese
+// guidance message when the answer must not be applied, or null when it is
+// safe to call setRemoteDescription. Applying an answer outside
+// 'have-local-offer' (double import, stale invitation) otherwise throws a
+// raw English RTCPeerConnection state error.
+function answerApplicationError({ signalingState, expectedMatchId, signalMatchId, expectedOfferId, signalOfferId } = {}) {
+  if (signalMatchId && expectedMatchId && signalMatchId !== expectedMatchId) {
+    return 'この応答は別の対戦への応答です。現在の招待リンクに対する応答を取り込んでください';
+  }
+  if (expectedOfferId && signalOfferId !== expectedOfferId) {
+    return 'この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください';
+  }
+  if (signalingState !== 'have-local-offer') {
+    return 'この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください';
+  }
+  return null;
 }
 function signalUrl(baseUrl, payload) {
   return String(baseUrl).replace(/#.*$/, '') + '#rtc=' + payload;
@@ -112,6 +171,8 @@ function createSession({ seat, send, onEvent } = {}) {
   let pkg = null;
   let connected = false;
   let peerHello = null;
+  let resuming = false;
+  let lastFailedSyncHead = null;
 
   const transmit = message => {
     const text = JSON.stringify({ format: MESSAGE_FORMAT, version: 1, ...message });
@@ -119,8 +180,8 @@ function createSession({ seat, send, onEvent } = {}) {
     send(text);
   };
   const helloOf = () => pkg
-    ? { kind: 'hello', matchId: pkg.matchId, stage: pkg.stage, actions: pkg.actions.length, headHash: pkg.headHash }
-    : { kind: 'hello', matchId: null, stage: 'none', actions: 0, headHash: null };
+    ? { kind: 'hello', probeVersion: 1, matchId: pkg.matchId, stage: pkg.stage, actions: pkg.actions.length, headHash: pkg.headHash }
+    : { kind: 'hello', probeVersion: 1, matchId: null, stage: 'none', actions: 0, headHash: null };
 
   function adoptPackage(next, reason) {
     pkg = clone(next);
@@ -142,10 +203,56 @@ function createSession({ seat, send, onEvent } = {}) {
     if (!pkg) return;
     if (hello.matchId && hello.matchId !== pkg.matchId) { emit({ type: 'error', code: 'RTC_MATCH_MISMATCH' }); return; }
     if (pkg.stage === 'invitation' && seat === 'host') { transmit({ kind: 'invitation', pkg }); return; }
+    if (pkg.stage === 'accepted' && seat === 'guest' && hello.stage === 'invitation') { transmit({ kind: 'accept', pkg }); return; }
+    if (pkg.stage === 'accepted' && seat === 'guest' && (hello.stage === 'playing' || hello.stage === 'finished')) { requestSync(); return; }
+    if (pkg.stage === 'accepted' && seat === 'host') { emit({ type: 'package', pkg: clone(pkg), reason: 'accept' }); return; }
     if (hello.actions > pkg.actions.length) { requestSync(); return; }
     if (hello.actions < pkg.actions.length) { sendSync(); return; }
     if (hello.headHash && pkg.headHash && hello.headHash !== pkg.headHash) { emit({ type: 'error', code: 'RTC_DIVERGED' }); return; }
     emit({ type: 'ready', pkg: clone(pkg) });
+  }
+
+  // Manual recovery starts from two locally saved games. Never send a
+  // snapshot, deck list, seed or opening hands through this handshake.
+  function resumeHead(){
+    transmit({...helloOf(),kind:'resume-head'});
+  }
+  function resumeMessage(message){
+    if(!pkg||!['playing','finished'].includes(pkg.stage)||message.matchId!==pkg.matchId)
+      throw Error('RTC_MATCH_MISMATCH');
+    if(message.kind==='resume-head'){
+      if(!Number.isSafeInteger(message.actions)||message.actions<0)throw Error('RTC_RESUME_COUNT');
+      peerHello=message;
+      if(message.actions>pkg.actions.length)return; // ordered suffix follows
+      const prefix=message.actions?pkg.actions[message.actions-1].hashAfter:pkg.initialHash;
+      if(prefix!==message.headHash)throw Error('RTC_DIVERGED');
+      if(message.actions<pkg.actions.length){
+        const entries=pkg.actions.slice(message.actions);
+        const local=seat==='host'?OB.HOST:OB.GUEST;
+        if(entries.some(e=>e.player!==local))throw Error('RTC_DIVERGED');
+        transmit({kind:'resume-moves',matchId:pkg.matchId,base:prefix,headHash:pkg.headHash,entries});
+        return;
+      }
+      resuming=false;
+      emit({type:'ready',pkg:clone(pkg),reason:'resume'});
+      return;
+    }
+    if(!peerHello||message.base!==pkg.headHash||message.headHash!==peerHello.headHash||
+       !Array.isArray(message.entries)||!message.entries.length||
+       message.entries.length+pkg.actions.length!==peerHello.actions)throw Error('RTC_DIVERGED');
+    // Commit only after the entire suffix replays legally and matches.
+    const stepper=OB.createStepper(pkg);
+    const remote=seat==='host'?OB.GUEST:OB.HOST;
+    let next=pkg;
+    for(const entry of message.entries){
+      if(entry.player!==remote||entry.seq!==next.actions.length+1)throw Error('RTC_ACTION_ACTOR');
+      next=stepper.step(remote,entry.action);
+      if(next.headHash!==entry.hashAfter)throw Error('RTC_HASH_MISMATCH');
+    }
+    if(next.headHash!==message.headHash)throw Error('RTC_DIVERGED');
+    resuming=false;
+    adoptPackage(next,'resume');
+    resumeHead();
   }
 
   function receiveAction(entry) {
@@ -153,7 +260,16 @@ function createSession({ seat, send, onEvent } = {}) {
     if (!entry || entry.seq !== pkg.actions.length + 1) { requestSync(); return; }
     const player = entry.player;
     if (player !== (seat === 'host' ? OB.GUEST : OB.HOST)) throw Error('RTC_ACTION_ACTOR');
-    const next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    let next;
+    try {
+      next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    } catch (error) {
+      // A replay failure (e.g. ONLINE_HASH_MISMATCH) must surface as a sync
+      // error and trigger a resync, never vanish silently.
+      emit({ type: 'error', code: 'RTC_ACTION_REJECTED', message: error.message });
+      requestSync();
+      return;
+    }
     const applied = next.actions[next.actions.length - 1];
     if (applied.hashAfter !== entry.hashAfter) { emit({ type: 'error', code: 'RTC_HASH_MISMATCH' }); requestSync(); return; }
     adoptPackage(next, 'remote-action');
@@ -167,17 +283,30 @@ function createSession({ seat, send, onEvent } = {}) {
       if (next) OB.validatePackage(next);
       pkg = next ? clone(next) : null;
     },
-    // Host: after createInvitation. Guest: after acceptInvitation.
+    // Host: after createInvitation, and after finalizeInvitation ('start').
+    // Guest: after acceptInvitation.
     announce() {
       if (!pkg) throw Error('RTC_NO_PACKAGE');
       if (pkg.stage === 'invitation') transmit({ kind: 'invitation', pkg });
-      else if (seat === 'guest') transmit({ kind: 'accept', pkg });
+      else if (pkg.stage === 'accepted' && seat === 'guest') transmit({ kind: 'accept', pkg });
+      else if (seat === 'host' && (pkg.stage === 'playing' || pkg.stage === 'finished')) transmit({ kind: 'start', pkg });
       else transmit(helloOf());
     },
-    onConnected() {
+    // Health checks compare public heads without reloading an identical
+    // board (which would dismiss an in-progress local selection).
+    probe() {
+      if (resuming || !connected || peerHello?.probeVersion !== 1 || !pkg ||
+          !['playing','finished'].includes(pkg.stage)) return false;
+      transmit({ ...helloOf(), kind: 'probe' });
+      return true;
+    },
+    onConnected({resume=false}={}) {
+      resuming=resume;
+      if(resume)peerHello=null;
       connected = true;
       emit({ type: 'status', status: 'connected' });
-      transmit(helloOf());
+      if(resuming)resumeHead();
+      else transmit(helloOf());
     },
     onDisconnected() {
       connected = false;
@@ -197,8 +326,27 @@ function createSession({ seat, send, onEvent } = {}) {
       let message;
       try { message = JSON.parse(text); } catch { throw Error('RTC_MESSAGE_PARSE'); }
       if (!message || message.format !== MESSAGE_FORMAT) throw Error('RTC_MESSAGE_FORMAT');
+      if(resuming){
+        if(!['resume-head','resume-moves'].includes(message.kind))throw Error('RTC_RESUME_REQUIRED');
+        resumeMessage(message);
+        return;
+      }
       switch (message.kind) {
         case 'hello': reconcile(message); return;
+        case 'probe':
+        case 'probe-reply': {
+          if (!pkg || !['playing','finished'].includes(pkg.stage)) return;
+          if (message.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          if (message.kind === 'probe') transmit({ ...helloOf(), kind: 'probe-reply' });
+          // On an ordered channel only the side that is behind asks for
+          // history. Never push a stale snapshot across an in-flight move.
+          if (message.actions > pkg.actions.length) requestSync();
+          else if (message.actions === pkg.actions.length) {
+            if (message.headHash !== pkg.headHash) emit({type:'error',code:'RTC_DIVERGED'});
+            else emit({type:'verified'});
+          }
+          return;
+        }
         case 'invitation': {
           if (seat !== 'guest') throw Error('RTC_INVITATION_SEAT');
           OB.validatePackage(message.pkg);
@@ -211,8 +359,26 @@ function createSession({ seat, send, onEvent } = {}) {
           if (seat !== 'host') throw Error('RTC_ACCEPT_SEAT');
           OB.validatePackage(message.pkg);
           if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
-          OB.replay(message.pkg);
+          if (message.pkg.stage !== 'accepted') throw Error('RTC_ACCEPT_STAGE');
+          // The guest declared mulligans, chose any bonus draw and placed.
+          // The host now does the same on its side and finalizes the start.
           adoptPackage(message.pkg, 'accept');
+          transmit(helloOf());
+          return;
+        }
+        case 'start': {
+          if (seat !== 'guest') throw Error('RTC_START_SEAT');
+          OB.validatePackage(message.pkg);
+          if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          if (message.pkg.stage !== 'playing' && message.pkg.stage !== 'finished') throw Error('RTC_START_STAGE');
+          try {
+            OB.replay(message.pkg);
+          } catch (error) {
+            emit({ type: 'error', code: 'RTC_SYNC_REJECTED', message: error.message });
+            requestSync();
+            return;
+          }
+          adoptPackage(message.pkg, 'start');
           transmit(helloOf());
           return;
         }
@@ -226,7 +392,29 @@ function createSession({ seat, send, onEvent } = {}) {
             emit({ type: 'invitation', pkg: clone(pkg) });
             return;
           }
-          OB.replay(message.pkg);
+          try {
+            OB.replay(message.pkg);
+          } catch (error) {
+            emit({ type: 'error', code: 'RTC_SYNC_REJECTED', message: error.message });
+            // Ask once per failing head; re-requesting the identical chain
+            // would loop. A new head (peer moved on) may retry.
+            if (message.pkg.headHash !== lastFailedSyncHead) {
+              lastFailedSyncHead = message.pkg.headHash;
+              requestSync();
+            }
+            return;
+          }
+          // Guest still waiting at 'accepted' adopts the finalized start
+          // package (same match, guest side unchanged) instead of treating
+          // the null initial hash as divergence.
+          if (pkg && pkg.stage === 'accepted' && (message.pkg.stage === 'playing' || message.pkg.stage === 'finished') &&
+              message.pkg.matchId === pkg.matchId &&
+              JSON.stringify(message.pkg.placements.guest) === JSON.stringify(pkg.placements.guest) &&
+              JSON.stringify(message.pkg.decks.guest) === JSON.stringify(pkg.decks.guest)) {
+            adoptPackage(message.pkg, 'start');
+            transmit(helloOf());
+            return;
+          }
           if (pkg && pkg.stage !== 'invitation' && !isExtensionOf(pkg, message.pkg)) {
             if (isExtensionOf(message.pkg, pkg)) { sendSync(); return; }
             emit({ type: 'error', code: 'RTC_DIVERGED' }); return;
@@ -244,6 +432,6 @@ function createSession({ seat, send, onEvent } = {}) {
 module.exports = {
   SIGNAL_FORMAT, SIGNAL_VERSION, MESSAGE_FORMAT,
   DEFAULT_ICE_SERVERS, buildIceServers,
-  encodeSignal, decodeSignal, signalUrl,
+  encodeSignal, decodeSignal, signalUrl, signalCandidates, answerApplicationError,
   createSession, isExtensionOf
 };

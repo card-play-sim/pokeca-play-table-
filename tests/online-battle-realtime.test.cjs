@@ -23,16 +23,21 @@ assert(RT && RT.createSession, 'onlineRealtime exported from bundle');
 
 function placementFor(pkg, seat, deck) {
   const preview = OB.previewOpening(pkg, seat, seat === 'guest' ? OB.canonicalDeck(deck) : undefined);
-  const basic = preview.seven.find(c => c.kind === 'pokemon' && c.basic === true);
-  const bench = preview.seven.filter(c => c !== basic && c.kind === 'pokemon' && c.basic === true).slice(0, 2).map(c => c.id);
-  return { active: basic.id, bench };
+  const bonus = preview.bonus.actor === (seat === 'guest' ? OB.GUEST : OB.HOST) ? preview.bonus.max : 0;
+  const pool = [...preview.seven, ...preview.bonusCandidates.slice(0, bonus)];
+  const basic = pool.find(c => c.kind === 'pokemon' && c.basic === true);
+  const bench = pool.filter(c => c !== basic && c.kind === 'pokemon' && c.basic === true).slice(0, 2).map(c => c.id);
+  return { placement: { active: basic.id, bench }, bonus, preview };
 }
-function startedPackage(seed) {
-  const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed, firstPlayer: OB.HOST };
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed, firstPlayer: OB.HOST, hostPlacement: placementFor(draft, 'host'), matchId: 'rtc-test-' + seed });
-  return OB.acceptInvitation(invitation, { guestDeck: deckGuest, guestPlacement: placementFor(invitation, 'guest', deckGuest) });
-}
-function pair() {
+function startedPackage(seed, hostDeck = deckHost, guestDeck = deckGuest) {
+  const draft = { decks: { host: OB.canonicalDeck(hostDeck) }, seed, firstPlayer: OB.HOST };
+  const hostPreview = OB.previewOpening(draft, 'host');
+  const invitation = OB.createInvitation({ hostDeck, seed, firstPlayer: OB.HOST, hostMulligans: hostPreview.mulligans.you, matchId: 'rtc-test-' + seed });
+  const guest = placementFor(invitation, 'guest', guestDeck);
+  const accepted = OB.acceptInvitation(invitation, { guestDeck, guestMulligans: guest.preview.mulligans.ai, guestBonusDraw: guest.bonus, guestPlacement: guest.placement });
+  const host = placementFor(accepted, 'host');
+  return OB.finalizeInvitation(accepted, { hostBonusDraw: host.bonus, hostPlacement: host.placement });
+}function pair() {
   const events = { host: [], guest: [] };
   const link = { open: true };
   let host, guest;
@@ -58,12 +63,49 @@ function policyAction(pkg) {
   assert.equal(decoded.sdp.sdp, sdp.sdp);
   assert.equal(decoded.matchId, 'rtc-test-1');
   assert.equal(RT.decodeSignal(RT.signalUrl('https://example.invalid/app/#old', payload), 'offer').role, 'offer');
+  // offerId identifies one invitation generation and survives the roundtrip.
+  const withOffer = RT.decodeSignal(RT.encodeSignal({ role: 'answer', sdp: { type: 'answer', sdp: sdp.sdp }, matchId: 'rtc-test-1', offerId: 'offer-gen-7' }), 'answer');
+  assert.equal(withOffer.offerId, 'offer-gen-7');
+  assert.equal(decoded.offerId, null, 'legacy payloads without offerId still decode');
   assert.equal(RT.decodeSignal('  ' + payload + '  ', 'offer').role, 'offer');
   assert.throws(() => RT.decodeSignal(payload, 'answer'), /RTC_SIGNAL_ROLE_MISMATCH/);
   assert.throws(() => RT.decodeSignal('not-a-signal!!!'), /RTC_SIGNAL/);
   assert.throws(() => RT.encodeSignal({ role: 'offer', sdp: { type: 'offer', sdp: 'no media' } }), /RTC_SIGNAL_SDP/);
   assert.throws(() => RT.encodeSignal({ role: 'bogus', sdp }), /RTC_SIGNAL_ROLE/);
   console.log('PASS signaling payload roundtrip');
+}
+
+// --- Paste normalization ------------------------------------------------------
+// Real pastes arrive as a full link, with line breaks inside the payload,
+// or with an older string still sitting in the field next to the new one.
+// decodeSignal must adopt the first token that fully validates.
+{
+  const sdp = { type: 'answer', sdp: 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=candidate:1 1 udp 1 192.168.0.2 5000 typ host\r\na=candidate:2 1 udp 1 203.0.113.9 5001 typ srflx\r\n' };
+  const answer = RT.encodeSignal({ role: 'answer', sdp, matchId: 'rtc-test-2', offerId: 'gen-9' });
+  const offer = RT.encodeSignal({ role: 'offer', sdp: { type: 'offer', sdp: sdp.sdp }, matchId: 'rtc-test-2', offerId: 'gen-9' });
+  // Full share link pasted into the answer field.
+  assert.equal(RT.decodeSignal(RT.signalUrl('https://example.invalid/app/', answer), 'answer').offerId, 'gen-9');
+  // Line breaks and spaces inside the payload.
+  const broken = answer.slice(0, 40) + '\n  ' + answer.slice(40, 90) + '\r\n' + answer.slice(90);
+  assert.equal(RT.decodeSignal(broken, 'answer').matchId, 'rtc-test-2');
+  // Surrounding chat text around the payload.
+  assert.equal(RT.decodeSignal('応答です\n' + answer + '\nよろしく', 'answer').role, 'answer');
+  // An old offer string left in the field next to the new answer: the
+  // answer token wins for the answer field, and vice versa.
+  assert.equal(RT.decodeSignal(offer + '\n' + answer, 'answer').role, 'answer');
+  assert.equal(RT.decodeSignal(answer + ' ' + offer, 'offer').role, 'offer');
+  // Garbage around a valid payload still decodes; pure garbage still fails.
+  assert.equal(RT.decodeSignal('!!! ' + answer + ' ???', 'answer').offerId, 'gen-9');
+  assert.throws(() => RT.decodeSignal('!!! ???'), /RTC_SIGNAL/);
+  assert.throws(() => RT.decodeSignal(''), /RTC_SIGNAL/);
+  // ICE candidate counting: decoded signals carry the count, and a
+  // candidate-less SDP reports zero (it can never connect).
+  assert.equal(RT.decodeSignal(answer, 'answer').candidates, 2);
+  assert.equal(RT.signalCandidates(sdp.sdp), 2);
+  const noCandidates = RT.encodeSignal({ role: 'answer', sdp: { type: 'answer', sdp: 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n' }, matchId: 'rtc-test-2', offerId: 'gen-9' });
+  assert.equal(RT.decodeSignal(noCandidates, 'answer').candidates, 0);
+  assert.equal(RT.signalCandidates({ sdp: { sdp: 'v=0\r\n' } }), 0);
+  console.log('PASS signaling paste normalization');
 }
 
 // --- ICE servers ------------------------------------------------------------
@@ -75,21 +117,36 @@ function policyAction(pkg) {
   console.log('PASS ICE server config');
 }
 
-// --- Invitation / accept flow ----------------------------------------------
+// --- Invitation / accept / start flow ---------------------------------------
+// Official opening order over the wire: invitation (host mulligan
+// declarations), accept (guest declarations + bonus + placement), then
+// start (host bonus + placement). No setup choice is pending once the
+// battle begins.
 {
   const { host, guest, events } = pair();
   const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed: 777, firstPlayer: OB.HOST };
-  const invitation = OB.createInvitation({ hostDeck: deckHost, seed: 777, firstPlayer: OB.HOST, hostPlacement: placementFor(draft, 'host'), matchId: 'rtc-flow' });
+  const hostPreview = OB.previewOpening(draft, 'host');
+  const invitation = OB.createInvitation({ hostDeck: deckHost, seed: 777, firstPlayer: OB.HOST, hostMulligans: hostPreview.mulligans.you, matchId: 'rtc-flow' });
   host.setPackage(invitation);
   host.onConnected(); guest.onConnected();
   const invitationEvent = events.guest.find(e => e.type === 'invitation');
   assert.ok(invitationEvent, 'guest received invitation');
-  const started = OB.acceptInvitation(invitationEvent.pkg, { guestDeck: deckGuest, guestPlacement: placementFor(invitationEvent.pkg, 'guest', deckGuest) });
-  guest.setPackage(started);
+  const g = placementFor(invitationEvent.pkg, 'guest', deckGuest);
+  const accepted = OB.acceptInvitation(invitationEvent.pkg, { guestDeck: deckGuest, guestMulligans: g.preview.mulligans.ai, guestBonusDraw: g.bonus, guestPlacement: g.placement });
+  guest.setPackage(accepted);
   guest.announce();
-  assert.equal(host.package().stage, 'playing');
-  assert.equal(host.package().headHash, started.headHash);
-  console.log('PASS invitation and accept flow');
+  assert.equal(host.package().stage, 'accepted', 'host received accept');
+  const acceptEvent = events.host.find(e => e.type === 'package' && e.reason === 'accept');
+  assert.ok(acceptEvent, 'host notified of accept');
+  const h = placementFor(host.package(), 'host');
+  const started = OB.finalizeInvitation(host.package(), { hostBonusDraw: h.bonus, hostPlacement: h.placement });
+  host.setPackage(started);
+  host.announce();
+  assert.equal(guest.package().stage, 'playing', 'guest received start');
+  assert.equal(guest.package().headHash, started.headHash);
+  const startEvent = events.guest.find(e => e.type === 'package' && e.reason === 'start');
+  assert.ok(startEvent, 'guest notified of start');
+  console.log('PASS invitation, accept and start flow');
 }
 
 // --- Action propagation with hash-chain verification ------------------------
@@ -127,16 +184,39 @@ function policyAction(pkg) {
   console.log('PASS tampered action rejection');
 }
 
-// --- Illegal remote action rejected ------------------------------------------
+// --- Stale / double answer application guard ---------------------------------
+// Applying an answer when the PeerConnection is not in have-local-offer
+// (double import, regenerated invitation) must produce Japanese guidance,
+// never a raw RTCPeerConnection state error.
 {
-  const { host, guest } = pair();
+  const base = { signalingState: 'have-local-offer', expectedMatchId: 'm1', signalMatchId: 'm1', expectedOfferId: 'gen-2', signalOfferId: 'gen-2' };
+  assert.equal(RT.answerApplicationError(base), null, 'current answer may be applied');
+  for (const state of ['stable', 'have-remote-offer', 'closed', 'new']) {
+    const message = RT.answerApplicationError({ ...base, signalingState: state });
+    assert.ok(message && message.includes('古い招待'), 'state ' + state + ' yields guidance');
+    assert.ok(!/[A-Za-z]{4,}/.test(message.replace('招待', '')), 'guidance is plain Japanese: ' + message);
+  }
+  assert.ok(RT.answerApplicationError({ ...base, signalOfferId: 'gen-1' }).includes('古い招待'), 'stale offer generation rejected');
+  assert.ok(RT.answerApplicationError({ ...base, signalOfferId: null }).includes('古い招待'), 'answer without generation rejected when one is expected');
+  assert.ok(RT.answerApplicationError({ ...base, signalMatchId: 'other-match' }).includes('別の対戦'), 'other-match answer rejected');
+  console.log('PASS stale answer application guard');
+}
+
+// --- Illegal remote action rejected ------------------------------------------
+// Replay failures surface as RTC_ACTION_REJECTED error events plus a sync
+// re-request; they must not vanish silently or crash the channel handler.
+{
+  const { host, guest, events } = pair();
   const pkg = startedPackage(6006);
   host.setPackage(pkg); guest.setPackage(pkg);
   host.onConnected(); guest.onConnected();
   const { nextActor } = OB.replay(pkg);
   const entry = { seq: 1, player: nextActor, action: { type: 'attack', attackId: 'nonexistent-attack' }, hashAfter: 'x' };
   const receiver = nextActor === OB.HOST ? guest : host;
-  assert.throws(() => receiver.receive(JSON.stringify({ format: RT.MESSAGE_FORMAT, version: 1, kind: 'action', entry })), /ONLINE_ILLEGAL_ACTION|ONLINE_ACTOR_MISMATCH|RTC_/);
+  const receiverEvents = nextActor === OB.HOST ? events.guest : events.host;
+  receiver.receive(JSON.stringify({ format: RT.MESSAGE_FORMAT, version: 1, kind: 'action', entry }));
+  assert.ok(receiverEvents.some(e => e.type === 'error' && e.code === 'RTC_ACTION_REJECTED'), 'illegal action reported as sync error');
+  assert.equal(receiver.package().actions.length, 0, 'illegal action not adopted');
   console.log('PASS illegal action rejection');
 }
 
@@ -183,38 +263,143 @@ function policyAction(pkg) {
   console.log('PASS extension check');
 }
 
-// --- Turn 1 state before/after the initial mulligan choice ------------------
-// The browser test waits for the accepted match at turn 1 before resolving
-// the initial mulligan bonus-draw choice. Pin the reachable states: right
-// after accept the canonical game is turn 1 with the first player (host)
-// as turnPlayer, and a pending MULLIGAN choice (when the mulligan counts
-// differ) may belong to either side without changing turnPlayer. Resolving
-// the choice clears it, keeps turnPlayer on the first player, and advances
-// the head hash; the host board hash must track the package head at each
-// step.
+// --- Turn 1 state: setup choices are finished before the battle -----------
+// Mulligan declarations, the bonus draw and placement all happen during
+// setup, so the canonical game at battle start is turn 1 with the first
+// player as turnPlayer and NO pending mulligan choice on either side.
+// The bonus draw is already reflected in the placed board and hand sizes.
 {
-  let sawHostChoice = false, sawGuestChoice = false, sawNoChoice = false;
-  for (let seed = 1; seed <= 60 && !(sawHostChoice && sawGuestChoice && sawNoChoice); seed++) {
+  let sawHostBonus = false, sawGuestBonus = false, sawEqual = false;
+  for (let seed = 1; seed <= 120 && !(sawHostBonus && sawGuestBonus && sawEqual); seed++) {
     const pkg = startedPackage(seed);
     const { game, nextActor } = OB.replay(pkg);
-    assert.equal(game.turnNumber, 1, 'turn 1 after accept, seed ' + seed);
+    assert.equal(game.turnNumber, 1, 'turn 1 at battle start, seed ' + seed);
     assert.equal(game.turnPlayer, OB.HOST, 'first player is turnPlayer, seed ' + seed);
+    assert.equal(nextActor, OB.HOST, 'first player acts first, seed ' + seed);
+    assert(!game.pendingReferenceChoice || game.pendingReferenceChoice.kind !== 'MULLIGAN', 'no mulligan choice pending at battle start, seed ' + seed);
     assert.equal(OB.canonicalHashOfLocal(game, 'host'), pkg.headHash, 'host board hash tracks head, seed ' + seed);
-    const choice = game.pendingReferenceChoice;
-    if (!choice) { sawNoChoice = true; continue; }
-    assert.equal(choice.kind, 'MULLIGAN', 'only the mulligan choice is pending, seed ' + seed);
-    assert.equal(nextActor, choice.playerId, 'choice owner is the next actor, seed ' + seed);
-    if (choice.playerId === OB.HOST) sawHostChoice = true; else sawGuestChoice = true;
-    const resolved = OB.applyCanonicalAction(pkg, choice.playerId, { type: 'resolve_reference_choice', drawCount: 0 });
-    const after = OB.replay(resolved).game;
-    assert.equal(after.pendingReferenceChoice, undefined, 'choice cleared, seed ' + seed);
-    assert.equal(after.turnNumber, 1, 'still turn 1 after resolving, seed ' + seed);
-    assert.equal(after.turnPlayer, OB.HOST, 'turnPlayer unchanged by resolving, seed ' + seed);
-    assert.notEqual(resolved.headHash, pkg.headHash, 'head advances on resolve, seed ' + seed);
-    assert.equal(OB.canonicalHashOfLocal(after, 'host'), resolved.headHash, 'host board hash tracks resolved head, seed ' + seed);
+    const diff = pkg.mulligans.host - pkg.mulligans.guest;
+    if (diff > 0) { sawGuestBonus = true; assert.equal(pkg.bonusDraws.host, 0, 'host draws no bonus when it mulliganed more'); }
+    else if (diff < 0) { sawHostBonus = true; assert.equal(pkg.bonusDraws.guest, 0, 'guest draws no bonus when it mulliganed more'); }
+    else { sawEqual = true; assert.equal(pkg.bonusDraws.host + pkg.bonusDraws.guest, 0, 'no bonus on equal mulligans'); }
+    for (const [side, bonus] of [[OB.HOST, pkg.bonusDraws.host], [OB.GUEST, pkg.bonusDraws.guest]]) {
+      const p = game.players.find(x => x.id === side);
+      const firstDraw = side === pkg.firstPlayer ? 1 : 0;
+      assert.equal(p.hand.length + p.bench.length + 1, 7 + bonus + firstDraw, 'pool size for ' + side + ', seed ' + seed);
+      assert.equal(p.prizeCards.length, 6, 'prizes set after bonus, seed ' + seed);
+    }
   }
-  assert.ok(sawHostChoice && sawGuestChoice && sawNoChoice, 'all mulligan distributions covered');
-  console.log('PASS turn 1 mulligan-choice state transitions');
+  assert.ok(sawHostBonus && sawGuestBonus && sawEqual, 'all mulligan distributions covered');
+  console.log('PASS turn 1 setup-complete state transitions');
 }
 
 console.log('PASS online realtime protocol');
+
+// Exercise the actual receipt builder in both directions with a real action packet.
+{
+ const code=fs.readFileSync('ui/mobile.js','utf8');
+ const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
+ const ctx={Pokeca:E,OB:()=>OB,idOf:c=>c?.id||c?.cardId,onlineSeatPlayer:s=>s==='host'?OB.HOST:OB.GUEST,console};
+ vm.runInNewContext(section('function receiptIndex(','function publicHistoryReceipt(')+
+   section('const opponentActionLabels=','function opponentReplayNode(')+
+   section('function onlineReplayFrames(','let onlineCursor='),ctx);
+ const frames=ctx.onlineReplayFrames;
+ let pkg=startedPackage(1768);
+ for(const seat of ['host','guest']){
+  const viewer=seat==='host'?'guest':'host';
+  const {game,nextActor}=OB.replay(pkg);
+  const own=game.players.find(p=>p.id===nextActor);
+  const action=E.getLegalActions(game,nextActor).actions.find(a=>a.type==='attach_energy');
+  assert(action);
+  const initial=frames(pkg,viewer,null);
+  const wire=[],session=RT.createSession({seat,send:t=>wire.push(t)});
+  session.setPackage(pkg);
+  pkg=OB.applyCanonicalAction(pkg,nextActor,action);
+  const untouched=JSON.stringify(pkg);
+  const batch=frames(pkg,viewer,initial.cursor);
+  assert.equal(JSON.stringify(pkg),untouched);
+  assert.equal(batch.frames.length,1);
+  assert.equal(frames(pkg,viewer,batch.cursor).frames.length,0);
+  assert.equal(frames(pkg,seat,null).frames.filter(x=>x.label==='エネルギーをつける').length,seat==='host'?0:1);
+  const frame=batch.frames[0];
+  assert(frame.card?.name.includes('エネルギー'));
+  assert(frame.text.includes(own.active.name)||own.bench.some(c=>frame.text.includes(c.name)),frame.text);
+  session.localPackageUpdated(pkg);
+  assert.equal(wire.length,1);
+  const packet=JSON.parse(wire[0]);
+  assert.deepEqual(Object.keys(packet).sort(),['entry','format','kind','version']);
+  assert.deepEqual(packet.entry,JSON.parse(JSON.stringify(pkg.actions.at(-1))));
+  for(const card of own.hand){
+   if(card.id===action.cardId||card.id===action.energyId||card===own.hand[action.cardIndex])continue;
+   const id=viewer==='host'?card.id:OB.mirrorAction({id:card.id}).id;
+   assert(!JSON.stringify(frame).includes('"'+id+'"'));
+   assert(!wire[0].includes('"'+card.id+'"'));
+  }
+  const end=E.getLegalActions(batch.canonical,nextActor).actions.find(a=>a.type==='end_turn');
+  pkg=OB.applyCanonicalAction(pkg,nextActor,end);
+ }
+ const secret={name:'SECRET_HAND',id:'hidden'};
+ const ai={id:'ai',hand:[secret],bench:[],active:null};
+ const before={players:[ai],history:[]};
+ const raw={players:[ai],history:[{player:'ai',type:'draw',details:{cardIds:['hidden'],privateTo:'ai'}}]};
+ const delta=ctx.publicBoardDelta(before,raw,raw);
+ assert(!JSON.stringify(delta).includes('SECRET_HAND'));
+ assert(!JSON.stringify(ctx.opponentActionTitle({type:'take_prizes',cardId:'hidden'},raw)).includes('SECRET_HAND'));
+ console.log('PASS online public receipt, mirrored targets, private draw, unchanged wire, duplicate sync');
+}
+
+{
+  const {host,guest,link,events}=pair();
+  const pkg=startedPackage(8080);
+  host.setPackage(pkg);guest.setPackage(pkg);
+  host.onConnected();guest.onConnected();
+  events.host.length=events.guest.length=0;
+  assert.equal(host.probe(),true);
+  assert.deepEqual(events.host.map(x=>x.type),['verified']);
+  assert.deepEqual(events.guest.map(x=>x.type),['verified']);
+  link.open=false;
+  const {player,action}=policyAction(pkg);
+  const next=OB.applyCanonicalAction(pkg,player,action);
+  host.localPackageUpdated(next);
+  assert.equal(guest.package().actions.length,0);
+  link.open=true;
+  host.probe();
+  assert.equal(guest.package().headHash,next.headHash);
+  guest.probe();
+  assert.equal(host.package().actions.length,1);
+  host.onDisconnected();
+  assert.equal(host.probe(),false);
+  console.log('PASS idle probe, missed action recovery, no duplicate action');
+}
+
+{
+  const pkg=startedPackage(8080),{player,action}=policyAction(pkg);
+  const next=OB.applyCanonicalAction(pkg,player,action);
+  const wire=[],sent=[],errors=[];
+  const make=seat=>RT.createSession({seat,send:text=>{
+    const message=JSON.parse(text);
+    sent.push(message);
+    wire.push([seat,text]);
+  },onEvent:event=>{if(event.type==='error')errors.push(event.code);}});
+  const host=make('host'),guest=make('guest');
+  host.setPackage(next);guest.setPackage(pkg);
+  host.onConnected({resume:true});guest.onConnected({resume:true});
+  while(wire.length){
+    const [seat,text]=wire.shift(),to=seat==='host'?guest:host;
+    const m=JSON.parse(text);
+    if(m.kind==='resume-moves'){
+      const bad=JSON.parse(text);bad.entries[0].hashAfter='bad';
+      assert.throws(()=>to.receive(JSON.stringify(bad)),/HASH_MISMATCH/);
+      assert.equal(to.package().headHash,pkg.headHash);
+    }
+    to.receive(text);
+  }
+  assert.equal(guest.package().headHash,next.headHash);
+  assert.deepEqual(errors,[]);
+  assert.equal(sent.filter(m=>m.kind==='resume-moves').length,1);
+  for(const m of sent){
+    assert(['resume-head','resume-moves'].includes(m.kind));
+    assert(!/"(pkg|decks|hand|seed|placements|prizeCards|mulligans)":/.test(JSON.stringify(m)));
+  }
+  console.log('PASS manual resume replays only missed moves, rejects tampering and omits private snapshots');
+}

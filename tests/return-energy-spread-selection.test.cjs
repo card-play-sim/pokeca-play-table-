@@ -29,11 +29,13 @@ function startGame() {
   const draft = { decks: { host: OB.canonicalDeck(deckHost) }, seed: 2, firstPlayer: OB.HOST };
   const hp = OB.previewOpening(draft, 'host');
   const ha = hp.seven.find(c => c.name === 'オーガポン いどのめんex') || hp.seven.find(c => c.kind === 'pokemon' && c.basic);
-  const inv = OB.createInvitation({ hostDeck: deckHost, seed: 2, firstPlayer: OB.HOST, hostPlacement: { active: ha.id, bench: [] }, matchId: 'pump-test' });
+  const inv = OB.createInvitation({ hostDeck: deckHost, seed: 2, firstPlayer: OB.HOST, hostMulligans: hp.mulligans.you, matchId: 'pump-test' });
   const gp = OB.previewOpening(inv, 'guest', OB.canonicalDeck(deckGuest));
   const ga = gp.seven.find(c => c.kind === 'pokemon' && c.basic);
   const gb = gp.seven.filter(c => c.kind === 'pokemon' && c.basic && c.id !== ga.id).slice(0, 2).map(c => c.id);
-  const pkg = OB.acceptInvitation(inv, { guestDeck: deckGuest, guestPlacement: { active: ga.id, bench: gb } });
+  const accepted = OB.acceptInvitation(inv, { guestDeck: deckGuest, guestMulligans: gp.mulligans.ai, guestBonusDraw: gp.bonus.actor === OB.GUEST ? gp.bonus.max : 0, guestPlacement: { active: ga.id, bench: gb } });
+  const hp2 = OB.previewOpening(accepted, 'host');
+  const pkg = OB.finalizeInvitation(accepted, { hostBonusDraw: hp2.bonus.actor === OB.HOST ? hp2.bonus.max : 0, hostPlacement: { active: ha.id, bench: [] } });
   return OB.replay(pkg).game;
 }
 const fieldify = c => { c.damage = c.damage || 0; c.energies = c.energies || []; c.energyCards = c.energyCards || []; c.enteredTurn = c.enteredTurn ?? 0; return c; };
@@ -94,10 +96,10 @@ function pumpOption(port, actor, activeId) {
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
   const rt = atk.requests.find(r => r.key === 'returnTarget');
-  const withEnergy = E.resolveReferenceRequest(rt, atk.requests, { energy: [s.energyIds[0]] });
+  const withEnergy = E.resolveReferenceRequest(rt, atk.requests, { returnMode: ['return'], energy: [s.energyIds[0]] });
   assert.equal(withEnergy.min, 1, 'energy chosen -> bench target required');
   assert.equal(withEnergy.max, 1);
-  const declined = E.resolveReferenceRequest(rt, atk.requests, { energy: [] });
+  const declined = E.resolveReferenceRequest(rt, atk.requests, { returnMode: ['skip'], energy: [] });
   assert.equal(declined.min, 0, 'energy declined -> no bench target');
   assert.equal(declined.max, 0);
   console.log('PASS bench-target request follows the energy selection');
@@ -108,7 +110,7 @@ function pumpOption(port, actor, activeId) {
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
   assert(r.ok, 'full pair dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   const opp = after.players.find(p => p.id === 'ai'), me = after.players.find(p => p.id === 'you');
@@ -124,7 +126,7 @@ function pumpOption(port, actor, activeId) {
   const s = setup(startGame(), 'you', ['water', 'water', 'water']);
   const port = loadPort(s.g);
   const atk = pumpOption(port, 'you', s.activeId);
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['skip'], energy: [], returnTarget: [] } }, { origin: 'HUMAN' });
   assert(r.ok, 'decline dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   const opp = after.players.find(p => p.id === 'ai'), me = after.players.find(p => p.id === 'you');
@@ -157,7 +159,7 @@ function pumpOption(port, actor, activeId) {
   assert(E.isSelectionAllowed(er.candidates, [s.energyIds[1]], er.constraints || []), 'partial pick stays selectable');
   assert(E.isSelectionAllowed(er.candidates, s.energyIds, er.constraints || []), 'exact-unit pick allowed');
   assert.equal(port.dispatch('you', { ...atk.action, selections: { energy: [s.energyIds[1]], returnTarget: [s.benchId] } }, { origin: 'HUMAN' }).ok, false, '2 of 3 units rejected');
-  const r = port.dispatch('you', { ...atk.action, selections: { energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
+  const r = port.dispatch('you', { ...atk.action, selections: { returnMode: ['return'], energy: s.energyIds, returnTarget: [s.benchId] } }, { origin: 'HUMAN' });
   assert(r.ok, 'both cards (3 units) dispatch ' + JSON.stringify(r.errors));
   const after = port.getSnapshot();
   assert.equal(after.players.find(p => p.id === 'ai').bench[0].damage, 120);
@@ -177,8 +179,8 @@ function pumpOption(port, actor, activeId) {
   const localBench = local.players.find(p => p.id === 'ai').bench[0];
   const localEnergy = localActive.energyCards.map(c => c.id);
   const rt = atk.requests.find(r => r.key === 'returnTarget');
-  assert.equal(E.resolveReferenceRequest(rt, atk.requests, { energy: [localEnergy[0]] }).min, 1, 'mirrored target required');
-  const action = { ...atk.action, selections: { energy: localEnergy, returnTarget: [localBench.id] } };
+  assert.equal(E.resolveReferenceRequest(rt, atk.requests, { returnMode: ['return'], energy: [localEnergy[0]] }).min, 1, 'mirrored target required');
+  const action = { ...atk.action, selections: { returnMode: ['return'], energy: localEnergy, returnTarget: [localBench.id] } };
   const r = localPort.dispatch('you', clone(action), { origin: 'HUMAN' });
   assert(r.ok, 'guest mirrored dispatch ' + JSON.stringify(r.errors));
   const canonicalPort = loadPort(clone(canonical));

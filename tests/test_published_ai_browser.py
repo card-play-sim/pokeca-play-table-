@@ -13,14 +13,24 @@ async def main():
    context=await browser.new_context(**device,service_workers='block');page=await context.new_page();errors=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
    await page.add_init_script(f'let aiTestSeed={trial};Math.random=()=>{{aiTestSeed=(Math.imul(aiTestSeed,1664525)+1013904223)>>>0;return aiTestSeed/4294967296;}};')
-   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'#battle',wait_until='domcontentloaded')
+   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'?validation=1#battle',wait_until='domcontentloaded')
    await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
    await page.locator('#menu-open').tap();await page.get_by_text('AI自動応答：オン（タップでオフ）',exact=True).tap()
    await page.evaluate('seed=>{let first=true,state=20261108;Math.random=()=>{if(first){first=false;return seed/4294967296;}state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};}',123+trial-1)
    await page.locator('#menu-open').tap();await page.get_by_text('開発用：架空カードのAI試験対戦',exact=True).tap();await page.locator('#confirm-ok').tap();await page.wait_for_timeout(750)
-   await page.locator('#opening-choices button').first.tap()
-   for index in range(1,min(6,await page.locator('#opening-choices button').count())):await page.locator('#opening-choices button').nth(index).tap()
-   await page.locator('#opening-start').tap()
+   await page.locator('#battle-setup-screen').wait_for()
+   if await page.locator('#setup-first-you').count():await page.locator('#setup-first-you').tap()
+   for _ in range(12):
+    if await page.locator('#mulligan-declare').count():await page.locator('#mulligan-declare').tap();continue
+    break
+   await page.locator('#mulligan-keep').tap()
+   if await page.locator('#setup-reveal-ok').count():await page.locator('#setup-reveal-ok').tap()
+   bonus=page.locator('[data-bonus-draw]')
+   if await bonus.count():await bonus.last.tap()
+   tiles=page.locator('.setup-card[data-setup-card]:enabled')
+   await tiles.first.tap()
+   for index in range(1,min(6,await tiles.count())):await tiles.nth(index).tap()
+   await page.locator('#setup-confirm').tap();await page.locator('#setup-start').tap()
    await page.wait_for_function('PokecaMobile.port.getSnapshot().demo===true')
    turns=[]
    for step in range(80):

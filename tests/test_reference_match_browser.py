@@ -75,6 +75,12 @@ async def main():
    assert images and all(i['ok'] for i in images),images
    trash_images=0
    if final['players'][0]['discard']:
+    # The finished-match result panel overlays the board by design. Dismiss
+    # it with 「盤面を見る」 first; viewing the trash stays allowed after
+    # the match ends (only state-changing operations are locked).
+    if await page.locator('#battle-result').is_visible():
+     await page.locator('#battle-result-view').tap()
+     await page.locator('#battle-result').wait_for(state='hidden')
     await page.locator('[data-zone-owner="you"][data-zone="discard"]').tap()
     trash_images=await decode_images(page.locator('#sheet-content [data-gallery-card-id] img:not([hidden])'))
     await page.locator('#sheet-close').tap()
