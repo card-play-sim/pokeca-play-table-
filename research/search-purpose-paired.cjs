@@ -6,6 +6,7 @@ const seats=['ai','you'];
 
 const variant=process.argv[5];
 assert(['standard','pro'].includes(variant));
+const omission=process.argv[6],profile=process.env.PROFILE_AI==='1';
 function engine(dir,contestant=false){
  const math=Object.create(Math),ctx={window:{},Math:math,performance,console,setTimeout};
  let code=fs.readFileSync(dir,'utf8');
@@ -16,8 +17,17 @@ function engine(dir,contestant=false){
   assert(code.includes(guard));
   code=code.replaceAll(guard,"(actor==='ai'||actor==='you')&&!g.onlineSeatSymmetric");
  }
+ if(omission&&contestant&&dir==='ui/engine.bundle.js')code=require('./search-ablation.cjs')(code,omission);
+ if(profile&&contestant){
+  ctx.totals={};
+  const marker='function chooseTacticalCandidate(input){';
+  assert(code.includes(marker));
+  const trace=['chooseStrategicCandidate','chooseTreeCandidate','choosePublicNextTurnSafety','chooseMainAttackAttachment','chooseDevelopmentRoute','chooseEarlyPreparationCandidate','chooseRetreatExchange','chooseRepeatedEnergyLookahead','choosePublicCounterBeforeAttack','choosePublicCounterEngine','gustBeforeAttack','prioritizeTargets'];
+  code=code.replace(marker,trace.map(name=>name+'=profileStep('+name+');').join('\\n')+
+   'function profileStep(fn){return function(...args){const t=performance.now();try{return fn(...args)}finally{const d=globalThis.totals;d[fn.name]=(d[fn.name]||0)+performance.now()-t}}}'+marker);
+ }
  vm.runInNewContext(code,ctx);
- return {e:ctx.window.Pokeca,math};
+ return {e:ctx.window.Pokeca,math,ctx};
 }
 // node research/search-purpose-paired.cjs /path/to/main.bundle.js [shard index] [count] standard|pro
 const shard=Number(process.argv[3]||0),count=Number(process.argv[4]||1);
@@ -58,6 +68,8 @@ async function step(m,id,policy,fn){
    const g=m.state(),id=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
    const n=Number(id===seat),policy=n?policyVM:base;
    const elapsed=await step(m,id,policy,q=>{
+    if(profile)policy.ctx.totals={};
+    const cpu=process.cpuUsage();
     const start=performance.now(),choice=variant==='pro'?policy.e.chooseTeacherProCandidate(q,{expired:()=>performance.now()-start>=800,onProgress:()=>{}}):policy.e.chooseTacticalCandidate({...q,priorStrategy:prior[n]});
     const receipt=policy.e.getStrategicDecisionReceipt(choice);
     if(receipt){
@@ -66,7 +78,12 @@ async function step(m,id,policy,fn){
       prior[n]=line?{destination,line}:destination?{destination}:undefined;
       if(n&&line)states[line.status]=(states[line.status]||0)+1;
     }
-    times[n].push(performance.now()-start);
+    const ms=performance.now()-start;
+    times[n].push(ms);
+    if(ms>600){
+     const usage=process.cpuUsage(cpu);
+     console.log('SLOW',JSON.stringify({seed,seat,n,j,turn:g.turnNumber,action:choice.type,menu:q.legalActions.length,ms:Math.round(ms),cpu:Math.round((usage.user+usage.system)/1000),stages:Object.fromEntries(Object.entries(policy.ctx.totals||{}).map(([k,v])=>[k,Math.round(v)])),board:q.observation.players.map(p=>[p.active?.name,p.bench.length,p.prizes])}));
+    }
     counts[n][choice.type]=(counts[n][choice.type]||0)+1;
     return choice;
    });
@@ -83,7 +100,7 @@ async function step(m,id,policy,fn){
   return {n:a.length,p95:a[Math.ceil(a.length*.95)-1],max:a.at(-1)};
  });
  if(variant==='standard')assert(Object.keys(states).length);
- console.log('SUMMARY',JSON.stringify({variant,shard,states,counts,results:results.join(''),stats}));
+ console.log('SUMMARY',JSON.stringify({variant,omission,shard,states,counts,results:results.join(''),stats}));
  for(const [metric,groups] of Object.entries({times,gateway}))for(const [seat,a] of groups.entries())
   console.log('SAMPLES',JSON.stringify({metric,seat,ms:a.map(x=>+x.toFixed(3))}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
