@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {rankSearchPool,prioritizeTargets,replyCanFinish}=require('../engine/pokeca_ai_strategy.cjs');
+const {gustBeforeAttack,rankSearchPool,prioritizeTargets,replyCanFinish}=require('../engine/pokeca_ai_strategy.cjs');
 const record=c=>c,energyUnits=c=>c.units||[];
 const flame={kind:'energy',name:'E',energyType:'炎'};
 const attacker={name:'A',kind:'pokemon',hp:200,units:[['炎']],attacks:[{damage:160,cost:['炎','炎']}]};
@@ -53,4 +53,23 @@ test('bonus prize expands the reply safety window',()=>{
  assert.equal(replyCanFinish(rival,own,{record}),false);
  rival.active.attacks=[{plan:{mechanic:'ATTACK_EXTRA_PRIZE',amount:1}}];
  assert.equal(replyCanFinish(rival,own,{record}),true);
+});
+
+test('gust requires an available attack after switching and preserves a direct KO',()=>{
+ const own={id:'a',bench:[attacker],active:ready,hand:[{...gust,id:'g'}]};
+ const enemy={id:'b',prizes:5,active:tank,bench:[low]};
+ const attack={type:'attack_turn',attackIndex:0};
+ const call={type:'play_supporter',cardId:'g',selections:{bench:['low']}};
+ const observation={turnPlayer:'a',players:[own,enemy]};
+ const input={observation,legalActions:[call,attack]};
+ const after={turnPlayer:'a',players:[own,{...enemy,active:low}]};
+ const runtime={record,previewAITransition:()=>after,previewAIOptions:()=>({moves:[attack]}),
+  previewAIAttack:g=>({damage:160,exact:true,prizes:g===after?2:0})};
+ const pick=()=>gustBeforeAttack(input,attack,runtime,()=>false);
+ assert.equal(pick(),call);
+ runtime.previewAIOptions=()=>({moves:[]});
+ assert.equal(pick(),attack);
+ runtime.previewAIOptions=()=>({moves:[attack]});
+ enemy.active={...tank,hp:120};
+ assert.equal(pick(),attack);
 });
