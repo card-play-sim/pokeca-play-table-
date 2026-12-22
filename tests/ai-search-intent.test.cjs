@@ -31,6 +31,8 @@ test('avoid repeated search role across prints and picks',()=>{
  assert.equal(pick([gust,draw],ready,[gust]),draw);
  assert.equal(pick([gust,draw],ready,[other]),draw);
  assert.equal(pick([gust,draw],ready,[],{},[other]),draw);
+ const value=previous=>rankSearchPool([gust],[ready],[],{},{record,energyUnits,enemyBench:[low],previous})([gust],[]).value;
+ assert.ok(value([other])<value([]));
 });
 test('switch to an alternate attacker when stranded',()=>{
  const change=trainer('S',['SWITCH']);
