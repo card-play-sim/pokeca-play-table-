@@ -6715,7 +6715,9 @@ function completeAction(g,actor,option){
    // order) are next draws, so they are picked by the same board-need
    // ranking as cards searched into the hand, not by internal card order.
    const deckTopSearch=plan?.mechanic==='DECK_ORDER_SELECT'&&plan.search&&plan.side==='own';
-   if(actor==='ai'&&!g.onlineSeatSymmetric&&r.unorderedDeckSearch&&r.key==='cards'&&
+   const recovery=commands.includes('ADD_TO_HAND')&&!r.hiddenUntilActivation&&
+     candidates.length>0&&candidates.every(c=>p.discard.some(d=>id(d)===id(c)))&&candidates.some(c=>c.kind==='energy');
+   if(actor==='ai'&&!g.onlineSeatSymmetric&&(r.unorderedDeckSearch||recovery)&&r.key==='cards'&&
       (stadiumSearch||benchSearch||deckTopSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
@@ -6745,7 +6747,7 @@ function completeAction(g,actor,option){
     const strategy=require('./pokeca_ai_strategy');
     const rankWindow=(pool,owner,held,profile)=>{
      const choose=strategy.rankSearchPool(pool,field(owner),held,profile||{},
-       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber});
+       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber,windowOnly:owner!==p});
      const picked=[],values=new Map();
      while(picked.length<pool.length){
       const {best,value}=choose(pool.filter(c=>!picked.includes(c)),picked);
