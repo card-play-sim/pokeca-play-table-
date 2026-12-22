@@ -66,36 +66,55 @@ window.PokecaMobileBuild='263';
     const deadline=started+Math.min(950,Math.max(0,10000-config.thinkMs));
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     let receipt={reason:'safe_legal_action',transitions:0,depth:0};
+    // Never persist a raw exception: it may contain card IDs or hidden data.
+    let cause=candidates.length===1?'single_legal_action':'turn_budget';
     const byKey=new Map(candidates.map(candidate=>[JSON.stringify(candidate),candidate]));
     if(performance.now()<deadline&&candidates.length>1){
+      cause='worker_start';
       try{
         proWorker??=new Worker('ui/teacher-pro-worker.js?build='+window.PokecaMobileBuild);
         const worker=proWorker,requestId=++proRequestId;
-        if(performance.now()>=deadline)stopProWorker();
+        if(performance.now()>=deadline){cause='startup_timeout';stopProWorker();}
         else await new Promise(resolve=>{
           let settled=false,timer;
-          const finish=(terminate=false)=>{
+          const finish=(failure=null)=>{
             if(settled)return;
             settled=true;clearTimeout(timer);
             worker.onmessage=worker.onerror=null;
-            if(terminate&&proWorker===worker)stopProWorker();
+            if(failure){
+              cause=failure;
+              if(proWorker===worker)stopProWorker();
+            }
             resolve();
           };
           worker.onmessage=({data})=>{
             if(settled||data?.requestId!==requestId)return;
-            if(performance.now()>=deadline||session!==port.getSessionId()||config!==proConfig||game.status!=='active'){finish(true);return;}
-            const candidate=byKey.get(JSON.stringify(data?.action));
-            if(candidate&&!data.error){action=candidate;receipt=data.receipt||receipt;}
-            if(data?.done)finish(Boolean(data.error));
+            if(performance.now()>=deadline){finish('late_response');return;}
+            if(session!==port.getSessionId()||config!==proConfig||game.status!=='active'){finish('session_changed');return;}
+            if(data.error){
+              const kind=['TypeError','RangeError','ReferenceError','SyntaxError','Error'].includes(data.errorKind)?data.errorKind:'Error';
+              finish('worker_exception_'+kind);return;
+            }
+            const candidate=byKey.get(JSON.stringify(data.action));
+            if(candidate){
+              action=candidate;
+              receipt=data.receipt?.reason?data.receipt:{reason:'worker_missing_receipt',transitions:0,depth:0};
+              cause=null;
+            }
+            if(data.done)finish(candidate?null:'invalid_worker_choice');
           };
-          worker.onerror=()=>finish(true);
+          worker.onerror=()=>finish('worker_error');
           const remaining=deadline-performance.now();
-          if(remaining<=0){finish(true);return;}
-          timer=setTimeout(()=>finish(true),remaining);
+          if(remaining<=0){finish('startup_timeout');return;}
+          timer=setTimeout(()=>finish('worker_timeout'),remaining);
           try{worker.postMessage({requestId,observation,legalActions:candidates,...(priorStrategy(proReceipts.at(-1))?{priorStrategy:priorStrategy(proReceipts.at(-1))}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
-          catch{finish(true);}
+          catch{finish('post_message_failed');}
         });
-      }catch{stopProWorker();}
+      }catch{cause='worker_start';stopProWorker();}
+    }
+    if(cause){
+      const key=receipt.reason==='safe_legal_action'?'fallbackReason':'interruptedBy';
+      receipt={...receipt,[key]:cause,legalCount:candidates.length};
     }
     if(session!==port.getSessionId()||config!==proConfig||game.status!=='active')throw Error('対戦が終了または切り替わりました');
     const thinkMs=menuMs+performance.now()-started;

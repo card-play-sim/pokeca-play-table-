@@ -13,7 +13,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const ctx = { window: {}, performance, console, setTimeout, process };
-vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js', 'utf8'), ctx);
+vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js', 'utf8').replace('window.Pokeca={',
+  "window.runtime=req('pokeca_reference_effect_runtime');window.strategy=req('pokeca_ai_strategy');window.Pokeca={"), ctx);
 const engine = ctx.window.Pokeca;
 const records = engine.getReferenceEffectCatalog({ includeExtensions: true }).records;
 const byName = name => {
@@ -98,6 +99,32 @@ const standardPolicy = async input => engine.chooseTacticalCandidate(input);
 const readyRayquaza = (o, takeE) => asField(take(o, 'メガレックウザex'), [takeE(o, '炎'), takeE(o, '雷'), takeE(o, '雷')]);
 
 (async () => {
+  // Losing the damaged active gives up the last two prizes. Compare
+  // passing to a real retreat and its public follow-up, without drawing.
+  {
+    const game = buildGame((o, energy) => {
+      o.active = asField(take(o, 'ヒビキのホウオウex'), [energy(o, '炎'), energy(o, '炎')]);
+      o.active.damage = 200;
+      o.bench = [readyRayquaza(o, energy), asField(take(o, 'ラティアスex'))];
+    }, { prizes: [6, 2] });
+    const rival = game.players.find(p => p.id !== 'ai');
+    rival.active = asField(take(rival, 'ドラパルトex'), [takeEnergy(rival, '超')]);
+    const input = engine.getAIPolicyOptions(game, 'ai');
+    const pass = input.legalActions.find(a => a.type === 'end_turn');
+    const trace = { transitions: 0 };
+    const escape = ctx.window.strategy.choosePublicNextTurnSafety(input, pass,
+      ctx.window.runtime, () => false, trace);
+    assert.equal(escape.type, 'retreat', JSON.stringify(trace));
+    assert.equal(trace.status, 'reply_avoided');
+    assert(trace.transitions > 0);
+    let last;
+    const chosen = engine.chooseTeacherProCandidate(input, {
+      expired: () => false, onProgress: (action, detail) => { last = detail; }
+    });
+    assert.equal(chosen.type, 'retreat');
+    assert(last.search.maxDepth >= 1, JSON.stringify(last));
+    assert(last.search.transitions >= 1);
+  }
   // Menu-level: with Skyline in play and a stale cached cost, retreat
   // options must exist and must be the free (no-payment) ones.
   {
