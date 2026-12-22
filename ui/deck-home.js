@@ -148,8 +148,30 @@
       grid.append(tile);
     }
     listCount.textContent=query?grid.childElementCount+' / '+decks.length+'件':decks.length+'件';
-    status.textContent = grid.childElementCount ? (managingDecks?'削除するデッキを選んでください。':'') :
-      (query ? '該当するデッキがありません。' : '＋からデッキを作成できます。');
+    if (grid.childElementCount) {
+      status.textContent = managingDecks ? '削除するデッキを選んでください。' : '';
+    } else if (!query) {
+      status.textContent = '＋からデッキを作成できます。';
+    } else {
+      // The home search only covers saved decks. If the card itself is in the
+      // catalog, say so and guide to the deck builder's card search; a bare
+      // "no decks found" reads as "the card is not registered" (ノコッチ case).
+      const catalogMatches = saved.catalogNameMatches ? saved.catalogNameMatches(cards, query) : [];
+      if (catalogMatches.length) {
+        const summary = catalogMatches.slice(0,3)
+          .map(group => group.name + '（公式印刷版' + group.prints.length + '件）').join('、') +
+          (catalogMatches.length > 3 ? ' ほか' : '');
+        const link = document.createElement('a');
+        link.href = 'deck-builder.html?new=1#search';
+        link.textContent = 'カード検索を開く';
+        status.replaceChildren(
+          document.createTextNode('『' + query + '』を含むデッキはありません。カード自体は登録済みです：' + summary + '。デッキへの追加は '),
+          link,
+          document.createTextNode(' からできます。'));
+      } else {
+        status.textContent = '該当するデッキがありません。';
+      }
+    }
   }
 
   // Assemble both *chosen* 60-card print lists using the same official

@@ -11,6 +11,24 @@
   const total = deck => [...rows(deck).map(([,count]) => count), ...blocked(deck).map(row => row.count)]
     .reduce((sum,count) => sum + count,0);
   const basicEnergy = card => card.category === 'energy' && card.basicEnergy === true;
+  // Catalog-wide name lookup for the deck-home search box. The home search
+  // itself only finds saved decks (by deck name or by cards already in a
+  // deck); when nothing matches, this lookup distinguishes "the card is not
+  // registered" from "no saved deck uses it yet", so the home screen can say
+  // the card exists and point to the deck builder's card search instead of a
+  // bare "no decks found". Returns [{name, prints:[card, ...]}] sorted by name.
+  function catalogNameMatches(cards, query) {
+    const needle = String(query ?? '').trim().toLocaleLowerCase();
+    if (!needle || !cards || typeof cards.values !== 'function') return [];
+    const byName = new Map();
+    for (const card of cards.values()) {
+      if (!card?.name || !card.name.toLocaleLowerCase().includes(needle)) continue;
+      const group = byName.get(card.name) || {name:card.name,prints:[]};
+      group.prints.push(card);
+      byName.set(card.name, group);
+    }
+    return [...byName.values()].sort((a,b) => a.name.localeCompare(b.name,'ja'));
+  }
   function cover(deck,cards) {
     if (deck.cards?.[deck.coverCardId] > 0) {
       const selected = cards.get(deck.coverCardId) || cards.archive?.get(deck.coverCardId);
@@ -296,5 +314,5 @@
     if (!basics) throw Error('たねポケモンを1枚以上入れてください。');
     return entries;
   }
-  window.PokecaSavedDecks = {key,read,rows,blocked,total,basicEnergy,cover,representative,plansFrom,loadCatalog,connectionError,refreshBlockedPrints,diagnoseDeck,diagnosisReason,diagnosticText,auditIJCoverage,compositionError,matchEntries};
+  window.PokecaSavedDecks = {key,read,rows,blocked,total,basicEnergy,cover,representative,plansFrom,loadCatalog,connectionError,refreshBlockedPrints,diagnoseDeck,diagnosisReason,diagnosticText,auditIJCoverage,compositionError,matchEntries,catalogNameMatches};
 })();
