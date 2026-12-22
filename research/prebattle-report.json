@@ -1,8 +1,9 @@
 {
-  "run": "51190850028",
+  "version": 2,
+  "run": "51191794231",
   "base": "1ecfe3dd0966bb0ae42609c5d5a540d34f057bf2",
   "standard": {
-    "results": "WLLWWLLWWLWLWLWLLWLWWLLWLWLWWLLWWLLWWLLWWLWLLWWL",
+    "results": "WLLWWLLWLWWLWLLWLWLWWLLWLWLWWLLWWLLWWLLWWLWLLWWL",
     "errors": [],
     "counts": [
       24,
@@ -10,16 +11,16 @@
       0
     ],
     "p95MainThenNew": [
-      391.174,
-      384.777
+      441.854,
+      447.882
     ],
     "samples": [
-      1657,
-      1655
+      1650,
+      1651
     ]
   },
   "pro": {
-    "results": "WLWLLWLWLWWLWLWLLWWLLWLWLWWLWLLWLWWLLWLWWLWLLWLW",
+    "results": "WLWLWLLWLWWLWLWLLWWLLWLWLWWLWLLWLWWLLWLWWLWLLWLW",
     "errors": [],
     "counts": [
       24,
@@ -27,12 +28,12 @@
       0
     ],
     "p95MainThenNew": [
-      550.416,
-      560.74
+      589.673,
+      588.157
     ],
     "samples": [
-      1694,
-      1691
+      1703,
+      1699
     ]
   }
 }
