@@ -1872,33 +1872,34 @@ function queueExcessToolChoice(g){
  g.pendingReferenceChoice={kind:'ROTOM_EXCESS_TOOL',playerId:excess.side.id,targetInstanceId:id(excess.card),options:excess.card.tools.map(id)};
  return true;
 }
-// The retreat-cost stage sequence from refresh(), factored out so that
-// candidate generation and legality validation can derive the effective
-// cost of one card without a full refresh. Stages never read another
-// card's retreatCost, so folding them per card is equivalent.
-function retreatCostAfterAuras(g,p,c,start,skyline,freeTypes){
- let cost=start;
- if(!(c.energyCards||[]).length&&enabledAbilities(g,c).some(a=>a.plan.mechanic==='PASSIVE_EMPTY_ENERGY_RETREAT'))cost=0;
- if(energyUnits(c).some(unit=>unit.some(type=>freeTypes.has(type))))cost=0;
- if(c.referenceNextCostIncrease?.turn===g.turnNumber)cost+=c.referenceNextCostIncrease.amount;
- const saved=c.retreatCost;c.retreatCost=cost;cost=conditionalRetreat(g,p,c);c.retreatCost=saved;
- if(c===p.active)cost+=opponentRetreatIncrease(g,p);
- if(c===p.active&&toolEnabled(g))cost+=g.players.flatMap(side=>side.active?.tools||[]).reduce((sum,t)=>{const plan=record(t)?.mainPlan;return sum+(plan?.mechanic==='TOOL_BOTH_ACTIVE_RETREAT_INCREASE'?plan.amount:0);},0);
- if(toolEnabled(g)){
-  const discount=(c.tools||[]).reduce((total,tool)=>{
-   const plan=record(tool)?.mainPlan;
-   return total+(plan?.mechanic==='TOOL_RETREAT_DISCOUNT_TWO'?plan.amount:plan?.mechanic==='TOOL_LOW_HP_RETREAT_DISCOUNT'?(c.hp-c.damage<=plan.threshold?cost:plan.amount):0);
-  },0);
-  cost=Math.max(0,cost-discount);
- }
- const stadiumPlan=record(g.stadium)?.mainPlan;
- if(stadiumPlan?.mechanic==='STADIUM_FILTERED_RETREAT'&&matchesNamedType(g,c,stadiumPlan))cost=stadiumPlan.free?0:Math.max(0,cost-stadiumPlan.amount);
- if(typedEnergyEffects(g,c,'retreat').length)cost=0;
- if(skyline&&record(c).facts.basic)cost=0;
- return cost;
-}
 function refresh(g){
  if(!g.referenceEffectValidation)return;
+ // The retreat-cost stage sequence, kept inside refresh() so the cost
+ // derivation lives in exactly one place. Candidate generation and legality
+ // validation reach it by refreshing a probe copy (effectiveRetreatCost).
+ // Stages never read another card's retreatCost, so folding them per card
+ // is equivalent.
+ function retreatCostAfterAuras(g,p,c,start,skyline,freeTypes){
+  let cost=start;
+  if(!(c.energyCards||[]).length&&enabledAbilities(g,c).some(a=>a.plan.mechanic==='PASSIVE_EMPTY_ENERGY_RETREAT'))cost=0;
+  if(energyUnits(c).some(unit=>unit.some(type=>freeTypes.has(type))))cost=0;
+  if(c.referenceNextCostIncrease?.turn===g.turnNumber)cost+=c.referenceNextCostIncrease.amount;
+  const saved=c.retreatCost;c.retreatCost=cost;cost=conditionalRetreat(g,p,c);c.retreatCost=saved;
+  if(c===p.active)cost+=opponentRetreatIncrease(g,p);
+  if(c===p.active&&toolEnabled(g))cost+=g.players.flatMap(side=>side.active?.tools||[]).reduce((sum,t)=>{const plan=record(t)?.mainPlan;return sum+(plan?.mechanic==='TOOL_BOTH_ACTIVE_RETREAT_INCREASE'?plan.amount:0);},0);
+  if(toolEnabled(g)){
+   const discount=(c.tools||[]).reduce((total,tool)=>{
+    const plan=record(tool)?.mainPlan;
+    return total+(plan?.mechanic==='TOOL_RETREAT_DISCOUNT_TWO'?plan.amount:plan?.mechanic==='TOOL_LOW_HP_RETREAT_DISCOUNT'?(c.hp-c.damage<=plan.threshold?cost:plan.amount):0);
+   },0);
+   cost=Math.max(0,cost-discount);
+  }
+  const stadiumPlan=record(g.stadium)?.mainPlan;
+  if(stadiumPlan?.mechanic==='STADIUM_FILTERED_RETREAT'&&matchesNamedType(g,c,stadiumPlan))cost=stadiumPlan.free?0:Math.max(0,cost-stadiumPlan.amount);
+  if(typedEnergyEffects(g,c,'retreat').length)cost=0;
+  if(skyline&&record(c).facts.basic)cost=0;
+  return cost;
+ }
  if(stadium(g)==='STADIUM_ZERO_AREA')g.referenceZeroOwner=g.stadiumOwner;
  // Derive the non-stacking aura for the complete field before computing any
  // energy-dependent HP, attack or retreat modifier. Never double special Energy.
@@ -7597,9 +7598,10 @@ function abilityActions(g,actor,card){return (record(card)?.abilities||[]).filte
 function effectiveRetreatCost(g,p,mon){
  if(!g.referenceEffectValidation)return mon.retreatCost;
  try{
-  const skyline=field(p).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='SKYLINE'));
-  const freeTypes=new Set(field(p).flatMap(c=>enabledAbilities(g,c).filter(a=>a.plan.mechanic==='PASSIVE_TYPED_TEAM_RETREAT').map(a=>a.plan.energyType)));
-  const cost=retreatCostAfterAuras(g,p,mon,record(mon).facts.retreatCost,skyline,freeTypes);
+  const probe=copy(g);refresh(probe);
+  const probePlayer=probe.players.find(x=>x.id===p.id);
+  const probeMon=probePlayer&&field(probePlayer).find(c=>id(c)===id(mon));
+  const cost=probeMon?.retreatCost;
   return Number.isInteger(cost)?cost:mon.retreatCost;
  }catch{return mon.retreatCost;}
 }
