@@ -108,3 +108,13 @@ test('standard does not read the reply tree when no preparation proves a KO',()=
  assert.equal(attacks,1);
  assert.equal(replies,0);
 });
+
+test('with a missing resource, a playable search beats a deferred supporter',()=>{
+ const delayed=trainer('delayed',['SEARCH_DECK','ADD_TO_HAND'],{category:'basicEnergy'});
+ const now={...trainer('playable',['SEARCH_DECK','ADD_TO_HAND']),cardType:'ITEM'};
+ const opts={supporterUsed:true};
+ assert.equal(pick([delayed,now],attacker,[],opts),now);
+ // A playable item finding a resource now should beat a deferred draw.
+ const find={...delayed,cardType:'ITEM'};
+ assert.equal(pick([draw,find],attacker,[],opts),find);
+});
