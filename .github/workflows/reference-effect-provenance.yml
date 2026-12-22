@@ -206,7 +206,8 @@ jobs:
           if-no-files-found: warn
   extended-gameplay:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Match the existing offline-node budget for the identical 80-seed suite.
+    timeout-minutes: 17
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -214,7 +215,7 @@ jobs:
           node-version: '22'
       - name: Verify extended-gameplay reference gameplay
         env:
-          REFERENCE_TEST_TIMEOUT_MS: '540000'
+          REFERENCE_TEST_TIMEOUT_MS: '900000'
         run: node scripts/run-reference-effect-ci.cjs tests/reference-effect-extended-gameplay.test.cjs
       - name: Group runtime failure causes for Codex
         if: always()

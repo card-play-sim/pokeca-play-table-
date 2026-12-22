@@ -36,25 +36,26 @@ async def main():
   device=dict(playwright.devices['Pixel 5'])
   device.pop('default_browser_type',None)
   context=await browser.new_context(**device,service_workers='allow')
-  await context.add_init_script("""()=>{
+  await context.add_init_script("""(()=>{
    window.proPrivateBoundary=[];
    const send=Worker.prototype.postMessage;
    Worker.prototype.postMessage=function(m,...args){
     if(m?.legalActions&&m.observation){
      const h=m.privateRoot?.players?.find(p=>p.id==='you'),v=m.observation.players.find(p=>p.id==='you');
-     proPrivateBoundary.push({hasRoot:!!h,hand:Array.isArray(h?.hand),deck:Array.isArray(h?.deck),prizes:Array.isArray(h?.prizeCards),
+     window.proPrivateBoundary.push({hasRoot:!!h,hand:Array.isArray(h?.hand),deck:Array.isArray(h?.deck),prizes:Array.isArray(h?.prizeCards),
       publicOnly:!v.hand?.length&&!v.deck?.length&&!v.prizeCards?.length&&!v.strategyDeckProfile,
       noRng:!Object.hasOwn(m.privateRoot||{},'referenceRngState')});
     }
     return send.call(this,m,...args);
    }
-  }""")
+  })()""")
   page=await context.new_page()
   errors=[]
   page.on('pageerror',lambda err:errors.append(str(err)))
   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/'),
                   wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaSavedDecks&&window.PokecaMobile&&window.PokecaImageRegistryStatus?.state==="ready"',timeout=90000)
+  assert await page.evaluate('Array.isArray(window.proPrivateBoundary)'), 'Pro boundary instrumentation did not initialize'
   fixture=await page.evaluate(SETUP)
   await page.reload(wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaSavedDecks&&document.querySelectorAll("#deck-home-grid .deck-home-card").length===3',timeout=90000)
@@ -322,9 +323,11 @@ async def main():
   await page.reload(wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaMobile&&document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   assert (await page.evaluate(read_pro))['version']==initial['version']
+  assert await page.evaluate('Array.isArray(window.proPrivateBoundary)'), 'Pro boundary instrumentation did not initialize after reload'
   await page.locator('#end-turn').tap()
   await page.locator('#confirm-ok').tap()
   await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-private-v3'&&['public_strategy','teacher_tree','private_tree','private_tree_confirmed','private_prize_choice'].includes(r.reason));}""",timeout=120000)
+  await page.wait_for_function('Array.isArray(window.proPrivateBoundary)&&window.proPrivateBoundary.length>0',timeout=10000)
   proof=await page.evaluate('window.proPrivateBoundary')
   assert proof and all(all(row.values()) for row in proof),proof
   # The exact real Pro state that used to clip the turnbar: after the first
@@ -353,7 +356,7 @@ async def main():
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
           'openedRealMatch':True,'openingHeadsBeforePlacement':True,'openingTailsBeforePlacement':True,'openingCoinMotionHeadsAndTails':True,'manualOrderNoCoinMotion':True,'aiStartsOnlyAfterCommit':True,'savedSessionExactAfterReload':True,
-          'savedDecksUnchanged':True,'aiProActualWorkerAndRestore':True,'aiProTurnbarNoClipping':True,'javascriptErrors':errors,
+          'savedDecksUnchanged':True,'aiProActualWorkerAndRestore':True,'aiProPrivateBoundary':proof,'aiProTurnbarNoClipping':True,'javascriptErrors':errors,
           'physicalAndroidVerified':False}
   (ROOT/'artifacts').mkdir(exist_ok=True)
   (ROOT/'artifacts/saved-opponent-selection-browser.json').write_text(
