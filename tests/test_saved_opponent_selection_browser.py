@@ -36,6 +36,19 @@ async def main():
   device=dict(playwright.devices['Pixel 5'])
   device.pop('default_browser_type',None)
   context=await browser.new_context(**device,service_workers='allow')
+  await context.add_init_script("""()=>{
+   window.proPrivateBoundary=[];
+   const send=Worker.prototype.postMessage;
+   Worker.prototype.postMessage=function(m,...args){
+    if(m?.legalActions&&m.observation){
+     const h=m.privateRoot?.players?.find(p=>p.id==='you'),v=m.observation.players.find(p=>p.id==='you');
+     proPrivateBoundary.push({hasRoot:!!h,hand:Array.isArray(h?.hand),deck:Array.isArray(h?.deck),prizes:Array.isArray(h?.prizeCards),
+      publicOnly:!v.hand?.length&&!v.deck?.length&&!v.prizeCards?.length&&!v.strategyDeckProfile,
+      noRng:!Object.hasOwn(m.privateRoot||{},'referenceRngState')});
+    }
+    return send.call(this,m,...args);
+   }
+  }""")
   page=await context.new_page()
   errors=[]
   page.on('pageerror',lambda err:errors.append(str(err)))
@@ -110,7 +123,7 @@ async def main():
    assert await page.locator('#ai-pro-disclosure').is_hidden()
    await page.locator('#ai-training-mode').select_option('pro')
    assert await page.locator('#ai-pro-disclosure').is_visible()
-   assert '見えている盤面' in await page.locator('#ai-pro-disclosure').inner_text()
+   assert '裏向きのサイド' in await page.locator('#ai-pro-disclosure').inner_text()
    await page.locator('#ai-training-mode').select_option('standard')
    await random_picker.tap()
    assert await page.evaluate('window.__randomCalls')==0
@@ -304,14 +317,16 @@ async def main():
   await page.wait_for_function('document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   read_pro="""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro||null;}"""
   initial=await page.evaluate(read_pro)
-  assert initial and initial['version']=='teacher-pro-public-v2'
+  assert initial and initial['version']=='teacher-pro-private-v3'
   assert 'profiles' not in initial
   await page.reload(wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaMobile&&document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   assert (await page.evaluate(read_pro))['version']==initial['version']
   await page.locator('#end-turn').tap()
   await page.locator('#confirm-ok').tap()
-  await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-public-v2'&&['public_strategy','teacher_tree'].includes(r.reason));}""",timeout=120000)
+  await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-private-v3'&&['public_strategy','teacher_tree','private_tree','private_tree_confirmed','private_prize_choice'].includes(r.reason));}""",timeout=120000)
+  proof=await page.evaluate('window.proPrivateBoundary')
+  assert proof and all(all(row.values()) for row in proof),proof
   # The exact real Pro state that used to clip the turnbar: after the first
   # teacher turn, every control and the recent-action strip must be visible.
   await page.locator('#ai-performance').wait_for(state='visible',timeout=180000)

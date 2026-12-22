@@ -30,7 +30,8 @@ class Worker {
  }
  terminate(){terminated++;}
 }
-const context=vm.createContext({performance:{now:()=>now},Worker,window:{PokecaMobileBuild:'258'},game:{status:'active'},port:{getSessionId:()=>1},setTimeout(fn,budget){
+let root;
+const context=vm.createContext({onlineSession:null,clone:x=>JSON.parse(JSON.stringify(x)),performance:{now:()=>now},Worker,window:{PokecaMobileBuild:'258'},game:{status:'active'},port:{getSessionId:()=>1,getSnapshot:()=>root},setTimeout(fn,budget){
  const timer={cancelled:false};
  queueMicrotask(()=>{if(!timer.cancelled){now+=budget;fn();}});
  return timer;
@@ -39,10 +40,15 @@ vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNum
 (async()=>{
  const view={status:'active',turnPlayer:'ai',turnNumber:3,players:[{id:'ai',hand:[],deck:[],prizeCards:[]},{id:'you',hand:[],deck:[],prizeCards:[]}]};
  const last=()=>vm.runInContext('proReceipts.at(-1)',context);
- const choice=(menu,ms)=>context.chooseProAction(view,menu,1,ms);
+ const choice=(menu,ms)=>{root=JSON.parse(JSON.stringify(view));root.referenceRngState=123;root.players[1].hand=[{id:'private-hand'}];root.players[1].deck=[{id:'private-deck'}];root.players[1].prizeCards=[{id:'private-prize'}];return context.chooseProAction(view,menu,1,ms);};
  assert.equal(await choice([ability,attack,endTurn],20),ability);
  assert.equal(posted[0].budgetMs,120);
- assert.deepEqual(Object.keys(posted[0]).sort(),['budgetMs','build','legalActions','observation','requestId']);
+ assert.deepEqual(Object.keys(posted[0]).sort(),['budgetMs','build','legalActions','observation','privateRoot','requestId']);
+ assert.equal(posted[0].privateRoot.players[1].hand[0].id,'private-hand');
+ assert.equal(posted[0].privateRoot.players[1].deck[0].id,'private-deck');
+ assert.equal(posted[0].privateRoot.players[1].prizeCards[0].id,'private-prize');
+ assert(!Object.hasOwn(posted[0].privateRoot,'referenceRngState'));
+ assert(!posted[0].observation.players[1].hand.length);
  assert.equal(terminated,1);
  assert.equal(await choice([attack,endTurn],0),attack);
  assert.equal(last().fallbackReason,"turn_budget");
