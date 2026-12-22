@@ -141,7 +141,7 @@ s=s.replace('  return profile;\n}', '''  if(analysis){
       if(c.attacks.length||blocked.includes(k))continue;
       blocked.push(k);
       if(!profile.evolutionLines[c.species||c.name]&&!(c.abilities||[]).some(a=>
-        /ENERGY|COUNTER|ATTACH|ADRENA/.test(a.plan?.mechanic||'')||/エネルギー/.test(a.text||'')))noAttack.push(k);
+        /ENERGY|COUNTER|ATTACH|ADRENA/.test(a.plan?.mechanic||'')||/このポケモンに.{0,14}エネルギー/.test(a.text||'')))noAttack.push(k);
     }
     profile.prebattle={primary:analysis.primary?.name,second:analysis.second?.name,noAttack,blocked};
   }
@@ -345,9 +345,7 @@ assert(g.players[1].strategyDeckProfile.prebattle.noAttack.includes(noPsi.cards.
 console.log(JSON.stringify(plans));
 TEST
 node tests/prebattle.test.cjs >research/prebattle-results.json
-git rm -f research/inspect.txt research/inspect2.txt
- git restore research/prebattle-error.txt
- git rm research/prebattle-error.txt
+git rm -f research/inspect.txt research/inspect2.txt research/prebattle-error.txt
 git add engine/pokeca_ai_strategy.cjs scripts/sync-reference-effects.cjs ui/deck-home.js ui/engine.bundle.js sw.js research/prebattle-{paired.cjs,results.json} tests/prebattle.test.cjs
 git commit -m 'Evaluate registered attack costs before placement and both policies, expose pregame plan and verify tournament decks'
 git push origin HEAD:research/prebattle-plan-20261223
