@@ -685,11 +685,14 @@ function noteTrainerPrizeDamage(g,actor,mon,beforeDamage,value,wasActive,attacke
  if(g.referencePrizeBonusAttackActor!==actor||!wasActive||value<=0||beforeDamage>=mon.hp||mon.damage<mon.hp)return;
  const attacker=player(g,actor).active,state=player(g,actor).referenceAttackPrizeBonus;
  const trainer=state?.turn===g.turnNumber&&trainerPrizeAttacker(attackerRecord,state)?state:null;
- const plan=declaredPrizeEffects.get(g),intrinsic=(plan?.mechanic==='ATTACK_EXTRA_PRIZE'?plan.amount:0)+enabledAbilities(g,attacker)
-  .filter(a=>a.plan.mechanic==='PASSIVE_ATTACK_PRIZE_BONUS'&&(!a.plan.basicOnly||record(mon).facts.basic))
-  .reduce((sum,a)=>sum+a.plan.amount,0);
+ const intrinsic=intrinsicAttackBonus(g,attacker,mon,declaredPrizeEffects.get(g));
  if(!trainer&&!intrinsic)return;
  g.referencePrizeBonusCandidate={actor,turn:g.turnNumber,targetId:id(mon),amount:(trainer?.amount||0)+intrinsic,sourceOfficialCardId:trainer?.sourceOfficialCardId||attackerRecord.officialCardId,...(intrinsic?{intrinsic,trainerAmount:trainer?.amount||0}:{})};
+}
+function intrinsicAttackBonus(g,attacker,mon,plan){
+ return (plan?.mechanic==='ATTACK_EXTRA_PRIZE'?plan.amount:0)+enabledAbilities(g,attacker)
+  .filter(a=>a.plan.mechanic==='PASSIVE_ATTACK_PRIZE_BONUS'&&(!a.plan.basicOnly||record(mon).facts.basic))
+  .reduce((sum,a)=>sum+a.plan.amount,0);
 }
 // The normal knockout path keeps the original printed prize count (1..3).
 // Only additional physical prize cards are allocated here.
@@ -6712,12 +6715,22 @@ function completeAction(g,actor,option){
    // order) are next draws, so they are picked by the same board-need
    // ranking as cards searched into the hand, not by internal card order.
    const deckTopSearch=plan?.mechanic==='DECK_ORDER_SELECT'&&plan.search&&plan.side==='own';
-   if(actor==='ai'&&!g.onlineSeatSymmetric&&r.unorderedDeckSearch&&r.key==='cards'&&
+   const recovery=commands.includes('ADD_TO_HAND')&&!r.hiddenUntilActivation&&
+     candidates.length>0&&candidates.every(c=>p.discard.some(d=>id(d)===id(c)))&&candidates.some(c=>c.kind==='energy');
+   if(actor==='ai'&&!g.onlineSeatSymmetric&&(r.unorderedDeckSearch||recovery)&&r.key==='cards'&&
       (stadiumSearch||benchSearch||deckTopSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
+    // Resolve recent searches only against known cards, never an
+    // unrevealed deck or the opponent's hand. Retain purpose after use.
+    const recent=new Set((g.history||[]).slice(-80).filter(e=>e.player===actor&&
+      e.details?.command==='ADD_TO_HAND'&&e.details.fromZone==='deck')
+      .slice(-2).flatMap(e=>e.details.cardIds||[]));
+    const previous=recent.size?[...held,...p.discard,...candidates].filter(c=>recent.has(id(c))):[];
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
-      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch});
+      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,
+       attached:p.normalEnergyAttached,supporterUsed:p.turnLimits?.supporterUsed||action.type==='play_supporter',
+       previous,nextDraw:deckTopSearch,discard:p.discard,enemyBench:opponent(g,actor).bench});
     const picked=[];
     while(eligible.length<r.max){
      const remaining=candidates.filter(c=>!picked.includes(c)&&Selection.allows(r.candidates,[...eligible,id(c)],r.constraints));
@@ -6740,7 +6753,7 @@ function completeAction(g,actor,option){
     const strategy=require('./pokeca_ai_strategy');
     const rankWindow=(pool,owner,held,profile)=>{
      const choose=strategy.rankSearchPool(pool,field(owner),held,profile||{},
-       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber});
+       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber,windowOnly:true});
      const picked=[],values=new Map();
      while(picked.length<pool.length){
       const {best,value}=choose(pool.filter(c=>!picked.includes(c)),picked);
@@ -7379,17 +7392,34 @@ function publicFieldEnergyPayments(g,actor,action,limit=12){
  return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
    .filter(a=>!preflight(g,actor,a).errors.length);
 }
+// A preview may mutate board state and append events. Printed effects,
+// deck profiles and past events are read-only inputs to these simulations.
+function previewCopy(value){
+ if(value===null||typeof value!=='object')return value;
+ if(Array.isArray(value))return value.map(previewCopy);
+ const result={...value};
+ for(const k of Object.keys(value)){
+  if(k==='validationReference'||k==='strategyDeckProfile'||k==='attacks'||k==='abilities')continue;
+  if(typeof value[k]==='object')result[k]=previewCopy(value[k]);
+ }
+ return result;
+}
+function previewBoard(observation){
+ const board=previewCopy({...observation,history:null});
+ board.history=(observation.history||[]).slice();
+ return board;
+}
 function previewAIAttack(observation,actor,action,options={}){
  return previewAIAttackEffect(observation,actor,action,options);
 }
 // Only the internal public-copy preview can supply an already selected effect.
 function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={},copiedEffect=null){
- const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
+ const g=previewBoard(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
  const effect=copiedEffect||attackForAction(g,source,action),plan=effect?.plan,m=plan?.mechanic;
  if(!effect||!plan)return unknown;
- const fixed=new Set(['VANILLA_DAMAGE','ATTACK_DRAW','HAND_LIMIT_DRAW_ATTACK','PHANTOM','ATTACK_APPLY_STATUS','ATTACK_HEAL_TEAM','HEAL_SELF_ATTACK','ATTACK_DAMAGE_REDUCTION','COIN_PROTECT','ITEM_LOCK','NO_NEXT_ATTACK','RETREAT_LOCK_ATTACK','ATTACK_DISABLE_DEFENDER','IGNORE_DEFENDER_EFFECTS','ATTACK_IGNORE_DAMAGE_RULES','ATTACK_NAMED_NEXT_TURN_LOCK','ATTACK_NAMED_NEXT_DAMAGE_BOOST']);
+ const fixed=new Set(['ATTACK_EXTRA_PRIZE','VANILLA_DAMAGE','ATTACK_DRAW','HAND_LIMIT_DRAW_ATTACK','PHANTOM','ATTACK_APPLY_STATUS','ATTACK_HEAL_TEAM','HEAL_SELF_ATTACK','ATTACK_DAMAGE_REDUCTION','COIN_PROTECT','ITEM_LOCK','NO_NEXT_ATTACK','RETREAT_LOCK_ATTACK','ATTACK_DISABLE_DEFENDER','IGNORE_DEFENDER_EFFECTS','ATTACK_IGNORE_DAMAGE_RULES','ATTACK_NAMED_NEXT_TURN_LOCK','ATTACK_NAMED_NEXT_DAMAGE_BOOST']);
  let amount=Number(effect.damage),options={},energyAfterAttack;
  if(m==='BENCH_COUNT_DAMAGE')amount=plan.base+plan.unit*(plan.side==='own'?p:o).bench.length;
  else if(m==='SELF_COUNTER_DAMAGE')amount=plan.base+(source.damage||0)/10*plan.perCounter;
@@ -7453,7 +7483,8 @@ function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,
    if(target.damage<target.hp||g.referenceReactions?.length)return {...estimate,exact:false};
    applyAttackPrizeReductions(g,actor);
    const denial=handCountPrizeDenial(g,o,target);
-   estimate.prizes=denial?0:target.prizeCount??1;
+   const bonus=intrinsicAttackBonus(g,source,target,plan);
+   estimate.prizes=denial?0:(target.prizeCount??1)+bonus;
    estimate.win=!o.bench.length||Number.isInteger(p.prizes)&&estimate.prizes>=p.prizes;
    return estimate;
   }catch(_){return {...estimate,exact:false};}
@@ -8011,7 +8042,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
    ability?.selfKnockout&&ability.commands.every(command=>publicCommands.includes(command))||
    attack&&previewAIAttack(observation,actor,action,{evaluateKnockout:true,publicEnergyMove:true}).exact;
  if(!eligible&&!publicMultiAttack)return null;
- const next=copy(observation);
+ const next=previewBoard(observation);
  const opaque=(side,zone,count)=>Array.from({length:count},(_,i)=>({id:'ai-preview:'+side.id+':'+zone+':'+i,kind:'unknown'}));
  for(const side of next.players){
   if(!Number.isSafeInteger(side.deckCount)||side.deckCount<0||!Number.isSafeInteger(side.handCount)||side.handCount<0)return null;
@@ -8157,7 +8188,7 @@ function previewAITransition(observation,actor,action,{tactical=false}={}){
  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
  if(!publicAIPreparation(observation,actor,action,tactical)||preflight(observation,actor,action).errors.length)return null;
- const next=copy(observation);
+ const next=previewBoard(observation);
  // Reject incidental private operations, even if a new passive is later
  // added to a deterministic preparation path.
  const eventsBefore=next.history.length;
