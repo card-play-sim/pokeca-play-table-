@@ -1,0 +1,32 @@
+name: Isolate search decisions
+on:
+  push:
+    branches: [research/search-purpose-20261222]
+    paths: [.github/workflows/search-fixed-pairs.yml]
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 20
+      fail-fast: false
+      matrix:
+        omit: [full, trainer, reserve, repeat, energy, evolution, recovery, targets, gust, bonus]
+        shard: [0]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 98cd558904cbdac7cd5bb61a15cd13edad01a958
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7e0558b385d955599023f9f7ad4fff1546b577de
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          sed -i 's/Math:math,performance,console/Math:math,performance:{now:()=>0},console/; /const seed=730011/i\  if(![0,2,5,10,13].includes(i))continue;' research/search-purpose-paired.cjs
+          node research/search-purpose-paired.cjs baseline/ui/engine.bundle.js 0 1 standard ${{ matrix.omit }}
