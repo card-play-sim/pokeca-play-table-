@@ -2583,7 +2583,8 @@ function filterRepeatedEnergyMoves(input,runtime){
 // A bounded, deterministic companion search to the existing Monte Carlo
 // tree: allow a temporarily inferior routing step only when a complete legal
 // line proves a new knockout. Equivalent energy allocations are visited once.
-function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48}={}){
+function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48,expired=()=>false}={}){
+  if(expired())return null;
   const g=input?.observation,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
      g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
@@ -2607,6 +2608,7 @@ function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48}=
   for(let depth=1;depth<=maxDepth&&frontier.length&&used<nodeBudget;depth++){
     const next=[];
     for(const node of frontier){
+      if(expired())return best?.first||null;
       const side=node.state.players.find(p=>p.id===actor);
       const routes=node.first?runtime.previewAIRepeatedEnergyMoves(node.state,actor,48):roots;
       const ranked=routes.map((a,i)=>({a,i,gain:repeatedEnergyMoveGain(side,a,runtime)}))
@@ -2615,7 +2617,7 @@ function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48}=
       // Retain a bounded set including some temporarily non-beneficial moves.
       const candidates=[...ranked.slice(0,6),...ranked.filter(x=>x.gain<=0).slice(0,2)];
       for(const {a} of [...new Set(candidates)]){
-        if(used>=nodeBudget)break;
+        if(used>=nodeBudget||expired())break;
         used++;
         const state=runtime.previewAITransition(node.state,actor,a,{tactical:true});
         if(!state)continue;
@@ -2641,7 +2643,8 @@ function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48}=
 // Compare deterministic preparation routes before the ordinary policy
 // commits an energy, evolution, item or ability. Preserve opaque choices,
 // immediate knockouts, and the existing late-turn tree.
-function chooseEarlyPreparationCandidate(input,normal,runtime,{nodeBudget=24}={}){
+function chooseEarlyPreparationCandidate(input,normal,runtime,{nodeBudget=24,expired=()=>false}={}){
+  if(expired())return normal;
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
   const allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
@@ -2664,47 +2667,64 @@ function chooseEarlyPreparationCandidate(input,normal,runtime,{nodeBudget=24}={}
   };
   let used=0;
   const transition=(state,a)=>{
-    if(used>=nodeBudget)return null;
+    if(used>=nodeBudget||expired())return null;
     used++;
     return runtime.previewAITransition(state,actor,a,{tactical:true});
   };
   const cost=a=>8+(a.energyIds?.length||0)*24+(a.type==='play_supporter'?12:0)+(a.type==='play_item'?5:0);
-  function value(state,spent){
-    const target=state.players.find(p=>p.id!==actor).active;
-    let best={score:-spent,proved:false,win:false};
-    for(const move of runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
-      const h=runtime.previewAIAttack(state,actor,move,opts);
-      if(!h.exact||!Number.isFinite(h.damage)||h.damage<=0)continue;
-      const score=(h.win?10000:exchangeWithPlan(state,actor,h,move,runtime,{probes:4,terminalThreats:true}))-spent;
-      if(score>best.score)best={score,proved:Boolean(h.win||h.damage>=hp(target)&&h.prizes>0),win:Boolean(h.win)};
-    }
-    return best;
-  }
-  function evaluate(first,state){
-    let best=value(state,cost(first));
-    if(best.win)return best;
+  // A different preparation can only win this comparison if it proves
+  // a KO. Collect exact hits first. If no alternative qualifies there
+  // is no reason to simulate any exchanges, even on the baseline.
+  function collect(first,state){
+    const hits=[];
+    const inspect=(position,spent)=>{
+      if(expired())return;
+      const target=position.players.find(p=>p.id!==actor).active;
+      const moves=runtime.previewAIOptions(position,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+      for(const move of moves){
+        if(expired())return;
+        const hit=runtime.previewAIAttack(position,actor,move,opts);
+        if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0)continue;
+        hits.push({position,move,spent,hit,proved:Boolean(hit.win||hit.damage>=hp(target)&&hit.prizes>0)});
+      }
+    };
+    inspect(state,cost(first));
+    if(expired()||hits.some(x=>x.hit.win))return hits;
     const next=runtime.previewAIOptions(state,actor,{attacks:0,preparations:12,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true}).next;
     for(const a of diverseTreeBranches(rank(state,next),3)){
       const after=transition(state,a);
-      if(!after)continue;
-      const v=value(after,cost(first)+cost(a));
-      if(v.score>best.score)best=v;
+      if(after)inspect(after,cost(first)+cost(a));
+    }
+    return hits;
+  }
+  function evaluate(first,hits){
+    let best={score:-cost(first),proved:false,win:false};
+    for(const {position,move,spent,hit,proved} of hits){
+      if(expired())return null;
+      const score=(hit.win?10000:exchangeWithPlan(position,actor,hit,move,runtime,{probes:4,terminalThreats:true}))-spent;
+      if(score>best.score)best={score,proved,win:Boolean(hit.win)};
     }
     return best;
   }
-  // If the normal route involves unknown draws/searches, do not invent its outcome.
   const initial=transition(g,normal);
   if(!initial)return normal;
-  const baseline=evaluate(normal,initial);
-  if(baseline.win)return normal;
-  let best=baseline,choice=normal;
+  const original=collect(normal,initial);
+  if(expired()||original.some(x=>x.hit.win))return normal;
+  let baseline,best,choice=normal;
   const alternatives=diverseTreeBranches(rank(g,legalActions.filter(a=>key(a)!==key(normal))),5);
   for(const first of alternatives){
-    // Leave the supporter's irreversible commitment to the ordinary policy
-    // unless the route proves an immediate game win.
+    if(expired())break;
     const state=transition(g,first);
     if(!state)continue;
-    const v=evaluate(first,state);
+    const hits=collect(first,state);
+    if(!hits.some(x=>x.proved))continue;
+    if(!baseline){
+      baseline=evaluate(normal,original);
+      if(!baseline)return normal;
+      best=baseline;
+    }
+    const v=evaluate(first,hits);
+    if(!v)break;
     if(v.proved&&v.score>baseline.score+35&&v.score>best.score&&
        (first.type!=='play_supporter'||normal.type==='play_supporter'||v.win)){
       best=v;choice=first;
@@ -2729,7 +2749,8 @@ function visibleDevelopmentValue(state,actor,runtime){
 }
 // Compare a quiet preparation or pass against alternative visible setup.
 // Preserve opaque effects, terminal attacks and paid retreat decisions.
-function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
+function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12,expired=()=>false}={}){
+  if(expired())return normal;
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
   const types=new Set(['bench_basic','evolve','attach_energy','end_turn']);
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
@@ -2761,7 +2782,7 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   let used=0;
   const advance=(state,a)=>{
     if(a.type==='end_turn')return state;
-    if(used>=nodeBudget)return null;
+    if(used>=nodeBudget||expired())return null;
     used++;
     return runtime.previewAITransition(state,actor,a,{tactical:true});
   };
@@ -2782,6 +2803,7 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
     .sort((a,b)=>b.score-a.score||a.index-b.index);
   let best=baseline,choice=normal;
   for(const action of diverseTreeBranches(ranked,5)){
+    if(expired())break;
     const state=advance(g,action);
     if(!state)continue;
     let value=evaluate(state,fee(action));
@@ -2829,7 +2851,8 @@ function choosePublicCopyCandidate(input,normal,runtime) {
 // All transitions are public deterministic previews; no guessed card draws.
 // Only override when the alternative preserves immediate damage/prizes and
 // improves the estimated exchange after accounting for the payment.
-function chooseRetreatExchange(input,normal,runtime){
+function chooseRetreatExchange(input,normal,runtime,{expired=()=>false}={}){
+  if(expired())return normal;
   const g=input.observation,actor=g?.turnPlayer;
   if(normal?.type!=='retreat'||!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
      Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
@@ -2861,6 +2884,7 @@ function chooseRetreatExchange(input,normal,runtime){
   // At most five distinct targets and two payment choices per target.
   const counts=new Map();
   for(const a of input.legalActions){
+    if(expired())break;
     if(a.type!=='retreat'||a===normal)continue;
     const key=a.benchInstanceId;
     if(!key||(!counts.has(key)&&counts.size>=5)||(counts.get(key)||0)>=2)continue;
@@ -3136,7 +3160,7 @@ function chooseTacticalBase(input,expired=()=>false) {
       if(win)return win;
     }
   }catch(_){/* preserve existing legal policy */}
-  try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
+  try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime,{expired});if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input,true,expired);
   if(expired())return normal;
@@ -3157,7 +3181,7 @@ function chooseTacticalBase(input,expired=()=>false) {
     const ordered=chooseSelfAttachDrawOrder(input,normal,runtime);
     if(ordered!==normal)return ordered;
     if(expired())return normal;
-    const retreat=chooseRetreatExchange(input,normal,runtime);
+    const retreat=chooseRetreatExchange(input,normal,runtime,{expired});
     if(retreat!==normal)return retreat;
     if(expired())return normal;
     const payment=chooseFieldEnergyAttack(input,normal,runtime);
@@ -3166,10 +3190,10 @@ function chooseTacticalBase(input,expired=()=>false) {
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     if(recovered!==normal)return recovered;
     if(expired())return normal;
-    const early=chooseEarlyPreparationCandidate(input,normal,runtime);
+    const early=chooseEarlyPreparationCandidate(input,normal,runtime,{expired});
     if(early!==normal)return early;
     if(expired())return normal;
-    const development=chooseDevelopmentRoute(input,normal,runtime);
+    const development=chooseDevelopmentRoute(input,normal,runtime,{expired});
     return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired,evaluate:weightedEvaluator(input.observation,runtime),standardWeighted:true});
   }catch{return normal;}
 }
@@ -4886,7 +4910,10 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  const scoreTrainer=c=>{
   const purpose=role(c);
   const later=supporterUsed&&c.cardType==='SUPPORTER';
-  const timing=later ? 0.72 : 1;
+  // Search completion runs before either policy sees its legal moves.
+  // Preserve a funded follow-up, but do not price a second supporter as
+  // a playable out while the attack still needs an unowned resource.
+  const timing=later ? (power||fundedNext ? 0.72 : 0.20) : 1;
   if(purpose==='gust'){
    const nextPower=Math.max(power,fundedNext);
    const value=Math.max(0,...enemyBench.map(t=>targetPressure(t,enemyBench,nextPower,record)));
