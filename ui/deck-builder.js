@@ -24,6 +24,48 @@ function categoryOf(card, recorded) {
   const category = ({item:'goods',supporter:'support'})[card?.category] || card?.category;
   return categories.has(category) ? category : (categories.has(recorded) ? recorded : 'unclassified');
 }
+// Prints may share the 絵柄 chooser only when they are the same card in play:
+// same name AND same performance. Same-name prints with different HP, attacks,
+// abilities or other performance are different cards and get separate tiles.
+// Boilerplate rule reminders printed on some eras (how to use a goods /
+// supporter / stadium / tool, the ACE SPEC deck rule) are not performance,
+// so they are stripped before comparing effect text.
+const PRINT_BOILERPLATE = [
+  'グッズは、自分の番に何枚でも使える',
+  'サポートは、自分の番に1枚しか使えない',
+  'スタジアムは、自分の番に1枚だけ出せる',
+  '同じ名前のスタジアムは場に出せない',
+  'ポケモンのどうぐは、',
+  'ポケモン1匹につき1枚だけ',
+  'ACE SPECのカードは、デッキに1枚しか入れられない',
+  'ACESPECのカードは、デッキに1枚しか入れられない'
+].map(sentence => sentence.replace(/\s+/g, ''));
+function printTextKey(value) {
+  const text = (Array.isArray(value) ? value.join('') : String(value ?? '')).replace(/\s+/g, '');
+  return text.split('。').filter(sentence => sentence &&
+    !PRINT_BOILERPLATE.some(boiler => sentence.startsWith(boiler))).join('。');
+}
+function printEffectKey(effect) {
+  const plan = effect?.plan || {};
+  return [effect?.name || '', (effect?.cost || []).join('/'), effect?.damage ?? '',
+    printTextKey(effect?.text), plan.mechanic || '', (plan.commands || []).join('/')].join('\u0001');
+}
+function printPerformanceKey(card) {
+  const record = plans.get(card.id);
+  if (!record) return 'no-plan';
+  const facts = record.facts || {};
+  return JSON.stringify({
+    hp: facts.hp ?? null, types: facts.types || null,
+    weakness: facts.weakness || null, resistance: facts.resistance || null,
+    retreatCost: facts.retreatCost ?? null, stage: facts.stage ?? null,
+    evolvesFrom: facts.evolvesFrom ?? null,
+    attacks: (record.attacks || []).map(printEffectKey),
+    abilities: (record.abilities || []).map(printEffectKey),
+    rules: printTextKey(record.rulesText), text: printTextKey(record.text),
+    main: record.mainPlan?.mechanic || '',
+    mainCommands: (record.mainPlan?.commands || []).join('/')
+  });
+}
 function keepDraft() {
   try { sessionStorage.setItem(draftKey,JSON.stringify(current)); }
   catch { say('下書きを端末に保持できません。保存してください。'); }
@@ -443,11 +485,13 @@ function drawCards() {
   matches.sort((a,b)=>rank(a)-rank(b) ||
     (sort==='id-desc'?japanese.compare(b.id,a.id):sort==='name'?byName(a,b)||byCategory(a,b):
       byCategory(a,b)||(sort==='type'?typeRank(a)-typeRank(b):0)||byName(a,b)) || byPrint(a,b));
-  // A visible result is a name/category, not a single printing. Never remove
-  // official print IDs: the chooser keeps every illustration, reprint and effect.
+  // A visible result is a name/category/performance, not a single printing.
+  // Never remove official print IDs: the chooser keeps every illustration and
+  // reprint of the same performance, while prints whose performance differs
+  // (e.g. ノコッチ HP60 vs HP70) become separate results.
   const groups = new Map();
   for (const card of matches) {
-    const key = categoryOf(card) + '\u0000' + card.name + (sort==='type'?'\u0000'+(typeById.get(card.id)||[]).join('/'):'');
+    const key = categoryOf(card) + '\u0000' + card.name + '\u0000' + printPerformanceKey(card) + (sort==='type'?'\u0000'+(typeById.get(card.id)||[]).join('/'):'');
     if (!groups.has(key)) groups.set(key,[]);
     groups.get(key).push(card);
   }
