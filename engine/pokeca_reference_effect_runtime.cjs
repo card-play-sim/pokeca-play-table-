@@ -6753,7 +6753,7 @@ function completeAction(g,actor,option){
     const strategy=require('./pokeca_ai_strategy');
     const rankWindow=(pool,owner,held,profile)=>{
      const choose=strategy.rankSearchPool(pool,field(owner),held,profile||{},
-       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber,windowOnly:owner!==p});
+       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber,windowOnly:true});
      const picked=[],values=new Map();
      while(picked.length<pool.length){
       const {best,value}=choose(pool.filter(c=>!picked.includes(c)),picked);
@@ -7392,16 +7392,21 @@ function publicFieldEnergyPayments(g,actor,action,limit=12){
  return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
    .filter(a=>!preflight(g,actor,a).errors.length);
 }
-// Public previews append events and only annotate their own new entries.
- // Deck profiles are static inputs. Copy the mutable board and isolate each
- // history array without serializing the entire log on every branch.
+// A preview may mutate board state and append events. Printed effects,
+// deck profiles and past events are read-only inputs to these simulations.
+function previewCopy(value){
+ if(value===null||typeof value!=='object')return value;
+ if(Array.isArray(value))return value.map(previewCopy);
+ const result={...value};
+ for(const k of Object.keys(value)){
+  if(k==='validationReference'||k==='strategyDeckProfile'||k==='attacks'||k==='abilities')continue;
+  if(typeof value[k]==='object')result[k]=previewCopy(value[k]);
+ }
+ return result;
+}
 function previewBoard(observation){
- const board=copy({...observation,history:[],players:observation.players.map(p=>({...p,strategyDeckProfile:undefined}))});
+ const board=previewCopy({...observation,history:null});
  board.history=(observation.history||[]).slice();
- board.players.forEach((p,i)=>{
-  const profile=observation.players[i].strategyDeckProfile;
-  if(profile)p.strategyDeckProfile=profile;
- });
  return board;
 }
 function previewAIAttack(observation,actor,action,options={}){
