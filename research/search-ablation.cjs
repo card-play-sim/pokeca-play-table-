@@ -2,8 +2,8 @@
 // Isolated comparison of #500 at ca08f997. Only changes the candidate VM.
 module.exports=function ablate(code,mode){
  function swap(from,to){
-  if(code.split(from).length!==2)throw Error('Expected one marker: '+from);
-  code=code.replace(from,to);
+  if(!code.includes(from))throw Error('Expected one marker: '+from);
+  code=code.replaceAll(from,to);
  }
  switch(mode){
  case 'full': break;
