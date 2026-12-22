@@ -7703,10 +7703,16 @@ function completeAction(g,actor,option){
       (stadiumSearch||benchSearch||deckTopSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
+    // Resolve recent searches only against known cards, never an
+    // unrevealed deck or the opponent's hand. Retain purpose after use.
+    const recent=new Set((g.history||[]).slice(-80).filter(e=>e.player===actor&&
+      e.details?.command==='ADD_TO_HAND'&&e.details.fromZone==='deck')
+      .slice(-2).flatMap(e=>e.details.cardIds||[]));
+    const previous=recent.size?[...held,...p.discard,...candidates].filter(c=>recent.has(id(c))):[];
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
       {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,
        attached:p.normalEnergyAttached,supporterUsed:p.turnLimits?.supporterUsed||action.type==='play_supporter',
-       nextDraw:deckTopSearch,discard:p.discard,enemyBench:opponent(g,actor).bench});
+       previous,nextDraw:deckTopSearch,discard:p.discard,enemyBench:opponent(g,actor).bench});
     const picked=[];
     while(eligible.length<r.max){
      const remaining=candidates.filter(c=>!picked.includes(c)&&Selection.allows(r.candidates,[...eligible,id(c)],r.constraints));
@@ -8368,12 +8374,24 @@ function publicFieldEnergyPayments(g,actor,action,limit=12){
  return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
    .filter(a=>!preflight(g,actor,a).errors.length);
 }
+// Public previews append events and only annotate their own new entries.
+ // Deck profiles are static inputs. Copy the mutable board and isolate each
+ // history array without serializing the entire log on every branch.
+function previewBoard(observation){
+ const board=copy({...observation,history:[],players:observation.players.map(p=>({...p,strategyDeckProfile:undefined}))});
+ board.history=(observation.history||[]).slice();
+ board.players.forEach((p,i)=>{
+  const profile=observation.players[i].strategyDeckProfile;
+  if(profile)p.strategyDeckProfile=profile;
+ });
+ return board;
+}
 function previewAIAttack(observation,actor,action,options={}){
  return previewAIAttackEffect(observation,actor,action,options);
 }
 // Only the internal public-copy preview can supply an already selected effect.
 function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={},copiedEffect=null){
- const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
+ const g=previewBoard(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
  const effect=copiedEffect||attackForAction(g,source,action),plan=effect?.plan,m=plan?.mechanic;
@@ -9001,7 +9019,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
    ability?.selfKnockout&&ability.commands.every(command=>publicCommands.includes(command))||
    attack&&previewAIAttack(observation,actor,action,{evaluateKnockout:true,publicEnergyMove:true}).exact;
  if(!eligible&&!publicMultiAttack)return null;
- const next=copy(observation);
+ const next=previewBoard(observation);
  const opaque=(side,zone,count)=>Array.from({length:count},(_,i)=>({id:'ai-preview:'+side.id+':'+zone+':'+i,kind:'unknown'}));
  for(const side of next.players){
   if(!Number.isSafeInteger(side.deckCount)||side.deckCount<0||!Number.isSafeInteger(side.handCount)||side.handCount<0)return null;
@@ -9147,7 +9165,7 @@ function previewAITransition(observation,actor,action,{tactical=false}={}){
  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
  if(!publicAIPreparation(observation,actor,action,tactical)||preflight(observation,actor,action).errors.length)return null;
- const next=copy(observation);
+ const next=previewBoard(observation);
  // Reject incidental private operations, even if a new passive is later
  // added to a deterministic preparation path.
  const eventsBefore=next.history.length;
@@ -14279,6 +14297,8 @@ function gustBeforeAttack(input,normal,runtime,expired){
   if(expired())break;
   const target=enemy.bench.find(c=>id(c)===gust.selections.bench[0]);
   if(!target||hp(target)>now.damage*2)continue;
+  // Avoid spending a supporter to trade down into a disposable wall.
+  if(prizes(target)<prizes(enemy.active)&&targetPressure(target,enemy.bench,now.damage,runtime.record)<130)continue;
   const next=runtime.previewAITransition(g,actor,gust,{tactical:true});
   if(!next||next.turnPlayer!==actor||id(next.players.find(p=>p.id!==actor)?.active)!==id(target))continue;
   const moves=runtime.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
@@ -14347,7 +14367,7 @@ function searchIntent(c,record){
  return '';
 }
 
-function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, attached=false, supporterUsed=false, nextDraw=false, discard=[], enemyBench=[], windowOnly=false}) {
+function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, attached=false, supporterUsed=false, nextDraw=false, discard=[], enemyBench=[], windowOnly=false, previous=[]}) {
  const name=c=>c.species||c.name;
  const routes=profile.attackRoutes||[];
  const follows=(line,n)=>line.name===n||line.from===n||
@@ -14381,9 +14401,11 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  }
  const power=Math.max(0,...ready.filter(x=>x.mon===active).map(x=>x.damage));
  const backup=Math.max(0,...ready.filter(x=>x.mon!==active).map(x=>x.damage));
- const needs=gaps.filter(x=>x.damage>power&&(x.mon===active||!power));
+ const needs=gaps.filter(x=>x.damage>power&&(x.mon===active||!power&&x.missing===1));
  const blocked=needs.length>0;
- const fills=c=>needs.some(x=>attackMissing(x.cost,x.units.concat([[c.energyType]]))<x.missing);
+ const progress=c=>needs.filter(x=>attackMissing(x.cost,x.units.concat([[c.energyType]]))<x.missing);
+ const fills=c=>progress(c).length>0;
+ const repeated=new Set(previous.map(role).filter(Boolean));
  const recoverable=discard.some(c=>c.kind==='energy'&&fills(c));
  const scoreTrainer=c=>{
   const purpose=role(c);
@@ -14426,7 +14448,14 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
   const present=field.filter(h=>name(h)===n).length;
   let score=0;
   if(c.kind==='energy'){
-   score=fills(c)?(attached||nextDraw?95:152):energy.get(c.energyType)||Math.max(0,(stranded?30:20)-held.filter(h=>h.energyType===c.energyType).length*15);
+   score=energy.get(c.energyType)||Math.max(0,(stranded?30:20)-held.filter(h=>h.energyType===c.energyType).length*15);
+   for(const x of progress(c)){
+    // A guaranteed attack this turn outranks incremental setup. Keep
+    // equally close attacks comparable by payoff and active position.
+    const finish=x.missing===1,immediate=finish&&x.mon===active&&!attached&&!nextDraw;
+    const gain=(immediate?155:finish?98:58)+Math.min(30,x.damage/10)-5*(x.missing-1);
+    score=Math.max(score,gain);
+   }
   }else if(c.kind==='pokemon'){
    const targets=field.filter(h=>name(h)===facts.evolvesFrom);
    const strong=routes.some(r=>follows(r,n)&&r.attacks?.length);
@@ -14445,6 +14474,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
   }else{
    score=scoreTrainer(c)-copies*48;
    if(role(c)&&held.some(h=>role(h)===role(c)))score-=75;
+   if(repeated.has(role(c)))score-=24;
   }
   scores.set(c,score);
  }
