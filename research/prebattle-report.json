@@ -1,0 +1,38 @@
+{
+  "run": "51190850028",
+  "base": "1ecfe3dd0966bb0ae42609c5d5a540d34f057bf2",
+  "standard": {
+    "results": "WLLWWLLWWLWLWLWLLWLWWLLWLWLWWLLWWLLWWLLWWLWLLWWL",
+    "errors": [],
+    "counts": [
+      24,
+      24,
+      0
+    ],
+    "p95MainThenNew": [
+      391.174,
+      384.777
+    ],
+    "samples": [
+      1657,
+      1655
+    ]
+  },
+  "pro": {
+    "results": "WLWLLWLWLWWLWLWLLWWLLWLWLWWLWLLWLWWLLWLWWLWLLWLW",
+    "errors": [],
+    "counts": [
+      24,
+      24,
+      0
+    ],
+    "p95MainThenNew": [
+      550.416,
+      560.74
+    ],
+    "samples": [
+      1694,
+      1691
+    ]
+  }
+}
