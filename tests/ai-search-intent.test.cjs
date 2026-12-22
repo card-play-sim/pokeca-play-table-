@@ -1,0 +1,56 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {rankSearchPool,prioritizeTargets,replyCanFinish}=require('../engine/pokeca_ai_strategy.cjs');
+const record=c=>c,energyUnits=c=>c.units||[];
+const flame={kind:'energy',name:'E',energyType:'炎'};
+const attacker={name:'A',kind:'pokemon',hp:200,units:[['炎']],attacks:[{damage:160,cost:['炎','炎']}]};
+const ready={...attacker,units:[['炎'],['炎']]};
+const trainer=(name,commands,extra={})=>({name,cardType:'SUPPORTER',mainPlan:{commands,...extra}});
+const gust=trainer('G',['FORCE_SWITCH']);
+const draw=trainer('D',['DRAW']);
+const recover=trainer('R',['ADD_TO_HAND'],{category:'basicEnergy',zone:'discard'});
+const low={id:'low',hp:90,prizeCount:2},tank={id:'tank',hp:280};
+function pick(pool,active=attacker,held=[],opts={},picked=[]){
+ const choose=rankSearchPool(pool,[active],held,{},{
+  record,energyUnits,space:true,turn:7,enemyBench:[tank,low],...opts
+ });
+ return choose(pool,picked).best;
+}
+test('lost energy: direct attachment, retrieval or draw before a stranded gust',()=>{
+ assert.equal(pick([gust,draw,flame]),flame);
+ assert.equal(pick([gust,draw,recover],attacker,[],{discard:[flame]}),recover);
+ assert.equal(pick([gust,draw,recover]),draw);
+});
+test('reserve next supporter when the attack is already funded',()=>{
+ assert.equal(pick([draw,gust],ready,[],{supporterUsed:true}),gust);
+ assert.equal(pick([draw,gust],attacker,[flame],{attached:true,supporterUsed:true}),gust);
+});
+test('avoid repeated search role across prints and picks',()=>{
+ const other=trainer('other',['FORCE_SWITCH']);
+ assert.equal(pick([gust,draw],ready,[gust]),draw);
+ assert.equal(pick([gust,draw],ready,[other]),draw);
+ assert.equal(pick([gust,draw],ready,[],{},[other]),draw);
+});
+test('switch to an alternate attacker when stranded',()=>{
+ const change=trainer('S',['SWITCH']);
+ const choose=rankSearchPool([gust,change],[{...attacker,retreatCost:3},ready],[],{record},{record,energyUnits});
+ assert.equal(choose([gust,change],[]).best,change);
+});
+test('gust and splash both prefer the reachable two-prize knockout',()=>{
+ const own={id:'a',active:{...ready,attacks:[{damage:160,plan:{mechanic:'ATTACK_SPLASH_DAMAGE',benchDamage:90}}]},hand:[{...gust,id:'g'}]};
+ const other={id:'b',bench:[tank,low]};
+ const legalActions=[tank,low].map(c=>({type:'play_supporter',cardId:'g',selections:{bench:[c.id]}}))
+  .concat([tank,low].map(c=>({type:'attack_turn',attackIndex:0,targetIds:[c.id]})));
+ const input={observation:{players:[own,other],turnPlayer:'a',referenceEffectValidation:true},legalActions};
+ const ordered=prioritizeTargets(input,{record}).legalActions;
+ assert.equal(ordered[0],legalActions[1]);
+ assert.equal(ordered[2],legalActions[3]);
+ assert.ok(own.active.attacks[0].damage>=other.bench[1].hp);
+});
+test('bonus prize expands the reply safety window',()=>{
+ const own={active:{prizeCount:3}},rival={prizes:4,active:{...ready}};
+ assert.equal(replyCanFinish(rival,own,{record}),false);
+ rival.active.attacks=[{plan:{mechanic:'ATTACK_EXTRA_PRIZE',amount:1}}];
+ assert.equal(replyCanFinish(rival,own,{record}),true);
+});
