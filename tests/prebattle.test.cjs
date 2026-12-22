@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {decks}=require('../research/prebattle-input.json');
+const ctx={window:{},performance,console,setTimeout};
+vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+const E=ctx.window.Pokeca;
+const plans=decks.map(d=>E.previewDeck(d.cards));
+assert.equal(plans[0].primary.name,'ドラパルトex');
+assert.equal(plans[1].primary.name,'タケルライコex');
+assert(plans[1].routes.some(r=>r.name==='ラティアスex'));
+const noPsi=structuredClone(decks[1]);
+const psi=noPsi.cards.find(c=>c.name==='基本超エネルギー');
+noPsi.cards.find(c=>c.name==='基本草エネルギー').count+=psi.count;
+noPsi.cards=noPsi.cards.filter(c=>c!==psi);
+assert(!E.previewDeck(noPsi.cards).routes.some(r=>r.name==='ラティアスex'));
+const g=E.createReferenceValidationMatch({decks:[decks[0],noPsi]}).game;
+assert(g.players[1].strategyDeckProfile.prebattle.noAttack.includes(noPsi.cards.find(c=>c.name==='ラティアスex').referenceOfficialCardId));
+console.log(JSON.stringify(plans));
