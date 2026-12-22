@@ -9831,6 +9831,58 @@ function applyOpeningPlacement(side,deckCards,goingFirst,drawnCardIds=[]){
 // Rank concrete own-board routes rather than assigning a fixed role to a
 // species. Committed stages and energy make a route more valuable; a KO
 // removes it automatically. Unseen stages are possibilities, not draws.
+// A passive mobility/draw role can attack too. Require a credible typed
+// payment before reserving the colourless slot on a support Pokemon.
+function passiveSupport(c,runtime){
+ return cardPlans(c,runtime).some(p=>p.commands?.includes('MODIFY_RETREAT_COST')||
+   /DRAW|SEARCH/.test(p.mechanic||''));
+}
+function typedShortfall(cost,units,own){
+ return attackMissing(cost.filter(t=>!colorless(t)),units.concat(
+   own.hand.filter(e=>e.kind==='energy'&&!e.isSpecial&&e.energyType).map(e=>[e.energyType])));
+}
+function attachmentPlan(own,action,runtime,plan){
+ const active=action.target==='active',c=active?own.active:own.bench[action.target];
+ const e=own.hand[action.cardIndex];
+ if(!c||e?.kind!=='energy')return null;
+ const before=resolvedUnits(c,runtime),after=resolvedUnits({...c,energyCards:[...(c.energyCards||[]),e]},runtime);
+ const attacks=cardAttacks(c,runtime).filter(a=>Array.isArray(a.cost));
+ const passive=passiveSupport(c,runtime);
+ const route=[plan?.primary,plan?.backup].find(r=>r&&r.targetId===id(c));
+ const evolving=own.strategyDeckProfile?.evolutionLines?.[c.species||c.name]>0||
+   own.hand.some(h=>h.evolvesFrom&&h.evolvesFrom===(c.species||c.name));
+ const ability=cardPlans(c,runtime).some(p=>p.type===e.energyType||p.mechanic==='ADRENA_BRAIN'&&e.energyType==='悪')&&
+   !before.some(u=>u.includes(e.energyType))&&after.some(u=>u.includes(e.energyType));
+ const retreat=active&&retreatCostOf(c,runtime)>before.length&&retreatCostOf(c,runtime)<=after.length&&
+   own.bench.some(b=>cardAttacks(b,runtime).some(a=>Array.isArray(a.cost)&&!attackMissing(a.cost,resolvedUnits(b,runtime))&&
+   (printedDamageEstimate(a).damage>=80||DISRUPTION_BASE[a.plan?.mechanic])));
+ const moves=attacks.filter(a=>attackMissing(a.cost,after)<attackMissing(a.cost,before));
+ const viable=moves.filter(a=>!passive||!typedShortfall(a.cost,before,own)||
+   attackMissing(a.cost.filter(t=>!colorless(t)),after)<attackMissing(a.cost.filter(t=>!colorless(t)),before));
+ const best=viable.sort((a,b)=>attackMissing(a.cost,after)-attackMissing(b.cost,after)||
+   printedDamageEstimate(b).damage-printedDamageEstimate(a).damage)[0];
+ const role=ability?'ability':evolving?'evolution':passive?'support':route&&route===plan.primary?'primary':'reserve';
+ const excess=attacks.length&&attacks.every(a=>!attackMissing(a.cost,before)&&!a.plan?.costOverride&&
+   !conditionalDamageAttack(a)&&!/[+＋×]|エネルギー/.test(String(a.damage)+(a.text||'')));
+ const reason=ability?'activate_ability':retreat&&!best?'enable_retreat':best?
+   (attackMissing(best.cost,after)?'develop_attack':'complete_attack'):evolving?'develop_evolution':
+   moves.length?'reserve_for_typed_cost':excess?'excess':'other_effect';
+ return {target:c.species||c.name,slot:action.target,energy:e.energyType,role,reason,
+   ...(best?{attack:best.name,cost:best.cost,missingBefore:attackMissing(best.cost,before),missingAfter:attackMissing(best.cost,after)}:{})};
+}
+function filterAttachments(input,runtime){
+ const g=input.observation;
+ if(!g?.referenceEffectValidation||!input.legalActions.some(a=>a.type==='end_turn')||
+   !input.legalActions.some(a=>a.type==='attach_energy'))return input;
+ const own=g.players.find(p=>p.id===g.turnPlayer);
+ if(!own?.strategyDeckProfile||!own.active)return input;
+ const legalActions=input.legalActions.filter(a=>{
+   if(a.type!=='attach_energy'||own.hand[a.cardIndex]?.isSpecial)return true;
+   const p=attachmentPlan(own,a,runtime);
+   return !p||!['reserve_for_typed_cost','excess'].includes(p.reason);
+ });
+ return legalActions.length===input.legalActions.length?input:{...input,legalActions};
+}
 function strategicRoutePlan(own,profile,runtime,prior){
  const roster=field(own).filter(c=>hp(c)>0),name=c=>c.species||c.name||id(c);
  const visible=[...roster,...own.hand.filter(c=>c.kind==='pokemon')];
@@ -9867,6 +9919,7 @@ function strategicRoutePlan(own,profile,runtime,prior){
      const estimate=attackEstimate(attack);
      if(!Array.isArray(attack.cost)||attack.cost.length>5||attack.plan?.costOverride||estimate.damage<=0||
        ['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(attack.plan?.mechanic))continue;
+     if(!route.steps&&passiveSupport(c,runtime)&&typedShortfall(attack.cost,units,own))continue;
      const need=missing(attack.cost,units);
      const unavailable=attack.cost.filter(t=>!colorless(t)&&!supply[t]&&!units.some(u=>u.includes(t))).length;
      const delay=Math.max(route.steps,need);
@@ -12419,7 +12472,7 @@ function strategicDecisionSummary(input,action,runtime,reason){
  const publicRoute=r=>r?{species:r.species===r.targetId?null:r.species,destination:r.destination===r.targetId?null:r.destination,steps:r.steps,missingEnergy:r.missingEnergy,knownStages:r.knownStages}:null;
  const plan={primary:publicRoute(strategy.plan?.primary),backup:publicRoute(strategy.plan?.backup),control:strategy.plan?.control,draw:strategy.plan?.draw,continuity:strategy.plan?.continuity};
  const itemLock=action.type==='attack_turn'&&runtime.record(own.active)?.attacks?.[action.attackIndex]?.plan?.mechanic==='ITEM_LOCK';
- return {schema:2,...objective,plan,...(strategy.line?{line:strategy.line}:{}),action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
+ return {schema:2,...objective,plan,...(action.type==="attach_energy"?{attachment:attachmentPlan(own,action,runtime,strategy.plan)}:{}),...(strategy.line?{line:strategy.line}:{}),action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
 }
 function getStrategicDecisionReceipt(action){return strategicReceipts.get(action)||null;}
 function chooseTacticalCandidate(input){
@@ -12428,7 +12481,7 @@ function chooseTacticalCandidate(input){
  decisionStrategies.root=input.observation;
  decisionStrategies.prior=input.priorStrategy;
  standardRuntime=previewScope(require('./pokeca_reference_effect_runtime'));
- try { return standardDecision(input); }
+ try { return standardDecision(filterAttachments(input,standardRuntime)); }
  finally { decisionStrategies = previous; standardRuntime=oldRuntime; }
 }
 function standardDecision(input){
@@ -14112,7 +14165,7 @@ function chooseTeacherProCandidate(input,options){
   const trace={status:'before_tree',transitions:0,maxDepth:0};
   let last;
   try{
-    const result=teacherDecision(input,{...options,onProgress:(action,detail)=>{
+    const result=teacherDecision(filterAttachments(input,standardRuntime),{...options,onProgress:(action,detail)=>{
       last={action,detail};
       options.onProgress(action,{...detail,search:{...trace}});
     }},trace);
