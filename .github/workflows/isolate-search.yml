@@ -45,4 +45,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/sync-reference-effects.cjs && node research/search-purpose-paired.cjs baseline/ui/engine.bundle.js ${{ matrix.shard }} 6 ${{ matrix.policy }}
+      - run: node scripts/sync-reference-effects.cjs && COUNT_ROUTES=1 node research/search-purpose-paired.cjs baseline/ui/engine.bundle.js ${{ matrix.shard }} 6 ${{ matrix.policy }}
