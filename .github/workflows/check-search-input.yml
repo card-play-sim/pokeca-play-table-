@@ -1,0 +1,24 @@
+name: Check search input
+on:
+  push:
+    branches: [research/search-purpose-20261222]
+    paths: [.github/workflows/check-search-input.yml]
+permissions:
+  contents: read
+jobs:
+  plans:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node <<'NODE'
+          const ctx={window:{},performance,console,setTimeout}
+          require('vm').runInNewContext(require('fs').readFileSync('ui/engine.bundle.js','utf8'),ctx)
+          const all=ctx.window.Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const names=new Set();
+          for(const r of all)if(!names.has(r.name)&&/ラムダ|エネルギー転送|エネルギー回収|夜のタンカ|つりざお|リーリエの決心|ポケモンいれかえ|アカマツ|ヒカリ|トウコ|エネルギーつけかえ|大地の器|むしとりセット/.test(r.name)){
+           names.add(r.name);console.log('PLAN',r.name,JSON.stringify(r.mainPlan));
+          }
+          NODE
