@@ -4767,6 +4767,8 @@ function gustBeforeAttack(input,normal,runtime,expired){
   if(expired())break;
   const target=enemy.bench.find(c=>id(c)===gust.selections.bench[0]);
   if(!target||hp(target)>now.damage*2)continue;
+  // Avoid spending a supporter to trade down into a disposable wall.
+  if(prizes(target)<prizes(enemy.active)&&targetPressure(target,enemy.bench,now.damage,runtime.record)<130)continue;
   const next=runtime.previewAITransition(g,actor,gust,{tactical:true});
   if(!next||next.turnPlayer!==actor||id(next.players.find(p=>p.id!==actor)?.active)!==id(target))continue;
   const moves=runtime.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
@@ -4835,7 +4837,7 @@ function searchIntent(c,record){
  return '';
 }
 
-function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, attached=false, supporterUsed=false, nextDraw=false, discard=[], enemyBench=[], windowOnly=false}) {
+function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, attached=false, supporterUsed=false, nextDraw=false, discard=[], enemyBench=[], windowOnly=false, previous=[]}) {
  const name=c=>c.species||c.name;
  const routes=profile.attackRoutes||[];
  const follows=(line,n)=>line.name===n||line.from===n||
@@ -4869,9 +4871,11 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  }
  const power=Math.max(0,...ready.filter(x=>x.mon===active).map(x=>x.damage));
  const backup=Math.max(0,...ready.filter(x=>x.mon!==active).map(x=>x.damage));
- const needs=gaps.filter(x=>x.damage>power&&(x.mon===active||!power));
+ const needs=gaps.filter(x=>x.damage>power&&(x.mon===active||!power&&x.missing===1));
  const blocked=needs.length>0;
- const fills=c=>needs.some(x=>attackMissing(x.cost,x.units.concat([[c.energyType]]))<x.missing);
+ const progress=c=>needs.filter(x=>attackMissing(x.cost,x.units.concat([[c.energyType]]))<x.missing);
+ const fills=c=>progress(c).length>0;
+ const repeated=new Set(previous.map(role).filter(Boolean));
  const recoverable=discard.some(c=>c.kind==='energy'&&fills(c));
  const scoreTrainer=c=>{
   const purpose=role(c);
@@ -4914,7 +4918,14 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
   const present=field.filter(h=>name(h)===n).length;
   let score=0;
   if(c.kind==='energy'){
-   score=fills(c)?(attached||nextDraw?95:152):energy.get(c.energyType)||Math.max(0,(stranded?30:20)-held.filter(h=>h.energyType===c.energyType).length*15);
+   score=energy.get(c.energyType)||Math.max(0,(stranded?30:20)-held.filter(h=>h.energyType===c.energyType).length*15);
+   for(const x of progress(c)){
+    // A guaranteed attack this turn outranks incremental setup. Keep
+    // equally close attacks comparable by payoff and active position.
+    const finish=x.missing===1,immediate=finish&&x.mon===active&&!attached&&!nextDraw;
+    const gain=(immediate?155:finish?98:58)+Math.min(30,x.damage/10)-5*(x.missing-1);
+    score=Math.max(score,gain);
+   }
   }else if(c.kind==='pokemon'){
    const targets=field.filter(h=>name(h)===facts.evolvesFrom);
    const strong=routes.some(r=>follows(r,n)&&r.attacks?.length);
@@ -4933,6 +4944,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
   }else{
    score=scoreTrainer(c)-copies*48;
    if(role(c)&&held.some(h=>role(h)===role(c)))score-=75;
+   if(repeated.has(role(c)))score-=24;
   }
   scores.set(c,score);
  }
