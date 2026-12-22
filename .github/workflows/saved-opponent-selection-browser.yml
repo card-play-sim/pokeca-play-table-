@@ -6,6 +6,7 @@ on:
       - 'ui/deck-home.css'
       - 'index.html'
       - 'tests/test_saved_opponent_selection_browser.py'
+      - 'tests/test_opponent_picker_layout_browser.py'
       - '.github/workflows/saved-opponent-selection-browser.yml'
   workflow_dispatch:
 permissions:
@@ -30,6 +31,7 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/saved-opponents-server.log 2>&1 &
           curl --retry 20 --retry-delay 1 --retry-connrefused --fail --silent http://127.0.0.1:8765/ >/dev/null
           python tests/test_saved_opponent_selection_browser.py
+          python tests/test_opponent_picker_layout_browser.py
       - name: Preserve Pixel 5 match evidence
         if: always()
         uses: actions/upload-artifact@v4
