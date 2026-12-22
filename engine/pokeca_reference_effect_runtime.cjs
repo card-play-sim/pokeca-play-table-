@@ -6721,10 +6721,16 @@ function completeAction(g,actor,option){
       (stadiumSearch||benchSearch||deckTopSearch||commands.includes('ADD_TO_HAND')||action.type==='use_ability')){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
+    // Resolve recent searches only against known cards, never an
+    // unrevealed deck or the opponent's hand. Retain purpose after use.
+    const recent=new Set((g.history||[]).slice(-80).filter(e=>e.player===actor&&
+      e.details?.command==='ADD_TO_HAND'&&e.details.fromZone==='deck')
+      .slice(-2).flatMap(e=>e.details.cardIds||[]));
+    const previous=recent.size?[...held,...p.discard,...candidates].filter(c=>recent.has(id(c))):[];
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
       {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,
        attached:p.normalEnergyAttached,supporterUsed:p.turnLimits?.supporterUsed||action.type==='play_supporter',
-       nextDraw:deckTopSearch,discard:p.discard,enemyBench:opponent(g,actor).bench});
+       previous,nextDraw:deckTopSearch,discard:p.discard,enemyBench:opponent(g,actor).bench});
     const picked=[];
     while(eligible.length<r.max){
      const remaining=candidates.filter(c=>!picked.includes(c)&&Selection.allows(r.candidates,[...eligible,id(c)],r.constraints));
@@ -7386,12 +7392,24 @@ function publicFieldEnergyPayments(g,actor,action,limit=12){
  return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
    .filter(a=>!preflight(g,actor,a).errors.length);
 }
+// Public previews append events and only annotate their own new entries.
+ // Deck profiles are static inputs. Copy the mutable board and isolate each
+ // history array without serializing the entire log on every branch.
+function previewBoard(observation){
+ const board=copy({...observation,history:[],players:observation.players.map(p=>({...p,strategyDeckProfile:undefined}))});
+ board.history=(observation.history||[]).slice();
+ board.players.forEach((p,i)=>{
+  const profile=observation.players[i].strategyDeckProfile;
+  if(profile)p.strategyDeckProfile=profile;
+ });
+ return board;
+}
 function previewAIAttack(observation,actor,action,options={}){
  return previewAIAttackEffect(observation,actor,action,options);
 }
 // Only the internal public-copy preview can supply an already selected effect.
 function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={},copiedEffect=null){
- const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
+ const g=previewBoard(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
  const effect=copiedEffect||attackForAction(g,source,action),plan=effect?.plan,m=plan?.mechanic;
@@ -8019,7 +8037,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
    ability?.selfKnockout&&ability.commands.every(command=>publicCommands.includes(command))||
    attack&&previewAIAttack(observation,actor,action,{evaluateKnockout:true,publicEnergyMove:true}).exact;
  if(!eligible&&!publicMultiAttack)return null;
- const next=copy(observation);
+ const next=previewBoard(observation);
  const opaque=(side,zone,count)=>Array.from({length:count},(_,i)=>({id:'ai-preview:'+side.id+':'+zone+':'+i,kind:'unknown'}));
  for(const side of next.players){
   if(!Number.isSafeInteger(side.deckCount)||side.deckCount<0||!Number.isSafeInteger(side.handCount)||side.handCount<0)return null;
@@ -8165,7 +8183,7 @@ function previewAITransition(observation,actor,action,{tactical=false}={}){
  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
  if(!publicAIPreparation(observation,actor,action,tactical)||preflight(observation,actor,action).errors.length)return null;
- const next=copy(observation);
+ const next=previewBoard(observation);
  // Reject incidental private operations, even if a new passive is later
  // added to a deterministic preparation path.
  const eventsBefore=next.history.length;
