@@ -3,6 +3,7 @@ git config user.name github-actions[bot]
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 trap 'if [ $? -ne 0 ]; then git add -f research/prebattle-error.txt; git commit -m "Report validation failure"; git push origin HEAD:research/prebattle-plan-20261223; fi' EXIT
 exec 2>research/prebattle-error.txt
+echo $GITHUB_RUN_ID >&2
 cat >/tmp/plan <<'PLAN'
 // Work exclusively from registered counts. No physical IDs or zone ordering.
 function previewDeck(entries) {
@@ -11,7 +12,7 @@ function previewDeck(entries) {
   const key=String(e.referenceOfficialCardId||runtime.catalog.defaultValidationReferences[e.name]);
   const r=runtime.referenceRecord(key);
   if(!r||r.deckName!==e.name)throw Error('効果未確認 '+e.name);
-  return Array(e.count).fill({...r.facts,kind:r.category,name:e.name,validationReference:{officialCardId:key},
+  return Array(e.count).fill({...r.facts,kind:r.category,name:e.name,validationReference:{officialCardId:key,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false},
    attacks:r.attacks,abilities:r.abilities,energyType:r.facts.basicEnergyType||e.name.match(/^基本(.)エネルギー$/)?.[1],isSpecial:r.category==='energy'&&r.mainPlan?.mechanic!=='BASIC_ENERGY'});
  });
  if(cards.length!==60)throw Error('60枚必要です');
@@ -344,6 +345,7 @@ assert(g.players[1].strategyDeckProfile.prebattle.noAttack.includes(noPsi.cards.
 console.log(JSON.stringify(plans));
 TEST
 node tests/prebattle.test.cjs >research/prebattle-results.json
+git rm research/inspect.txt research/inspect2.txt research/prebattle-error.txt
 git add engine/pokeca_ai_strategy.cjs scripts/sync-reference-effects.cjs ui/deck-home.js ui/engine.bundle.js sw.js research/prebattle-{paired.cjs,results.json} tests/prebattle.test.cjs
 git commit -m 'Evaluate registered attack costs before placement and both policies, expose pregame plan and verify tournament decks'
 git push origin HEAD:research/prebattle-plan-20261223
