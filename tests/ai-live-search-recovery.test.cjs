@@ -37,11 +37,12 @@ test('trainer-only search -> recover missing type -> attach -> attack through li
    p.discard.push(take('基本炎エネルギー'),take('基本超エネルギー'));
   }
  }
- g.turnPlayer='ai';g.turnNumber=5;
+ g.turnPlayer='ai';g.turnNumber=5;g.pendingPrizeSelection=null;g.pendingReferenceChoice=null;
  const port=e.createUIPort({getGame:()=>g,setGame:next=>{g=next;}});
  const actions=()=>e.getLegalActions(g,'ai').actions;
  const play=a=>{assert(a);const result=port.dispatch('ai',a);assert(result.ok,JSON.stringify(result.errors));};
- const search=()=>actions().find(a=>a.type==='play_supporter');
+ const search=()=>actions().find(a=>a.cardId===own().hand[0].id);
+ assert(search(),JSON.stringify([g.status,actions().map(a=>a.type),own().hand[0].cardType]));
  assert(!actions().some(a=>a.type==='attack_turn'));
  const id=search().selections.cards[0];
  assert.equal(own().deck.find(c=>c.id===id).name,'夜のタンカ');
