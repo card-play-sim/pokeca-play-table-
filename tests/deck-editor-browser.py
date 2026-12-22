@@ -1,12 +1,73 @@
 """Exercise the existing deck pages at a mobile Chromium viewport."""
 import os
 import json
+import re
 from pathlib import Path
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from test_fixed_deck_browser_images import session_ca_args
 from playwright.sync_api import expect, sync_playwright
+
+
+# Performance grouping mirrors printPerformanceKey in ui/deck-builder.js:
+# prints share one search result only when name AND performance match.
+# (The JS grouping itself is pinned against the real catalog by
+# tests/deck-search-performance-groups.test.cjs.)
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_PLANS = {}
+for _record in (json.loads((_REPO_ROOT / 'data/reference-effects/plans.json').read_text(encoding='utf-8'))['records']
+                + json.loads((_REPO_ROOT / 'data/effect-extensions/compiled.json').read_text(encoding='utf-8'))['records']):
+    _PLANS.setdefault(str(_record['officialCardId']), _record)
+_BOILERPLATE = [re.sub(r'\s', '', s) for s in [
+    'グッズは、自分の番に何枚でも使える', 'サポートは、自分の番に1枚しか使えない',
+    'スタジアムは、自分の番に1枚だけ出せる', '同じ名前のスタジアムは場に出せない',
+    'ポケモンのどうぐは、', 'ポケモン1匹につき1枚だけ',
+    'ACE SPECのカードは、デッキに1枚しか入れられない',
+    'ACESPECのカードは、デッキに1枚しか入れられない']]
+
+
+def _print_text_key(value):
+    if isinstance(value, list):
+        text = ''.join(str(v) for v in value)
+    elif value is None:
+        text = ''
+    else:
+        text = str(value)
+    text = re.sub(r'\s', '', text)
+    return '。'.join(s for s in text.split('。')
+                     if s and not any(s.startswith(b) for b in _BOILERPLATE))
+
+
+def _effect_key(effect):
+    plan = effect.get('plan') or {}
+    return '\x01'.join([effect.get('name') or '', '/'.join(effect.get('cost') or []),
+                        '' if effect.get('damage') is None else str(effect.get('damage')),
+                        _print_text_key(effect.get('text')), plan.get('mechanic') or '',
+                        '/'.join(plan.get('commands') or [])])
+
+
+def performance_group_key(record):
+    plan = _PLANS.get(str(record['officialCardId']))
+    if plan is None:
+        performance = 'no-plan'
+    else:
+        facts = plan.get('facts') or {}
+        main = plan.get('mainPlan') or {}
+        performance = json.dumps({
+            'hp': facts.get('hp'), 'types': facts.get('types'),
+            'weakness': facts.get('weakness'), 'resistance': facts.get('resistance'),
+            'retreatCost': facts.get('retreatCost'), 'stage': facts.get('stage'),
+            'evolvesFrom': facts.get('evolvesFrom'),
+            'attacks': [_effect_key(a) for a in plan.get('attacks') or []],
+            'abilities': [_effect_key(a) for a in plan.get('abilities') or []],
+            'rules': _print_text_key(plan.get('rulesText')),
+            'text': _print_text_key(plan.get('text')),
+            'main': main.get('mechanic') or '',
+            'mainCommands': '/'.join(main.get('commands') or [])},
+            ensure_ascii=False, sort_keys=True)
+    return (record['category'] + '\x00' + record['source']['identityName']
+            + '\x00' + performance)
 
 
 def run(base):
@@ -96,25 +157,42 @@ def run(base):
                 matching = [r for r in classification['records'] if r['regulationMark']==mark and r['category']==category]
                 matching += [r for r in newly_verified if r['regulationMark']==mark and r['category']==category]
                 expected = len(matching)
-                unique_names = len({r['source']['identityName'] for r in matching})
-                expect(page.locator('#catalog-info')).to_have_text(f'{unique_names}種類（公式印刷版 {expected}件）')
-                expect(page.locator('#cards .builder-card')).to_have_count(unique_names)
+                # Results are grouped by name AND performance: same-name prints
+                # whose performance differs are separate results (種類), so the
+                # expected count is the number of performance groups, computed
+                # from the catalog + effect plans (mirrors printPerformanceKey
+                # in ui/deck-builder.js; the exact JS grouping is pinned by
+                # tests/deck-search-performance-groups.test.cjs).
+                group_count = len({performance_group_key(r) for r in matching})
+                expect(page.locator('#catalog-info')).to_have_text(f'{group_count}種類（公式印刷版 {expected}件）')
+                expect(page.locator('#cards .builder-card')).to_have_count(group_count)
                 if expected:
                     page.wait_for_function("document.querySelector('#cards img').naturalWidth>0",timeout=60000)
                     image_checks.append({'regulation':mark,'category':category,'imageUrl':page.locator('#cards img').first.get_attribute('src'),'success':True})
         page.locator('#regulation').select_option('')
         page.locator('#category').select_option('')
-        # Search results must not repeat same-name prints on the main grid,
-        # yet the chooser must keep each official printing selectable.
+        # Search results must not repeat same-performance prints on the main
+        # grid, yet the chooser must keep each official printing selectable.
+        # Prints whose performance differs are separate results: ラティアスex
+        # has two performance variants, so two exact-name results appear.
         page.locator('#query').fill('ラティアスex')
-        # Partial matching also finds メガラティアスex; assert only the exact-name group.
-        latias = page.locator('#cards .builder-card').filter(has=page.get_by_text('ラティアスex', exact=True))
-        expect(latias).to_have_count(1)
-        expect(latias.locator('.add-card')).to_have_text('＋追加')
-        expect(latias.locator('.print-chooser-open')).to_contain_text('絵柄')
+        # Partial matching also finds メガラティアスex; assert only the exact-name groups.
+        latias_tiles = page.locator('#cards .builder-card').filter(has=page.get_by_text('ラティアスex', exact=True))
+        expect(latias_tiles).to_have_count(2)
+        latias = None
+        for index in range(latias_tiles.count()):
+            tile = latias_tiles.nth(index)
+            expect(tile.locator('.add-card')).to_have_text('＋追加')
+            expect(tile.locator('.print-chooser-open')).to_contain_text('絵柄')
+            tile.locator('.print-chooser-open').click()
+            expect(page.locator('#print-chooser')).to_be_visible()
+            if page.locator('#chooser-cards .builder-card').filter(has_text='#48597').count():
+                latias = tile
+                break
+            page.get_by_role('button', name='収録版選択を閉じる').click()
+            expect(page.locator('#print-chooser')).not_to_be_visible()
+        assert latias is not None, 'one ラティアスex performance group must contain print #48597'
         before_choose=page.locator('#total').inner_text()
-        latias.locator('.print-chooser-open').click()
-        expect(page.locator('#print-chooser')).to_be_visible()
         variant = page.locator('#chooser-cards .builder-card').filter(has_text='#48597')
         expect(variant).to_have_count(1)
         variant.get_by_role('button', name='ラティアスex #48597を選ぶ').click()
@@ -128,8 +206,10 @@ def run(base):
         expect(page.locator('#cards .print-chooser-open')).to_have_count(0)
         page.locator('#query').fill('キチキギスex')
         kichi = page.locator('#cards .builder-card').filter(has=page.get_by_text('キチキギスex', exact=True))
-        expect(kichi).to_have_count(1)
-        expect(kichi.locator('.print-chooser-open')).to_have_count(1)
+        # キチキギスex also has two performance variants; each is its own
+        # result and each keeps its prints behind the 絵柄 chooser.
+        expect(kichi).to_have_count(2)
+        expect(kichi.locator('.print-chooser-open')).to_have_count(2)
         page.locator('#query').fill('けーしぃ')
         expect(page.locator('#cards .search-card-name').first).to_have_text('ケーシィ')
         page.locator('#query').fill('')
