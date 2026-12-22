@@ -1,0 +1,15 @@
+name: Deck analysis validation
+on:
+  push:
+    branches: [research/prebattle-plan-20261223]
+    paths: ['research/prebattle-run.sh']
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: bash research/prebattle-run.sh
