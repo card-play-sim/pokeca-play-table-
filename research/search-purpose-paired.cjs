@@ -6,6 +6,7 @@ const seats=['ai','you'];
 
 const variant=process.argv[5];
 assert(['standard','pro'].includes(variant));
+// Use omission modes with the unmodified #500 bundle at ca08f997.
 const omission=process.argv[6],profile=process.env.PROFILE_AI==='1';
 function engine(dir,contestant=false){
  const math=Object.create(Math),ctx={window:{},Math:math,performance,console,setTimeout};
@@ -67,10 +68,11 @@ async function step(m,id,policy,fn){
   for(let j=0;j<600&&m.state().status==='active';j++){
    const g=m.state(),id=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
    const n=Number(id===seat),policy=n?policyVM:base;
+   let reason;
    const elapsed=await step(m,id,policy,q=>{
     if(profile)policy.ctx.totals={};
     const cpu=process.cpuUsage();
-    const start=performance.now(),choice=variant==='pro'?policy.e.chooseTeacherProCandidate(q,{expired:()=>performance.now()-start>=800,onProgress:()=>{}}):policy.e.chooseTacticalCandidate({...q,priorStrategy:prior[n]});
+    const start=performance.now(),choice=variant==='pro'?policy.e.chooseTeacherProCandidate(q,{expired:()=>performance.now()-start>=800,onProgress:(action,detail)=>{reason=detail.reason;}}):policy.e.chooseTacticalCandidate({...q,priorStrategy:prior[n]});
     const receipt=policy.e.getStrategicDecisionReceipt(choice);
     if(receipt){
       const line=receipt.line;
@@ -80,7 +82,8 @@ async function step(m,id,policy,fn){
     }
     const ms=performance.now()-start;
     times[n].push(ms);
-    if(ms>600){
+    if(n&&variant==='pro')states[reason||'unreported']=(states[reason||'unreported']||0)+1;
+    if(ms>600||n&&j===76){
      const usage=process.cpuUsage(cpu);
      console.log('SLOW',JSON.stringify({seed,seat,n,j,turn:g.turnNumber,action:choice.type,menu:q.legalActions.length,ms:Math.round(ms),cpu:Math.round((usage.user+usage.system)/1000),stages:Object.fromEntries(Object.entries(policy.ctx.totals||{}).map(([k,v])=>[k,Math.round(v)])),board:q.observation.players.map(p=>[p.active?.name,p.bench.length,p.prizes])}));
     }
