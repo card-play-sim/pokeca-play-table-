@@ -76,6 +76,7 @@ async function step(m,id,policy,fn){
   results.push(w==null?'D':w===seat?'W':'L');
   console.log('GAME',shard,seed,seat,results.at(-1));
  }
+ // Keep raw samples for pooled percentiles across all workers.
  const stats=times.map(a=>{
   a.sort((x,y)=>x-y);
   return {n:a.length,p95:a[Math.ceil(a.length*.95)-1],max:a.at(-1)};
