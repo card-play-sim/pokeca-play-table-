@@ -163,9 +163,11 @@ function analyzeDeck(cards,runtime){
   for(const e of effects){
    const p=e.plan,label=x.name+(e.name?'・'+e.name:'');
    const commands=(p?.commands||[]).join(' ');
-   const tags=flags.filter(([,re])=>re.test(commands+' '+(p?.mechanic||''))).map(([role])=>role);
+   const tags=c.kind==='energy'?[]:flags.filter(([,re])=>re.test(commands+' '+(p?.mechanic||''))).map(([role])=>role);
    if(c.abilities?.includes(e)||!['pokemon','energy'].includes(c.kind))tags.push('補助');
-   if(/相手.*(?:使えない|トラッシュ|特殊状態)/.test(e.text||''))tags.push('妨害');
+   if(/相手の(?:手札|ポケモン|バトルポケモン)[^。]*(?:使えない|トラッシュさせる|特殊状態)/.test(e.text||'')||
+      /FORCE_SWITCH|HAND_LOCK|ITEM_LOCK|RETREAT_LOCK/.test(commands+' '+p?.mechanic))tags.push('妨害');
+   if(c.kind!=='pokemon'&&/相手の手札|おたがいのプレイヤーは、それぞれ.*手札/.test(r?.text||r?.mainText||''))tags.push('妨害');
    for(const tag of tags)x.roles.add(tag);
    if(!p?.mechanic||(!tags.length&&!['BASIC_ENERGY','VANILLA_DAMAGE'].includes(p.mechanic))||
       (p.mechanic!=='BASIC_ENERGY'&&p.mechanic!=='VANILLA_DAMAGE'&&!/^(DRAW|SEARCH_DECK|ATTACH_ENERGY|DAMAGE)$/.test(commands)))
@@ -198,12 +200,24 @@ function analyzeDeck(cards,runtime){
    }
    let damage=printedDamageEstimate(a).damage,bonus=0,condition='';
    if(/COPY/.test(p.mechanic)){
-    if(p.scope==='ownTopPokemon'){
+    if(p.scope==='publicCopy'&&p.publicScope?.startsWith('own')&&p.publicScope.endsWith('Bench')){
+     // Take the required group label from the verified move text.
+     const group=a.text?.match(/「([^」]+)」/)?.[1];
+     const pool=mons.filter(y=>group&&y.name.startsWith(group)&&path(y)&&(y!==x||y.count>1))
+       .flatMap(y=>(y.card.attacks||[]).filter(b=>b.plan&&!/COPY/.test(b.plan.mechanic)).map(b=>({y,b,d:printedDamageEstimate(b).damage})));
+     const best=pool.sort((u,v)=>v.d-u.d)[0];
+     if(!best){unknown.add(label+'（ベンチのコピー先未確認）');continue;}
+     condition='ベンチの'+best.y.name+'から '+best.b.name;
+     damage=best.d;
+     links.add(label+' → '+condition);
+    }else if(p.scope==='ownTopPokemon'){
      const pool=mons.flatMap(y=>(y.card.attacks||[]).filter(b=>b.plan&&!/COPY/.test(b.plan.mechanic)).map(b=>({y,b,d:printedDamageEstimate(b).damage})));
      const best=pool.sort((u,v)=>v.d-u.d)[0];
      if(!best){excluded.push(label+'（コピー先なし）');continue;}
      condition='山札上が'+best.y.name+'なら '+best.b.name;
-     damage=pool.reduce((n,v)=>n+v.d*v.y.count,0)/60;
+     const expected=new Map();
+     for(const v of pool)if(!expected.has(v.y))expected.set(v.y,v.d*v.y.count);
+     damage=[...expected.values()].reduce((n,v)=>n+v,0)/60;
      links.add(label+' → '+condition);
     }else{unknown.add(label+'（コピー先は対戦中に判定）');continue;}
    }
@@ -236,11 +250,14 @@ function analyzeDeck(cards,runtime){
 function planForPlay(input){
  const g=input.observation,own=g?.players?.find(p=>p.id===g.turnPlayer);
  const plan=own?.strategyDeckProfile?.prebattle;
- if(!plan||g.pendingPrizeSelection||g.pendingReferenceChoice)return input;
+ if(!plan?.noAttack?.length||g.pendingPrizeSelection||g.pendingReferenceChoice)return input;
  const legalActions=input.legalActions.filter(a=>{
   if(a.type!=='attach_energy')return true;
   const target=a.target==='active'?own.active:own.bench[a.target];
-  if(!target||target===own.active&&own.bench.length&&target.retreatCost>0)return true;
+  if(!target)return true;
+  if(target===own.active&&own.bench.length&&target.retreatCost>0&&
+     !input.legalActions.some(m=>m.type==='retreat')&&
+     (target.energyCards||[]).length<target.retreatCost)return true;
   return !plan.noAttack.includes(String(target.validationReference?.officialCardId??target.officialCardId));
  });
  return legalActions.length&&legalActions.length!==input.legalActions.length?{...input,legalActions}:input;
@@ -298,7 +315,13 @@ function deckProfile(cards) {
       if(!profile.evolutionLines[c.species||c.name]&&!(c.abilities||[]).some(a=>
         /ENERGY|COUNTER|ATTACH|ADRENA/.test(a.plan?.mechanic||'')||/このポケモンに.{0,14}エネルギー/.test(a.text||'')))noAttack.push(k);
     }
-    profile.prebattle={primary:analysis.primary?.name,second:analysis.second?.name,noAttack,blocked};
+    const moves={};
+    for(const c of cards){
+      if(c.kind!=='pokemon')continue;
+      const k=String(c.validationReference.officialCardId);
+      if(!c.attacks.length||c.attacks.length!==require('./pokeca_reference_effect_runtime').referenceRecord(k).attacks.length)moves[k]=c.attacks.map(a=>a.name);
+    }
+    profile.prebattle={primary:analysis.primary?.name,second:analysis.second?.name,noAttack,moves};
   }
   return profile;
 }
@@ -462,7 +485,7 @@ function applyOpeningPlacement(side,deckCards,goingFirst,drawnCardIds=[]){
 function strategicRoutePlan(own,profile,runtime,prior){
  const roster=field(own).filter(c=>hp(c)>0),name=c=>c.species||c.name||id(c);
  const visible=[...roster,...own.hand.filter(c=>c.kind==='pokemon')];
- const all=visible.map(c=>({name:name(c),from:c.evolvesFrom||null,
+ const all=(profile.prebattle?[]:visible).map(c=>({name:name(c),from:c.evolvesFrom||null,
    attacks:c.attacks||[]})).concat(profile.planningRoutes||profile.attackRoutes||[]);
  const descriptors=[...new Map(all.map(d=>[JSON.stringify([d.name,d.from,(d.attacks||[]).map(a=>[a.cost,a.damage,a.plan?.mechanic,Boolean(a.plan?.costOverride)])]),d])).values()];
  const supply=profile.energy||{};
@@ -481,7 +504,9 @@ function strategicRoutePlan(own,profile,runtime,prior){
    let units;
    try{units=runtime?.energyUnits?runtime.energyUnits(c):(c.energyCards||[]).filter(e=>!e.isSpecial&&e.energyType).map(e=>[e.energyType]);}catch{continue;}
    if(!Array.isArray(units)||units.some(u=>!Array.isArray(u)))continue;
-   const paths=[{name:name(c),attacks:profile.prebattle?.blocked.includes(String(c.validationReference?.officialCardId))?[]:c.attacks||[],steps:0,held:true}];
+   const current=c.evolutionCards?.at(-1)||c;
+   const registered=profile.prebattle?.moves?.[String(current.validationReference?.officialCardId)];
+   const paths=[{name:name(c),attacks:registered?(c.attacks||[]).filter(a=>registered.includes(a.name)):c.attacks||[],steps:0,held:true}];
    for(let steps=1;steps<=2;steps++){
      for(const prev of paths.filter(r=>r.steps===steps-1)){
        for(const d of descriptors.filter(r=>r.from===prev.name&&r.name!==prev.name)){
@@ -500,7 +525,7 @@ function strategicRoutePlan(own,profile,runtime,prior){
      const delay=Math.max(route.steps,need);
      // Symbol-notation estimates are discounted slightly so an equally
      // strong fixed attack is preferred as the development target.
-     const score=Math.min(350,estimate.damage)*(estimate.kind==='fixed'?1:0.9)/(1+.45*delay+.22*route.steps+.25*Number(!route.held)+.7*unavailable)
+     const score=(profile.prebattle?.primary===route.name?8:profile.prebattle?.second===route.name?3:0)+Math.min(350,estimate.damage)*(estimate.kind==='fixed'?1:0.9)/(1+.45*delay+.22*route.steps+.25*Number(!route.held)+.7*unavailable)
        *(0.7+0.3*hp(c)/Math.max(1,c.hp)) + Math.min(12,units.length*3);
      // Prior intent only breaks close comparisons. It is validated against
      // a current own-board route; it cannot introduce any legal action.
