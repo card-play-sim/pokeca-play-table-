@@ -7735,7 +7735,7 @@ function completeAction(g,actor,option){
     const strategy=require('./pokeca_ai_strategy');
     const rankWindow=(pool,owner,held,profile)=>{
      const choose=strategy.rankSearchPool(pool,field(owner),held,profile||{},
-       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber,windowOnly:owner!==p});
+       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber,windowOnly:true});
      const picked=[],values=new Map();
      while(picked.length<pool.length){
       const {best,value}=choose(pool.filter(c=>!picked.includes(c)),picked);
@@ -8374,16 +8374,21 @@ function publicFieldEnergyPayments(g,actor,action,limit=12){
  return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
    .filter(a=>!preflight(g,actor,a).errors.length);
 }
-// Public previews append events and only annotate their own new entries.
- // Deck profiles are static inputs. Copy the mutable board and isolate each
- // history array without serializing the entire log on every branch.
+// A preview may mutate board state and append events. Printed effects,
+// deck profiles and past events are read-only inputs to these simulations.
+function previewCopy(value){
+ if(value===null||typeof value!=='object')return value;
+ if(Array.isArray(value))return value.map(previewCopy);
+ const result={...value};
+ for(const k of Object.keys(value)){
+  if(k==='validationReference'||k==='strategyDeckProfile'||k==='attacks'||k==='abilities')continue;
+  if(typeof value[k]==='object')result[k]=previewCopy(value[k]);
+ }
+ return result;
+}
 function previewBoard(observation){
- const board=copy({...observation,history:[],players:observation.players.map(p=>({...p,strategyDeckProfile:undefined}))});
+ const board=previewCopy({...observation,history:null});
  board.history=(observation.history||[]).slice();
- board.players.forEach((p,i)=>{
-  const profile=observation.players[i].strategyDeckProfile;
-  if(profile)p.strategyDeckProfile=profile;
- });
  return board;
 }
 function previewAIAttack(observation,actor,action,options={}){
@@ -14293,12 +14298,15 @@ function gustBeforeAttack(input,normal,runtime,expired){
  const opts={evaluateKnockout:true,publicEnergyMove:true};
  const now=runtime.previewAIAttack(g,actor,normal,opts);
  if(!now?.exact||now.win||now.damage>=hp(enemy.active)||!now.damage)return normal;
+ // Preserve the existing exchange when a clean two-hit line against a
+ // multi-prize attacker is already underway.
+ if(prizes(enemy.active)>1&&enemy.active.damage>0&&2*now.damage>=hp(enemy.active))return normal;
  for(const gust of gusts.slice(0,2)){
   if(expired())break;
   const target=enemy.bench.find(c=>id(c)===gust.selections.bench[0]);
   if(!target||hp(target)>now.damage*2)continue;
   // Avoid spending a supporter to trade down into a disposable wall.
-  if(prizes(target)<prizes(enemy.active)&&targetPressure(target,enemy.bench,now.damage,runtime.record)<130)continue;
+  if(prizes(target)===1&&targetPressure(target,enemy.bench,now.damage,runtime.record)<130&&own.prizes>1)continue;
   const next=runtime.previewAITransition(g,actor,gust,{tactical:true});
   if(!next||next.turnPlayer!==actor||id(next.players.find(p=>p.id!==actor)?.active)!==id(target))continue;
   const moves=runtime.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
@@ -14377,6 +14385,9 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  const control=c=>plans(c).some(p=>/LOCK|DISRUPT|PREVENT_ITEM/.test(p.mechanic));
  const needDraw=!field.some(draw)&&!held.some(draw);
  const needControl=!field.some(control)&&!held.some(control);
+ // Blind windows and bench-only selection cannot promise an immediate
+ // hand action. Preserve their marginal resource ranking.
+ const toHand=!bench&&!windowOnly&&!nextDraw;
  const roles=new Map(),role=c=>{
   if(!roles.has(c))roles.set(c,searchIntent(c,record));
   return roles.get(c);
@@ -14386,7 +14397,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  const stranded=active&&(record(active)?.facts?.retreatCost??active.retreatCost??0)>activeUnits.length;
  const gaps=[],ready=[];
  let fundedNext=0;
- for(const mon of windowOnly?[]:field){
+ for(const mon of toHand?field:[]){
   const units=energyUnits(mon);
   for(const move of record(mon)?.attacks||mon.attacks||[]){
    if(!Array.isArray(move.cost))continue;
@@ -14409,7 +14420,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  const recoverable=discard.some(c=>c.kind==='energy'&&fills(c));
  const scoreTrainer=c=>{
   const purpose=role(c);
-  const later=nextDraw||supporterUsed&&c.cardType==='SUPPORTER';
+  const later=supporterUsed&&c.cardType==='SUPPORTER';
   const timing=later ? 0.72 : 1;
   if(purpose==='gust'){
    const nextPower=Math.max(power,fundedNext);
@@ -14453,7 +14464,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
     // A guaranteed attack this turn outranks incremental setup. Keep
     // equally close attacks comparable by payoff and active position.
     const finish=x.missing===1,immediate=finish&&x.mon===active&&!attached&&!nextDraw;
-    const gain=(immediate?155:finish?98:58)+Math.min(30,x.damage/10)-5*(x.missing-1);
+    const gain=(immediate?128:finish?85:48)+Math.min(30,x.damage/10)-5*(x.missing-1);
     score=Math.max(score,gain);
    }
   }else if(c.kind==='pokemon'){
@@ -14463,7 +14474,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
    if(targets.length>copies){
     const ready=targets.some(h=>turn>2&&h.enteredTurn<turn&&h.evolvedTurn!==turn);
     score=(ready?66:55)+role+Math.min(16,8*Math.max(...targets.map(h=>energyUnits(h).length)));
-    if(ready&&targets.includes(active)&&record(c)?.attacks?.some(m=>Array.isArray(m.cost)&&!attackMissing(m.cost,activeUnits)&&printedDamageEstimate(m).damage>power))score+=58;
+    if(toHand&&ready&&targets.includes(active)&&record(c)?.attacks?.some(m=>Array.isArray(m.cost)&&!attackMissing(m.cost,activeUnits)&&printedDamageEstimate(m).damage>power))score+=58;
    }else if(facts.basic&&space){
     score=35+Math.min(profile.evolutionLines?.[n]||0,4)*3+role+
       (held.some(h=>(record(h)?.facts||h).evolvesFrom===n)?18:0)-present*28-copies*40;
@@ -14472,8 +14483,10 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
     else if(routes.some(r=>r.name===facts.evolvesFrom&&field.some(h=>name(h)===r.from)))score=30+role;
    }
   }else{
-   score=scoreTrainer(c)-copies*48;
-   if(role(c)&&held.some(h=>role(h)===role(c)))score-=75;
+   const commands=record(c)?.mainPlan?.commands||[];
+   const general=20+(needDraw&&commands.includes('DRAW')?40:0)+(stranded&&commands.includes('SWITCH')?55:0);
+   score=(toHand?scoreTrainer(c):general)-copies*35;
+   if(toHand&&role(c)&&held.some(h=>role(h)===role(c)))score-=75;
    if(repeated.has(role(c)))score-=24;
   }
   scores.set(c,score);
@@ -14485,8 +14498,8 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
   for(const c of remaining){
    const from=(record(c)?.facts||c).evolvesFrom;
    const score=scores.get(c)+(from&&picked.some(h=>name(h)===from)?58:0)
-     -picked.filter(h=>name(h)===name(c)).length*55
-     -(role(c)&&picked.some(h=>role(h)===role(c))?65:0);
+     -picked.filter(h=>name(h)===name(c)).length*(bench?55:45)
+     -(toHand&&role(c)&&picked.some(h=>role(h)===role(c))?65:0);
    if(score>value){best=c;value=score;}
   }
   return {best,value};
