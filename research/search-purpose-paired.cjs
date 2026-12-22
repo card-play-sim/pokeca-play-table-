@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const {loadTournamentDecks}=require('./teacher-ai/teacher-real-match-smoke.cjs');
+// Compare the same deck and random stream with policy ownership reversed.
 const seats=['ai','you'];
 
 const variant=process.argv[5];
