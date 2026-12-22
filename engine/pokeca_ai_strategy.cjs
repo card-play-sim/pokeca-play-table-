@@ -4672,6 +4672,10 @@ function chooseTeacherProCandidate(input,options){
 }
 
 function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
+  // Leave room for a synchronous preview to return and the final safety
+  // comparison to run before the Worker discards a late decision.
+  const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
+  const safetyDeadline=expired, optionalUntil=clock()+760;
   const publish=onProgress;
   onProgress=(action,detail)=>{
     try{const receipt=strategicDecisionSummary(input,action,standardRuntime,detail?.reason);
@@ -4688,18 +4692,19 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   if(proven.win){onProgress(proven.win,{reason:'public_terminal_win',transitions:0,depth:0});return proven.win;}
   input=conserveProtectionBench(input,runtime);
   const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true,expired),runtime,expired);
+  expired=()=>safetyDeadline()||clock()>=optionalUntil;
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(normal?.type==='use_ability'&&expiringEntryAbility(input.observation,
     input.observation.players.find(p=>p.id===input.observation.turnPlayer),[normal],runtime))return normal;
   if(normal?.type==='evolve'&&evolveActiveBeforeAttack(input.observation,
     input.observation.players.find(p=>p.id===input.observation.turnPlayer),
     input.observation.players.find(p=>p.id!==input.observation.turnPlayer),[normal],runtime))return normal;
-  if(expired())return normal;
+  if(safetyDeadline())return normal;
   // A publicly proven loss takes precedence over optional draw/development.
   // Reuse the canonical reply search, including preparation -> attack/pass.
   const opponent=input.observation.players.find(p=>p.id!==input.observation.turnPlayer);
   if(opponent?.prizes<=3&&['attack_turn','end_turn'].includes(normal?.type)){
-    const escape=choosePublicNextTurnSafety(input,normal,runtime,expired,trace);
+    const escape=choosePublicNextTurnSafety(input,normal,runtime,safetyDeadline,trace);
     if(escape!==normal&&trace.escape){
       onProgress(escape,{reason:'teacher_tree',transitions:trace.transitions,depth:1});
       return escape;
@@ -4745,7 +4750,6 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   }
   const mid=choosePublicMidRetreat(input,prepared,runtime,expired);
   if(mid!==prepared)onProgress(mid,{reason:'public_mid_retreat',transitions:0,depth:0});
-  const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
   const until=clock()+450;
   const selected=chooseTreeCandidate(input,mid,runtime,{expired:()=>expired()||clock()>=until,evaluate:weightedEvaluator(input.observation,runtime),onProgress,onEvaluate,trace});
   const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
@@ -4766,7 +4770,7 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   if(role!==preserved)onProgress(role,{reason:'public_splash_role_attachment',transitions:0,depth:0});
   const conserved=avoidRedundantControlAttachment(input,role,runtime,expired);
   if(conserved!==role)onProgress(conserved,{reason:'avoid_redundant_control_attachment',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,conserved,runtime,expired);
+  const safe=choosePublicNextTurnSafety(input,conserved,runtime,safetyDeadline);
   if(safe!==conserved)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
