@@ -1,0 +1,21 @@
+name: Recovery check
+on:
+  push:
+    branches: [research/search-purpose-20261222]
+    paths: [tests/ai-live-search-recovery.test.cjs]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+      - run: |
+          node --check ui/mobile.js
+          node --test tests/ai-*.test.cjs tests/late-opening.test.cjs tests/standard-*.test.cjs tests/board-phase-readiness.test.cjs tests/save-queue-status.test.cjs
