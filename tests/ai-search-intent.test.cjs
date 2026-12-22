@@ -75,3 +75,36 @@ test('gust requires an available attack after switching and preserves a direct K
  enemy.active={...tank,hp:120};
  assert.equal(pick(),attack);
 });
+
+test('standard bounded searches stop before starting a preview after the deadline',()=>{
+ const ai=require('../engine/pokeca_ai_strategy.cjs');
+ const own={id:'a',active:attacker,bench:[],hand:[flame],prizes:6};
+ const rival={id:'b',active:tank,bench:[],hand:[],prizes:6};
+ const normal={type:'attach_energy',target:'active',cardIndex:0};
+ const input={observation:{turnPlayer:'a',players:[own,rival],referenceEffectValidation:true},legalActions:[normal]};
+ const runtime=new Proxy({},{get(){throw Error('unexpected preview');}});
+ const deadline={expired:()=>true};
+ assert.equal(ai.chooseRepeatedEnergyLookahead(input,runtime,deadline),null);
+ assert.equal(ai.chooseEarlyPreparationCandidate(input,normal,runtime,deadline),normal);
+ assert.equal(ai.chooseDevelopmentRoute(input,normal,runtime,deadline),normal);
+ const retreat={type:'retreat',energyIds:[]};
+ assert.equal(ai.chooseRetreatExchange(input,retreat,runtime,deadline),retreat);
+});
+
+test('standard does not read the reply tree when no preparation proves a KO',()=>{
+ const {chooseEarlyPreparationCandidate}=require('../engine/pokeca_ai_strategy.cjs');
+ const own={id:'a',active:attacker,bench:[],hand:[flame],discard:[],deckCount:24,prizes:5};
+ const rival={id:'b',active:tank,bench:[],hand:[],discard:[],prizes:5};
+ const normal={type:'attach_energy',target:'active',cardIndex:0};
+ const observation={turnPlayer:'a',players:[own,rival],referenceEffectValidation:true};
+ let attacks=0,replies=0;
+ const runtime={record,energyUnits,previewAITransition:()=>observation,
+  previewAIOptions:(g,actor,opts)=>{
+   if(actor==='b')replies++;
+   return {moves:opts.attacks?[{type:'attack_turn',attackIndex:0}]:[],next:[]};
+  },
+  previewAIAttack:()=>{attacks++;return {damage:50,exact:true,prizes:0};}};
+ assert.equal(chooseEarlyPreparationCandidate({observation,legalActions:[normal]},normal,runtime),normal);
+ assert.equal(attacks,1);
+ assert.equal(replies,0);
+});
