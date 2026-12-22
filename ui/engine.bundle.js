@@ -11863,10 +11863,11 @@ return Object.assign(evaluatePublicBoardC,{phaseFor,objectiveFor});
 })();
 function weightedEvaluator(g,runtime){let priorities;try{const own=g.players.find(p=>p.id===g.turnPlayer),enemy=g.players.find(p=>p.id!==g.turnPlayer);priorities=strategyFor(g,own,enemy,runtime).objective.priorities;}catch{}return (state,id)=>{try{return publicWeightedBoard(state,id,{priorities}).value;}catch{return 0;}};}
 function chooseTreeCandidate(input,normal,runtime,{
-  iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,standardWeighted=false,onProgress=()=>{},onEvaluate=null
+  iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,standardWeighted=false,onProgress=()=>{},onEvaluate=null,trace=null
 }={}){
   const weighted=typeof evaluate==='function';
   const pro=weighted&&!standardWeighted;
+  if(trace)trace.status='ineligible';
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -11892,9 +11893,18 @@ function chooseTreeCandidate(input,normal,runtime,{
   }
   if(directKnockout&&!pro)return normal;
   const original=normal.type==='attack_turn'?(directHits.get(normal) || runtime.previewAIAttack(g,actor,normal,opts)):null;
-  if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
-  const baseline=original?exchangeWithPlan(g,actor,original,normal,runtime,{probes:6,terminalThreats:true}):0;
+  const uncertain=original&&(!original.exact||!Number.isFinite(original.damage));
+  if(uncertain&&!pro)return normal;
+  const baseline=original&&!uncertain?exchangeWithPlan(g,actor,original,normal,runtime,{probes:6,terminalThreats:true}):0;
   const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const urgent=pro&&(enemy.prizes<=3||own.prizes<=2||strategy.objective.readyCount>0||directKnockout);
+  if(trace){
+    trace.status='searching';
+    trace.urgent=urgent;
+    // Leave room for the independent last-stage reply check and Worker delivery.
+    nodeBudget=urgent?16:8;
+    iterations=urgent?14:7;
+  }
   const midgame = standardWeighted && strategy.phase === 'exchange'
     ? midgameEvaluator(own,enemy,strategy,runtime) : null;
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
@@ -11917,6 +11927,13 @@ function chooseTreeCandidate(input,normal,runtime,{
       if(keys.has(key))return false;keys.add(key);return true;
     });
     const actions=diverseTreeBranches(unique,depth===0?8:5);
+    if(urgent){
+      // Probe a switch into an available attack before speculative development.
+      const priority=a=>a.type==='retreat'&&!option.moves.length?0:
+        a.type==='play_supporter'&&effectPlan(side,a,runtime)?.commands?.includes('FORCE_SWITCH')?1:
+        a.type==='attach_energy'||a.type==='evolve'?2:3;
+      actions.sort((a,b)=>priority(a)-priority(b));
+    }
     // The board heuristic breaks ties between lines; the exchange (damage,
     // prizes, the public reply) carries the decision. Cap the board term so
     // a readiness swing the exchange already prices cannot dominate it.
@@ -11947,6 +11964,7 @@ function chooseTreeCandidate(input,normal,runtime,{
     }
     if(used>=nodeBudget)return null;
     used++;
+    if(trace)trace.transitions++;
     const state=runtime.previewAITransition(parent.state,actor,action,{tactical:true});
     if(!state){
       // A deck search cannot be previewed without inventing its result, but
@@ -11967,6 +11985,7 @@ function chooseTreeCandidate(input,normal,runtime,{
     const cost=parent.cost+8+(action.energyIds?.length||0)*24+(action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
     const committed=parent.committed||action.type==='play_supporter'||action.type==='retreat';
     const child=make(state,parent.first||action,parent.depth+1,cost,committed);
+    if(trace)trace.maxDepth=Math.max(trace.maxDepth,child.depth);
     cached.set(key,child);
     return child;
   }
@@ -11975,8 +11994,9 @@ function chooseTreeCandidate(input,normal,runtime,{
     // A nonterminal prize estimate alone cannot justify spending the turn's
     // supporter or retreat when a legal attack is already available. The
     // loss replay demonstrates that this can throw away a winning game.
+    if(uncertain&&!leaf.win)return;
     if(original&&leaf.committed&&!leaf.win&&leaf.score<=baseline+40)return;
-    if(leaf.first&&(!node.best||leaf.score>node.best.score))node.best={first:leaf.first,score:leaf.score,proved:leaf.proved,win:leaf.win};
+    if(leaf.first&&(!node.best||leaf.score>node.best.score))node.best={first:leaf.first,score:leaf.score,proved:leaf.proved,win:leaf.win,depth:leaf.depth};
   };
   let choice=normal,bestScore=baseline+18;
   if(pro)bestScore=Math.max(bestScore,root.score+12);
@@ -11992,7 +12012,7 @@ function chooseTreeCandidate(input,normal,runtime,{
     }
     // Expand one previously untested legal preparation.
     while(node.untried.length&&used<nodeBudget&&!expired()){
-      const index=Math.floor(random()*Math.min(3,node.untried.length));
+      const index=urgent&&iteration<3?0:Math.floor(random()*Math.min(3,node.untried.length));
       const action=node.untried.splice(index,1)[0],child=advance(node,action);
       if(!child)continue;
       node.children.push(child);node=child;path.push(node);break;
@@ -12002,7 +12022,7 @@ function chooseTreeCandidate(input,normal,runtime,{
     // rejected by the canonical preview boundary instead of guessed.
     while(leaf.depth<maxDepth&&!leaf.win&&leaf.untried.length&&used<nodeBudget&&!expired()){
       const choices=leaf.untried.slice(0,3);
-      const offset=Math.floor(random()*choices.length);
+      const offset=urgent&&iteration<3?0:Math.floor(random()*choices.length);
       let child=null;
       for(let i=0;i<choices.length&&!child&&used<nodeBudget;i++)child=advance(leaf,choices[(offset+i)%choices.length]);
       if(!child)break;
@@ -12015,13 +12035,14 @@ function chooseTreeCandidate(input,normal,runtime,{
     if(pro&&root.best&&root.best.score>bestScore){
       bestScore=root.best.score;
       choice=root.best.first;
-      onProgress(choice,{reason:'teacher_tree',score:bestScore,transitions:used,depth:bestLeaf.depth});
+      onProgress(choice,{reason:'teacher_tree',score:bestScore,transitions:used,depth:root.best.depth});
     }
-    if(root.best?.win)return root.best.first;
+    if(root.best?.win){if(trace)trace.status='win';return root.best.first;}
     if(!root.children.length&&!root.untried.length)break;
   }
   // First experiment: accept only a proven prize-taking route or an exact
   // new attack from a passing position, and require a meaningful advantage.
+  if(trace)trace.status=expired()?'deadline':used>=nodeBudget?'node_limit':used?'compared':'no_preparation';
   if(pro)return choice;
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
   return best?.first||normal;
@@ -13312,7 +13333,7 @@ function guardPublicRetreatReply(input,normal,runtime,expired,forecast){
 }
 
  // END-MXNXT-001: a bounded last-stage veto of a proven public reply win.
-function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
+function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false,trace=null){
  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
     !['attack_turn','end_turn','retreat'].includes(normal?.type)||!legalActions.includes(normal)||
@@ -13331,6 +13352,7 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
  };
  if(normal.type==='retreat')return guardPublicRetreatReply(input,normal,runtime,expired,forecast);
  const baseline=forecast(g,normal);
+ if(trace&&baseline!=='win'&&baseline!=='loss')return normal;
  if(baseline!=='win'&&baseline!=='loss')return chooseConditionalGustAlternative(input,normal,runtime,expired,baseline);
  const endings=legalActions.filter(a=>a.type==='attack_turn'||a.type==='end_turn');
  const alternatives=[];
@@ -13344,7 +13366,9 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
  // Prioritize immediate defensive field changes over ordinary attachments.
  const rank=a=>({retreat:0,play_item:1,play_supporter:1,use_ability:2,evolve:3,attach_energy:4})[a.type]??9;
  const preparations=legalActions.filter(a=>rank(a)<9).sort((a,b)=>rank(a)-rank(b));
+ if(trace)trace.status='reply_search';
  for(const a of preparations.slice(0,12)){
+  if(trace)trace.transitions++;
   if(expired())return normal;
   const next=runtime.previewAITransition(g,actor,a,{tactical:true});
   if(expired())return normal;
@@ -13353,7 +13377,11 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
   if(expired())return normal;
   for(const m of [...moves,{type:'end_turn'}]){
    const v=forecast(next,m);
-   if(v==='own_win'||v==='no_direct_win_found')return a;
+   if(trace)trace.maxDepth=1;
+   if(v==='own_win'||v==='no_direct_win_found'){
+    if(trace){trace.escape=true;trace.status='reply_avoided';}
+    return a;
+   }
   }
  }
  return normal;
@@ -14076,15 +14104,33 @@ function preservePublicSplashRoleAttachment(input,normal,runtime,expired){
  return normal;
 }
 
-function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
+function chooseTeacherProCandidate(input,options){
+  const previous=decisionStrategies,oldRuntime=standardRuntime;
+  // Cache previews for this decision only. No standard win-line weights.
+  decisionStrategies=new WeakMap();
+  standardRuntime=previewScope(require('./pokeca_reference_effect_runtime'));
+  const trace={status:'before_tree',transitions:0,maxDepth:0};
+  let last;
+  try{
+    const result=teacherDecision(input,{...options,onProgress:(action,detail)=>{
+      last={action,detail};
+      options.onProgress(action,{...detail,search:{...trace}});
+    }},trace);
+    if(last?.action===result&&trace.status!=='before_tree')
+      options.onProgress(result,{...last.detail,search:{...trace}});
+    return result;
+  }finally{decisionStrategies=previous;standardRuntime=oldRuntime;}
+}
+
+function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   const publish=onProgress;
   onProgress=(action,detail)=>{
-    try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'),detail?.reason);
+    try{const receipt=strategicDecisionSummary(input,action,standardRuntime,detail?.reason);
       if(receipt){strategicReceipts.set(action,receipt);detail={...detail,strategy:receipt};}
     }catch{}
     publish(action,detail);
   };
-  const runtime=require('./pokeca_reference_effect_runtime');
+  const runtime=standardRuntime;
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(holdPrematureSelfKO(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime),runtime);
   // Mandatory bounded direct-win check before the optional search deadline.
   // Use only the public legal menu and canonical terminal proof; never guess a win.
@@ -14092,7 +14138,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   const proven=require('./pokeca_ai_port').publicTerminalSafety(input.observation,input.observation.turnPlayer,direct);
   if(proven.win){onProgress(proven.win,{reason:'public_terminal_win',transitions:0,depth:0});return proven.win;}
   input=conserveProtectionBench(input,runtime);
-  const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true),runtime,expired);
+  const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true,expired),runtime,expired);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(normal?.type==='use_ability'&&expiringEntryAbility(input.observation,
     input.observation.players.find(p=>p.id===input.observation.turnPlayer),[normal],runtime))return normal;
@@ -14100,6 +14146,16 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
     input.observation.players.find(p=>p.id===input.observation.turnPlayer),
     input.observation.players.find(p=>p.id!==input.observation.turnPlayer),[normal],runtime))return normal;
   if(expired())return normal;
+  // A publicly proven loss takes precedence over optional draw/development.
+  // Reuse the canonical reply search, including preparation -> attack/pass.
+  const opponent=input.observation.players.find(p=>p.id!==input.observation.turnPlayer);
+  if(opponent?.prizes<=3&&['attack_turn','end_turn'].includes(normal?.type)){
+    const escape=choosePublicNextTurnSafety(input,normal,runtime,expired,trace);
+    if(escape!==normal&&trace.escape){
+      onProgress(escape,{reason:'teacher_tree',transitions:trace.transitions,depth:1});
+      return escape;
+    }
+  }
   const expiring=chooseExpiringEvolutionAcceleration(input,normal,runtime,expired);
   if(expiring!==normal){onProgress(expiring,{reason:'expiring_evolution_acceleration',transitions:0,depth:0});return expiring;}
   // Evaluate free development searches before a non-winning attack or pass.
@@ -14140,7 +14196,9 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   }
   const mid=choosePublicMidRetreat(input,prepared,runtime,expired);
   if(mid!==prepared)onProgress(mid,{reason:'public_mid_retreat',transitions:0,depth:0});
-  const selected=chooseTreeCandidate(input,mid,runtime,{expired,evaluate:weightedEvaluator(input.observation,runtime),onProgress,onEvaluate});
+  const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
+  const until=clock()+450;
+  const selected=chooseTreeCandidate(input,mid,runtime,{expired:()=>expired()||clock()>=until,evaluate:weightedEvaluator(input.observation,runtime),onProgress,onEvaluate,trace});
   const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
   const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);

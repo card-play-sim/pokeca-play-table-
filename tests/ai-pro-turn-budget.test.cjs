@@ -10,6 +10,10 @@ class Worker {
  constructor(){constructed++;now+=startupMs;}
  postMessage(data){
   posted.push(data);
+  if(workerBehavior==='exception'){
+   this.onmessage({data:{requestId:data.requestId,done:true,errorKind:'TypeError',error:'secret'}});
+   return;
+  }
   if(workerBehavior==='complete'){
    this.onmessage({data:{requestId:data.requestId,action:ability,done:true}});
    return;
@@ -34,20 +38,24 @@ const context=vm.createContext({performance:{now:()=>now},Worker,window:{PokecaM
 vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNumber:3,thinkMs:9860};proSession=1;',context);
 (async()=>{
  const view={status:'active',turnPlayer:'ai',turnNumber:3,players:[{id:'ai',hand:[],deck:[],prizeCards:[]},{id:'you',hand:[],deck:[],prizeCards:[]}]};
+ const last=()=>vm.runInContext('proReceipts.at(-1)',context);
  const choice=(menu,ms)=>context.chooseProAction(view,menu,1,ms);
  assert.equal(await choice([ability,attack,endTurn],20),ability);
  assert.equal(posted[0].budgetMs,120);
  assert.deepEqual(Object.keys(posted[0]).sort(),['budgetMs','build','legalActions','observation','requestId']);
  assert.equal(terminated,1);
  assert.equal(await choice([attack,endTurn],0),attack);
+ assert.equal(last().fallbackReason,"turn_budget");
  assert.equal(constructed,1,'same turn cannot start another worker after deadline');
  view.turnNumber++;
  assert.equal(await choice([ability,endTurn],1),endTurn);
  assert.equal(constructed,2,'new turn receives a new budget');
  assert.equal(await choice([ability],0),ability,'required single legal action is kept');
+ assert.equal(last().fallbackReason,'single_legal_action');
  view.players[1].hand=[{id:'secret'}];
  await assert.rejects(choice([ability,attack],0),/非公開情報/);
  assert.equal(posted.length,2,'rejected observation must never be sent');
+ assert.equal(last().fallbackReason,'single_legal_action');
  view.players[1].hand=[];
  view.turnNumber++;
  workerBehavior='complete';
@@ -60,11 +68,17 @@ vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNum
  assert.equal(posted.at(-1).budgetMs,950);
  workerBehavior='late';
  assert.equal(await choice([ability,attack,endTurn],15),attack,'dispatch after the deadline uses the legal fallback');
+ assert.equal(last().fallbackReason,'late_response');
  assert.equal(terminated,3,'late Worker was discarded');
  // Prior strategic intent is optional, sanitized to a current destination only.
  vm.runInContext("proReceipts.push({strategy:{plan:{primary:{destination:'known-route',targetId:'not-sent',private:'not-sent'}}}});proConfig.thinkMs=0;",context);
  workerBehavior='complete';
  await choice([ability,attack,endTurn],0);
  assert.equal(JSON.stringify(posted.at(-1).priorStrategy),JSON.stringify({destination:'known-route'}));
+ workerBehavior='exception';
+ assert.equal(await choice([ability,endTurn],0),endTurn);
+ assert.equal(last().fallbackReason,'worker_exception_TypeError');
+ assert.equal(last().legalCount,2);
+ assert(!JSON.stringify(last()).includes('secret'));
  console.log('PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

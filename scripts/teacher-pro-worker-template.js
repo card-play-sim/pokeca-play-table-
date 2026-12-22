@@ -28,5 +28,5 @@ self.onmessage=({data:{requestId,observation,legalActions,priorStrategy,build,bu
    onProgress
   });
   self.postMessage({requestId,done:true,...(best?.action===action?best:{action,receipt:{reason:'public_tree_choice'}})});
- }catch(error){self.postMessage({requestId,done:true,error:String(error?.message||error)});}
+ }catch(error){self.postMessage({requestId,done:true,errorKind:error?.name,error:String(error?.message||error)});}
 };
