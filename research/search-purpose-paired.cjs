@@ -23,7 +23,7 @@ function engine(dir,contestant=false){
   const marker='function chooseTacticalCandidate(input){';
   assert(code.includes(marker));
   const trace=['chooseStrategicCandidate','chooseTreeCandidate','choosePublicNextTurnSafety','chooseMainAttackAttachment','chooseDevelopmentRoute','chooseEarlyPreparationCandidate','chooseRetreatExchange','chooseRepeatedEnergyLookahead','choosePublicCounterBeforeAttack','choosePublicCounterEngine','gustBeforeAttack','prioritizeTargets'];
-  code=code.replace(marker,trace.map(name=>name+'=profileStep('+name+');').join('\\n')+
+  code=code.replace(marker,trace.filter(name=>code.includes("function "+name+"(")).map(name=>name+'=profileStep('+name+');').join('\\n')+
    'function profileStep(fn){return function(...args){const t=performance.now();try{return fn(...args)}finally{const d=globalThis.totals;d[fn.name]=(d[fn.name]||0)+performance.now()-t}}}'+marker);
  }
  vm.runInNewContext(code,ctx);
