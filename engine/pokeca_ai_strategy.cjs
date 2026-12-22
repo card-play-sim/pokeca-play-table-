@@ -4675,7 +4675,7 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   // Leave room for a synchronous preview to return and the final safety
   // comparison to run before the Worker discards a late decision.
   const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
-  const safetyDeadline=expired, optionalUntil=clock()+760;
+  const safetyDeadline=expired, started=clock();
   const publish=onProgress;
   onProgress=(action,detail)=>{
     try{const receipt=strategicDecisionSummary(input,action,standardRuntime,detail?.reason);
@@ -4691,8 +4691,12 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   const proven=require('./pokeca_ai_port').publicTerminalSafety(input.observation,input.observation.turnPlayer,direct);
   if(proven.win){onProgress(proven.win,{reason:'public_terminal_win',transitions:0,depth:0});return proven.win;}
   input=conserveProtectionBench(input,runtime);
-  const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true,expired),runtime,expired);
-  expired=()=>safetyDeadline()||clock()>=optionalUntil;
+  // Bound follow-up simulations after ranking every first move. Publish
+  // that ranking before the outer deadline can force an unplanned pass.
+  const rankingDeadline=()=>safetyDeadline()||clock()-started>=610;
+  const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true,rankingDeadline),runtime,expired);
+  const urgent=input.observation.players.some(p=>p.prizes<=2||!p.bench?.length);
+  expired=()=>safetyDeadline()||(!urgent&&clock()-started>=830);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(normal?.type==='use_ability'&&expiringEntryAbility(input.observation,
     input.observation.players.find(p=>p.id===input.observation.turnPlayer),[normal],runtime))return normal;
