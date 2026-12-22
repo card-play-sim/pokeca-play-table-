@@ -1,17 +1,26 @@
-evalmachine.<anonymous>:1029
- if(!r||r.name!==ref.officialName||r.deckName!==print.name||r.set!==ref.set||r.cardNumber!==ref.cardNumber||ref.sourceSha256!==r.source.sha256||ref.imageSourceUrl!==r.imageSourceUrl)throw Error('REFERENCE_PRINT_CONFLICT:'+print.name);
-                                                                                                                                                                                      ^
+51190620942
+node:internal/assert/utils:77
+    throw err;
+    ^
 
-Error: REFERENCE_PRINT_CONFLICT:基本超エネルギー
-    at record (evalmachine.<anonymous>:1029:189)
-    at Object.energyUnits (evalmachine.<anonymous>:1439:11)
-    at analyzeDeck (evalmachine.<anonymous>:9696:23)
-    at Object.previewDeck (evalmachine.<anonymous>:9650:9)
-    at /home/runner/work/pokeca-play-table-/pokeca-play-table-/tests/prebattle.test.cjs:6:28
-    at Array.map (<anonymous>)
-    at Object.<anonymous> (/home/runner/work/pokeca-play-table-/pokeca-play-table-/tests/prebattle.test.cjs:6:19)
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(g.players[1].strategyDeckProfile.prebattle.noAttack.includes(noPsi.cards.find(c=>c.name==='ラティアスex').referenceOfficialCardId))
+
+    at Object.<anonymous> (/home/runner/work/pokeca-play-table-/pokeca-play-table-/tests/prebattle.test.cjs:16:1)
     at Module._compile (node:internal/modules/cjs/loader:1941:14)
     at Object..js (node:internal/modules/cjs/loader:2072:10)
     at Module.load (node:internal/modules/cjs/loader:1663:32)
+    at Module._load (node:internal/modules/cjs/loader:1453:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
 
 Node.js v24.24.0
