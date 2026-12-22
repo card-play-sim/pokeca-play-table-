@@ -131,3 +131,5 @@ async def main():
 
 
 asyncio.run(main())
+
+# CI retrigger after timing-dependent failures (no behavior change).
