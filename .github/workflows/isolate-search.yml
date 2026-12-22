@@ -1,0 +1,29 @@
+name: Isolate search decisions
+on:
+  push:
+    branches: [research/search-purpose-20261222]
+    paths: [research/search-purpose-paired.cjs]
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 20
+      fail-fast: false
+      matrix:
+        omit: [full, trainer, reserve, repeat, energy, evolution, recovery, targets, gust, bonus]
+        shard: [0,1,2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7e0558b385d955599023f9f7ad4fff1546b577de
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: PROFILE_AI=1 node research/search-purpose-paired.cjs baseline/ui/engine.bundle.js ${{ matrix.shard }} 3 standard ${{ matrix.omit }}
