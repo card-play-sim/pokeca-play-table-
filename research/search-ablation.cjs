@@ -2,7 +2,7 @@
 // Isolated comparison of #500 at ca08f997. Only changes the candidate VM.
 module.exports=function ablate(code,mode){
  function swap(from,to){
-  if(!code.includes(from))throw Error('Expected one marker: '+from);
+  if(!code.includes(from))throw Error('Missing ablation marker: '+from);
   code=code.replaceAll(from,to);
  }
  switch(mode){
@@ -11,7 +11,8 @@ module.exports=function ablate(code,mode){
   swap('toHand?scoreTrainer(c):general','general');break;
  case 'reserve':
   swap('const nextPower=Math.max(power,fundedNext);','const nextPower=later?0:power;');
-  swap('const timing=later ? 0.72 : 1;', 'const timing=later ? 0 : 1;');break;
+  swap(code.includes('const timing=later ? 0.72 : 1;')?'const timing=later ? 0.72 : 1;':
+    'const timing=later ? (power||fundedNext ? 0.72 : 0.20) : 1;', 'const timing=later ? 0 : 1;');break;
  case 'repeat':
   swap('if(toHand&&role(c)&&held.some','if(false&&role(c)&&held.some');
   swap('if(repeated.has(role(c)))','if(false)');
