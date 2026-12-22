@@ -27,6 +27,19 @@ function engine(dir,contestant=false){
   code=code.replace(marker,trace.filter(name=>code.includes("function "+name+"(")).map(name=>name+'=profileStep('+name+');').join('')+
    'function profileStep(fn){return function(...args){const t=performance.now();try{return fn(...args)}finally{const d=globalThis.totals;d[fn.name]=(d[fn.name]||0)+performance.now()-t}}}'+marker);
  }
+ // Benchmark-only counters. Count eligible trees, not just calls returning
+ // immediately. Keep aggregate counts only, including for hidden searches.
+ if(contestant&&process.env.COUNT_ROUTES==='1'){
+  ctx.routes={tree:0,search:0,reordered:0,gust:0};
+  const countAt=(marker,expression)=>{
+   if(code.includes(marker))code=code.replace(marker,expression+';'+marker);
+  };
+  countAt('const urgent=pro&&','globalThis.routes.tree++');
+  countAt('const choose=require(\'./pokeca_ai_strategy\').rankSearchPool(candidates','globalThis.routes.search++');
+  countAt('return {...input,legalActions:ordered};','if(ordered.some((a,i)=>a!==actions[i]))globalThis.routes.reordered++');
+  const gust='if(hit?.exact&&(hit.win||hit.damage>=hp(target)&&hit.prizes>0))return gust;';
+  code=code.replace(gust,gust.replace('return gust;', '{globalThis.routes.gust++;return gust;}'));
+ }
  vm.runInNewContext(code,ctx);
  return {e:ctx.window.Pokeca,math,ctx};
 }
@@ -103,7 +116,7 @@ async function step(m,id,policy,fn){
   return {n:a.length,p95:a[Math.ceil(a.length*.95)-1],max:a.at(-1)};
  });
  if(variant==='standard')assert(Object.keys(states).length);
- console.log('SUMMARY',JSON.stringify({variant,omission,shard,states,counts,results:results.join(''),stats}));
+ console.log('SUMMARY',JSON.stringify({variant,omission,shard,states,routes:policyVM.ctx.routes,counts,results:results.join(''),stats}));
  for(const [metric,groups] of Object.entries({times,gateway}))for(const [seat,a] of groups.entries())
   console.log('SAMPLES',JSON.stringify({metric,seat,ms:a.map(x=>+x.toFixed(3))}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
