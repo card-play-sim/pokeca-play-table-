@@ -1872,6 +1872,31 @@ function queueExcessToolChoice(g){
  g.pendingReferenceChoice={kind:'ROTOM_EXCESS_TOOL',playerId:excess.side.id,targetInstanceId:id(excess.card),options:excess.card.tools.map(id)};
  return true;
 }
+// The retreat-cost stage sequence from refresh(), factored out so that
+// candidate generation and legality validation can derive the effective
+// cost of one card without a full refresh. Stages never read another
+// card's retreatCost, so folding them per card is equivalent.
+function retreatCostAfterAuras(g,p,c,start,skyline,freeTypes){
+ let cost=start;
+ if(!(c.energyCards||[]).length&&enabledAbilities(g,c).some(a=>a.plan.mechanic==='PASSIVE_EMPTY_ENERGY_RETREAT'))cost=0;
+ if(energyUnits(c).some(unit=>unit.some(type=>freeTypes.has(type))))cost=0;
+ if(c.referenceNextCostIncrease?.turn===g.turnNumber)cost+=c.referenceNextCostIncrease.amount;
+ const saved=c.retreatCost;c.retreatCost=cost;cost=conditionalRetreat(g,p,c);c.retreatCost=saved;
+ if(c===p.active)cost+=opponentRetreatIncrease(g,p);
+ if(c===p.active&&toolEnabled(g))cost+=g.players.flatMap(side=>side.active?.tools||[]).reduce((sum,t)=>{const plan=record(t)?.mainPlan;return sum+(plan?.mechanic==='TOOL_BOTH_ACTIVE_RETREAT_INCREASE'?plan.amount:0);},0);
+ if(toolEnabled(g)){
+  const discount=(c.tools||[]).reduce((total,tool)=>{
+   const plan=record(tool)?.mainPlan;
+   return total+(plan?.mechanic==='TOOL_RETREAT_DISCOUNT_TWO'?plan.amount:plan?.mechanic==='TOOL_LOW_HP_RETREAT_DISCOUNT'?(c.hp-c.damage<=plan.threshold?cost:plan.amount):0);
+  },0);
+  cost=Math.max(0,cost-discount);
+ }
+ const stadiumPlan=record(g.stadium)?.mainPlan;
+ if(stadiumPlan?.mechanic==='STADIUM_FILTERED_RETREAT'&&matchesNamedType(g,c,stadiumPlan))cost=stadiumPlan.free?0:Math.max(0,cost-stadiumPlan.amount);
+ if(typedEnergyEffects(g,c,'retreat').length)cost=0;
+ if(skyline&&record(c).facts.basic)cost=0;
+ return cost;
+}
 function refresh(g){
  if(!g.referenceEffectValidation)return;
  if(stadium(g)==='STADIUM_ZERO_AREA')g.referenceZeroOwner=g.stadiumOwner;
@@ -1891,30 +1916,12 @@ function refresh(g){
  for(const p of g.players){
   const skyline=field(p).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='SKYLINE'));
   const freeTypes=new Set(field(p).flatMap(c=>enabledAbilities(g,c).filter(a=>a.plan.mechanic==='PASSIVE_TYPED_TEAM_RETREAT').map(a=>a.plan.energyType)));
-  for(const c of field(p)){
-   if(!(c.energyCards||[]).length&&enabledAbilities(g,c).some(a=>a.plan.mechanic==='PASSIVE_EMPTY_ENERGY_RETREAT'))c.retreatCost=0;
-   if(energyUnits(c).some(unit=>unit.some(type=>freeTypes.has(type))))c.retreatCost=0;
-  }
-  for(const c of field(p)){if(c.referenceNextCostIncrease?.turn===g.turnNumber)c.retreatCost+=c.referenceNextCostIncrease.amount;c.retreatCost=conditionalRetreat(g,p,c);}
-  if(p.active)p.active.retreatCost+=opponentRetreatIncrease(g,p);
-  if(p.active&&toolEnabled(g))p.active.retreatCost+=g.players.flatMap(side=>side.active?.tools||[]).reduce((sum,t)=>{const p=record(t)?.mainPlan;return sum+(p?.mechanic==='TOOL_BOTH_ACTIVE_RETREAT_INCREASE'?p.amount:0);},0);
   // Continuous retreat modifiers are recomputed after each action.
-  if(toolEnabled(g))for(const c of field(p)){
-   const discount=(c.tools||[]).reduce((total,tool)=>{
-    const plan=record(tool)?.mainPlan;
-    return total+(plan?.mechanic==='TOOL_RETREAT_DISCOUNT_TWO'?plan.amount:plan?.mechanic==='TOOL_LOW_HP_RETREAT_DISCOUNT'?(c.hp-c.damage<=plan.threshold?c.retreatCost:plan.amount):0);
-   },0);
-   c.retreatCost=Math.max(0,c.retreatCost-discount);
-  }
+  for(const c of field(p))c.retreatCost=retreatCostAfterAuras(g,p,c,c.retreatCost,skyline,freeTypes);
   for(const c of field(p)){
    for(const e of [...(c.energyCards||[])])if(record(e)?.mainPlan?.mechanic==='ROCKET_ENERGY'&&!record(c).name.startsWith('ロケット団の')){
     c.energyCards.splice(c.energyCards.indexOf(e),1);p.discard.push(e);event(g,p.id,'DISCARD',{cardIds:[id(e)]});
    }
-   const stadiumPlan=record(g.stadium)?.mainPlan;
-   if(stadiumPlan?.mechanic==='STADIUM_FILTERED_RETREAT'&&matchesNamedType(g,c,stadiumPlan))c.retreatCost=stadiumPlan.free?0:Math.max(0,c.retreatCost-stadiumPlan.amount);
-   if(typedEnergyEffects(g,c,'retreat').length)c.retreatCost=0;
-   // Official FAQ: an effect eliminating all retreat Energy wins over increases.
-   if(skyline&&record(c).facts.basic)c.retreatCost=0;
    c.energies=energyUnits(c).map(unit=>unit[0]);
    if(statusGuard(g,c)&&c.statusCondition){const previous=c.statusCondition,previousConditions=specialConditions(c);clearSpecialConditions(c);event(g,p.id,'STATUS_CONDITION',{targetInstanceId:id(c),previous,previousConditions,cleared:true});}
   }
@@ -4433,8 +4440,14 @@ function preflight(g,actor,action){
    assert(!['ASLEEP','PARALYZED'].includes(p.active.statusCondition),'STATUS_PREVENTS_RETREAT');
    const energies=action.energyIds||[],available=(p.active.energyCards||[]).filter(c=>energies.includes(id(c)));
    assert(new Set(energies).size===energies.length&&available.length===energies.length,'RETREAT_ENERGY_IDS');
-   const count=energyUnits({...p.active,energyCards:available}).length;assert(count>=p.active.retreatCost&&(p.active.retreatCost>0||energies.length===0),'RETREAT_PAYMENT');
-   for(let i=0;i<available.length;i++)assert(energyUnits({...p.active,energyCards:available.filter((_,j)=>i!==j)}).length<p.active.retreatCost,'RETREAT_EXCESS_PAYMENT');
+   // Validate against the effective retreat cost, not the cached field:
+   // generation, the legality guard and execution each see a different
+   // snapshot of the cache, and a cost-changing aura entering or leaving
+   // play mid-turn otherwise makes every payment simultaneously too
+   // little (for one reader) and too much (for another).
+   const required=effectiveRetreatCost(g,p,p.active);
+   const count=energyUnits({...p.active,energyCards:available}).length;assert(count>=required&&(required>0||energies.length===0),'RETREAT_PAYMENT');
+   for(let i=0;i<available.length;i++)assert(energyUnits({...p.active,energyCards:available.filter((_,j)=>i!==j)}).length<required,'RETREAT_EXCESS_PAYMENT');
   }else {
    const card=p.hand.find(c=>id(c)===action.cardId),r=record(card);assert(card&&r,'HAND_CARD_MISSING');requirePlan(card,{name:r.name,plan:r.mainPlan});
    assert(!aceSpecHandLocked(g,actor,card),'ACE_SPEC_HAND_LOCKED');
@@ -7573,6 +7586,23 @@ function onEndTurn(g,actor){
 }
 // Produce complete effect-specific choices only; the existing inspector checks every candidate.
 function abilityActions(g,actor,card){return (record(card)?.abilities||[]).filter(a=>!passive.has(a.plan?.mechanic)).map(a=>({kind:'ability',label:a.name,action:{type:'use_ability',sourceInstanceId:id(card),abilityId:a.effectId},requests:requests(g,actor,card,a),referenceEffect:a}));}
+// The stored retreatCost on a field card is a cached derived value: auras
+// (e.g. a free-retreat Ability entering or leaving play), tools, Stadiums
+// and cost increases change the effective cost, and not every action path
+// refreshes the cache afterwards. Generating the retreat payment from the
+// stale cache produces actions the preflight (which validates against the
+// refreshed cost) rejects, silently removing every retreat option. Derive
+// the effective cost from a refreshed probe copy so generation and
+// validation always agree.
+function effectiveRetreatCost(g,p,mon){
+ if(!g.referenceEffectValidation)return mon.retreatCost;
+ try{
+  const skyline=field(p).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='SKYLINE'));
+  const freeTypes=new Set(field(p).flatMap(c=>enabledAbilities(g,c).filter(a=>a.plan.mechanic==='PASSIVE_TYPED_TEAM_RETREAT').map(a=>a.plan.energyType)));
+  const cost=retreatCostAfterAuras(g,p,mon,record(mon).facts.retreatCost,skyline,freeTypes);
+  return Number.isInteger(cost)?cost:mon.retreatCost;
+ }catch{return mon.retreatCost;}
+}
 function pokemonActions(g,actor,ident){
  if(g.stadium&&id(g.stadium)===ident)return stadiumActions(g,actor);
  const p=player(g,actor),mon=field(p).find(c=>id(c)===ident);if(!mon)return [];
@@ -7583,7 +7613,7 @@ function pokemonActions(g,actor,ident){
   usableAttacks(g,mon).forEach((a,index)=>out.push({kind:'attack',label:a.name,damage:Number.parseInt(a.damage,10)||0,action:{type:'attack_turn',attackIndex:index,...(a.toolAttackId?{toolAttackId:a.toolAttackId}:{}),...(a.evolutionAttackId?{evolutionAttackId:a.evolutionAttackId}:{})},requests:requests(g,actor,mon,a),referenceEffect:a}));
   for(const target of p.bench){
    if(fossilInPlay(mon)||mon.referenceCannotRetreatTurn===g.turnNumber||poisonRetreatLocked(g,p,mon))break;
-   const cards=mon.energyCards||[],required=mon.retreatCost;
+   const cards=mon.energyCards||[],required=effectiveRetreatCost(g,p,mon);
    // Search by number of physical cards; a special energy can provide several units.
    // A payment is valid only if removing any one selected card makes it insufficient.
    let choices=required===0?[]:null;
