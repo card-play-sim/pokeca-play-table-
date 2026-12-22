@@ -57,7 +57,7 @@ html.deck-home-active, html.deck-home-active body { height: auto; max-height: no
 /* Saved opponent picker: only the ordinary user-facing dialog is restyled. */
 #deck-home-confirm.opponent-list-mode[open] {
   display: flex; flex-direction: column; gap: .65rem;
-  max-height: min(85dvh, 680px); min-width: 0;
+  max-height: min(94dvh, 720px); min-width: 0;
   padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
   overflow-y: auto;
 }
@@ -149,13 +149,17 @@ html.deck-home-active, html.deck-home-active body { height: auto; max-height: no
 .opponent-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-shrink:0}
 #deck-home-opponent-random[hidden]{display:none!important}
 #deck-home-opponent-random{min-height:44px;padding:4px 8px;font-size:12px;font-weight:750;color:#1d554b;border:1px solid #88a69b;background:#edf6ef;border-radius:8px;white-space:nowrap}
-#deck-home-confirm.opponent-list-mode #deck-home-opponent-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-content:start;align-items:stretch;padding:2px}
+/* grid-auto-rows:max-content is required: with plain auto rows, a height-constrained
+   (flexed, internally scrolling) grid compresses its rows to fill the box, so each
+   cell's name/count text overflows under the next row's card image. Content-sized
+   rows keep every label inside its own cell and let the list scroll instead. */
+#deck-home-confirm.opponent-list-mode #deck-home-opponent-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;gap:10px 4px;align-content:start;align-items:stretch;padding:2px 2px 8px}
 #deck-home-confirm.opponent-list-mode #deck-home-opponent-list .opponent-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-width:0;min-height:44px;padding:3px 2px;border-radius:7px;text-align:center;overflow-wrap:anywhere}
 #deck-home-opponent-list .opponent-choice input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 #deck-home-opponent-list .opponent-choice img{width:100%;height:auto;aspect-ratio:63/88;object-fit:contain}
-#deck-home-opponent-list .opponent-choice-details{width:100%;gap:1px;line-height:1.2}
-#deck-home-opponent-list .opponent-choice-name{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
-#deck-home-opponent-list .opponent-choice-count{font-size:9px;white-space:nowrap}
+#deck-home-opponent-list .opponent-choice-details{width:100%;gap:1px;line-height:1.25}
+#deck-home-opponent-list .opponent-choice-name{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#deck-home-opponent-list .opponent-choice-count{font-size:10px;line-height:1.25;white-space:nowrap}
 #deck-home-opponent-list .opponent-choice-state{font-size:9px;white-space:normal;line-height:1.1}
 #deck-home-opponent-list .opponent-choice-state:empty{display:none}
 /* Keep native select semantics and all existing AI option values. */
