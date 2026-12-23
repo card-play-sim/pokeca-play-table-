@@ -61,9 +61,25 @@
 4. 合言葉を変えたいとき: 手順1と同じ方法で新しい値を登録し直すだけ。全員（ホタさんも）次に開いたときに新しい合言葉を入れ直す。友達には新しい合言葉を別途伝える。
 5. クッキーの期限（30日）が切れた場合の復旧: インストール済みアプリはキャッシュで開くことがあるが、更新チェックが失敗して「更新を完了できませんでした」と出ることがある。その場合はブラウザで `https://pokeca-play-table.<サブドメイン>.workers.dev/__gate/login` を直接開いて合言葉を入れ直せば、以後は通常に戻る。
 
-### 5. Cloudflare Pages 側の後片付け（忘れると穴が残る）
+### 4.5 Pages 配信への合言葉ロック追加（2026-12-24 追加の決定）
 
-今の `pokeca-play-table.pages.dev` はこのままだと公開され続ける。Workers 側の確認が済んだら、Cloudflare ダッシュボードで Pages プロジェクト `pokeca-play-table` を削除する（または同じ Access をかける）。削除が確実。
+経緯: Workers の住所（`*.workers.dev`）がホタさんの通常の Chrome でだけ ERR_FAILED で開けなかった（シークレットタブ・アプリ内ブラウザ・pages.dev は正常。QUIC オフ／プリロードなし／セキュア DNS オフ／5G 回線でも再現し、Chrome 側に残った記録が原因と切り分け）。そこで、本命の住所を Pages（`https://pokeca-play-table.pages.dev/`）に移し、同じ合言葉ロックを Pages 側にも付けることにした。
+
+仕組み: ゲートの実体は Workers と共通の `worker/gate.js`。`scripts/build-pages-dist.cjs` が Workers と同じ配信セットを組み立てたうえで、`worker/gate.js` を `dist/_worker.js` にコピーする（Pages の advanced mode）。Pages には Workers の `not_found_handling = "single-page-application"` が無いので、未知のパスの画面遷移はゲート側でアプリの土台（index.html）にフォールバックする（ファイルの 404 はそのまま返す）。
+
+Pages プロジェクトの設定（ダッシュボード → Workers & Pages → `pokeca-play-table`（Pages））:
+
+1. Settings → Builds & deployments → Build command を `node scripts/build-pages-dist.cjs` に、Build output directory を `dist` にする。
+2. Settings → Environment variables → Production と Preview の両方に、暗号化変数 `GATE_PASSWORD`（値＝合言葉）を登録する。**登録するまではロックはかからず公開状態のまま**なので、ビルド設定の変更と同じ作業の中で必ず登録する。
+3. Deployments → 最新デプロイを Retry して新しい設定で配信し直す。
+4. 確認する（手順4の3と同じ観点＋ Pages 住所で）:
+   - クッキーなしでは合言葉入力画面に送られ、アプリのファイルが取れないこと。
+   - 合言葉でアプリが開き、「更新を完了できませんでした」が出ないこと。
+   - ホタさんの通常の Chrome で開けること（今回の引っ越しの目的そのもの）。
+
+### 5. 後片付け（忘れると穴が残る）
+
+当初の計画では Pages プロジェクトを削除する予定だったが、手順4.5で Pages が本命の住所になったため、代わりに **Workers 側（`*.workers.dev` の配信）を止める**。GitHub Pages（手順6）も従来どおり止める。どちらも、Pages 住所でホタさんの通常の Chrome と友達の iPhone の確認が済んでから行う。
 
 ### 6. GitHub Pages を止める
 
@@ -73,7 +89,7 @@
 
 ### 7. 友達への案内
 
-新しい workers.dev のURLと合言葉を送り、ホーム画面への追加し直しと、初回の合言葉入力を案内する。保存済みデッキはURLごとに保存されるため、新しいURLでは0件からになる（デッキコードで移せる）。
+新しい Pages のURL（`https://pokeca-play-table.pages.dev/`）と合言葉を送り、ホーム画面への追加し直しと、初回の合言葉入力を案内する。保存済みデッキはURLごとに保存されるため、新しいURLでは0件からになる（デッキコードで移せる）。
 
 ### 8. リポジトリのプライベート化（最後に行う）
 
