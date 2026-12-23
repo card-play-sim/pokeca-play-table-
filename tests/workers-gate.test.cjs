@@ -170,6 +170,23 @@ function sha256(buffer) {
     assert.match(res.headers.get('Location'), /\/__gate\/login/);
   }
 
+  // --- Deploy routing guard ------------------------------------------------
+  // The gate only runs first if wrangler.toml asks for it AND the deploy
+  // workflow uses wrangler v4. wrangler v3 (wrangler-action@v3) ignores
+  // `run_worker_first` and deploys assets-first routing, so every existing
+  // app file bypasses the gate while the login page still works — the
+  // exact silent failure seen in production on 2026-12-23.
+  {
+    const toml = fs.readFileSync(path.join(ROOT, 'wrangler.toml'), 'utf8');
+    assert.match(toml, /run_worker_first\s*=\s*true/, 'wrangler.toml must keep run_worker_first = true');
+    const workflow = fs.readFileSync(
+      path.join(ROOT, '.github', 'workflows', 'deploy-cloudflare-workers.yml'),
+      'utf8',
+    );
+    assert.match(workflow, /cloudflare\/wrangler-action@v4/, 'deploy workflow must use wrangler-action@v4');
+    assert.doesNotMatch(workflow, /cloudflare\/wrangler-action@v3/, 'wrangler-action@v3 silently drops run_worker_first');
+  }
+
   console.log('workers-gate.test.cjs: all assertions passed');
 })().catch((error) => {
   console.error(error);
