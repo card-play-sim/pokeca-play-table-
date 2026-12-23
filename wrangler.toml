@@ -1,16 +1,24 @@
-# Cloudflare Workers static-assets delivery for pokeca-play-table.
-# The app is a static PWA; there is no Worker script. `wrangler deploy`
-# uploads the directory assembled by scripts/build-workers-dist.cjs.
-# Access restriction is applied separately with Cloudflare Zero Trust
-# Access on this Worker's workers.dev domain (see
-# docs/cloudflare-workers-migration.md). No secrets belong in this file;
-# deployment credentials come from GitHub Secrets (CLOUDFLARE_API_TOKEN /
-# CLOUDFLARE_ACCOUNT_ID) in .github/workflows/deploy-cloudflare-workers.yml.
+# Cloudflare Workers delivery for pokeca-play-table.
+# The app is a static PWA assembled into dist/ by
+# scripts/build-workers-dist.cjs. Every request first passes through the
+# password gate in worker/gate.js (run_worker_first); only requests with a
+# valid gate cookie reach the static assets.
+#
+# The gate password lives in the GATE_PASSWORD secret (Cloudflare
+# dashboard or `wrangler secret put GATE_PASSWORD`); it is never stored in
+# this repository. While the secret is unset the gate is disabled, so set
+# it immediately after the first gated deploy — see
+# docs/cloudflare-workers-migration.md. Deployment credentials come from
+# GitHub Secrets (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID) in
+# .github/workflows/deploy-cloudflare-workers.yml.
 name = "pokeca-play-table"
+main = "worker/gate.js"
 compatibility_date = "2025-12-23"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
 # Match the current GitHub Pages behaviour: unknown paths fall back to the
 # app shell. The PWA release check in sw.js still rejects an incomplete
 # delivery set, because every manifest file is hash-verified at install.
