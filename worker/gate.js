@@ -1,9 +1,15 @@
-// Password gate for the Cloudflare Workers delivery of pokeca-play-table.
+// Password gate for the Cloudflare delivery of pokeca-play-table.
 //
-// Every request passes through this Worker first (see wrangler.toml:
-// run_worker_first = true). Requests without a valid gate cookie never
-// reach the static assets, so the app files (HTML/JS/JSON) cannot be
-// fetched at all without the password.
+// The same source serves both deliveries:
+//  - Workers: wrangler.toml sets main = "worker/gate.js" with
+//    run_worker_first = true, so every request passes through this code
+//    before the static assets.
+//  - Pages: scripts/build-pages-dist.cjs copies this file to
+//    dist/_worker.js (Pages "advanced mode"), where it likewise runs in
+//    front of the static assets (env.ASSETS).
+// Requests without a valid gate cookie never reach the static assets, so
+// the app files (HTML/JS/JSON) cannot be fetched at all without the
+// password.
 //
 // The password itself lives in the GATE_PASSWORD secret (set with
 // `wrangler secret put GATE_PASSWORD` or in the Cloudflare dashboard);
@@ -52,6 +58,28 @@ function parseCookies(header) {
     if (name) cookies[name] = part.slice(eq + 1).trim();
   }
   return cookies;
+}
+
+function isNavigationRequest(request) {
+  if (request.method !== 'GET') return false;
+  const accept = request.headers.get('Accept') || '';
+  return request.headers.get('Sec-Fetch-Mode') === 'navigate' || accept.includes('text/html');
+}
+
+// Serve the app through the assets binding. The Workers delivery sets
+// not_found_handling = "single-page-application" in wrangler.toml, so its
+// ASSETS binding already falls back to index.html. The Cloudflare Pages
+// delivery (dist/_worker.js, advanced mode) has no such setting, so an
+// unknown navigation path would 404 there; fall back to the app shell for
+// navigations only, so real file misses still return their real status.
+async function serveAsset(request, env) {
+  const response = await env.ASSETS.fetch(request);
+  if (response.status !== 404 || !isNavigationRequest(request)) return response;
+  const url = new URL(request.url);
+  url.pathname = '/index.html';
+  url.search = '';
+  const shell = await env.ASSETS.fetch(new Request(url.href, { method: 'GET', headers: request.headers }));
+  return shell.status === 404 ? response : shell;
 }
 
 // Only same-origin absolute paths may be used as the post-login target.
@@ -119,7 +147,7 @@ export default {
 
     // Gate not configured yet: deliver as before (no lock). The migration
     // guide requires setting the secret right after the first gated deploy.
-    if (!password) return env.ASSETS.fetch(request);
+    if (!password) return serveAsset(request, env);
 
     const url = new URL(request.url);
     const expectedToken = await gateToken(password);
@@ -152,17 +180,13 @@ export default {
       return loginPage({ next: sanitizeNext(url.searchParams.get('next')), error: null });
     }
 
-    if (authenticated) return env.ASSETS.fetch(request);
+    if (authenticated) return serveAsset(request, env);
 
     // Not authenticated: page navigations go to the login form; everything
     // else (app files, data, service-worker release checks) is refused so
     // no app content leaks. A 401 here also makes the PWA release check
     // fail closed instead of caching the login page as an app file.
-    const accept = request.headers.get('Accept') || '';
-    const isNavigation =
-      request.method === 'GET' &&
-      (request.headers.get('Sec-Fetch-Mode') === 'navigate' || accept.includes('text/html'));
-    if (isNavigation) {
+    if (isNavigationRequest(request)) {
       const next = url.pathname + url.search;
       const loginUrl = new URL(LOGIN_PATH, url.origin);
       loginUrl.searchParams.set('next', next);
