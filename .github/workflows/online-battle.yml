@@ -25,6 +25,8 @@ on:
       - 'tests/test_online_battle_browser.py'
       - 'tests/test_online_realtime_browser.py'
       - 'tests/test_online_rtc_ui_browser.py'
+      - 'tests/test_online_rtc_disconnect_browser.py'
+      - 'tests/fake-rtc.js'
       - 'tests/test_online_string_entry_hidden_browser.py'
       - 'tests/test_optional_binary_choice_browser.py'
       - 'tests/test_setup_coin_overlay_browser.py'
@@ -85,6 +87,7 @@ jobs:
           python tests/test_online_battle_browser.py
           python tests/test_online_realtime_browser.py
           python tests/test_online_rtc_ui_browser.py
+          python tests/test_online_rtc_disconnect_browser.py
           python tests/test_deck_picker_images_browser.py
           python tests/test_online_deck_name_privacy_browser.py
           python tests/test_online_string_entry_hidden_browser.py
