@@ -208,8 +208,41 @@
     return {decks:[own,opponent]};
   }
 
+  function showPlan(){
+    $('opponent-plan')?.remove();
+    if(blindRandom||!opponentSelect.value||!chosen)return;
+    const box=document.createElement('details'),summary=document.createElement('summary');
+    box.id='opponent-plan';
+    summary.textContent='AIのデッキ解析を見る';
+    box.append(summary);
+    opponentCurrent.after(box);
+    box.addEventListener('toggle',()=>{
+      if(!box.open||box.children.length>1)return;
+      const row=(title,items)=>{
+        const p=document.createElement('p');
+        p.textContent=title+'　'+(items.filter(Boolean).join(' ／ ')||'なし');
+        box.append(p);
+      };
+      try{
+        const a=window.Pokeca.previewDeck(selectedManifest().decks[1].cards);
+        const fmt=r=>r&&r.name+'・'+r.move+'（'+(r.cost.join('')||'エネ不要')+'）'+r.condition;
+        row('主力',[fmt(a.primary)]);
+        row('第2の軸',[fmt(a.second)]);
+        row('序盤',a.goals);
+        row('代替候補',a.alternatives.map(fmt));
+        row('エネルギー',a.roles.filter(x=>x.energy).map(x=>x.name+'×'+x.count));
+        for(const role of ['補助','ドロー','検索','加速','妨害'])row(role,a.roles.filter(x=>x.roles.includes(role)).map(x=>x.name+'×'+x.count));
+        row('連携',a.links);
+        row('構成上の攻撃候補（場の条件は別途判定）',a.routes.map(fmt));
+        row('候補外',a.excluded);
+        row('未解析・一部のみ判定',a.unknown);
+      }catch(e){row('解析できません',[e.message]);}
+    });
+  }
+
   function syncOpponentRows() {
     if (validationUI) return;
+    showPlan();
     opponentList.hidden=blindRandom;
     opponentRandom.setAttribute('aria-pressed',String(blindRandom));
     opponentRandom.textContent=blindRandom?'デッキを手動で選ぶ':'⤨ ランダム選択';

@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "run": "51191794231",
+  "base": "1ecfe3dd0966bb0ae42609c5d5a540d34f057bf2",
+  "standard": {
+    "results": "WLLWWLLWLWWLWLLWLWLWWLLWLWLWWLLWWLLWWLLWWLWLLWWL",
+    "errors": [],
+    "counts": [
+      24,
+      24,
+      0
+    ],
+    "p95MainThenNew": [
+      441.854,
+      447.882
+    ],
+    "samples": [
+      1650,
+      1651
+    ]
+  },
+  "pro": {
+    "results": "WLWLWLLWLWWLWLWLLWWLLWLWLWWLWLLWLWWLLWLWWLWLLWLW",
+    "errors": [],
+    "counts": [
+      24,
+      24,
+      0
+    ],
+    "p95MainThenNew": [
+      589.673,
+      588.157
+    ],
+    "samples": [
+      1703,
+      1699
+    ]
+  }
+}
