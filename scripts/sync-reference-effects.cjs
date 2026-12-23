@@ -123,6 +123,7 @@ replaceOnceOrPresent("chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTa
 replaceOnceOrPresent("chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,","chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,");
 replaceOnceOrPresent("getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,","getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,");
 replaceOnceOrPresent("applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,","applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,printedDamageEstimate:req('pokeca_ai_strategy').printedDamageEstimate,");
+if(!bundle.includes('previewDeck:'))bundle=bundle.replace('window.Pokeca={',"window.Pokeca={previewDeck:req('pokeca_ai_strategy').previewDeck,");
 if(!bundle.slice(bundle.lastIndexOf('window.Pokeca={')).includes('getStrategicDecisionReceipt:'))throw Error('STRATEGIC_RECEIPT_BROWSER_EXPORT_MISSING');
 replaceOnceOrPresent(
  "blocked=R.blockers(snapshot,playerId),legal=require('./pokeca_ai_port').getLegalActions(snapshot,playerId);if(blocked.length&&legal.actions.every(a=>a.type==='end_turn'))",
