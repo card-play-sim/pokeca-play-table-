@@ -6,6 +6,10 @@ async options => {
   const row=manifest.decks[0].cards.find(card=>card.name==='ハイパーボール');
   Object.assign(row,{name:'ポケギア3.0',category:'item',referenceOfficialCardId:'46199'});
  }
+ if(options.stadiumPrint){
+  const row=manifest.decks[0].cards.find(c=>c.category==='stadium');
+  Object.assign(row,{name:options.stadiumPrint.name,referenceOfficialCardId:options.stadiumPrint.id});
+ }
  if(options.stadiumHalves){
   const rows=manifest.decks[0].cards,at=rows.findIndex(c=>c.name==='メガガルーラex');
   rows.splice(at,1,...['left','right'].map(referenceCombinedHalf=>({name:'伝説の溶岩洞',category:'stadium',count:2,referenceOfficialCardId:'50411',referenceCombinedHalf})));
@@ -28,6 +32,7 @@ async options => {
    // Match the engine's HERO_CAPE maximum-HP invariant in this controlled fixture.
    target.hp+=target.tools.filter(c=>c.name==='ヒーローマント').length*100;
   }
+  if(options.stadiumPrint&&i===0){g.stadium=take(i,options.stadiumPrint.name);g.stadiumOwner=p.id;}
   if(options.stadiumOnField&&i===0){
    const pull=half=>{const at=pools[i].findIndex(c=>c.validationReference?.combinedHalf===half);if(at<0)throw Error('STADIUM_HALF_MISSING');return pools[i].splice(at,1)[0];};
    g.stadium=pull('right');g.referenceStadiumPair=pull('left');g.stadiumOwner=p.id;
@@ -39,6 +44,7 @@ async options => {
   p.prizes=options.prizes?.[i]??6;p.prizeCards=pools[i].splice(0,p.prizes);p.deck=pools[i];
  });
  if(options.damage)for(const [i,n] of Object.entries(options.damage))g.players[Number(i)].active.damage=n;
+ if(options.benchDamage)for(const [i,rows] of Object.entries(options.benchDamage))for(const [j,n] of Object.entries(rows))g.players[Number(i)].bench[Number(j)].damage=n;
  if(options.topSupporterSearch){
   const you=g.players[0],supporters=you.deck.filter(card=>card.cardType==='SUPPORTER');
   const others=you.deck.filter(card=>card.cardType!=='SUPPORTER');
