@@ -7,7 +7,7 @@
 // read a singular `.type` field that real data never has, so both
 // estimates silently used face-value damage.
 const assert = require('node:assert/strict');
-const { applyWeaknessResistance, bestReplyHit, preserveItemLockAttack } = require('../engine/pokeca_ai_strategy.cjs');
+const { applyWeaknessResistance, estimateDamageAgainst, bestReplyHit, preserveItemLockAttack } = require('../engine/pokeca_ai_strategy.cjs');
 
 let checks = 0;
 
@@ -92,5 +92,108 @@ const frailEnemy = { ...enemyBase, hp: 35 };
 assert.equal(lockChoice({ ...frailEnemy, resistance: { types: ['超'], value: '－30' } }, promoted(40)), lockAction); checks++;
 // The same 40 printed without resistance KOs -> abandon the lock.
 assert.equal(lockChoice(frailEnemy, promoted(40)), retreatAction); checks++;
+
+// --- Exceptions: the fallback estimates must mirror the engine preview,
+// not just the printed weakness/resistance. ---
+const plainRuntime = { record: c => c };
+const estState = (attackerCard, defenderCard, extras = {}) => ({ turnNumber: extras.turnNumber ?? 3, players: [
+  { id: 'atk-side', prizes: 6, active: attackerCard, bench: extras.attackerBench || [], hand: [] },
+  { id: 'def-side', prizes: 6, active: defenderCard, bench: extras.defenderBench || [], hand: [] },
+] });
+let estSeq = 0;
+const estAttacker = (types, extra = {}) => { const n = ++estSeq; return { id: 'ea' + n, name: 'ea' + n, types, hp: 200, damage: 0, energyCards: [], attacks: [], ...extra }; };
+const estDefender = (extra = {}) => { const n = ++estSeq; return { id: 'ed' + n, name: 'ed' + n, types: ['無色'], hp: 300, damage: 0, energyCards: [], attacks: [], ...extra }; };
+
+// "Do not calculate weakness/resistance" attack (e.g. Buchiyaburu, 140):
+// stays 140 against both a weakness and a resistance defender.
+{
+  const atk = estAttacker(['闘']);
+  const weakDef = estDefender({ weakness: { types: ['闘'], value: '×2' } });
+  const resDef = estDefender({ resistance: { types: ['闘'], value: '－30' } });
+  const skipBoth = { plan: { mechanic: 'VANILLA_DAMAGE', skipWeakness: true, skipResistance: true } };
+  assert.equal(estimateDamageAgainst(estState(atk, weakDef), atk, weakDef, skipBoth, 140, plainRuntime), 140); checks++;
+  assert.equal(estimateDamageAgainst(estState(atk, resDef), atk, resDef, skipBoth, 140, plainRuntime), 140); checks++;
+  const ignoreDefense = { plan: { mechanic: 'ATTACK_SPREAD_DAMAGE', ignoreDefense: true } };
+  assert.equal(estimateDamageAgainst(estState(atk, weakDef), atk, weakDef, ignoreDefense, 140, plainRuntime), 140); checks++;
+}
+// "Do not calculate resistance only" attack (e.g. Buster Swing, 130):
+// resistance is skipped, weakness still applies.
+{
+  const atk = estAttacker(['闘']);
+  const weakDef = estDefender({ weakness: { types: ['闘'], value: '×2' } });
+  const resDef = estDefender({ resistance: { types: ['闘'], value: '－30' } });
+  const skipRes = { plan: { mechanic: 'VANILLA_DAMAGE', skipResistance: true } };
+  assert.equal(estimateDamageAgainst(estState(atk, resDef), atk, resDef, skipRes, 130, plainRuntime), 130); checks++;
+  assert.equal(estimateDamageAgainst(estState(atk, weakDef), atk, weakDef, skipRes, 130, plainRuntime), 260); checks++;
+}
+// Temporary weakness replacement: applies while it lasts, not after.
+{
+  const atk = estAttacker(['雷']);
+  const def = estDefender({ weakness: { types: ['闘'], value: '×2' }, referenceTemporaryWeakness: { type: '雷', through: 5 } });
+  assert.equal(estimateDamageAgainst(estState(atk, def, { turnNumber: 3 }), atk, def, { plan: {} }, 50, plainRuntime), 100); checks++;
+  assert.equal(estimateDamageAgainst(estState(atk, def, { turnNumber: 7 }), atk, def, { plan: {} }, 50, plainRuntime), 50); checks++;
+}
+// Temporary weakness removal: no weakness on that turn only.
+{
+  const atk = estAttacker(['炎']);
+  const def = estDefender({ weakness: { types: ['炎'], value: '×2' }, referenceNoWeaknessTurn: 4 });
+  assert.equal(estimateDamageAgainst(estState(atk, def, { turnNumber: 4 }), atk, def, { plan: {} }, 70, plainRuntime), 70); checks++;
+  assert.equal(estimateDamageAgainst(estState(atk, def, { turnNumber: 6 }), atk, def, { plan: {} }, 70, plainRuntime), 140); checks++;
+}
+// Weakness multiplier ability (x3 while the partner is on the holder's field).
+{
+  const atk = estAttacker(['闘']);
+  const def = estDefender({ weakness: { types: ['闘'], value: '×2' } });
+  const holder = { id: 'h', name: 'holder', types: ['草'], hp: 100, damage: 0, energyCards: [],
+    abilities: [{ plan: { mechanic: 'PASSIVE_WEAKNESS_MULTIPLIER', partnerName: 'バルビート', multiplier: 3 } }] };
+  const partner = { id: 'p', name: 'バルビート', types: ['草'], hp: 100, damage: 0, energyCards: [] };
+  assert.equal(estimateDamageAgainst(estState(atk, def, { attackerBench: [holder, partner] }), atk, def, { plan: {} }, 40, plainRuntime), 120); checks++;
+  assert.equal(estimateDamageAgainst(estState(atk, def, { attackerBench: [holder] }), atk, def, { plan: {} }, 40, plainRuntime), 80); checks++;
+}
+// Attacker Ability ignoring resistance: resistance skipped, weakness kept.
+// The same Ability without ignoreResistance keeps resistance.
+{
+  const resDef = estDefender({ resistance: { types: ['闘'], value: '－30' } });
+  const weakDef = estDefender({ weakness: { types: ['闘'], value: '×2' } });
+  const atkIgnore = estAttacker(['闘'], { abilities: [{ plan: { mechanic: 'PASSIVE_IGNORE_ACTIVE_DEFENSE', ignoreResistance: true } }] });
+  const atkEffectsOnly = estAttacker(['闘'], { abilities: [{ plan: { mechanic: 'PASSIVE_IGNORE_ACTIVE_DEFENSE' } }] });
+  assert.equal(estimateDamageAgainst(estState(atkIgnore, resDef), atkIgnore, resDef, { plan: {} }, 250, plainRuntime), 250); checks++;
+  assert.equal(estimateDamageAgainst(estState(atkIgnore, weakDef), atkIgnore, weakDef, { plan: {} }, 100, plainRuntime), 200); checks++;
+  assert.equal(estimateDamageAgainst(estState(atkEffectsOnly, resDef), atkEffectsOnly, resDef, { plan: {} }, 250, plainRuntime), 220); checks++;
+}
+// Fairy Zone style grant: a Dragon defender with no printed weakness is
+// weak to Psychic while the granting Ability is on the attacker's field.
+{
+  const atk = estAttacker(['超']);
+  const dragon = estDefender({ types: ['竜'] });
+  const fairy = { id: 'f', name: 'fairy', types: ['超'], hp: 100, damage: 0, energyCards: [],
+    abilities: [{ plan: { mechanic: 'FAIRY_ZONE' } }] };
+  assert.equal(estimateDamageAgainst(estState(atk, dragon, { attackerBench: [fairy] }), atk, dragon, { plan: {} }, 50, plainRuntime), 100); checks++;
+  assert.equal(estimateDamageAgainst(estState(atk, dragon), atk, dragon, { plan: {} }, 50, plainRuntime), 50); checks++;
+}
+
+// --- bestReplyHit integration: an omitted selection attack whose plan
+// says "do not calculate" must be priced at face value (140), not at the
+// weakness-doubled 280 or the resistance-reduced 110. ---
+{
+  const skipAttacker = { id: 'atk', types: ['闘'], hp: 200, damage: 0, energyCards: [e('闘')],
+    attacks: [{ damage: '140', cost: ['闘'], text: '', plan: { mechanic: 'VANILLA_DAMAGE', skipWeakness: true, skipResistance: true } }] };
+  const stateFor = defender => ({ turnPlayer: 'you', turnNumber: 3, players: [
+    { id: 'opp', prizes: 6, active: skipAttacker, bench: [], hand: [] },
+    { id: 'you', prizes: 6, active: defender, bench: [], hand: [] },
+  ] });
+  const weakDef = { ...baseDefender, weakness: { types: ['闘'], value: '×2' } };
+  const resDef = { ...baseDefender, resistance: { types: ['闘'], value: '－30' } };
+  assert.equal(bestReplyHit(stateFor(weakDef), 'opp', weakDef, omitRuntime).damage, 140); checks++;
+  assert.equal(bestReplyHit(stateFor(resDef), 'opp', resDef, omitRuntime).damage, 140); checks++;
+}
+
+// --- preserveItemLockAttack integration: a promoted attack that does not
+// calculate weakness must not be credited with the doubled damage, so a
+// 30-damage skip attack keeps the lock where the plain 30 became 60. ---
+{
+  const skipPromoted = { ...promoted(30), attacks: [{ damage: 30, cost: ['超'], plan: { mechanic: 'VANILLA_DAMAGE', skipWeakness: true, skipResistance: true } }] };
+  assert.equal(lockChoice({ ...enemyBase, weakness: { types: ['超'], value: '×2' } }, skipPromoted), lockAction); checks++;
+}
 
 console.log('AI fallback estimate weakness/resistance tests passed:', checks, 'assertions');

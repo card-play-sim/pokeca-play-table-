@@ -10642,12 +10642,83 @@ function exchangeWithPlan(g, actor, hit, move, runtime, budget) {
 // { types: [...], value: '×2' | '－30' } (same shape the baseline policy
 // reader uses). Fallback printed-damage estimates must apply them exactly
 // like the canonical preview, or they price every hit at face value.
+function applyWeaknessResistanceValues(damage, weakness, resistance, types, multiplier = 2) {
+  if (!Array.isArray(types)) return damage;
+  if (weakness?.types?.some(t => types.includes(t)) && weakness.value === '×2') damage *= multiplier;
+  if (resistance?.types?.some(t => types.includes(t)))
+    damage = Math.max(0, damage + (Number(String(resistance.value).replace('－', '-')) || 0));
+  return damage;
+}
 function applyWeaknessResistance(damage, defender, types) {
   if (!defender || !Array.isArray(types)) return damage;
-  if (defender.weakness?.types?.some(t => types.includes(t)) && defender.weakness.value === '×2') damage *= 2;
-  if (defender.resistance?.types?.some(t => types.includes(t)))
-    damage = Math.max(0, damage + (Number(String(defender.resistance.value).replace('－', '-')) || 0));
-  return damage;
+  return applyWeaknessResistanceValues(damage, defender.weakness, defender.resistance, types);
+}
+
+function effectiveTypesOf(state, card, runtime) {
+  try {
+    const types = typeof runtime?.effectiveTypes === 'function' ? runtime.effectiveTypes(state, card) : null;
+    if (Array.isArray(types) && types.length) return types;
+  } catch { /* fall back to the printed types */ }
+  return card?.types || [];
+}
+
+// Mirror of the engine's weaknessMultiplier: a PASSIVE_WEAKNESS_MULTIPLIER
+// ability anywhere in play (partner on the holder's field) raises the
+// multiplier for the defending Active Pokemon (e.g. ×2 -> ×3).
+function weaknessMultiplierEstimate(state, defender, runtime) {
+  const owner = state?.players?.find(side => field(side).includes(defender));
+  if (!owner || owner.active !== defender) return 2;
+  for (const side of state.players)
+    for (const holder of field(side))
+      for (const plan of cardPlans(holder, runtime))
+        if (plan?.mechanic === 'PASSIVE_WEAKNESS_MULTIPLIER' && Number.isFinite(plan.multiplier) &&
+          field(side).some(c => (c.name || c.species) === plan.partnerName)) return plan.multiplier;
+  return 2;
+}
+
+// Price a printed-damage fallback estimate against the defending Active
+// Pokemon with the same weakness/resistance exceptions the canonical
+// engine preview applies, so the two fallback estimates cannot drift from
+// the engine again:
+// - the attack plan's own "do not calculate weakness/resistance" flags
+//   (skipWeakness / skipResistance / ignoreDefense);
+// - an attacker Ability that ignores the defender's effects
+//   (PASSIVE_IGNORE_ACTIVE_DEFENSE), which also suppresses in-play
+//   weakness changes and, when its plan says so, resistance;
+// - weakness as it stands in this battle, not just as printed: a Fairy
+//   Zone style grant, a temporary weakness replacement, a temporary
+//   weakness removal, and a weakness multiplier ability.
+function estimateDamageAgainst(state, attacker, defender, attack, baseDamage, runtime) {
+  if (!defender || !Number.isFinite(baseDamage)) return baseDamage;
+  const plan = attack?.plan || {};
+  let skipWeakness = plan.skipWeakness === true || plan.ignoreDefense === true;
+  let skipResistance = plan.skipResistance === true || plan.ignoreDefense === true;
+  const bypass = cardPlans(attacker, runtime).filter(p => p?.mechanic === 'PASSIVE_IGNORE_ACTIVE_DEFENSE');
+  const ignore = plan.ignore === true || plan.mechanic === 'IGNORE_DEFENDER_EFFECTS' || bypass.length > 0;
+  if (bypass.some(p => p.ignoreResistance)) skipResistance = true;
+  const types = effectiveTypesOf(state, attacker, runtime);
+  let weakness = defender.weakness ?? null, resistance = defender.resistance ?? null;
+  if (weakness === null || resistance === null) {
+    try {
+      const facts = runtime?.record?.(defender)?.facts;
+      if (weakness === null) weakness = facts?.weakness ?? null;
+      if (resistance === null) resistance = facts?.resistance ?? null;
+    } catch { /* keep the printed card fields */ }
+  }
+  if (!ignore) {
+    const attackerSide = state?.players?.find(side => field(side).includes(attacker));
+    if (types.includes('超') && effectiveTypesOf(state, defender, runtime).includes('竜') &&
+      attackerSide && field(attackerSide).some(c => cardPlans(c, runtime).some(p => p?.mechanic === 'FAIRY_ZONE')))
+      weakness = { types: ['超'], value: '×2' };
+    const changed = defender.referenceTemporaryWeakness;
+    if (changed && Number.isFinite(changed.through) && Number.isFinite(state?.turnNumber) && changed.through >= state.turnNumber)
+      weakness = { types: [changed.type], value: '×2' };
+    if (Number.isFinite(state?.turnNumber) && defender.referenceNoWeaknessTurn === state.turnNumber) weakness = null;
+  }
+  const multiplier = !skipWeakness && weakness?.types?.some(t => types.includes(t)) && weakness.value === '×2'
+    ? weaknessMultiplierEstimate(state, defender, runtime) : 2;
+  return applyWeaknessResistanceValues(baseDamage,
+    skipWeakness ? null : weakness, skipResistance ? null : resistance, types, multiplier);
 }
 
 // Best public attack a side can answer with. previewAIOptions omits attacks
@@ -10675,14 +10746,13 @@ function bestReplyHit(state, attackerId, defenderActive, runtime) {
     // whose estimate could beat the previewed best need the (expensive)
     // legality check through pokemonActions/preflight.
     const units = runtime.energyUnits(side.active);
-    const types = side.active.types || [];
     let unseenBest = null;
     for (const [attackIndex, attack] of cardAttacks(side.active, runtime).entries()) {
       if (seen.has(attackIndex) || !Array.isArray(attack.cost)) continue;
       if (attackMissing(attack.cost, units) > 0) continue;
       const estimate = printedDamageEstimate(attack);
       if (!estimate.damage) continue;
-      const damage = applyWeaknessResistance(estimate.damage, defenderActive, types);
+      const damage = estimateDamageAgainst(state, side.active, defenderActive, attack, estimate.damage, runtime);
       const exact = estimate.kind === 'fixed' && !(attack.text || '').includes('コイン');
       const hit = { damage, exact, prizes: damage >= hp(defenderActive) ? prizes(defenderActive) : 0 };
       if (attackReward(hit, defenderActive, side.prizes) > attackReward(best, defenderActive, side.prizes)
@@ -14238,8 +14308,7 @@ function preserveItemLockAttack(input,normal,runtime,expired){
    if(!attack||!Array.isArray(attack.cost)||attackMissing(attack.cost,runtime.energyUnits(active))>0)continue;
    const estimate=printedDamageEstimate(attack);
    if(!estimate.damage)continue;
-   const types=active.types||[];
-   let damage=applyWeaknessResistance(estimate.damage,enemy.active,types);
+   let damage=estimateDamageAgainst(next,active,enemy.active,attack,estimate.damage,runtime);
    hit={damage,exact:estimate.kind==='fixed'&&!(attack.text||'').includes('コイン'),prizes:damage>=hp(enemy.active)?prizes(enemy.active):0};
   }
   const result=runtime.previewAITerminal(next,actor,o.action);
@@ -14522,7 +14591,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  };
 }
 
-module.exports = { applyWeaknessResistance, previewDeck, analyzeDeck, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
 
 },"pokeca_online_battle":function(require,module,exports){
