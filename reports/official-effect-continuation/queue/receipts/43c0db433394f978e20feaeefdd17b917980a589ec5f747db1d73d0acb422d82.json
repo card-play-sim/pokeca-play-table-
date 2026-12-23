@@ -1,8 +1,8 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_B3F68F4CF51BD822:72ab0e8070268d3d8ce04789287be71432c82afcf95869377c6c54e5435d252d",
   "taskFingerprint": "72ab0e8070268d3d8ce04789287be71432c82afcf95869377c6c54e5435d252d",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "78cbf9a2-c877-4e1c-92be-fd720a574bf3",
+  "executionFingerprint": "a137d2d76a0bce6bb08246f1c12b6356be7c0eb91f9151281690747590cb0a57",
+  "attemptId": "d20ed572-d1de-4629-a64c-b91a57343ba6",
   "status": "SUCCEEDED",
   "result": {
     "status": "SUCCEEDED",
@@ -55,5 +55,5 @@
       }
     ]
   },
-  "checksum": "dd30f5f4579dc287cbd139c3f5fe047cd439d388b16dc7254f106031694dea13"
+  "checksum": "cbf191a22309b7876c54951f90963c323bf50d58ea99c31dbe1c871c801c3ece"
 }
