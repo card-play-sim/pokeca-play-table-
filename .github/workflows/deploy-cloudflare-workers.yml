@@ -23,9 +23,32 @@ jobs:
         run: node scripts/build-pwa-release.cjs --check
       - name: Build and verify Workers delivery set
         run: node scripts/build-workers-dist.cjs
+      # wrangler must be v4: v3 does not understand
+      # `run_worker_first` in wrangler.toml and silently deploys with
+      # assets-first routing, which lets every existing app file bypass
+      # the password gate (only the login path and 404s reach the Worker).
+      # That is exactly the failure this workflow once shipped; the smoke
+      # check below and tests/workers-gate.test.cjs both guard it.
       - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+      # Release gate: with GATE_PASSWORD set, an unauthenticated fetch of
+      # an existing app file must be refused (401) and the login page must
+      # answer. If the gate is ever bypassed again (routing regression,
+      # secret lost), this fails loudly instead of leaving the site open.
+      - name: Smoke-check the password gate
+        run: |
+          base="https://pokeca-play-table.kg102090.workers.dev"
+          for i in 1 2 3 4 5 6; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$base/sw.js" || true)"
+            [ "$code" = "401" ] && break
+            sleep 10
+          done
+          echo "GET /sw.js without cookie -> $code (expected 401)"
+          [ "$code" = "401" ]
+          login_code="$(curl -s -o /dev/null -w '%{http_code}' "$base/__gate/login")"
+          echo "GET /__gate/login -> $login_code (expected 200)"
+          [ "$login_code" = "200" ]
