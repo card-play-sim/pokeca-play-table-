@@ -1,0 +1,31 @@
+name: Deploy Play Table to Cloudflare Workers
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-workers
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Release gate: the PWA manifest in sw.js must match the sources,
+      # and the assembled delivery set must contain every manifest file
+      # with a matching hash (the same check the app runs on update).
+      - name: Check PWA release consistency
+        run: node scripts/build-pwa-release.cjs --check
+      - name: Build and verify Workers delivery set
+        run: node scripts/build-workers-dist.cjs
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
