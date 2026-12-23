@@ -1,0 +1,25 @@
+name: PR507 isolated control
+on:
+  push:
+    branches: [diagnostics/pr507-control014-1223]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [53dc76b97a0835c4fd029c2020e6eb11def1927f, 1ecfe3dd0966bb0ae42609c5d5a540d34f057bf2]
+        trial: [1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.5
+      - run: |
+          sha256sum tests/control-014-shared-effects.test.cjs
+          /usr/bin/time -f 'ELAPSED %e USER %U EXIT %x' node tests/control-014-shared-effects.test.cjs
