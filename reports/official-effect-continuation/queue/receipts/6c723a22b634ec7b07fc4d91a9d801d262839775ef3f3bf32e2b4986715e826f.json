@@ -1,20 +1,30 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_48ED6D0AE29CAE84:f288c4086b8a3f1b6fbe2813a2964356d543c5f46620999a7e40908c8eed1b05",
   "taskFingerprint": "f288c4086b8a3f1b6fbe2813a2964356d543c5f46620999a7e40908c8eed1b05",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "b4f60d47-1ef7-4f58-86f2-c68a65dcaf14",
-  "status": "BLOCKED",
+  "executionFingerprint": "a1a55e076a254d8bd6ee0d1eaa780d5f3f6813d8d63f7db391a8734f1fb75514",
+  "attemptId": "61d54308-f202-405b-9aea-cc12a691e2d0",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45406:attack:ぱちぱちチャージ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "COIN_POST_SELECTION",
+        "commands": [
+          "COIN_FLIP",
+          "ATTACH_ENERGY"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "196b1e168e9d530fde4987b4cdc610c30c5914d4005f957548bd4ec80ad67289"
+  "checksum": "35b8356769d9f07d45008217e09a4b6ce6629e61daf905ad4a03629c42e091a5"
 }
