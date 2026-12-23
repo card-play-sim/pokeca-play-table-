@@ -10428,6 +10428,18 @@ function exchangeWithPlan(g, actor, hit, move, runtime, budget) {
   return base+attackPlanBonus(g,actor,move,runtime)+lineWeight()*alignment;
 }
 
+// Weakness/resistance on a card use the catalog shape
+// { types: [...], value: '×2' | '－30' } (same shape the baseline policy
+// reader uses). Fallback printed-damage estimates must apply them exactly
+// like the canonical preview, or they price every hit at face value.
+function applyWeaknessResistance(damage, defender, types) {
+  if (!defender || !Array.isArray(types)) return damage;
+  if (defender.weakness?.types?.some(t => types.includes(t)) && defender.weakness.value === '×2') damage *= 2;
+  if (defender.resistance?.types?.some(t => types.includes(t)))
+    damage = Math.max(0, damage + (Number(String(defender.resistance.value).replace('－', '-')) || 0));
+  return damage;
+}
+
 // Best public attack a side can answer with. previewAIOptions omits attacks
 // that need a selection (for example allocating damage counters), which
 // would make a 200-damage reply invisible; fall back to the printed damage
@@ -10460,9 +10472,7 @@ function bestReplyHit(state, attackerId, defenderActive, runtime) {
       if (attackMissing(attack.cost, units) > 0) continue;
       const estimate = printedDamageEstimate(attack);
       if (!estimate.damage) continue;
-      let damage = estimate.damage;
-      if (defenderActive.weakness?.type && types.includes(defenderActive.weakness.type)) damage *= 2;
-      if (defenderActive.resistance?.type && types.includes(defenderActive.resistance.type)) damage = Math.max(0, damage - 30);
+      const damage = applyWeaknessResistance(estimate.damage, defenderActive, types);
       const exact = estimate.kind === 'fixed' && !(attack.text || '').includes('コイン');
       const hit = { damage, exact, prizes: damage >= hp(defenderActive) ? prizes(defenderActive) : 0 };
       if (attackReward(hit, defenderActive, side.prizes) > attackReward(best, defenderActive, side.prizes)
@@ -14017,10 +14027,8 @@ function preserveItemLockAttack(input,normal,runtime,expired){
    if(!attack||!Array.isArray(attack.cost)||attackMissing(attack.cost,runtime.energyUnits(active))>0)continue;
    const estimate=printedDamageEstimate(attack);
    if(!estimate.damage)continue;
-   let damage=estimate.damage;
    const types=active.types||[];
-   if(enemy.active.weakness?.type&&types.includes(enemy.active.weakness.type))damage*=2;
-   if(enemy.active.resistance?.type&&types.includes(enemy.active.resistance.type))damage=Math.max(0,damage-30);
+   let damage=applyWeaknessResistance(estimate.damage,enemy.active,types);
    hit={damage,exact:estimate.kind==='fixed'&&!(attack.text||'').includes('コイン'),prizes:damage>=hp(enemy.active)?prizes(enemy.active):0};
   }
   const result=runtime.previewAITerminal(next,actor,o.action);
@@ -14294,7 +14302,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  };
 }
 
-module.exports = { rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+module.exports = { applyWeaknessResistance, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
 
 },"pokeca_online_battle":function(require,module,exports){
