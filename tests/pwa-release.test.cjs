@@ -22,6 +22,29 @@ async function worker({bad=false}={}){
 }
 (async()=>{await worker({bad:true});await worker();console.log('PASS atomic byte-verified PWA install, stale CDN rejection, navigation pinning and scoped cache cleanup');})().catch(e=>{console.error(e);process.exitCode=1});
 
+// Regression: on hosts that answer page URLs with a redirect (Cloudflare
+// Pages/Workers send /index.html -> / and /deck-builder.html ->
+// /deck-builder), the install fetch follows the redirect. A cached response
+// that went through a redirect is rejected by the browser when a service
+// worker replays it to a navigation (ERR_FAILED), so the installed app can
+// no longer open. The worker must cache and serve rebuilt responses whose
+// redirected flag is false.
+async function redirectedHostWorker(){
+ const handlers={},storage=new Map();
+ const caches={keys:async()=>[...storage.keys()],delete:async k=>storage.delete(k),open:async k=>{if(!storage.has(k))storage.set(k,new Map());return {put:async(u,r)=>storage.get(k).set(u,r),match:async u=>storage.get(k).get(u)}}};
+ const self={registration:{scope:'https://example.test/app/'},location:{origin:'https://example.test'},clients:{claim:async()=>{}},skipWaiting:async()=>{},addEventListener:(k,f)=>handlers[k]=f};
+ const context={self,caches,URL,Response,crypto:crypto.webcrypto,Uint8Array,Map,fetch:async url=>{const path=new URL(url).pathname.replace('/app/','')||'index.html';const res=new Response(fs.readFileSync(path));Object.defineProperty(res,'redirected',{value:true});return res;}};
+ vm.runInNewContext(fs.readFileSync('sw.js','utf8'),context);
+ let promise;handlers.install({waitUntil:p=>promise=p});await promise;
+ handlers.activate({waitUntil:p=>promise=p});await promise;
+ let answer;handlers.fetch({request:{method:'GET',url:'https://example.test/app/',mode:'navigate'},respondWith:p=>answer=p});
+ const shell=await answer;assert.equal(shell.redirected,false,'shell navigation response must not be a redirected response');assert((await shell.text()).includes('固定デッキ対戦'));
+ let answer2;handlers.fetch({request:{method:'GET',url:'https://example.test/app/deck-builder.html',mode:'navigate'},respondWith:p=>answer2=p});
+ const editor=await answer2;assert.equal(editor.redirected,false,'subpage navigation response must not be a redirected response');assert((await editor.text()).length>0);
+ console.log('PASS redirected host responses are rebuilt before caching and serving');
+}
+redirectedHostWorker().catch(e=>{console.error(e);process.exitCode=1});
+
 async function updateClient(){
  const handlers={},timers=[],events=[];let fail=true,controllerBuild=BUILD,appended=false;
  const node={textContent:'',setAttribute(){}},doc={body:{append(el){assert.equal(el,node);events.push('notice-outside-grid');appended=true;}},querySelector:()=>({content:BUILD}),getElementById:id=>id==='app'?{prepend(){throw Error('UPDATE_NOTICE_MUST_NOT_SHIFT_GRID')}}:id==='app-update-status'&&appended?node:null,createElement:()=>node,addEventListener(){}};
