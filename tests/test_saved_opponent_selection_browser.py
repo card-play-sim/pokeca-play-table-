@@ -156,6 +156,13 @@ async def main():
   assert await start.is_enabled()
   assert '相手の60枚デッキ' in await page.locator('#deck-home-match-status').inner_text()
   assert '相手の60枚デッキ' in await page.locator('#deck-home-opponent-current').inner_text()
+  plan=page.locator('#opponent-plan')
+  await plan.locator(':scope > summary').tap()
+  await plan.locator('[data-effect-category="parsed"]').wait_for(state='visible')
+  assert '解析済み' in await plan.locator('[data-effect-category="parsed"] > summary').inner_text()
+  assert '対戦中に判定' in await plan.locator('[data-effect-category="conditional"] > summary').inner_text()
+  assert '理由別' in await plan.locator('[data-effect-category="unknown"] > summary').inner_text()
+  await plan.locator(':scope > summary').tap()
   original_viewport=page.viewport_size
   await page.set_viewport_size({'width':320,'height':568})
   assert await modal.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
@@ -167,6 +174,7 @@ async def main():
   await page.screenshot(path=str(ROOT/'artifacts/saved-opponent-selection-ui.png'))
   await random_picker.tap()
   assert await picker.input_value()=='' and await start.is_enabled()
+  assert await page.locator('#opponent-plan').count()==0
   assert await page.locator('#deck-home-opponent-list').is_hidden()
   # At the actual confirmation only, force the last eligible index, then
   # restore randomness before engine setup. The invalid last deck is excluded.
