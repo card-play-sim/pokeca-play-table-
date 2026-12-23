@@ -1,0 +1,22 @@
+name: Offline inputs
+on:
+  push:
+    branches: [diagnostics/pr507-control014-1223]
+    paths: ['.github/workflows/pr507-source.yml']
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 53dc76b97a0835c4fd029c2020e6eb11def1927f
+          persist-credentials: false
+      - run: |
+          git archive --format=tar.gz -o offline.tar.gz HEAD ui/engine.bundle.js scripts engine tests/fixtures tests/control-014-shared-effects.test.cjs tests/test-generic-official-ability-draw.cjs data/effect-extensions data/fixed-test-decks.json data/reference-effects
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline
+          path: offline.tar.gz
+          retention-days: 1
