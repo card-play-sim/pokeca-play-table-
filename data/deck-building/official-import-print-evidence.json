@@ -7329,6 +7329,53 @@
       "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/048246_E_IGUNISSHIXYONENERUGI.jpg",
       "basicEnergy": false,
       "aceSpec": false
+    },
+    {
+      "officialCardId": "46944",
+      "name": "ノコッチ",
+      "category": "pokemon",
+      "set": "SV8a",
+      "cardNumber": "129/187",
+      "regulationMark": "H",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46944",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046944_P_NOKOTCHI.jpg",
+      "pokemonStage": "たね"
+    },
+    {
+      "officialCardId": "46960",
+      "name": "夜のタンカ",
+      "category": "goods",
+      "set": "SV8a",
+      "cardNumber": "151/187",
+      "regulationMark": "H",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46960",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046960_T_YORUNOTANKA.jpg",
+      "basicEnergy": false,
+      "aceSpec": false
+    },
+    {
+      "officialCardId": "50970",
+      "name": "ふうせん",
+      "category": "tool",
+      "set": "M-P",
+      "cardNumber": "081/M-P",
+      "regulationMark": "I",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50970",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050970_T_FUUSEN.jpg",
+      "basicEnergy": false,
+      "aceSpec": false
+    },
+    {
+      "officialCardId": "50972",
+      "name": "タケシのスカウト",
+      "category": "support",
+      "set": "M-P",
+      "cardNumber": "083/M-P",
+      "regulationMark": "I",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50972",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050972_T_TAKESHINOSUKAUTO.jpg",
+      "basicEnergy": false,
+      "aceSpec": false
     }
   ]
 }
