@@ -7,7 +7,7 @@
 // single-page-application fallback), proving that:
 //  - app files are refused without the gate cookie and navigations are
 //    sent to the login form, exactly like the Workers delivery;
-//  - after login, the PWA release check (all 51 manifest files, hashed)
+//  - after login, the PWA release check (all 53 manifest files, hashed)
 //    passes through the gate unchanged;
 //  - unknown navigation paths fall back to the app shell (index.html)
 //    for signed-in users, while missing files still return a real 404.
@@ -139,12 +139,12 @@ function sha256(buffer) {
     assert.equal(missing.status, 404, 'missing files keep their real 404');
   }
 
-  // --- PWA release check: all 51 manifest files through the gate ---------
+  // --- PWA release check: all 53 manifest files through the gate ---------
   {
     const swSource = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
     const manifest = JSON.parse(swSource.match(/const FILES=(\{[\s\S]*?\});/)[1]);
     const entries = Object.entries(manifest);
-    assert.equal(entries.length, 51, 'release manifest size');
+    assert.equal(entries.length, 53, 'release manifest size');
     for (const [fileUrl, expectedHash] of entries) {
       const target = new URL(fileUrl, ORIGIN + '/').href;
       const authed = await gate.fetch(new Request(target, { headers: { Cookie: cookie } }), env);

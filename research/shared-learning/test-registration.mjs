@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
+import {registerApprovedProfile} from './register-approved-profile.mjs';
+const current={regulation:'H/I/J',engineVersion:'a'.repeat(64),policyVersion:'b'.repeat(64)};
+const model={schema:1,regulation:current.regulation,engineVersion:current.engineVersion,basePolicy:current.policyVersion,rules:[{phase:'setup',purpose:'develop_attack',from:{role:'other',position:'bench',energyCount:0},to:{role:'primary',position:'active',energyCount:0}}],approved:false};
+const candidatePolicy=createHash('sha256').update(JSON.stringify(model)).digest('hex');
+let writes=0;const db={prepare(){return {bind(){return {}}}},batch(s){writes+=s.length;}};
+assert.equal((await registerApprovedProfile({db,model,current,evidence:{candidatePolicy}})).adopted,false);
+assert.equal((await registerApprovedProfile({db,model,current,evidence:{candidatePolicy},allowWrite:true})).reason,'INDEPENDENT_BENCHMARK_REJECTED');
+assert.equal((await registerApprovedProfile({db,model,current,evidence:{candidatePolicy:'c'.repeat(64)},allowWrite:true})).reason,'CANDIDATE_HASH_MISMATCH');
+assert.equal((await registerApprovedProfile({db,model:{...model,rules:[]},current,evidence:{candidatePolicy},allowWrite:true})).adopted,false);
+assert.equal(writes,0);
+console.log('5 checks passed: no approved policy write without valid independent evidence and explicit admin capability.');
