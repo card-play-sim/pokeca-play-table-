@@ -74,6 +74,8 @@ for(const file of testFiles){
   ? Math.max(timeoutMs,900000) // 80 seeds and 60 steps unchanged; larger connected catalog.
   : file==='reference-effect-cross-family-seeded.test.cjs'
   ? Math.max(timeoutMs,450000) // 64 seeds and full card-conservation assertions.
+  : file==='reference-effect-multi-turn.test.cjs'
+  ? Math.max(timeoutMs,300000) // 40 seeds, all real turn transitions and state checks.
   : file==='control-014-shared-effects.test.cjs'
   ? Math.max(timeoutMs,300000) // Full multi-print workload; do not drop cases.
   : ['reference-effect-cross-family-rejection.test.cjs','battle-energy-acceleration-official.test.cjs'].includes(file)
