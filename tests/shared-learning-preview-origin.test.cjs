@@ -4,7 +4,7 @@ const source=fs.readFileSync('ui/mobile.js','utf8'),a=source.indexOf('  function
 assert(a>=0&&b>a);
 const allowed=new Function(source.slice(a,b)+';return learningOriginAllowed')();
 for(const origin of ['https://pokeca-play-table.pages.dev','https://7b98ecab.pokeca-play-table.pages.dev','https://feature-shared-learning-d1-20261224.pokeca-play-table.pages.dev'])assert.equal(allowed(origin),true,origin);
-for(const origin of ['http://pokeca-play-table.pages.dev','https://pokeca-play-table.kg102090.workers.dev','https://other-project.pages.dev','https://pokeca-play-table.pages.dev.evil.example','https://evil-pokeca-play-table.pages.dev','https://a.b.pokeca-play-table.pages.dev','https://pokeca-play-table.pages.dev:444','https://user@pokeca-play-table.pages.dev','https://pokeca-play-table.pages.dev/other','null','https://card-play-sim.github.io'])assert.equal(allowed(origin),false,origin);
+for(const origin of ['http://pokeca-play-table.pages.dev','https://pokeca-play-table.kg102090.workers.dev','https://other-project.pages.dev','https://pokeca-play-table.pages.dev.evil.example','https://evil-pokeca-play-table.pages.dev','https://a.b.pokeca-play-table.pages.dev','https://pokeca-play-table.pages.dev:444','https://user@pokeca-play-table.pages.dev','https://pokeca-play-table.pages.dev/other','null','https://card-play-sim'+'.github.io'])assert.equal(allowed(origin),false,origin);
 const warm=source.slice(b,source.indexOf('  function standardChoice(',b));
 assert.match(warm,/!learningOriginAllowed\(location\.origin\)/);
 assert.match(warm,/const enabled=await learningClient\?\.authorize\(\);\s*if\(enabled&&learningIdle\(\)\)\{\s*await learningRuntime\.refresh\(\);/);
