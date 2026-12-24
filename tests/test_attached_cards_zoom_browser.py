@@ -76,6 +76,17 @@ async def main():
             }''')
             assert geometry == {'overlap': 0, 'inside': True}, geometry
 
+            # An intact label alone is insufficient if CSS hides the art.
+            assert await page.evaluate("""() => {
+              const card = document.querySelector('#self-bench .card');
+              const hp = card.querySelector('.field-hp').getBoundingClientRect();
+              const icons = [...card.querySelectorAll('.attached-energy-thumb')];
+              return icons.length === 3 && icons.every(icon =>
+                [...icon.querySelectorAll('img')].some(img => {
+                  const r = img.getBoundingClientRect();
+                  return r.width > 0 && r.height > 0 && r.top >= hp.bottom - 1;
+                })) && card.querySelector('[data-attached-count="2"] b').getBoundingClientRect().width > 0;
+            }""")
             # Long press on the benched Pokémon lists every attached card.
             await long_press(await center_of('#self-bench .card'))
             rows = await zoom_rows()
