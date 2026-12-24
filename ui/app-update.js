@@ -15,6 +15,7 @@
    status.coherent=status.htmlBuild===status.mobileBuild&&status.mobileBuild===status.controllerBuild&&status.manualOpening;
    if(updateFailed||refreshing||status.state==='save-pending')return;
    status.state=status.coherent?'ready':'mismatch';
+   if(status.coherent&&typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('pokeca-release-ready'));
    if(forceReload||(reloadOnMismatch&&!status.coherent)){void refresh();return;}
    if(!status.coherent)notice('更新を確認中です。保存済みの対戦は保持しています。');
    else if(userCheck){notice('v'+status.mobileBuild+'・手動対戦準備に対応しています。保存済みの対戦は保持しています。');userCheck=false;}
