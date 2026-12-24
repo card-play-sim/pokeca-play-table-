@@ -82,8 +82,11 @@ function catalogFrom(registry, formal, classification = {records:[]}, imageExten
  const currentLegacy = row => explicitLegacy(row) && row.regulationMark === null &&
    row.exceptionEvidence.method === 'official-standard-older-print-list' &&
    row.source?.kind === 'official-import-legacy-standard-verified-print' &&
-   row.markEvidence?.method === 'original-official-legacy-JPEG-sha256' &&
-   row.markEvidence.width >= 300 && row.markEvidence.height >= 400 &&
+   (row.markEvidence?.method === 'original-official-legacy-JPEG-sha256' &&
+    row.markEvidence.width >= 300 && row.markEvidence.height >= 400 ||
+    row.markEvidence?.method === 'original-official-legacy-JPEG-native-resolution-sha256' &&
+    row.markEvidence.width === 162 && row.markEvidence.height === 226 &&
+    row.markEvidence.format === 'JPEG' && row.markEvidence.fullImageIdentityReviewed === true) &&
    /^[1-9][0-9]*$/.test(row.exceptionEvidence.latestEffectPrintId) &&
    hash(row.exceptionEvidence.latestEffectSha256) && typeof row.aceSpec === 'boolean' &&
    ['goods','support','tool','stadium','energy'].includes(row.category);

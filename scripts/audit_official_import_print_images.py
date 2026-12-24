@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SEED = ROOT / "data/deck-building/official-import-print-evidence.json"
 OUTPUT = ROOT / "data/deck-building/official-import-verified-extension.json"
 OFFICIAL_PAGE = re.compile(r"^https://www\.pokemon-card\.com/card-search/details\.php/card/([1-9]\d*)$")
-OFFICIAL_IMAGE = re.compile(r"^https://www\.pokemon-card\.com/assets/images/card_images/large/[A-Za-z0-9]+/[A-Za-z0-9_]+\.jpg$")
-CATEGORIES = {"goods": "グッズ", "support": "サポート"}
+OFFICIAL_IMAGE = re.compile(r"^https://www\.pokemon-card\.com/assets/images/card_images/large/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/[A-Za-z0-9_]+\.jpg$")
+CATEGORIES = {"goods": "グッズ", "support": "サポート", "tool": "ポケモンのどうぐ", "stadium": "スタジアム"}
 STANDARD_RULES = "https://www.pokemon-card.com/rules/regulation/"
 
 
@@ -80,7 +80,17 @@ def audit(row, fetch=download):
             raise RuntimeError("OFFICIAL_POKEMON_IDENTITY_MISMATCH:" + card_id)
     elif name not in plain or CATEGORIES[category] not in plain:
         raise RuntimeError("OFFICIAL_PAGE_NAME_OR_CATEGORY_MISMATCH:" + card_id)
-    if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + re.escape(str(int(number_right))) + r"\b", plain):
+    if not number_left.isdigit():
+        raise RuntimeError("OFFICIAL_PAGE_PRINT_NUMBER_MISMATCH:" + card_id)
+    if number_right.isdigit():
+        denominator = r"0*" + re.escape(str(int(number_right)))
+    elif (re.fullmatch(r"[A-Za-z0-9]+-P", number_right) and number_right == row["set"]
+          and "/large/" + number_right + "/" in image_url
+          and re.search(r'<img[^>]+alt="' + re.escape(number_right) + r'"', html)):
+        denominator = re.escape(number_right)
+    else:
+        raise RuntimeError("OFFICIAL_PAGE_PRINT_NUMBER_MISMATCH:" + card_id)
+    if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*" + denominator + r"\b", plain):
         raise RuntimeError("OFFICIAL_PAGE_PRINT_NUMBER_MISMATCH:" + card_id)
     if image_url not in html and image_url.split("www.pokemon-card.com", 1)[1] not in html:
         raise RuntimeError("OFFICIAL_PAGE_IMAGE_MISMATCH:" + card_id)

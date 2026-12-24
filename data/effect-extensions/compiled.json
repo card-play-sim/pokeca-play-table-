@@ -358277,6 +358277,110 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "46960",
+      "name": "夜のタンカ",
+      "deckName": "夜のタンカ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46960",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046960_T_YORUNOTANKA.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分のトラッシュからポケモンまたは基本エネルギーを1枚選び、相手に見せて、手札に加える。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46960.json",
+        "sha256": "020b2c2f3b072976dfeed97431c56317fc62833a3c38203a43097012c804ef05",
+        "htmlSha256": "020b2c2f3b072976dfeed97431c56317fc62833a3c38203a43097012c804ef05",
+        "textSha256": "3a37e8e6fa70f140408a10eeb16ace5a9c6175fb355187d395ce86e2f01b142c"
+      },
+      "mainPlan": {
+        "mechanic": "STRETCHER",
+        "commands": [
+          "REVEAL",
+          "ADD_TO_HAND"
+        ]
+      }
+    },
+    {
+      "officialCardId": "50970",
+      "name": "ふうせん",
+      "deckName": "ふうせん",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50970",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050970_T_FUUSEN.jpg",
+      "category": "tool",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50970.json",
+        "sha256": "91cbd391a7da49966464171ac3d681373caefe5a05252999171076132ff44925",
+        "htmlSha256": "91cbd391a7da49966464171ac3d681373caefe5a05252999171076132ff44925",
+        "textSha256": "11130ade88b63ccb601158c0605d173e9e210b4003606a7602da11b3dcb82a6c"
+      },
+      "mainPlan": {
+        "mechanic": "TOOL_RETREAT_DISCOUNT_TWO",
+        "commands": [
+          "MODIFY_RETREAT_COST"
+        ],
+        "amount": 2
+      }
+    },
+    {
+      "officialCardId": "50972",
+      "name": "タケシのスカウト",
+      "deckName": "タケシのスカウト",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50972",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050972_T_TAKESHINOSUKAUTO.jpg",
+      "category": "supporter",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の山札からたねポケモンを2枚まで、または進化ポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50972.json",
+        "sha256": "dfbe7d4558974dd6948dd288321d84a8093d1e59ba0166dd153a10912c6b458e",
+        "htmlSha256": "dfbe7d4558974dd6948dd288321d84a8093d1e59ba0166dd153a10912c6b458e",
+        "textSha256": "82b02a3084bd1802bb8686f7645fc006858d459339200fbe92fee267d03aac9d"
+      },
+      "mainPlan": {
+        "mechanic": "BROCK",
+        "commands": [
+          "SEARCH_DECK",
+          "REVEAL",
+          "ADD_TO_HAND",
+          "SHUFFLE_DECK"
+        ]
+      }
+    },
+    {
       "officialCardId": "44506",
       "name": "ふしぎなアメ",
       "deckName": "ふしぎなアメ",
@@ -385061,6 +385165,78 @@
         "mechanic": "SWITCH",
         "commands": [
           "SWITCH"
+        ]
+      },
+      "attacks": [],
+      "abilities": []
+    },
+    {
+      "officialCardId": "25405",
+      "name": "ジャッジマン",
+      "deckName": "ジャッジマン",
+      "category": "supporter",
+      "set": "Em",
+      "cardNumber": "014/014",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/25405",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/Em/025405_T_JAJJIMAN.jpg",
+      "deckPrintAdopted": false,
+      "source": {
+        "kind": "saved-official-standard-legacy-print",
+        "path": "data/effect-extensions/evidence/25405.json",
+        "sha256": "c51cb2e2f1b4fad812c1d5837b380c023d9f3ac3eb026768fbf01395b8fd40ce",
+        "htmlSha256": "c51cb2e2f1b4fad812c1d5837b380c023d9f3ac3eb026768fbf01395b8fd40ce",
+        "textSha256": "4eb3f553f3e2c058c07a92924d08eba7559ced9f59e30ded5856fb0c07a9955c"
+      },
+      "text": "おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、それぞれ山札を4枚引く。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "rulesText": [],
+      "aceSpec": false,
+      "mainPlan": {
+        "mechanic": "JUDGE",
+        "commands": [
+          "RETURN_TO_DECK",
+          "SHUFFLE_DECK",
+          "DRAW"
+        ]
+      },
+      "attacks": [],
+      "abilities": []
+    },
+    {
+      "officialCardId": "25481",
+      "name": "ジャッジマン",
+      "deckName": "ジャッジマン",
+      "category": "supporter",
+      "set": "Br",
+      "cardNumber": "011/011",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/25481",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/Br/025481_T_JAJJIMAN.jpg",
+      "deckPrintAdopted": false,
+      "source": {
+        "kind": "saved-official-standard-legacy-print",
+        "path": "data/effect-extensions/evidence/25481.json",
+        "sha256": "44440b3ba2d0d17ff2946bd83020b546267b27dd25d6a2293a280faf34221b82",
+        "htmlSha256": "44440b3ba2d0d17ff2946bd83020b546267b27dd25d6a2293a280faf34221b82",
+        "textSha256": "4eb3f553f3e2c058c07a92924d08eba7559ced9f59e30ded5856fb0c07a9955c"
+      },
+      "text": "おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、それぞれ山札を4枚引く。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "rulesText": [],
+      "aceSpec": false,
+      "mainPlan": {
+        "mechanic": "JUDGE",
+        "commands": [
+          "RETURN_TO_DECK",
+          "SHUFFLE_DECK",
+          "DRAW"
         ]
       },
       "attacks": [],
