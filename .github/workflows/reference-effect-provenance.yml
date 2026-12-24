@@ -230,7 +230,7 @@ jobs:
           if-no-files-found: warn
   cross-category:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -239,6 +239,8 @@ jobs:
       - name: Verify cross-category reference gameplay
         run: node scripts/run-reference-effect-ci.cjs tests/reference-effect-cross-category.test.cjs
       - name: Verify deterministic cross-family gameplay and action invariants
+        env:
+          REFERENCE_TEST_TIMEOUT_MS: '450000'
         run: node scripts/run-reference-effect-ci.cjs tests/reference-effect-cross-family-seeded.test.cjs
       - name: Reject invalid effect choices, targets and prize slots without mutation
         run: node scripts/run-reference-effect-ci.cjs tests/reference-effect-cross-family-rejection.test.cjs

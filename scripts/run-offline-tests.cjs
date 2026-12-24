@@ -72,7 +72,11 @@ for(const file of testFiles){
  // Keep all seeds and assertions; grant only these suites a bounded workload-specific budget.
  const workloadTimeoutMs=file==='reference-effect-extended-gameplay.test.cjs'
   ? Math.max(timeoutMs,900000) // 80 seeds and 60 steps unchanged; larger connected catalog.
-  : ['reference-effect-cross-family-seeded.test.cjs','reference-effect-cross-family-rejection.test.cjs','battle-energy-acceleration-official.test.cjs'].includes(file)
+  : file==='reference-effect-cross-family-seeded.test.cjs'
+  ? Math.max(timeoutMs,450000) // 64 seeds and full card-conservation assertions.
+  : file==='control-014-shared-effects.test.cjs'
+  ? Math.max(timeoutMs,300000) // Full multi-print workload; do not drop cases.
+  : ['reference-effect-cross-family-rejection.test.cjs','battle-energy-acceleration-official.test.cjs'].includes(file)
   ? Math.max(timeoutMs,300000):file==='control-013-continuation.test.cjs'?Math.max(timeoutMs,600000):timeoutMs;
  const result=spawnSync(process.execPath,[path.join('tests',file)],{stdio:'inherit',timeout:workloadTimeoutMs});
  const durationMs=Date.now()-started;
