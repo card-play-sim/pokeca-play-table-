@@ -293212,6 +293212,66 @@
         "htmlSha256": "a9f61cf318519977d80e459077efad630a2424e360c75106e579af20ad8f2f54",
         "textSha256": "529b71acab7e9f339d98cd64adbea1170482e1522caa9995711c31ded94a4112"
       }
+    },
+    {
+      "officialCardId": "46944",
+      "name": "ノコッチ",
+      "deckName": "ノコッチ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46944",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046944_P_NOKOTCHI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かじる",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": ""
+        },
+        {
+          "name": "あなをほる",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "30",
+          "text": "コインを1回投げオモテなら、次の相手の番、このポケモンはワザのダメージや効果を受けない。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 60,
+        "evolvesFrom": null,
+        "retreatCost": 0,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46944.json",
+        "sha256": "49bc4f6f4640c51952c1c3737fcd6c9cca7aefdacb5376e1025cb77bb89b1a00",
+        "htmlSha256": "49bc4f6f4640c51952c1c3737fcd6c9cca7aefdacb5376e1025cb77bb89b1a00",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
