@@ -12,99 +12,127 @@ function proValidateRoot(root,obs){
   if(!visible||visible.active?.id!==p.active?.id||JSON.stringify(visible.bench.map(c=>c.id))!==JSON.stringify(p.bench.map(c=>c.id)))throw Error('Private Pro root is stale');
  }
 }
-// Use opponent's actual hand, draws and face-down prizes through canonical
-// simulated transitions. Random effects are sampled on an isolated copy.
-async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca){
- const expired=()=>performance.now()>=deadline;
- const key=JSON.stringify,actor=proActor;
- const actions=[incumbent,...menu.filter(a=>a!==incumbent)].filter(Boolean);
- const relevant=actions.filter(a=>['attack_turn','end_turn','retreat','attach_energy','play_item','play_supporter','evolve','use_ability','bench_basic','take_prizes','resolve_reference_choice'].includes(a.type));
- // Keep the public incumbent first. Compare a bounded diverse subset.
- const shortlist=[incumbent],types=new Set([incumbent.type]);
- for(const a of relevant)if(!types.has(a.type)&&shortlist.length<5){shortlist.push(a);types.add(a.type);}
- for(const a of relevant)if(!shortlist.includes(a)&&shortlist.length<5)shortlist.push(a);
- const estimate=g=>{
-  if(g.status==='finished')return g.winner==='ai'?100:g.winner==='you'?-100:0;
-  const me=g.players.find(p=>p.id==='ai'),opp=g.players.find(p=>p.id==='you');
-  let value=(opp.prizes-me.prizes)*3;
-  // A known hand evolution and Energy can increase opponent readiness.
-  try{value+=evaluateTeacherBoard(g,'ai').value*4;}catch{}
-  const countReady=p=>{
-   const energy=p.hand.filter(c=>c.kind==='energy');
-   return [p.active,...p.bench].filter(Boolean).reduce((total,c)=>{
-    const costs=(mon)=>Math.max(0,...(mon?.attacks||[]).map(a=>{
-     if(!Array.isArray(a.cost))return 0;
-     const pool=(c.energyCards||[]).map(e=>e.energyType),remaining=[];
-     for(const t of a.cost.filter(x=>x!=='無色'&&x!=='C')){const i=pool.indexOf(t);if(i<0)remaining.push(t);else pool.splice(i,1);}
-     const missing=remaining.length+Math.max(0,a.cost.filter(t=>t==='無色'||t==='C').length-pool.length);
-     const funded=missing===0||missing===1&&energy.some(e=>!remaining.length||remaining.includes(e.energyType));
-     const damage=Number(String(a.damage||'').match(/^\d+/)?.[0]||0);
-     return funded?Math.min(2,damage/150)/(1+missing):0;
-    }));
-    const evolutions=p.hand.filter(h=>h.evolvesFrom===(c.species||c.name));
-    return total+Math.max(costs(c),...evolutions.map(h=>costs(h)*.7));
-   },0);
-  };
-  value+=.4*(countReady(me)-countReady(opp));
-  return value;
- };
- async function simulate(a,sampleSeed=seed){
-  if(expired())return null;
-  let game=proCopy(root),n=sampleSeed>>>0;
-  const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
-  game.referenceRngState=sampleSeed>>>0;
-  const original=Math.random;
-  Math.random=rng;
-  try{
-   const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
-   if(!port.loadGame(game).ok)return null;
-   const r=await E.chooseAndDispatch(port,'ai',q=>q.legalActions.find(x=>key(x)===key(a)));
-   if(!r.ok||r.aiDiagnostic?.truncated||expired())return null;
-   let depth=1;
-   // The opponent policy sees their actual own hand in the simulation.
-   // Execute one real reply when the root ends the turn, time permitting.
-   if(game.status==='active'&&actor(game)==='you'){
-    if(expired())return null;
-    const reply=await E.chooseAndDispatch(port,'you',q=>E.chooseTacticalCandidate(q));
-    if(!reply.ok||reply.aiDiagnostic?.truncated||expired())return null;
-    depth++;
+// A single normal attachment and at most one evolution per line.
+// Bench damage is potential, not a prediction of a legal switch.
+function proThreat(p,cards){
+ let damage=0,evolution=false;
+ const energy=cards.filter(c=>c.kind==='energy'&&!c.isSpecial);
+ for(const mon of [p.active,...p.bench].filter(Boolean)){
+  const upgrades=cards.filter(c=>c.evolvesFrom&&c.evolvesFrom===(mon.species||mon.name));
+  if(upgrades.length)evolution=true;
+  for(const form of [mon,...upgrades])for(const attack of form.attacks||[]){
+   if(!Array.isArray(attack.cost))continue;
+   const pool=(mon.energyCards||[]).filter(c=>!c.isSpecial).map(c=>c.energyType);
+   const missing=[];
+   let neutral=0;
+   for(const type of attack.cost){
+    if(['無','無色','C'].includes(type)){neutral++;continue;}
+    const i=pool.indexOf(type);
+    if(i<0)missing.push(type);else pool.splice(i,1);
    }
-   return {value:estimate(game),depth,terminal:game.status==='finished',winner:game.winner??null};
-  }finally{Math.random=original;}
+   const need=missing.length+Math.max(0,neutral-pool.length);
+   if(need>1||need===1&&!energy.some(e=>!missing.length||missing[0]===e.energyType))continue;
+   damage=Math.max(damage,parseInt(attack.damage,10)||0);
+  }
  }
+ return {damage,evolution};
+}
+async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat='ai'){
+ const expired=()=>performance.now()>=deadline-8;
+ if(expired())return null;
+ const me=root.players.find(p=>p.id===seat),opp=root.players.find(p=>p.id!==seat);
+ const decision=(action,reason,transitions=0)=>({action,reason,depth:1,transitions,privateEvaluated:true});
  // The actual prize slots are known to this opt-in mode. Choose useful Energy
  // and development cards from that known pool, without exposing them in receipts.
- if(root.pendingPrizeSelection?.playerId==='ai'){
-  const p=root.players.find(p=>p.id==='ai');
+ if(root.pendingPrizeSelection?.playerId===seat){
+  const p=me;
   const score=a=>(a.slots||[]).reduce((n,i)=>{
    const id=p.prizeSlots?.[i],c=p.prizeCards.find(c=>c.id===id);
    if(!c)return n;
    const duplicates=p.hand.filter(h=>h.name===c.name).length;
-   return n+(c.kind==='energy'?2:c.kind==='pokemon'?1.5:1)-duplicates*.4;
+   const upgrade=c.evolvesFrom&&[p.active,...p.bench].some(m=>m&&c.evolvesFrom===(m.species||m.name));
+   return n+(upgrade?3:0)+(c.kind==='energy'?2:c.kind==='pokemon'?1.5:1)-duplicates*.4;
   },0);
   const best=menu.reduce((b,a)=>score(a)>score(b)?a:b,incumbent);
   return {action:best,reason:'private_prize_choice',depth:1,transitions:0,privateEvaluated:true};
  }
- const base=await simulate(incumbent);
- if(!base)return null;
- let best=base,action=incumbent,count=1;
- for(const a of shortlist.slice(1)){
-  if(expired())break;
-  const result=await simulate(a);if(!result)continue;count++;
-  // A sampled result is not a guaranteed win. Only compare like horizons.
-  if(result.depth===base.depth&&result.value>best.value+.6){
-   best=result;action=a;
+ // A guaranteed next draw can finish a benched evolution. Only redirect
+ // a bench attachment that currently unlocks no printed damage.
+ if(incumbent.type==='attach_energy'&&incumbent.target!=='active'){
+  const top=me.deck[0],energy=me.hand[incumbent.cardIndex];
+  if(!top?.evolvesFrom||energy?.isSpecial||energy?.kind!=='energy')return null;
+  const potential=(m,extra)=>proThreat({active:m,bench:[]},extra).damage;
+  const current=me.bench[incumbent.target];
+  if(!current||potential(current,[...me.hand])>0||current.species===top.evolvesFrom)return null;
+  for(const a of menu){
+   if(expired())return null;
+   if(a.type!=='attach_energy'||a.cardIndex!==incumbent.cardIndex||a.target==='active')continue;
+   const m=me.bench[a.target];
+   if(m&&top.evolvesFrom===m.species&&potential(m,[top,energy])>=potential(m,[top])+60)
+    return decision(a,'private_draw_evolution');
   }
+  return null;
  }
- if(action!==incumbent){
-  // A paired second sample is mandatory before changing the live decision.
-  // If the budget is exhausted, keep the public incumbent.
-  const otherSeed=(seed^0x9e3779b9)>>>0;
-  const a=await simulate(incumbent,otherSeed),b=await simulate(action,otherSeed);
-  if(!a||!b||a.depth!==b.depth||b.value<=a.value+.6){action=incumbent;best=base;}
-  else count+=2;
+ const ending=['attack_turn','end_turn'].includes(incumbent.type);
+ const reset=a=>{
+  if(!['play_item','play_supporter'].includes(a.type))return;
+  const card=me.hand.find(c=>c.id===a.cardId);
+  if(card)return E.getReferenceEffectRecord(card)?.mainPlan?.mechanic;
+ };
+ const kind=reset(incumbent);
+ if(!ending&&!['RED_CARD','JUDGE','BOSS'].includes(kind))return null;
+ const next=opp.hand.concat(opp.deck.slice(0,1));
+ if(kind==='BOSS'){
+  // Break ties between equally valuable, equally damaged gust targets.
+  const target=a=>opp.bench.find(m=>m.id===a.selections?.bench?.[0]);
+  const base=target(incumbent);
+  if(!base)return null;
+  const ready=m=>proThreat({active:m,bench:[]},next).damage;
+  const baseline=ready(base);
+  for(const a of menu){
+   if(expired())return null;
+   if(a.cardId!==incumbent.cardId)continue;
+   const m=target(a);
+   if(m&&m.prizeCount===base.prizeCount&&m.hp-m.damage===base.hp-base.damage&&
+      ready(m)>=baseline+60&&next.some(c=>c.evolvesFrom===(m.species||m.name)))
+    return decision(a,'private_gust');
+  }
+  return null;
  }
- return {action,reason:action===incumbent?'private_tree_confirmed':'private_tree',depth:best.depth,transitions:count,privateEvaluated:true};
+ const threat=proThreat(opp,next);
+ const gain=threat.damage-proThreat(opp,[]).damage;
+ // A red card draws the actual top three, followed by the turn draw.
+ const replacement=proThreat(opp,opp.deck.slice(0,4));
+ const redHelps=replacement.damage>=threat.damage+60||replacement.evolution&&!threat.evolution;
+ const prize=opp.prizeCards[0];
+ const followUp=prize&&proThreat(opp,next.concat(prize)).damage>=threat.damage+60;
+ const danger=gain>=60||threat.evolution&&(opp.hand.length>=4||followUp);
+ // Avoid refilling a stalled opponent. Keep our own draw when short.
+ if((kind==='RED_CARD'&&redHelps||['RED_CARD','JUDGE'].includes(kind)&&!threat.evolution&&!gain&&opp.hand.length<=2)&&
+    (kind==='RED_CARD'||me.hand.length>=5)){
+  const attack=menu.find(a=>a.type==='attack_turn');
+  if(attack&&!expired())return decision(attack,'private_keep_hand');
+ }
+ if(!ending||expired())return null;
+ if(danger&&opp.hand.length>=3){
+  const red=menu.find(a=>reset(a)==='RED_CARD');
+  const judge=menu.find(a=>reset(a)==='JUDGE');
+  if(red&&!redHelps&&opp.deck.length>=4&&!expired())return decision(red,'private_disrupt');
+  if(judge&&me.hand.length<=4&&opp.hand.length>=5&&!expired())return decision(judge,'private_disrupt');
+ }
+ // Only check a passed turn with a single canonical reply. No competing
+ // random rollouts. A sampled result cannot by itself override the policy.
+ if(incumbent.type==='end_turn'&&performance.now()+120<deadline&&menu.length===1){
+  let game=proCopy(root);
+  game.referenceRngState=seed>>>0;
+  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
+  if(!port.loadGame(game).ok||expired())return null;
+  const pass=await E.chooseAndDispatch(port,seat,q=>q.legalActions.find(a=>a.type==='end_turn'));
+  if(!pass.ok||expired()||game.status!=='active'||proActor(game)!==opp.id)return null;
+  const reply=await E.chooseAndDispatch(port,opp.id,q=>expired()?q.legalActions[0]:E.chooseTacticalCandidate(q));
+  if(reply.ok&&!expired())return decision(incumbent,'private_tree_confirmed',2);
+ }
+ return null;
 }
 let loadedBuild;
 self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,priorStrategy,build,budgetMs}})=>{

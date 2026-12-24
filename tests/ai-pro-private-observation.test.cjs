@@ -57,6 +57,56 @@ const output=[];const self={postMessage:x=>output.push(x),Math:Object.create(Mat
  assert.equal((await choose(p,menu,menu[1],performance.now()+1000,3,E)).action.slots[0],0);
  own.prizeSlots.reverse();
  assert.equal((await choose(p,menu,menu[0],performance.now()+1000,3,E)).action.slots[0],1);
+ // Keep the public board fixed. Only real hand/top-deck differences can
+ // justify disrupting before attacking. Small damage deltas are noise.
+ const attack={type:'attack_turn',attackIndex:0};
+ const disrupt={type:'play_item',cardId:'reset'};
+ const options=[attack,disrupt];
+ const game=clone(root),rival=game.players.find(x=>x.id==='you');
+ const mine=game.players.find(x=>x.id==='ai');
+ const filler={kind:'trainer'},energy={kind:'energy',energyType:'水'};
+ mine.hand=[{id:'reset'}];
+ const record={getReferenceEffectRecord:()=>({mainPlan:{mechanic:'RED_CARD'}})};
+ rival.active={species:'base',attacks:[{cost:['水'],damage:'60'}]};
+ rival.bench=[];rival.hand=[filler,filler,filler];rival.deck=Array(5).fill(filler);
+ const select=async()=> (await choose(game,options,attack,performance.now()+1000,1,record))?.action||attack;
+ assert.equal(await select(),attack);
+ rival.hand[0]=energy;
+ for(const damage of [10,30,50,60,90,180]){
+  rival.active.attacks[0].damage=String(damage);
+  assert.equal(await select(),damage>=60?disrupt:attack);
+ }
+ rival.deck[2]=energy;
+ // Do not donate an energy to a stalled hand.
+ rival.hand[0]=filler;
+ assert.equal(await select(),attack);
+ rival.deck.fill(filler);
+ rival.hand=[filler,filler,{kind:'pokemon',evolvesFrom:'base',attacks:[{cost:['水'],damage:'120'}]}];
+ rival.active.attacks=[];
+ rival.prizeCards=[filler];
+ assert.equal(await select(),attack);
+ rival.prizeCards=[energy];
+ assert.equal(await select(),disrupt);
+ rival.prizeCards=[filler];rival.deck[0]=energy;
+ assert.equal(await select(),disrupt);
+ assert.equal(await choose(game,options,attack,performance.now()-1,1,record),null);
+ // Equal remaining HP and prize value. Redirect only if a real upgrade
+ // and its matching energy produce a materially stronger attack.
+ const gusts=['a','b'].map(id=>({type:'play_supporter',cardId:'reset',selections:{bench:[id]}}));
+ const boss={getReferenceEffectRecord:()=>({mainPlan:{mechanic:'BOSS'}})};
+ rival.bench=gusts.map((a,i)=>({id:a.selections.bench[0],species:'line'+i,hp:90,damage:0,prizeCount:1}));
+ const upgrade={kind:'pokemon',evolvesFrom:'line1',attacks:[{cost:['水'],damage:'120'}]};
+ rival.hand=[upgrade,energy];rival.deck=[filler];
+ const gust=async()=> (await choose(game,gusts,gusts[0],performance.now()+1000,1,boss))?.action||gusts[0];
+ assert.equal(await gust(),gusts[1]);
+ rival.hand[1]={...energy,energyType:'炎'};
+ assert.equal(await gust(),gusts[0]);
+ mine.hand=[energy];mine.deck=[upgrade];mine.bench=clone(rival.bench);
+ const attach=[0,1].map(target=>({type:'attach_energy',target,cardIndex:0}));
+ const redirect=async()=> (await choose(game,attach,attach[0],performance.now()+1000,1,E))?.action||attach[0];
+ assert.equal(await redirect(),attach[1]);
+ mine.deck=[filler];
+ assert.equal(await redirect(),attach[0]);
  // Every message is limited to legal actions and receipts, not full snapshots.
  assert(output.every(x=>!('privateRoot' in x)&&!('observation' in x)&&!('players' in x)));
  console.log('PASS local-only Pro private snapshot, opponent reply, prize sensitivity, no live mutation, Standard boundary');
