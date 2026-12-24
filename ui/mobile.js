@@ -1,5 +1,5 @@
 'use strict';
-window.PokecaMobileBuild='263';
+window.PokecaMobileBuild='267';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;
@@ -3334,6 +3334,11 @@ window.PokecaMobileBuild='263';
       onlineSession=stored;aiAutoMode=false;
       if(stored.mode==='realtime'){rtcEnsureSession(stored.seat);rtc.session.setPackage(stored.pkg);}
       render();
+      // A page reload (or the OS killing and reopening the app) restores
+      // the board but silently drops the connection: without a prompt the
+      // battle screen just sits there, unconnected, with no way forward.
+      // Surface the recovery dialog right away on the battle screen.
+      if(stored.mode==='realtime'&&stored.pkg.stage==='playing')showResume();
     }catch{}
   }
   // Rebuild receipts locally from the verified action chain. No DOM, timer,
@@ -3946,17 +3951,29 @@ window.PokecaMobileBuild='263';
     },rtcConnectTimeoutMs());
   }
   function rtcStartDisconnectGrace(){
-    if(!rtc||rtc.disconnectTimer)return;
+    if(!rtc)return;
     const owner=rtc;
-    owner.disconnectTimer=setTimeout(()=>{
+    // Always (re)arm. A stale handle must never block the safety net:
+    // when a disconnect flapped through 'connecting' before this timer
+    // fired, its callback no-oped but left the handle set, and a later
+    // disconnect then never got a grace timer at all, leaving the phase
+    // parked at 'disconnected' forever with no recovery dialog.
+    if(owner.disconnectTimer)clearTimeout(owner.disconnectTimer);
+    const timer=setTimeout(()=>{
+      if(owner.disconnectTimer!==timer)return;
+      owner.disconnectTimer=null;
       if(rtc!==owner||owner.phase!=='disconnected')return;
       rtcSetPhase('failed','接続が切れたまま戻りませんでした。再接続をお試しください。');
     },rtcDisconnectGraceMs());
+    owner.disconnectTimer=timer;
   }
   function rtcSetPhase(phase,reason){
     if(!rtc)return;
     rtc.phase=phase;
     if(reason!==undefined)rtc.phaseReason=reason;
+    // Every entry into 'disconnected' arms the grace countdown, whatever
+    // path led here, so the recovery dialog is guaranteed to surface.
+    if(phase==='disconnected')rtcStartDisconnectGrace();
     if(phase==='connected'||phase==='failed')rtcClearConnectTimers();
     rtcRenderPhase();
     render();
@@ -4044,7 +4061,12 @@ window.PokecaMobileBuild='263';
         return;
       }
       if(event.type==='status'){if(rtc){if(event.status==='connected'){rtc.sync='pending';rtcSetPhase('connected');}else if(rtc.phase!=='failed')rtcSetPhase('disconnected');}render();return;}
-      if(event.type==='error'){if(rtc)rtc.sync='error';toast('通信対戦の同期エラー：'+event.code+'。再接続をお試しください');render();return;}
+      if(event.type==='error'){if(rtc)rtc.sync='error';toast('通信対戦の同期エラー：'+event.code+'。再接続をお試しください');render();
+        // A diverged lockstep game can never proceed on its own: surface
+        // the same recovery dialog a connection failure would, so the
+        // player can resync or leave instead of staring at a dead board.
+        if(event.code==='RTC_DIVERGED'&&onlineSession?.mode==='realtime'&&onlineSession.pkg?.stage==='playing'&&location.hash==='#battle')showResume();
+        return;}
       if(event.type==='invitation'){onlineSession={pkg:event.pkg,seat:'guest',mode:'realtime'};onlineSave();rtcGuestAccept(event.pkg);return;}
       if(event.type==='package'||event.type==='ready'){
         if(!rtc)return;
@@ -4124,7 +4146,7 @@ window.PokecaMobileBuild='263';
       else if(state==='connected'||state==='completed'){rtcRecover(pc);}
       else if(state==='disconnected')noteDisconnected();
       else if(state==='failed')failDirect();
-      else if(state==='closed'){if(rtc.phase!=='failed'&&rtc.phase!=='idle')rtcSetPhase('disconnected');}
+      else if(state==='closed'){if(rtc.phase!=='failed'&&rtc.phase!=='idle'){rtc.interrupted=true;rtcSetPhase('disconnected');rtcStartDisconnectGrace();}}
     };
     pc.onconnectionstatechange=()=>{
       if(!rtc||rtc.pc!==pc)return;
@@ -4378,8 +4400,13 @@ window.PokecaMobileBuild='263';
         ${field?'<textarea id="resume-text" aria-label="つなぎ直し用の文字" spellcheck="false" autocapitalize="off" rows="2"></textarea>':''}
         <p id="resume-note" role="status"></p>
         ${label?'<button id="resume-next" type="button">'+label+'</button>':''}
+        <button type="button" id="resume-discard">対戦をやめる（データを消す）</button>
         <button type="button" id="resume-hide" aria-label="対戦画面を見る">×</button>`;
       $('resume-hide').onclick=()=>{dialog.close();returnButton.hidden=false;};
+      // Every recovery screen offers a guaranteed exit: giving up the
+      // match (with confirmation and data discard) must always be
+      // reachable from here, never only through the home menu.
+      $('resume-discard').onclick=()=>{void rtcDiscardSession();};
       const box=$('resume-text'),button=$('resume-next'),note=$('resume-note');
       if(box&&field==='out'){box.readOnly=true;box.value=flow.text;}
       if(box&&field==='in')box.placeholder='ここを長押しして貼り付け';

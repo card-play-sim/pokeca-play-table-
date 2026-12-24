@@ -50,16 +50,20 @@ jobs:
       - name: Exercise mobile editor and actual saved deck match
         if: github.event_name == 'pull_request'
         run: python tests/deck-editor-browser.py
-      - name: Confirm deployed release before live interaction
+      - name: Build and verify the Pages dist locally
+        if: github.event_name == 'push'
+        run: |
+          node scripts/build-pages-dist.cjs
+          node scripts/verify-published-pwa.cjs
+      - name: Serve the Pages dist locally
+        if: github.event_name == 'push'
+        run: |
+          nohup python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > /tmp/pokeca-dist-server.log 2>&1 &
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:8765/ > /dev/null
+      - name: Exercise the locally built app in mobile Chromium
         if: github.event_name == 'push'
         env:
-          RELEASE_VERIFY_ATTEMPTS: '16'
-          RELEASE_VERIFY_INTERVAL_MS: '30000'
-        run: node scripts/verify-published-pwa.cjs
-      - name: Exercise existing published app in mobile Chromium
-        if: github.event_name == 'push'
-        env:
-          POKECA_TEST_URL: https://card-play-sim.github.io/pokeca-play-table-/
+          POKECA_TEST_URL: http://127.0.0.1:8765/
         run: python tests/deck-editor-browser.py
       - uses: actions/upload-artifact@v4
         if: always()

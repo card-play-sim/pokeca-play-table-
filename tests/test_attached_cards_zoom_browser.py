@@ -60,6 +60,15 @@ async def main():
             before = await snap()
             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+            # Portrait layout uses the dynamic viewport without pushing the hand offscreen.
+            assert await page.evaluate("""() => {
+              const rect = s => document.querySelector(s).getBoundingClientRect();
+              const active = rect('#self-active .card'), bench = rect('#self-bench .card');
+              return rect('#app').height >= innerHeight - 1 &&
+                rect('#self-hand').bottom <= innerHeight + 1 &&
+                active.bottom <= bench.top + 1 &&
+                (innerHeight < 900 || (active.height > 124 && bench.height > 91));
+            }""")
             # Board thumbnails carry readable labels and never overlap.
             labels = await page.evaluate('''()=>[...document.querySelectorAll('#self-bench .attached-energy-label')].map(e=>e.textContent)''')
             assert labels == ['悪', 'イグニッションエネルギー', 'ヒーローマント'], labels
@@ -76,6 +85,17 @@ async def main():
             }''')
             assert geometry == {'overlap': 0, 'inside': True}, geometry
 
+            # An intact label alone is insufficient if CSS hides the art.
+            assert await page.evaluate("""() => {
+              const card = document.querySelector('#self-bench .card');
+              const hp = card.querySelector('.field-hp').getBoundingClientRect();
+              const icons = [...card.querySelectorAll('.attached-energy-thumb')];
+              return icons.length === 3 && icons.every(icon =>
+                [...icon.querySelectorAll('img')].some(img => {
+                  const r = img.getBoundingClientRect();
+                  return r.width > 0 && r.height > 0 && r.top >= hp.bottom - 1;
+                })) && card.querySelector('[data-attached-count="2"] b').getBoundingClientRect().width > 0;
+            }""")
             # Long press on the benched Pokémon lists every attached card.
             await long_press(await center_of('#self-bench .card'))
             rows = await zoom_rows()

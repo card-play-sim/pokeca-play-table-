@@ -1,11 +1,45 @@
 'use strict';
+if (process.env.POKECA_EXTENDED_SEED_BATCH === undefined) {
+  const assert = require('node:assert/strict');
+  const { spawn } = require('node:child_process');
+  const batches = [0,1,2,3];
+  Promise.all(batches.map(batch=>new Promise((resolve,reject)=>{
+    const child=spawn(process.execPath,[__filename],{env:{...process.env,POKECA_EXTENDED_SEED_BATCH:String(batch)},stdio:['ignore','pipe','pipe']});
+    let out='',err='';
+    child.stdout.on('data',chunk=>{out+=chunk;process.stdout.write(chunk);});
+    child.stderr.on('data',chunk=>{err+=chunk;process.stderr.write(chunk);});
+    child.on('error',reject);
+    child.on('close',code=>{
+      if(code!==0)return reject(Error('EXTENDED_BATCH_'+batch+'_FAILED '+err.slice(-3000)));
+      const result=out.match(/EXTENDED_BATCH_RESULT:(\{[^\n]+\})/);
+      if(!result)return reject(Error('EXTENDED_BATCH_'+batch+'_MISSING_RESULTS'));
+      try{resolve(JSON.parse(result[1]));}catch(error){reject(error);}
+    });
+  }))).then(results=>{
+    const seeds=results.flatMap(r=>r.seeds).sort((a,b)=>a-b);
+    assert.deepEqual(seeds,Array.from({length:80},(_,i)=>i+1),'all 80 seeds must execute exactly once');
+    const extendedTypes=new Map();
+    let extendedActions=0,extendedPrize=false,extendedFinish=false;
+    for(const r of results){
+      extendedActions+=r.actions;extendedPrize||=r.prize;extendedFinish||=r.finish;
+      for(const [type,count] of Object.entries(r.types))extendedTypes.set(type,(extendedTypes.get(type)||0)+count);
+    }
+    assert.ok(extendedPrize,'expected prize taking across seeded matches');
+    assert.ok(extendedFinish,'expected terminal match across seeded matches');
+    assert.ok(extendedActions>=3000,'extended matches did not reach expected coverage');
+    for(const type of ['evolve','attack_turn','bench_basic','take_prizes'])assert.ok(extendedTypes.get(type)>0,'missing extended action coverage: '+type);
+    console.log('REFERENCE_EXTENDED_GAMEPLAY PASS:',extendedActions,'actions;',Object.fromEntries(extendedTypes));
+  }).catch(error=>{console.error(error);process.exitCode=1;});
+} else {
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.resolve(__dirname, '../ui/engine.bundle.js'), 'utf8');
-const sandbox = { window: {}, performance: require('node:perf_hooks').performance, setTimeout };
-vm.runInNewContext(source, sandbox, { filename: 'engine.bundle.js', timeout: 10000 });
+// Test-only isolated realm: avoid the contextified global proxy on Node 22+.
+const sandbox = vm.constants?.DONT_CONTEXTIFY ? vm.createContext(vm.constants.DONT_CONTEXTIFY) : vm.createContext({});
+Object.assign(sandbox, { window: {}, performance: require('node:perf_hooks').performance, setTimeout });
+vm.runInContext(source, sandbox, { filename: 'engine.bundle.js', timeout: 10000 });
 const engine = sandbox.window.Pokeca;
 assert.equal(typeof engine?.createReferenceValidationMatch, 'function', 'reference validation adapter must be bundled');
 assert.equal(typeof engine?.getReferenceEffectCoverage, 'function', 'reference effect runtime must be bundled');
@@ -46,7 +80,10 @@ const rng = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return
 const extendedTypes = new Map();
 let extendedActions = 0;
 let extendedPrize = false, extendedFinish = false;
-for (let initialSeed = 1; initialSeed <= 80; initialSeed++) {
+const batch=Number(process.env.POKECA_EXTENDED_SEED_BATCH);
+assert(Number.isInteger(batch)&&batch>=0&&batch<4,'invalid extended seed batch');
+const completedSeeds=[];
+for (let initialSeed = batch*20+1; initialSeed <= (batch+1)*20; initialSeed++) {
   let state = initialSeed;
   const random = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; };
   const created = engine.createReferenceValidationMatch(manifest, { rng: random, firstPlayer: 'you', firstDeck: initialSeed % 2 });
@@ -72,12 +109,8 @@ for (let initialSeed = 1; initialSeed <= 80; initialSeed++) {
     extendedTypes.set(action.type, (extendedTypes.get(action.type) || 0) + 1);
     extendedActions++;
   }
-  if(initialSeed%10===0)console.log('EXTENDED_GAMEPLAY_PROGRESS',initialSeed,extendedActions);
+  completedSeeds.push(initialSeed);
+  if(initialSeed%5===0)console.log('EXTENDED_GAMEPLAY_PROGRESS',batch,initialSeed,extendedActions);
 }
-assert.ok(extendedPrize, 'expected prize taking across seeded matches');
-assert.ok(extendedFinish, 'expected terminal match across seeded matches');
-assert.ok(extendedActions >= 3000, 'extended matches did not reach expected coverage');
-for (const type of ['evolve', 'attack_turn', 'bench_basic', 'take_prizes']) {
-  assert.ok(extendedTypes.get(type) > 0, 'missing extended action coverage: ' + type);
+console.log('EXTENDED_BATCH_RESULT:'+JSON.stringify({seeds:completedSeeds,actions:extendedActions,prize:extendedPrize,finish:extendedFinish,types:Object.fromEntries(extendedTypes)}));
 }
-console.log('REFERENCE_EXTENDED_GAMEPLAY PASS:', extendedActions, 'actions;', Object.fromEntries(extendedTypes));

@@ -72,7 +72,7 @@ const plans = saved.plansFrom(plansData, extensions);
 const basic = [...cards.values()].find(c => c.basicEnergy);
 assert(basic, 'a basic energy print is required for the fixture deck');
 assert.equal(cards.get('49290')?.pokemonStage, 'たね');
-for (const id of ['45202', '46790', '47086', '49290']) {
+for (const id of ['45202', '46790', '46944', '47086', '49290']) {
   assert(cards.has(id), 'ノコッチ print not searchable: ' + id);
   assert(plans.has(id), 'ノコッチ print has no effect plan: ' + id);
   const deck = { name: 'ノコッチ確認', cards: { [id]: 4, [basic.id]: 56 }, categories: {}, blocked: [] };
@@ -82,4 +82,70 @@ for (const id of ['45202', '46790', '47086', '49290']) {
   assert.equal(entries.reduce((n, r) => n + r.count, 0), 60);
   assert(entries.some(e => e.referenceOfficialCardId === id && e.name === 'ノコッチ'));
 }
-console.log(JSON.stringify({ result: 'PASS', print: '49290', stage: 'たね' }));
+// Imported/saved exact mirror ID must be recovered without replacing it with
+// a visually different print or deleting the rest of the deck.
+const mirror = plans.get('46944');
+assert.equal(mirror.facts.hp, 60);
+assert.equal(mirror.facts.retreatCost, 0);
+assert.deepEqual(JSON.parse(JSON.stringify(mirror.attacks.map(a => a.name))), ['かじる', 'あなをほる']);
+assert.deepEqual(JSON.parse(JSON.stringify(mirror.attacks.map(a=>a.plan))), JSON.parse(JSON.stringify(plans.get('46790').attacks.map(a=>a.plan))));
+assert.equal(cards.get('46944').url, 'https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046944_P_NOKOTCHI.jpg');
+const original = {name:'ハンマードラパルト', cards:{[basic.id]:59}, categories:{}, blocked:[{officialCardId:'46944',category:'pokemon',count:1,identityStatus:'UNVERIFIED',reason:'OFFICIAL_PRINT_UNVERIFIED'}]};
+const refreshed = saved.refreshBlockedPrints(original,cards);
+assert.equal(saved.total(refreshed),60);
+assert.equal(refreshed.blocked.length,0);
+assert.equal(refreshed.cards['46944'],1);
+assert.equal(original.blocked.length,1);
+assert.equal(saved.diagnoseDeck(refreshed,cards,plans).deckReady,true);
+const entries = saved.matchEntries(refreshed,cards,plans);
+assert(entries.some(e=>e.referenceOfficialCardId==='46944'&&e.count===1));
+console.log(JSON.stringify({ result: 'PASS', print: '46944', stage: 'たね', recovered: 1 }));
+
+// Use the exact imported print in the production engine, not the default
+// name-based validation reference. Rig only the test opening to exercise
+// both coin outcomes of its real second attack plus its first attack.
+const Ectx={window:{},console,performance,Math,setTimeout};
+vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),Ectx);
+const E=Ectx.window.Pokeca;
+const deck={name:'ミラー版の実行検証',cards:{'46944':4,[basic.id]:56},blocked:[]};
+const manifest={decks:[0,1].map(()=>({name:deck.name,total:60,cards:saved.matchEntries(deck,cards,plans)}))};
+function setup(seed){
+ let state=seed;
+ const result=E.createReferenceValidationMatch(manifest,{firstDeck:0,startingBench:{you:[],ai:[]},
+ rng:()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;}});
+ assert(result.ok,JSON.stringify(result.errors));
+ let g=result.game;
+ if(g.pendingReferenceChoice||g.pendingPrizeSelection)return null;
+ for (const player of g.players) assert.equal(player.active.validationReference.officialCardId,'46944');
+ const port=E.createUIPort({getGame:()=>g,setGame:x=>g=x});
+ assert(port.loadGame(g).ok);
+ const test={port,get game(){return g;},do(actor,a){const r=port.dispatch(actor,a);assert(r.ok,JSON.stringify({actor,a,errors:r.errors}));}};
+ function attach(actor){
+  const hand=g.players.find(p=>p.id===actor).hand;
+  const card=hand.find(c=>c.kind==='energy');
+  assert(card);
+  const choice=port.getHandOptions(actor,card.id).find(o=>o.ok&&o.action.target==='active');
+  assert(choice);test.do(actor,choice.action);
+ }
+ attach('you');test.do('you',{type:'end_turn'});
+ attach('ai');test.do('ai',{type:'end_turn'});
+ attach('you');
+ return test;
+}
+const gnaw=setup(2);
+gnaw.do('you',{type:'attack_turn',attackIndex:0});
+assert.equal(gnaw.game.players[1].active.damage,10);
+const outcomes=new Set();
+for(let seed=2;seed<=100&&outcomes.size<2;seed++){
+ const test=setup(seed);if(!test)continue;
+ test.do('you',{type:'attack_turn',attackIndex:1});
+ assert.equal(test.game.players[1].active.damage,30);
+ const protectedNow=Boolean(test.game.players[0].active.referenceProtection);
+ test.do('ai',{type:'attack_turn',attackIndex:0});
+ assert.equal(test.game.players[0].active.damage,protectedNow?0:10);
+ const restored=test.port.restoreSession(test.port.getResumeSnapshot());assert(restored.ok,JSON.stringify(restored.errors));
+ assert.equal(test.game.players[0].active.validationReference.officialCardId,'46944');
+ outcomes.add(protectedNow);
+}
+assert.equal(outcomes.size,2,'both natural coin outcomes required');
+console.log('PASS exact 46944: both attacks, heads/tails protection, save/restore');

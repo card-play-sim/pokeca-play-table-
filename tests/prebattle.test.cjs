@@ -75,3 +75,30 @@ for(let seed=1;seed<=128&&!tested;seed++){
 }
 assert(tested,'expected an opening with a bench attachment candidate');
 
+
+// Effect comprehension is distinct from battle-state availability.
+const {classifyPrebattleEffect}=require('../engine/pokeca_ai_strategy.cjs');
+const fakeRuntime={connected:p=>p.mechanic!=='UNCONNECTED'};
+const classify=(plan,text='')=>classifyPrebattleEffect('generic',{plan,text},{},fakeRuntime);
+assert.equal(classify({mechanic:'GENERIC_CALL',commands:['FORCE_SWITCH']}).code,'basic_pattern');
+assert.equal(classify({mechanic:'GENERIC_SEARCH',commands:['SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK']}).code,'composite_pattern');
+assert.equal(classify({mechanic:'GENERIC_DRAW',commands:['DRAW']},'サイドが6枚なら、8枚引く。').category,'conditional');
+assert.equal(classify({mechanic:'GENERIC_CONDITIONAL',commands:['ADD_STATE','DAMAGE']}).code,'board_condition');
+assert.equal(classify({mechanic:'GENERIC',commands:['DRAW','UNSUPPORTED']}).code,'unknown_composite');
+assert.equal(classify({mechanic:'GENERIC',commands:['UNSUPPORTED']}).code,'unknown_pattern');
+assert.equal(classify(null).code,'unparsed_text');
+assert.equal(classify({mechanic:'UNCONNECTED',commands:['DRAW']}).code,'unconnected');
+assert.equal(classifyPrebattleEffect('unknown',{},null,fakeRuntime).code,'unregistered');
+for(const a of plans){
+ assert.equal(a.unknown.length,0);
+ assert.equal(a.effectAnalysis.find(x=>x.label==='ボスの指令').code,'basic_pattern');
+ assert(a.effectAnalysis.find(x=>x.label==='ハイパーボール').commands.includes('山札検索'));
+ assert.notEqual(a.effectAnalysis.find(x=>x.label==='ハイパーボール').category,'unknown');
+ assert(a.effectAnalysis.some(x=>x.category==='conditional'));
+}
+const missing=structuredClone(decks[0].cards);
+const original=missing[0];original.referenceOfficialCardId='0000000000';
+const missingPreview=E.previewDeck(missing);
+assert(missingPreview.effectAnalysis.some(x=>x.label===original.name&&x.code==='unregistered'));
+assert(!missingPreview.routes.some(x=>x.name===original.name));
+console.log('PASS effect classification, dynamic conditions, unregistered print and no substitution');
