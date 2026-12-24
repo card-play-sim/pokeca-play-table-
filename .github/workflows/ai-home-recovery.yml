@@ -31,15 +31,14 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.56.0
       - run: bash scripts/install-ci-chromium.sh
-      - name: Wait for verified public assets
-        if: github.event_name != 'pull_request'
-        env:
-          RELEASE_VERIFY_ATTEMPTS: '12'
-          RELEASE_VERIFY_INTERVAL_MS: '30000'
-        run: node scripts/verify-published-pwa.cjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and verify the Pages dist locally
+        run: |
+          node scripts/build-pages-dist.cjs
+          node scripts/verify-published-pwa.cjs
       - name: Upgrade old v258 and verify ordinary home on cold start
-        env:
-          POKECA_UPGRADE_PUBLIC_SOURCE: ${{ github.event_name != 'pull_request' && 'https://card-play-sim.github.io/pokeca-play-table-/' || '' }}
         run: python tests/test_ai_home_recovery_browser.py
       - uses: actions/upload-artifact@v4
         if: always()

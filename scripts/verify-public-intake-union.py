@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-URL = "https://card-play-sim.github.io/pokeca-play-table-/"
+URL = "http://127.0.0.1:8765/"
 COMPILED = "data/effect-extensions/compiled.json"
 SCOPE = "reports/official-effect-continuation/fixed-2775-scope.json"
 

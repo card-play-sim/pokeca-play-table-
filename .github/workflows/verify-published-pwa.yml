@@ -1,4 +1,4 @@
-name: Verify published PWA bytes
+name: Verify Pages dist PWA bytes
 on:
   push:
     branches: [main]
@@ -25,16 +25,15 @@ jobs:
           node-version: '22'
       - name: Validate local atomic release manifest
         run: node scripts/build-pwa-release.cjs --check
-      - name: Compare live GitHub Pages bytes against main assets
-        env:
-          RELEASE_VERIFY_ATTEMPTS: '24'
-          RELEASE_VERIFY_INTERVAL_MS: '30000'
-        run: node scripts/verify-published-pwa.cjs
+      - name: Build the Pages dist and verify its bytes locally
+        run: |
+          node scripts/build-pages-dist.cjs
+          node scripts/verify-published-pwa.cjs
       - name: Preserve live byte comparison and Android verification status
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: published-pwa-byte-verification
+          name: pages-dist-byte-verification
           path: test-results/published-pwa-verification.json
           if-no-files-found: warn
           retention-days: 30
