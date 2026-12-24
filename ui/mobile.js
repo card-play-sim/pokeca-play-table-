@@ -1214,6 +1214,7 @@ window.PokecaMobileBuild='267';
     updatePlayedCardLane();
   }
   function render(){if(render.coinHold||opponentReplay?.holdBoard)return;if(fixedImageBoard){updatePlayedCardLane();renderFixedImageBoard();return;}if(emptyBoard){renderEmptyBoard();return;}$('empty-board').hidden=true;const s=view(),you=s.players.find(p=>p.id==='you'),opp=s.players.find(p=>p.id!=='you');
+    if(s.status==='finished')selected=null;
     if(!opponentReplay&&s.pendingPrizeSelection?.playerId==='you'&&!prizeDialogOpen)queueMicrotask(showPrizeChoice);
     if(!opponentReplay&&!s.pendingPrizeSelection&&s.pendingReferenceChoice?.playerId==='you'&&(!sheet.open||!$('reference-choice')))queueMicrotask(showReferenceChoice);
     if(!s.pendingPrizeSelection&&s.pendingReferenceChoice?.playerId==='ai'&&aiAutoMode&&!aiPracticeRunning)queueMicrotask(()=>{if(view().pendingReferenceChoice?.playerId==='ai'&&!aiPracticeRunning)void runOpponentPracticeTurn();});
@@ -1245,8 +1246,11 @@ window.PokecaMobileBuild='267';
     recent.innerHTML=notable?'<span class="recent-player">'+(notable.player==='ai'?'相手':'自分')+'</span><span class="recent-description">'+esc(eventText(notable,s.history.indexOf(notable)))+'</span><span class="recent-open">履歴 ›</span>':'直近の行動：まだありません';recent.setAttribute('role','button');recent.setAttribute('tabindex','0');recent.onclick=history;recent.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();history();}};
     // Action availability is derived from the same legal options as card taps.
     const myTurn=s.status==='active'&&s.turnPlayer==='you';
-    const attackOptions=you.active?port.getPokemonActions('you',idOf(you.active)).filter(o=>o.kind==='attack'):[];
-    const abilityOptions=abilityChoices(you).map(c=>c.option);
+    // A finished board may have no own Pokémon left. Asking the
+    // action resolver to complete impossible selections (e.g. attaching
+    // energy to a nonexistent Pokémon) can throw and hide the result.
+    const attackOptions=s.status==='active'&&you.active?port.getPokemonActions('you',idOf(you.active)).filter(o=>o.kind==='attack'):[];
+    const abilityOptions=s.status==='active'?abilityChoices(you).map(c=>c.option):[];
     $('attack-button').disabled=!myTurn||!attackOptions.some(o=>o.enabled);
     $('ability-button').disabled=!myTurn||!abilityOptions.some(o=>o.enabled);
     $('attack-button').title=attackOptions.length?(attackOptions.some(o=>o.enabled)?'ワザを選択':'現在使えるワザはありません'):'ワザが登録されていません';
