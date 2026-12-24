@@ -224,6 +224,19 @@
         box.append(p);
       };
       try{
+        // A blocked print never enters the battle manifest. Show the existing
+        // exact-print diagnosis rather than silently substituting a same-name card.
+        if(opponentSelect.value.startsWith('saved:')){
+          const deck=saved.read().decks.find(d=>d.id===opponentSelect.value.slice('saved:'.length));
+          if(deck){
+            const diagnosis=saved.diagnoseDeck(deck,chosen.cards,chosen.plans);
+            if(diagnosis.issues.length){
+              row('未解析（理由別）',diagnosis.issues.map(x=>x.name+' ×'+x.count+'：'+saved.diagnosisReason(x.reason)));
+              row('戦略解析保留',['未照合・未接続のカードを修正するまで対戦できません']);
+              return;
+            }
+          }
+        }
         const a=window.Pokeca.previewDeck(selectedManifest().decks[1].cards);
         const fmt=r=>r&&r.name+'・'+r.move+'（'+(r.cost.join('')||'エネ不要')+'）'+r.condition;
         row('主力',[fmt(a.primary)]);
@@ -235,7 +248,25 @@
         row('連携',a.links);
         row('構成上の攻撃候補（場の条件は別途判定）',a.routes.map(fmt));
         row('候補外',a.excluded);
-        row('未解析・一部のみ判定',a.unknown);
+        const groups=[
+          ['parsed','基本効果・組み合わせ（解析済み）'],
+          ['conditional','条件付き（効果は解析済み、対戦中に判定）'],
+          ['unknown','未解析（理由別）']
+        ];
+        for(const [category,title] of groups){
+          const effects=a.effectAnalysis.filter(x=>x.category===category);
+          const section=document.createElement('details'),heading=document.createElement('summary');
+          section.dataset.effectCategory=category;
+          heading.textContent=title+'　'+effects.length+'件';section.append(heading);
+          if(category==='unknown')section.open=true;
+          for(const effect of effects){
+            const p=document.createElement('p');
+            p.textContent=effect.label+'：'+(effect.commands.length?effect.commands.join(' → ')+' ／ ':'')+effect.reason;
+            section.append(p);
+          }
+          box.append(section);
+        }
+        row('攻撃経路の追加確認',a.routeConditions.map(x=>x.label+'（'+x.reason+'）'));
       }catch(e){row('解析できません',[e.message]);}
     });
   }
