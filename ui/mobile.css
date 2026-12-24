@@ -1014,3 +1014,54 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #rtc-recovery #resume-hide{position:absolute;right:6px;top:6px;width:44px;height:44px;background:transparent;color:#455769;border:0;font-size:26px}
 #resume-return{position:fixed;inset:auto 12px calc(16px + env(safe-area-inset-bottom)) auto;width:auto;z-index:10000}
 #resume-return[hidden]{display:none}
+
+/* Field only. Reserve separate rows for remaining HP and equipment. */
+@media (orientation:portrait), (min-height:521px) {
+:is(.bench-slot,.active-slot) .card:has(>.field-hp){
+  width:min(100%,96px);aspect-ratio:auto;background:#edf2ef;min-width:0;
+}
+:is(.bench-slot,.active-slot) .card:has(>.field-hp)>img{object-fit:contain}
+:is(.bench-slot,.active-slot) .card>.field-hp{
+  top:auto;bottom:0;left:0;right:0;height:15px;padding:0;flex-wrap:nowrap;
+  background:#103f37;color:white;gap:1px;white-space:nowrap
+}
+:is(.bench-slot,.active-slot) .card>.field-hp b{display:none}
+:is(.bench-slot,.active-slot) .card>.field-hp strong{font-size:12px;line-height:15px}
+:is(.bench-slot,.active-slot) .card>.field-hp .hp-total{font-size:9px;line-height:15px;color:white}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images~.field-hp{bottom:16px}
+:is(.bench-slot,.active-slot) .card>.badges{
+  top:0;bottom:auto;right:0;left:auto;justify-content:flex-end;max-width:100%;gap:1px;z-index:6
+}
+:is(.bench-slot,.active-slot) .card .badge{padding:0 2px;line-height:13px}
+:is(.bench-slot,.active-slot) .card .badge.damage{min-width:0;font-size:10px;background:#a42c21}
+:is(.bench-slot,.active-slot) .card .badge.used{font-size:0;background:#ffe599;color:#442d00}
+:is(.bench-slot,.active-slot) .card .badge.used:after{content:"済";font-size:10px}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images{
+  bottom:0!important;max-width:100%!important;width:100%;gap:1px!important;height:15px
+}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.attached-energy-card{
+  flex-direction:row-reverse;align-items:center;justify-content:center;max-width:42px;
+  height:15px!important;border:none;box-shadow:none;background:#174e45;color:white;overflow:hidden
+}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.special-energy{background:#594077}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.attached-tool-card{background:#865408}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.attached-energy-card .attached-energy-label{
+  background:none;padding:0;font-size:10px;line-height:15px;text-overflow:clip
+}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.attached-energy-card .attached-energy-thumb{
+  display:contents
+}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.attached-energy-card .attached-energy-thumb b{
+  position:static;font-size:10px;min-width:0;background:none;border:none;padding:0;height:auto
+}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.attached-energy-card:not(.attached-tool-card) .attached-energy-thumb>:not(b){display:none!important}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images>.attached-tool-card .attached-energy-thumb img{
+  width:11px;height:15px;flex:none;object-fit:contain
+}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images:has(>:nth-child(3)) [data-attached-count="1"] .attached-energy-thumb b{display:none}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images:has(>:nth-child(4)) .attached-tool-card .attached-energy-label{display:none}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images:has(>:nth-child(3)) .attached-energy-card:has(b){flex-basis:auto!important;width:auto;min-width:10px}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images:has(>:nth-child(3)) .attached-energy-card:has(b) .attached-energy-label{max-width:10px}
+:is(.bench-slot,.active-slot) .card>.attached-energy-images:has(>:nth-child(3)) .attached-tool-card{min-width:11px}
+:is(.bench-slot,.active-slot) .card:has(.badge.used) .available-marks:has(+.attached-energy-images){top:1px;left:0}
+}
