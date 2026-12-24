@@ -4,8 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.resolve(__dirname, '../ui/engine.bundle.js'), 'utf8');
-const sandbox = { window: {}, performance: require('node:perf_hooks').performance, setTimeout };
-vm.runInNewContext(source, sandbox, { filename: 'engine.bundle.js', timeout: 10000 });
+// Same generated browser bundle and assertions, with an isolated global
+// realm that avoids the Node contextification proxy on modern runtimes.
+const sandbox = vm.constants?.DONT_CONTEXTIFY ? vm.createContext(vm.constants.DONT_CONTEXTIFY) : vm.createContext({});
+Object.assign(sandbox, { window: {}, performance: require('node:perf_hooks').performance, setTimeout });
+vm.runInContext(source, sandbox, { filename: 'engine.bundle.js', timeout: 10000 });
 const engine = sandbox.window.Pokeca;
 assert.equal(typeof engine?.createReferenceValidationMatch, 'function', 'reference validation adapter must be bundled');
 assert.equal(typeof engine?.getReferenceEffectCoverage, 'function', 'reference effect runtime must be bundled');
