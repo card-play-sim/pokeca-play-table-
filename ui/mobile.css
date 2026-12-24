@@ -1010,6 +1010,7 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #rtc-recovery #resume-note:empty{display:none}
 #rtc-recovery #resume-next,#resume-return{background:#006962;color:white;font-size:18px;font-weight:800;border:none;border-radius:14px;min-height:58px;padding:12px 18px;width:100%;touch-action:manipulation}
 #rtc-recovery #resume-next:disabled{opacity:.55}
+#rtc-recovery #resume-discard{display:block;margin:14px auto 0;background:transparent;color:#ae361f;font-size:15px;font-weight:700;border:none;min-height:44px;padding:8px 12px;touch-action:manipulation}
 #rtc-recovery #resume-hide{position:absolute;right:6px;top:6px;width:44px;height:44px;background:transparent;color:#455769;border:0;font-size:26px}
 #resume-return{position:fixed;inset:auto 12px calc(16px + env(safe-area-inset-bottom)) auto;width:auto;z-index:10000}
 #resume-return[hidden]{display:none}

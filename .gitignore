@@ -1,5 +1,7 @@
 work/
 artifacts/
+# Assembled Cloudflare Workers delivery set (scripts/build-workers-dist.cjs)
+dist/
 __pycache__/
 *.pyc
 
