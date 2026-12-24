@@ -208,8 +208,72 @@
     return {decks:[own,opponent]};
   }
 
+  function showPlan(){
+    $('opponent-plan')?.remove();
+    if(blindRandom||!opponentSelect.value||!chosen)return;
+    const box=document.createElement('details'),summary=document.createElement('summary');
+    box.id='opponent-plan';
+    summary.textContent='AIのデッキ解析を見る';
+    box.append(summary);
+    opponentCurrent.after(box);
+    box.addEventListener('toggle',()=>{
+      if(!box.open||box.children.length>1)return;
+      const row=(title,items)=>{
+        const p=document.createElement('p');
+        p.textContent=title+'　'+(items.filter(Boolean).join(' ／ ')||'なし');
+        box.append(p);
+      };
+      try{
+        // A blocked print never enters the battle manifest. Show the existing
+        // exact-print diagnosis rather than silently substituting a same-name card.
+        if(opponentSelect.value.startsWith('saved:')){
+          const deck=saved.read().decks.find(d=>d.id===opponentSelect.value.slice('saved:'.length));
+          if(deck){
+            const diagnosis=saved.diagnoseDeck(deck,chosen.cards,chosen.plans);
+            if(diagnosis.issues.length){
+              row('未解析（理由別）',diagnosis.issues.map(x=>x.name+' ×'+x.count+'：'+saved.diagnosisReason(x.reason)));
+              row('戦略解析保留',['未照合・未接続のカードを修正するまで対戦できません']);
+              return;
+            }
+          }
+        }
+        const a=window.Pokeca.previewDeck(selectedManifest().decks[1].cards);
+        const fmt=r=>r&&r.name+'・'+r.move+'（'+(r.cost.join('')||'エネ不要')+'）'+r.condition;
+        row('主力',[fmt(a.primary)]);
+        row('第2の軸',[fmt(a.second)]);
+        row('序盤',a.goals);
+        row('代替候補',a.alternatives.map(fmt));
+        row('エネルギー',a.roles.filter(x=>x.energy).map(x=>x.name+'×'+x.count));
+        for(const role of ['補助','ドロー','検索','加速','妨害'])row(role,a.roles.filter(x=>x.roles.includes(role)).map(x=>x.name+'×'+x.count));
+        row('連携',a.links);
+        row('構成上の攻撃候補（場の条件は別途判定）',a.routes.map(fmt));
+        row('候補外',a.excluded);
+        const groups=[
+          ['parsed','基本効果・組み合わせ（解析済み）'],
+          ['conditional','条件付き（効果は解析済み、対戦中に判定）'],
+          ['unknown','未解析（理由別）']
+        ];
+        for(const [category,title] of groups){
+          const effects=a.effectAnalysis.filter(x=>x.category===category);
+          const section=document.createElement('details'),heading=document.createElement('summary');
+          section.dataset.effectCategory=category;
+          heading.textContent=title+'　'+effects.length+'件';section.append(heading);
+          if(category==='unknown')section.open=true;
+          for(const effect of effects){
+            const p=document.createElement('p');
+            p.textContent=effect.label+'：'+(effect.commands.length?effect.commands.join(' → ')+' ／ ':'')+effect.reason;
+            section.append(p);
+          }
+          box.append(section);
+        }
+        row('攻撃経路の追加確認',a.routeConditions.map(x=>x.label+'（'+x.reason+'）'));
+      }catch(e){row('解析できません',[e.message]);}
+    });
+  }
+
   function syncOpponentRows() {
     if (validationUI) return;
+    showPlan();
     opponentList.hidden=blindRandom;
     opponentRandom.setAttribute('aria-pressed',String(blindRandom));
     opponentRandom.textContent=blindRandom?'デッキを手動で選ぶ':'⤨ ランダム選択';

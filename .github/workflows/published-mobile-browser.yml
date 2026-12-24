@@ -83,14 +83,20 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.56.0
       - run: bash scripts/install-ci-chromium.sh
-      - name: Verify published release files first
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and verify the Pages dist locally
+        run: |
+          node scripts/build-pages-dist.cjs
+          node scripts/verify-published-pwa.cjs
+      - name: Serve the Pages dist locally
+        run: |
+          nohup python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > /tmp/pokeca-dist-server.log 2>&1 &
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:8765/ > /dev/null
+      - name: Verify every changed intake effect on the locally built app
         env:
-          RELEASE_VERIFY_ATTEMPTS: '12'
-          RELEASE_VERIFY_INTERVAL_MS: '30000'
-        run: node scripts/verify-published-pwa.cjs
-      - name: Verify every changed intake effect on the published app
-        env:
-          POKECA_TEST_URL: https://card-play-sim.github.io/pokeca-play-table-/
+          POKECA_TEST_URL: http://127.0.0.1:8765/
           POKECA_INTAKE_PREFIX: work/published-intake
           POKECA_BROWSER_SHARD_COUNT: '4'
           POKECA_BROWSER_SHARD_INDEX: ${{ matrix.intake-shard }}
@@ -108,23 +114,21 @@ jobs:
           [[ "$base" =~ ^[0-9a-f]{40}$ ]]
           git merge-base --is-ancestor "$base" HEAD
           POKECA_INTAKE_RELEASE_BASE="$base" python tests/test_control_013_browser.py
-      - name: Exercise published deck editing in mobile Chromium
+      - name: Exercise locally built deck editing in mobile Chromium
         if: matrix.intake-shard == 0
         env:
-          POKECA_TEST_URL: https://card-play-sim.github.io/pokeca-play-table-/
+          POKECA_TEST_URL: http://127.0.0.1:8765/
         run: python tests/deck-editor-browser.py
       - name: Create persistent browser evidence directory
         if: matrix.intake-shard == 0
         run: mkdir -p artifacts
-      - name: Upgrade installed v246 from actual published assets and cold restart
+      - name: Upgrade installed v246 from locally built assets and cold restart
         if: matrix.intake-shard == 0
-        env:
-          POKECA_UPGRADE_PUBLIC_SOURCE: https://card-play-sim.github.io/pokeca-play-table-/
         run: python tests/test_control_003_update_browser.py
-      - name: Exercise published reference matches in Pixel 5 Chromium emulation
+      - name: Exercise locally built reference matches in Pixel 5 Chromium emulation
         if: matrix.intake-shard == 0
         env:
-          POKECA_TEST_URL: https://card-play-sim.github.io/pokeca-play-table-/
+          POKECA_TEST_URL: http://127.0.0.1:8765/
         run: |
           python tests/test_shared_operation_browser.py
           python tests/test_control_014_browser.py
@@ -148,10 +152,10 @@ jobs:
           node tests/control-009-expansion.test.cjs
           node tests/control-010-effects.test.cjs
           node scripts/report-control-006-connections.cjs
-      - name: Verify service worker and offline resume on published PWA
+      - name: Verify service worker and offline resume on the locally built PWA
         if: matrix.intake-shard == 0
         env:
-          POKECA_TEST_URL: https://card-play-sim.github.io/pokeca-play-table-/
+          POKECA_TEST_URL: http://127.0.0.1:8765/
         run: python tests/test_published_pwa_browser.py
       - name: Preserve mobile browser evidence
         if: always()

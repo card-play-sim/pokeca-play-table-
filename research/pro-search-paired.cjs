@@ -58,7 +58,9 @@ async function step(m,id,policy,fn){
 }
 
 (async()=>{
- const decks=[aiDeck,oppDeck];
+ // Optional tournament snapshot from loadTournamentDecks(), plus policy mode.
+ const decks=process.argv[6]?JSON.parse(fs.readFileSync(process.argv[6],'utf8')):[aiDeck,oppDeck];
+ const standard=process.argv[7]==='standard';
  const limit=+(process.argv[5]||24);
  const rows=[];
  for(let i=shard;i<limit;i+=count)for(const seat of seats){
@@ -79,7 +81,11 @@ async function step(m,id,policy,fn){
     const start=performance.now(),deadline=start+Math.min(950,Math.max(0,10000-(spent[id]||0)-q.menuMs));
     let choice=q.legalActions.find(a=>a.type==='attack_turn')||q.legalActions.find(a=>a.type==='end_turn')||q.legalActions[0];
     let receipt={reason:'safe_legal_action',depth:0},evaluated=0,why=q.legalActions.length===1?'single':'deadline';
-    if(q.legalActions.length>1&&performance.now()<deadline){
+    if(standard){
+      choice=policy.e.chooseTacticalCandidate({...q,priorStrategy:prior[n]});
+      receipt={strategy:policy.e.getStrategicDecisionReceipt(choice),reason:'standard'};
+      why='';
+    }else if(q.legalActions.length>1&&performance.now()<deadline){
       policy.e.chooseTeacherProCandidate({...q,priorStrategy:prior[n]},{
         expired:()=>performance.now()>=deadline,
         onEvaluate:(a,v,s,d)=>{evaluated=Math.max(evaluated,d);},
@@ -87,7 +93,7 @@ async function step(m,id,policy,fn){
       });
     }
     const ms=performance.now()-start, destination=receipt.strategy?.plan?.primary?.destination;
-    prior[n]=destination?{destination}:undefined;
+    prior[n]=destination?{destination,...(standard&&receipt.strategy?.line?{line:receipt.strategy.line}:{})}:undefined;
     spent[id]=(spent[id]||0)+ms+q.menuMs;
     rows.push([n,receipt.reason,receipt.depth,evaluated,+ms.toFixed(3),+(ms+q.menuMs).toFixed(3),why,choice.type]);
     return choice;

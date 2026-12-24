@@ -7,9 +7,15 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  for(const [url,hash] of Object.entries(FILES)){
   const response=await fetch(absolute(url),{cache:'reload'});
   if(!response.ok)throw Error('PWA_RELEASE_HTTP:'+url);
-  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+  const body=await response.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),b=>b.toString(16).padStart(2,'0')).join('');
   if(digest!==hash)throw Error('PWA_RELEASE_HASH:'+url);
-  responses.push([url,response]);
+  // Cache a fresh response built from the verified bytes, never the network
+  // response itself. Some hosts answer page URLs with a redirect (for
+  // example /index.html -> /); a cached response that went through a
+  // redirect is rejected by the browser when replayed to a navigation,
+  // which makes the installed app fail to open at all (ERR_FAILED).
+  responses.push([url,new Response(body,{status:response.status,statusText:response.statusText,headers:response.headers})]);
  }
  const cache=await caches.open(CACHE);
  for(const [url,response]of responses)await cache.put(absolute(url),response);
@@ -38,6 +44,10 @@ self.addEventListener('fetch',event=>{
  event.respondWith((async()=>{
   const response=await (await caches.open(CACHE)).match(key);
   // Never write arbitrary network responses over the verified release.
-  return response||new Response('Verified app release unavailable; reconnect to update.',{status:503});
+  if(!response)return new Response('Verified app release unavailable; reconnect to update.',{status:503});
+  // A response that arrived via a redirect must not be replayed to a
+  // navigation; rebuild it from its body so the browser accepts it.
+  if(response.redirected)return new Response(await response.arrayBuffer(),{status:response.status,statusText:response.statusText,headers:response.headers});
+  return response;
  })());
 });

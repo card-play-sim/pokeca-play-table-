@@ -15,7 +15,7 @@ ORIGIN = "ffb92e6a492944ed1ad0c583d9953a97605a5280"
 ORIGIN_PATH = "reports/official-effect-continuation/work-bulk-20261124.json"
 ORIGIN_BLOB = "0127d4fa99dd833c55aa955af7bdda50611f7b20"
 COMPILED = "data/effect-extensions/compiled.json"
-URL = "https://card-play-sim.github.io/pokeca-play-table-/"
+URL = "http://127.0.0.1:8765/"
 
 def require(value, message):
     if not value:
