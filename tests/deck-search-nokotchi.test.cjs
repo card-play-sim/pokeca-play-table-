@@ -24,7 +24,7 @@ const cards = importer.catalogFrom(registry, formal, classification,
   read('data/deck-building/m7-official-image-extension.json'),
   read('data/deck-building/official-import-verified-extension.json'));
 
-const NOKOTCHI_PRINTS = ['45202', '46790', '47086', '49290'];
+const NOKOTCHI_PRINTS = ['45202', '46790', '46944', '47086', '49290'];
 
 // 1. Deck-builder card search predicate, copied from ui/deck-builder.js
 //    (searchKey normalization + name/ID match, default filters = all).

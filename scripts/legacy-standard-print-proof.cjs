@@ -45,8 +45,11 @@ function verifyPrint(row, proof, html, ruleSource, registry, eligible) {
       !proof.set || EXCLUDED_PACK.test(proof.set) || /ポケモンカードゲームClassic|ポケモンカード★(?:VS|web|e)/.test(html))
     throw Error('LEGACY_PRINT_IDENTITY_MISMATCH');
   const mark = proof.markEvidence;
+  const nativeLegacy = mark?.method === 'original-official-legacy-JPEG-native-resolution-sha256' &&
+    mark.width === 162 && mark.height === 226 && mark.format === 'JPEG' &&
+    mark.fullImageIdentityReviewed === true;
   if (!/^[a-f0-9]{64}$/.test(mark?.imageSha256 || '') || !Number.isInteger(mark.width) ||
-      !Number.isInteger(mark.height) || mark.width < 300 || mark.height < 400 ||
+      !Number.isInteger(mark.height) || (!nativeLegacy && (mark.width < 300 || mark.height < 400)) ||
       !row.imageSourceUrl.startsWith('https://www.pokemon-card.com/assets/images/card_images/large/') ||
       !html.includes(row.imageSourceUrl.replace('https://www.pokemon-card.com','')) ||
       proof.officialPageUrl !== pageUrl || proof.source?.url !== pageUrl ||
