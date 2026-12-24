@@ -60,6 +60,15 @@ async def main():
             before = await snap()
             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+            # Portrait layout uses the dynamic viewport without pushing the hand offscreen.
+            assert await page.evaluate("""() => {
+              const rect = s => document.querySelector(s).getBoundingClientRect();
+              const active = rect('#self-active .card'), bench = rect('#self-bench .card');
+              return rect('#app').height >= innerHeight - 1 &&
+                rect('#self-hand').bottom <= innerHeight + 1 &&
+                active.bottom <= bench.top + 1 &&
+                (innerHeight < 900 || (active.height > 124 && bench.height > 91));
+            }""")
             # Board thumbnails carry readable labels and never overlap.
             labels = await page.evaluate('''()=>[...document.querySelectorAll('#self-bench .attached-energy-label')].map(e=>e.textContent)''')
             assert labels == ['悪', 'イグニッションエネルギー', 'ヒーローマント'], labels
