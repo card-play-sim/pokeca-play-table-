@@ -76,6 +76,7 @@ export function createApprovedRuntime({compatibility,loadManifest,idle,gate}){
     return {status:verified?'approved':'base',policyVersion:verified?.policyVersion??compatibility.basePolicy};
    }catch{if(idle())available=null;return {status:'base'};}finally{refreshing=false;}
   },
+  clearAvailable(){available=null;},
   begin(session){if(!session||session===match)return false;match=session;pinned=refreshing?null:available;return true;},
   finish(session){if(session===match){pinned=null;match=null;}},
   choose(session,input,base,receipt){

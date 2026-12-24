@@ -6,7 +6,7 @@ const math=Object.create(Math);math.random=rng;const ctx={window:{},Math:math,pe
 const setup=E.createReferenceValidationMatch({decks},{rng,firstPlayer:'ai',firstDeck:0});assert(setup.ok);let game=setup.game;const port=E.createUIPort({getGame:()=>game,setGame:g=>game=g});assert(port.loadGame(game).ok);
 const rows=new Map(),store={save:async r=>{rows.set(r.id,r);return 'queued';},pending:async()=>[...rows.values()].filter(r=>r.payload),ack:async id=>{rows.get(id).payload=null;},stats:async()=>({count:rows.size,pending:[...rows.values()].filter(r=>r.payload).length})};
 const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
-let idle=true;const client=createLearningClient({store,storage,origin:'https://test.invalid',idle:()=>idle,fetcher:async()=>new Response(JSON.stringify({enabled:true}),{status:200})});
+let idle=true;const client=createLearningClient({store,storage,origin:'https://test.invalid',idle:()=>idle,fetcher:async()=>new Response(JSON.stringify({enabled:true,schema:2}),{status:200})});
 assert(await client.authorize());assert(client.begin('real-tournament-simulation',engineVersion,'standard:'+engineVersion));idle=false;
 const times=[],choiceTimes=[];
 for(let i=0;i<400&&game.status==='active';i++){

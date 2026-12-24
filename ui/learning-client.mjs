@@ -111,7 +111,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function authorize(){
   if(!idle()||paused()){allowed=false;return false;}
-  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});allowed=idle()&&r.status===200&&(await r.json()).enabled===true;if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
+  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
   catch{allowed=false;last='接続待ち';return false;}
  }
  function begin(session,engineVersion,aiVersion){

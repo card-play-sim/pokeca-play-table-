@@ -17,8 +17,17 @@ window.PokecaMobileBuild='267';
   // remains unchanged. Never fetch a model while a battle is running.
   let learningRuntime=null,learningModule=null,learningWarm=null,learningEngine=null,learningClient=null,learningBasePolicy=null;
   const learningIdle=()=>!aiPracticeRunning&&!trainingBusy&&(emptyBoard||view().status!=='active');
+  // Pages branch aliases and deployment hashes are generated under the same
+  // project domain. Never authorize unrelated Pages projects or old hosts.
+  function learningOriginAllowed(origin){
+    try{
+      const u=new URL(origin);
+      return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&u.origin===origin&&
+        (u.hostname==='pokeca-play-table.pages.dev'||/^[a-z0-9-]+\.pokeca-play-table\.pages\.dev$/.test(u.hostname));
+    }catch(_){return false;}
+  }
   async function warmLearningProfile(){
-    if(!['https://pokeca-play-table.pages.dev','https://pokeca-play-table.kg102090.workers.dev'].includes(location.origin)||!learningIdle())return;
+    if(!learningOriginAllowed(location.origin)||!learningIdle())return;
     const state=window.PokecaUpdateStatus;
     const engineVersion=Object.entries(state?.releaseFiles||{}).find(([key])=>/\bui\/engine\.bundle\.js(?:\?|$)/.test(key))?.[1];
     if(!state?.coherent||!/^([a-f0-9]{64})$/.test(engineVersion||''))return;
@@ -37,8 +46,14 @@ window.PokecaMobileBuild='267';
             idle:learningIdle,loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
             gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
         }
-        await Promise.all([learningRuntime.refresh(),learningClient?.authorize()]);
-        if(learningIdle())void learningClient?.flush().catch(()=>{});
+        // Only the authenticated same-origin status response enables shared
+        // recording and next-match profiles. A disabled preview/prod server
+        // must not leave a previously loaded profile available.
+        const enabled=await learningClient?.authorize();
+        if(enabled&&learningIdle()){
+          await learningRuntime.refresh();
+          if(learningIdle())void learningClient.flush().catch(()=>{});
+        }else learningRuntime.clearAvailable();
       }catch(_){/* optional research profile must not interrupt a match */}
       finally{learningWarm=null;}
     })();
