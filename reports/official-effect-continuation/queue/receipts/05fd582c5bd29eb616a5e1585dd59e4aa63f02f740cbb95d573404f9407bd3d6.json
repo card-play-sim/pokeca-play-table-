@@ -1,23 +1,44 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_69C7FCE206C95F85:c5006c208da8c679d2d665d37d14323acae6b7e769a604138506f66bed0dba46",
   "taskFingerprint": "c5006c208da8c679d2d665d37d14323acae6b7e769a604138506f66bed0dba46",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "10ec304a-1520-4d7c-a4aa-46d3edc9f669",
-  "status": "BLOCKED",
+  "executionFingerprint": "d2535b006dc31a2fe82645e27289338607d25fa16bd0651f8e1fb897e17ecb08",
+  "attemptId": "5f07d3fc-8705-44a3-bf9f-4c864407d3ae",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45268:attack:パスホイール:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+        "commands": [
+          "DAMAGE",
+          "MOVE_ENERGY"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46777:attack:パスホイール:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+        "commands": [
+          "DAMAGE",
+          "MOVE_ENERGY"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "47025:attack:ヒートサイクロン:0",
@@ -133,5 +154,5 @@
       }
     ]
   },
-  "checksum": "464eda93773d8552069776f963e1882790a8abcfc2c2b7dbe2637fb9cc7a00b4"
+  "checksum": "54849164cc526b959dd83d7134c8eb1376dee64b27e0f27ad06b2183296c7e7c"
 }
