@@ -1,5 +1,5 @@
 'use strict';
-window.PokecaMobileBuild='265';
+window.PokecaMobileBuild='266';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;

@@ -105,7 +105,7 @@ function loginPage({ next, error }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>合言葉が必要です | ポケカ・プレイテーブル</title>
+<title>合言葉が必要です | Ctable</title>
 <style>
   body { font-family: sans-serif; margin: 0; padding: 2rem 1rem; background: #f6f6f4; color: #222; }
   main { max-width: 22rem; margin: 10vh auto 0; background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 1.5rem; }
