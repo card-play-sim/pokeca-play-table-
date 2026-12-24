@@ -1,0 +1,1066 @@
+{
+ "scenario": "Pilot only. Prioritize a primary attacker using alternative targets from tournament self-play, no live D1 data.",
+ "decks": [
+  "ドラパルトex／ヨノワール",
+  "タケルライコex／ファイアローex"
+ ],
+ "model": {
+  "schema": 1,
+  "engineVersion": "a84efca9fe066fa6186a55b0d452290908f58b4362848e87382d15d090861d15",
+  "regulation": "H/I/J",
+  "basePolicy": "da60d91e2db0ad18ceecb4402d9cc30d2805672461643d4aa4ad2850b60cb1c4",
+  "rules": [
+   {
+    "phase": "setup",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "other",
+     "position": "active",
+     "energyCount": 0
+    },
+    "to": {
+     "role": "primary",
+     "position": "bench",
+     "energyCount": 0
+    }
+   },
+   {
+    "phase": "setup",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "secondary",
+     "position": "active",
+     "energyCount": 0
+    },
+    "to": {
+     "role": "primary",
+     "position": "bench",
+     "energyCount": 1
+    }
+   },
+   {
+    "phase": "setup",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "secondary",
+     "position": "active",
+     "energyCount": 0
+    },
+    "to": {
+     "role": "primary",
+     "position": "bench",
+     "energyCount": 0
+    }
+   },
+   {
+    "phase": "setup",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "secondary",
+     "position": "bench",
+     "energyCount": 1
+    },
+    "to": {
+     "role": "primary",
+     "position": "bench",
+     "energyCount": 0
+    }
+   },
+   {
+    "phase": "setup",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "secondary",
+     "position": "bench",
+     "energyCount": 0
+    },
+    "to": {
+     "role": "primary",
+     "position": "bench",
+     "energyCount": 1
+    }
+   },
+   {
+    "phase": "exchange",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "secondary",
+     "position": "bench",
+     "energyCount": 0
+    },
+    "to": {
+     "role": "primary",
+     "position": "active",
+     "energyCount": 2
+    }
+   },
+   {
+    "phase": "exchange",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "other",
+     "position": "active",
+     "energyCount": 0
+    },
+    "to": {
+     "role": "primary",
+     "position": "bench",
+     "energyCount": 2
+    }
+   },
+   {
+    "phase": "exchange",
+    "purpose": "develop_attack",
+    "from": {
+     "role": "other",
+     "position": "bench",
+     "energyCount": 0
+    },
+    "to": {
+     "role": "primary",
+     "position": "bench",
+     "energyCount": 2
+    }
+   }
+  ],
+  "approved": false
+ },
+ "summary": [
+  {
+   "mode": "standard",
+   "changes": 13,
+   "decisions": [
+    1665,
+    1720
+   ],
+   "baselineMs": 692.3847479999822,
+   "candidateMs": 690.6333119999999
+  },
+  {
+   "mode": "pro",
+   "changes": 8,
+   "decisions": [
+    1669,
+    1632
+   ],
+   "baselineMs": 825.9359220000333,
+   "candidateMs": 826.7591939999838
+  }
+ ],
+ "decision": {
+  "adopt": false,
+  "candidatePolicy": "fd9bcc2aabade0ddfdfe3ca1cc2497d994ba686bb1abcc945d53e91d468a4013",
+  "failures": [
+   "unverified or regression failed",
+   "holdout matchups must be independent",
+   "unseen deck identities must be verified independently"
+  ],
+  "modes": [
+   {
+    "mode": "standard",
+    "games": 48,
+    "wins": 22,
+    "losses": 26,
+    "draws": 0,
+    "pairWins": 1,
+    "pairLosses": 3,
+    "pValue": 0.9375,
+    "p95Ms": 690.6333119999999,
+    "failures": [
+     "two distinct holdout matchups required",
+     "improvement not established"
+    ]
+   },
+   {
+    "mode": "pro",
+    "games": 48,
+    "wins": 22,
+    "losses": 26,
+    "draws": 0,
+    "pairWins": 0,
+    "pairLosses": 2,
+    "pValue": 1,
+    "p95Ms": 826.7591939999838,
+    "failures": [
+     "two distinct holdout matchups required",
+     "improvement not established"
+    ]
+   }
+  ]
+ },
+ "columns": [
+  "mode",
+  "seed",
+  "candidateSeat",
+  "result",
+  "changed",
+  "baselineActions",
+  "candidateActions"
+ ],
+ "games": [
+  [
+   "standard",
+   110003,
+   "ai",
+   "L",
+   0,
+   36,
+   25
+  ],
+  [
+   "standard",
+   110003,
+   "you",
+   "W",
+   0,
+   25,
+   36
+  ],
+  [
+   "standard",
+   117922,
+   "ai",
+   "L",
+   0,
+   39,
+   32
+  ],
+  [
+   "standard",
+   117922,
+   "you",
+   "W",
+   0,
+   33,
+   43
+  ],
+  [
+   "standard",
+   125841,
+   "ai",
+   "W",
+   0,
+   40,
+   30
+  ],
+  [
+   "standard",
+   125841,
+   "you",
+   "L",
+   0,
+   30,
+   40
+  ],
+  [
+   "standard",
+   133760,
+   "ai",
+   "W",
+   0,
+   59,
+   38
+  ],
+  [
+   "standard",
+   133760,
+   "you",
+   "L",
+   1,
+   37,
+   58
+  ],
+  [
+   "standard",
+   141679,
+   "ai",
+   "L",
+   0,
+   36,
+   24
+  ],
+  [
+   "standard",
+   141679,
+   "you",
+   "W",
+   0,
+   20,
+   47
+  ],
+  [
+   "standard",
+   149598,
+   "ai",
+   "L",
+   1,
+   34,
+   30
+  ],
+  [
+   "standard",
+   149598,
+   "you",
+   "L",
+   0,
+   32,
+   61
+  ],
+  [
+   "standard",
+   157517,
+   "ai",
+   "L",
+   0,
+   16,
+   17
+  ],
+  [
+   "standard",
+   157517,
+   "you",
+   "W",
+   0,
+   17,
+   16
+  ],
+  [
+   "standard",
+   165436,
+   "ai",
+   "W",
+   0,
+   31,
+   29
+  ],
+  [
+   "standard",
+   165436,
+   "you",
+   "L",
+   0,
+   29,
+   31
+  ],
+  [
+   "standard",
+   173355,
+   "ai",
+   "L",
+   0,
+   43,
+   34
+  ],
+  [
+   "standard",
+   173355,
+   "you",
+   "W",
+   2,
+   34,
+   42
+  ],
+  [
+   "standard",
+   181274,
+   "ai",
+   "W",
+   0,
+   43,
+   45
+  ],
+  [
+   "standard",
+   181274,
+   "you",
+   "L",
+   0,
+   41,
+   37
+  ],
+  [
+   "standard",
+   189193,
+   "ai",
+   "W",
+   0,
+   24,
+   29
+  ],
+  [
+   "standard",
+   189193,
+   "you",
+   "L",
+   0,
+   29,
+   24
+  ],
+  [
+   "standard",
+   197112,
+   "ai",
+   "L",
+   0,
+   41,
+   24
+  ],
+  [
+   "standard",
+   197112,
+   "you",
+   "W",
+   1,
+   25,
+   42
+  ],
+  [
+   "standard",
+   205031,
+   "ai",
+   "L",
+   1,
+   34,
+   33
+  ],
+  [
+   "standard",
+   205031,
+   "you",
+   "L",
+   0,
+   32,
+   33
+  ],
+  [
+   "standard",
+   212950,
+   "ai",
+   "L",
+   0,
+   46,
+   43
+  ],
+  [
+   "standard",
+   212950,
+   "you",
+   "L",
+   0,
+   37,
+   51
+  ],
+  [
+   "standard",
+   220869,
+   "ai",
+   "W",
+   0,
+   20,
+   30
+  ],
+  [
+   "standard",
+   220869,
+   "you",
+   "L",
+   0,
+   30,
+   20
+  ],
+  [
+   "standard",
+   228788,
+   "ai",
+   "L",
+   0,
+   36,
+   28
+  ],
+  [
+   "standard",
+   228788,
+   "you",
+   "W",
+   1,
+   25,
+   41
+  ],
+  [
+   "standard",
+   236707,
+   "ai",
+   "L",
+   0,
+   28,
+   29
+  ],
+  [
+   "standard",
+   236707,
+   "you",
+   "W",
+   0,
+   31,
+   32
+  ],
+  [
+   "standard",
+   244626,
+   "ai",
+   "W",
+   0,
+   51,
+   27
+  ],
+  [
+   "standard",
+   244626,
+   "you",
+   "L",
+   0,
+   27,
+   51
+  ],
+  [
+   "standard",
+   252545,
+   "ai",
+   "L",
+   2,
+   53,
+   38
+  ],
+  [
+   "standard",
+   252545,
+   "you",
+   "W",
+   0,
+   39,
+   52
+  ],
+  [
+   "standard",
+   260464,
+   "ai",
+   "W",
+   0,
+   47,
+   45
+  ],
+  [
+   "standard",
+   260464,
+   "you",
+   "L",
+   0,
+   45,
+   47
+  ],
+  [
+   "standard",
+   268383,
+   "ai",
+   "L",
+   0,
+   28,
+   16
+  ],
+  [
+   "standard",
+   268383,
+   "you",
+   "W",
+   0,
+   16,
+   28
+  ],
+  [
+   "standard",
+   276302,
+   "ai",
+   "W",
+   0,
+   40,
+   41
+  ],
+  [
+   "standard",
+   276302,
+   "you",
+   "L",
+   0,
+   42,
+   41
+  ],
+  [
+   "standard",
+   284221,
+   "ai",
+   "W",
+   1,
+   48,
+   27
+  ],
+  [
+   "standard",
+   284221,
+   "you",
+   "W",
+   2,
+   34,
+   43
+  ],
+  [
+   "standard",
+   292140,
+   "ai",
+   "L",
+   1,
+   42,
+   33
+  ],
+  [
+   "standard",
+   292140,
+   "you",
+   "W",
+   0,
+   40,
+   57
+  ],
+  [
+   "pro",
+   110003,
+   "ai",
+   "L",
+   0,
+   37,
+   28
+  ],
+  [
+   "pro",
+   110003,
+   "you",
+   "W",
+   0,
+   28,
+   37
+  ],
+  [
+   "pro",
+   117922,
+   "ai",
+   "L",
+   0,
+   30,
+   25
+  ],
+  [
+   "pro",
+   117922,
+   "you",
+   "W",
+   0,
+   29,
+   35
+  ],
+  [
+   "pro",
+   125841,
+   "ai",
+   "W",
+   0,
+   41,
+   28
+  ],
+  [
+   "pro",
+   125841,
+   "you",
+   "L",
+   0,
+   27,
+   42
+  ],
+  [
+   "pro",
+   133760,
+   "ai",
+   "W",
+   0,
+   58,
+   46
+  ],
+  [
+   "pro",
+   133760,
+   "you",
+   "L",
+   0,
+   46,
+   58
+  ],
+  [
+   "pro",
+   141679,
+   "ai",
+   "L",
+   0,
+   34,
+   19
+  ],
+  [
+   "pro",
+   141679,
+   "you",
+   "W",
+   0,
+   16,
+   28
+  ],
+  [
+   "pro",
+   149598,
+   "ai",
+   "L",
+   1,
+   45,
+   30
+  ],
+  [
+   "pro",
+   149598,
+   "you",
+   "L",
+   0,
+   30,
+   48
+  ],
+  [
+   "pro",
+   157517,
+   "ai",
+   "L",
+   0,
+   22,
+   16
+  ],
+  [
+   "pro",
+   157517,
+   "you",
+   "W",
+   0,
+   16,
+   22
+  ],
+  [
+   "pro",
+   165436,
+   "ai",
+   "W",
+   0,
+   32,
+   29
+  ],
+  [
+   "pro",
+   165436,
+   "you",
+   "L",
+   0,
+   29,
+   32
+  ],
+  [
+   "pro",
+   173355,
+   "ai",
+   "L",
+   0,
+   31,
+   30
+  ],
+  [
+   "pro",
+   173355,
+   "you",
+   "W",
+   0,
+   30,
+   29
+  ],
+  [
+   "pro",
+   181274,
+   "ai",
+   "L",
+   0,
+   24,
+   26
+  ],
+  [
+   "pro",
+   181274,
+   "you",
+   "W",
+   0,
+   32,
+   23
+  ],
+  [
+   "pro",
+   189193,
+   "ai",
+   "W",
+   0,
+   47,
+   43
+  ],
+  [
+   "pro",
+   189193,
+   "you",
+   "L",
+   0,
+   43,
+   47
+  ],
+  [
+   "pro",
+   197112,
+   "ai",
+   "L",
+   0,
+   51,
+   31
+  ],
+  [
+   "pro",
+   197112,
+   "you",
+   "W",
+   0,
+   25,
+   42
+  ],
+  [
+   "pro",
+   205031,
+   "ai",
+   "L",
+   0,
+   67,
+   35
+  ],
+  [
+   "pro",
+   205031,
+   "you",
+   "L",
+   0,
+   43,
+   51
+  ],
+  [
+   "pro",
+   212950,
+   "ai",
+   "W",
+   0,
+   44,
+   30
+  ],
+  [
+   "pro",
+   212950,
+   "you",
+   "L",
+   0,
+   30,
+   44
+  ],
+  [
+   "pro",
+   220869,
+   "ai",
+   "W",
+   0,
+   36,
+   34
+  ],
+  [
+   "pro",
+   220869,
+   "you",
+   "L",
+   0,
+   34,
+   36
+  ],
+  [
+   "pro",
+   228788,
+   "ai",
+   "L",
+   1,
+   38,
+   32
+  ],
+  [
+   "pro",
+   228788,
+   "you",
+   "W",
+   1,
+   32,
+   36
+  ],
+  [
+   "pro",
+   236707,
+   "ai",
+   "L",
+   0,
+   32,
+   29
+  ],
+  [
+   "pro",
+   236707,
+   "you",
+   "W",
+   1,
+   27,
+   32
+  ],
+  [
+   "pro",
+   244626,
+   "ai",
+   "W",
+   0,
+   36,
+   29
+  ],
+  [
+   "pro",
+   244626,
+   "you",
+   "L",
+   0,
+   29,
+   36
+  ],
+  [
+   "pro",
+   252545,
+   "ai",
+   "L",
+   1,
+   47,
+   37
+  ],
+  [
+   "pro",
+   252545,
+   "you",
+   "W",
+   0,
+   36,
+   45
+  ],
+  [
+   "pro",
+   260464,
+   "ai",
+   "L",
+   0,
+   29,
+   33
+  ],
+  [
+   "pro",
+   260464,
+   "you",
+   "W",
+   0,
+   33,
+   29
+  ],
+  [
+   "pro",
+   268383,
+   "ai",
+   "L",
+   0,
+   30,
+   15
+  ],
+  [
+   "pro",
+   268383,
+   "you",
+   "W",
+   0,
+   15,
+   30
+  ],
+  [
+   "pro",
+   276302,
+   "ai",
+   "W",
+   0,
+   45,
+   39
+  ],
+  [
+   "pro",
+   276302,
+   "you",
+   "L",
+   0,
+   48,
+   47
+  ],
+  [
+   "pro",
+   284221,
+   "ai",
+   "L",
+   1,
+   28,
+   26
+  ],
+  [
+   "pro",
+   284221,
+   "you",
+   "W",
+   1,
+   31,
+   31
+  ],
+  [
+   "pro",
+   292140,
+   "ai",
+   "L",
+   1,
+   35,
+   31
+  ],
+  [
+   "pro",
+   292140,
+   "you",
+   "W",
+   0,
+   41,
+   51
+  ]
+ ]
+}
