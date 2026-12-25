@@ -62,7 +62,6 @@ async def run(mode):
             assert approved
             await page.wait_for_timeout(300)
         await page.evaluate("""manifest=>{
-          document.querySelector('#ai-training-mode').value='pro';
           return PokecaMobile.startSavedDeck(manifest);
         }""",json.loads((ROOT/'research/prebattle-input.json').read_text()))
         await finish_opening(page,bench=False)

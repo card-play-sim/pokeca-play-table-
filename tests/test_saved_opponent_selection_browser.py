@@ -119,13 +119,10 @@ async def main():
    assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：ランダム（対戦まで非公開）'
    assert '相手の60枚デッキ' not in await modal.inner_text()
    assert 'たねポケモンなし' not in await modal.inner_text()
-   assert await page.locator('#ai-training-mode').input_value()=='standard'
-   assert await page.locator('#ai-training-mode option').evaluate_all('es=>es.map(e=>e.value)')==['standard','pro']
-   assert await page.locator('#ai-pro-disclosure').is_hidden()
-   await page.locator('#ai-training-mode').select_option('pro')
+   assert await page.locator('#ai-training-mode').count()==0
    assert await page.locator('#ai-pro-disclosure').is_visible()
    assert '裏向きのサイド' in await page.locator('#ai-pro-disclosure').inner_text()
-   await page.locator('#ai-training-mode').select_option('standard')
+   assert '対戦AI：AIプロ' in await modal.locator('.match-ai-choice').inner_text()
    await random_picker.tap()
    assert await page.evaluate('window.__randomCalls')==0
    assert await random_picker.get_attribute('aria-pressed')=='false'
@@ -311,14 +308,14 @@ async def main():
   await page.locator('#setup-start').tap()
   await page.wait_for_function('id=>PokecaMobile.port.getSessionId()!==id&&(PokecaMobile.isOpponentBusy()||PokecaMobile.port.getSnapshot().turnNumber>1)',arg=before_id,timeout=90000)
   await page.wait_for_function('!PokecaMobile.isOpponentBusy()',timeout=90000)
-  # Verify actual public selector -> isolated teacher decision -> persistence.
+  # Verify ordinary default Pro -> isolated teacher decision -> persistence.
   await page.locator('#battle-home').tap()
   await page.locator('#deck-home-grid .deck-home-card').first.wait_for()
   await page.get_by_role('button',name='対戦する',exact=True).first.tap()
   await page.locator('#deck-home-confirm').wait_for(state='visible')
-  assert await page.locator('#ai-training-mode').input_value()=='standard'
+  assert await page.locator('#ai-training-mode').count()==0
+  assert await page.locator('#ai-pro-disclosure').is_visible()
   await choose(fixture['ai']['id'])
-  await page.locator('#ai-training-mode').select_option('pro')
   await start.tap()
   await page.locator('#battle-setup-screen').wait_for()
   assert await page.locator('#setup-coin .coin-result-overlay').count()==0

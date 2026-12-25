@@ -22,9 +22,10 @@ calls=[];assert.equal(choose(true,engine,{trialMatch:()=>true},port,input),'tria
 calls=[];assert.equal(choose(true,engine,{trialMatch:()=>false,matchProfile:()=>({evolution:0,bench:0,energy:0})},port,input),input.legalActions[0]);assert.deepEqual(calls,['standard']);
 const section=src.slice(src.indexOf('  function installTrainingControls(){'),src.indexOf('  async function openTraining(){'));
 const ordinary=section.slice(section.indexOf('if(!showAITraining){'),section.indexOf('      return;'));
-assert.deepEqual([...ordinary.matchAll(/new Option\('[^']+','([^']+)'\)/g)].map(m=>m[1]),['standard','pro']);
+assert.doesNotMatch(ordinary,/new Option|ai-training-mode/);
+assert.match(ordinary,/validationUI\?'対戦AI：標準AI（検証用）':'対戦AI：AIプロ'/);
 assert.match(ordinary,/非公開情報|裏向き/);
 assert.doesNotMatch(ordinary,/ai-training-open|ai-deck-training-open|aiTraining.adopted/);
-assert.match(src,/if\(!showAITraining\)\{const select=\$\('ai-training-mode'\),profile=select\?\.value==='pro'\?'pro':aiTraining.standard\(\);if\(select\)\{select.value='standard';select.onchange\?\.\(\);\}chooseReferenceOpening\(manifest,0,\{\},profile\);return;\}/);
+assert.match(src,/if\(!showAITraining\)\{chooseReferenceOpening\(manifest,0,\{\},validationUI\?aiTraining.standard\(\):'pro'\);return;\}/);
 calls=[];const answer=choose(false,engine,hidden,port,input,true,(observation,actions,session,menuMs)=>{assert.equal(observation,input.observation);assert.equal(menuMs,0);assert.equal(actions,input.legalActions);assert.equal(session,'legacy');calls.push('pro');return 'teacher';});assert.equal(answer,'teacher');assert.deepEqual(calls,['pro']);
-console.log('PASS default standard routing, explicit public-observation teacher routing and diagnostic preservation');
+console.log('PASS isolated standard routing, default Pro opening and diagnostic preservation');

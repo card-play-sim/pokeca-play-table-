@@ -12,6 +12,19 @@
    // name, so a long press answers "what is attached?" without relying on
    // the small board thumbnails.
    const cardEl=el.matches('.card')?el:el.closest?.('.card');
+   // A field Pokémon's zoom also states the damage it has taken and its
+   // remaining HP, read from the board card's own badges.
+   const hpEl=cardEl?.querySelector('.field-hp');
+   if(cardEl&&hpEl){
+    content.classList.add('has-attachments');
+    const status=doc.createElement('section');status.className='zoom-status';status.setAttribute('aria-label','現在の状態');
+    const dmg=Number(cardEl.querySelector('.field-damage')?.textContent||0);
+    const remain=hpEl.querySelector('strong')?.textContent?.trim()||'';
+    const total=(hpEl.querySelector('.hp-total')?.textContent||'').replace('/','').trim();
+    const hpText=remain&&total?`残りHP ${remain}/${total}`:'';
+    status.textContent=(dmg>0?`受けているダメージ ${dmg}`:'ダメージなし')+(hpText?`（${hpText}）`:'');
+    content.append(status);
+   }
    const attached=cardEl?[...cardEl.querySelectorAll('.attached-energy-card')]:[];
    if(attached.length){
     content.classList.add('has-attachments');

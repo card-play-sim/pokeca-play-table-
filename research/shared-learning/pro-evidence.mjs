@@ -45,7 +45,7 @@ export function assess(games,training,start){
   }
   const p=signTest(pairWins,pairLosses);
   if(rows.length!==48||matchups.size<2||pairs.size!==24||[...pairs.values()].some(p=>p.size!==2))failures.push(mode+': unpaired');
-  if(illegal||!times.length||p95(times)>950||timeouts>oldTimeouts+1)failures.push(mode+': safety or latency');
+  if(illegal||!times.length||p95(times)>950||p95(total)>2000||timeouts>oldTimeouts+1)failures.push(mode+': safety or latency');
   if(mode==='standard'&&changes)failures.push('standard isolation');
   if(mode==='pro'&&(!changes||wins<=losses||p>.05))failures.push('improvement not established');
   modes[mode]={wins,losses,draws:rows.length-wins-losses,winRate:wins/rows.length,pairWins,pairLosses,p,changes,illegal,

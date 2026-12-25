@@ -114,6 +114,8 @@ for(const bad of [{illegal:1},{changes:1},{ms:[NaN]},{seat:'you'},{decks:[hash('
  const copy=structuredClone(games);Object.assign(copy[0],bad);assert(!check(copy));
 }
 assert(!check(games.map(g=>({...g,ms:[951]}))));
+assert(!check(games.map(g=>({...g,totalMs:[2001]}))));
+assert(check(games.map(g=>({...g,totalMs:[2000]}))));
 assert(!check(games.map(g=>({...g,result:g.seat==='ai'?'W':'L'}))));
 const evidence=candidate=>({analysis:{candidate},start:0,games,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true}});
 await assert.rejects(()=>adapter.install(model,compat.basePolicy,{...evidence(model),games:games.slice(1)}),/benchmark rejected/);
