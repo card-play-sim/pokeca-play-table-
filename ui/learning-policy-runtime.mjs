@@ -111,19 +111,92 @@ export function approvedProfileLoader(location,fetcher=fetch){
 // Distinct version space for the teacher. Neither privateRoot nor a human
 // replay package is input to the data-only ordering rule.
 const prep=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+// Public, bounded descriptions only. No identity, printed text or deck hash.
+const operations=['bench_basic','attach_energy','evolve','use_ability','play_item','play_supporter','play_stadium','attach_tool','retreat','end_turn'];
+const cardId=c=>c?.id??c?.cardId;
+export function describeMove(o,a,plan,engine=globalThis.Pokeca){
+ const p=o.players.find(x=>x.id===o.turnPlayer),enemy=o.players.find(x=>x!==p);
+ const hand=p.hand||[],field=[p.active,...p.bench].filter(Boolean);
+ const card=a.cardId?hand.find(c=>cardId(c)===a.cardId):hand[a.cardIndex];
+ const ref=a.benchInstanceId??a.targetInstanceId??a.sourceInstanceId??a.selections?.target?.[0];
+ const target=a.type==='bench_basic'?card:a.target==='active'?p.active:
+  Number.isInteger(a.target)?p.bench[a.target]:ref?field.find(c=>cardId(c)===ref):null;
+ const mon=a.type==='evolve'?card:target;
+ const species=target?.species||target?.name;
+ const route=species&&species===plan?.primary?.species?1:species&&species===plan?.backup?.species?2:0;
+ const energies=(target?.energyCards||[]).slice();
+ const attached=a.type==='attach_energy'&&card;
+ if(attached)energies.push(card);
+ let need=5,power=0;
+ for(const hit of mon?.attacks||[]){
+  if(!Array.isArray(hit.cost))continue;
+  const pool=energies.filter(e=>!e.isSpecial).map(e=>e.energyType);
+  let typed=0,neutral=0;
+  for(const type of hit.cost){
+   if(['無','無色','C'].includes(type)){neutral++;continue;}
+   const i=pool.indexOf(type);
+   if(i===-1)typed++;else pool.splice(i,1);
+  }
+  need=Math.min(need,typed+Math.max(0,neutral-pool.length));
+  power=Math.max(power,parseInt(hit.damage,10)||0);
+ }
+ const role=!mon?0:power>=100?1:mon.abilities?.length?2:mon.basic?3:4;
+ let effect=operations.indexOf(a.type)+1;
+ if(['play_item','play_supporter','use_ability','play_stadium','attach_tool'].includes(a.type)){
+  let rec;
+  try{if(card||target)rec=engine?.getReferenceEffectRecord?.(card||target);}catch{}
+  const plan=a.type==='use_ability'?rec?.abilities?.find(x=>x.effectId===a.abilityId)?.plan:rec?.mainPlan;
+  const commands=plan?.commands||[];
+  if(commands.includes('ATTACH_ENERGY'))effect=11;
+  else if(commands.includes('SEARCH_DECK'))effect=12;
+  else if(commands.includes('DRAW'))effect=13;
+  else if(/LOCK|DISRUPT|DENY/.test(plan?.mechanic||''))effect=14;
+  else if(commands.includes('SWITCH'))effect=15;
+ }
+ const cost=a.type==='retreat'?a.energyIds?.length||0:card?1:0;
+ const remaining=mon?Math.max(0,(mon.hp||0)-(target?.damage||0)):0;
+ const threatened=enemy.active?.attacks?.some(h=>parseInt(h.damage,10)>=(p.active?.hp||0)-(p.active?.damage||0));
+ return [operations.indexOf(a.type)+1,role,effect,Math.min(3,cost),need,route,
+  !target?0:target===p.active?1:a.type==='bench_basic'?2:3,
+  Math.min(3,Math.floor(remaining/100)),Number(!!threatened),Number(p.bench.length>=3),
+  Number(p.prizes<enemy.prizes)+2*Number(p.prizes>enemy.prizes),Number((p.active?.energyCards?.length||0)>0)];
+}
+const changeable=a=>prep.has(a?.type);
+function featureChoice(input,base,receipt,model,engine){
+ const o=input.observation,menu=input.legalActions;
+ if(!changeable(base)||menu.length>128)return base;
+ const profile=a=>describeMove(o,a,receipt?.strategy?.plan,engine);
+ const source=profile(base);
+ const applicable=model.rules.filter(r=>source[r.axis]===r.from&&source[r.context]===r.when);
+ if(!applicable.length)return base;
+ let best=base,max=0,tie=false;
+ for(const a of menu){
+  if(a===base||!changeable(a))continue;
+  const v=profile(a);
+  let score=0;
+  for(const r of applicable)if(v[r.axis]===r.to)score+=r.weight;
+  if(score>max){best=a;max=score;tie=false;}
+  else if(score===max)tie=true;
+ }
+ return tie?base:best;
+}
 export function validProModel(m,c){
- return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&m.schema===4&&m.approved===false&&
+ return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5].includes(m.schema)&&m.approved===false&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
-  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>
+  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===5?
+   exactKeys(r,['axis','from','to','context','when','weight'])&&
+   [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
+   r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
+   r.context>=8&&r.context<=11&&r.when>=0&&r.when<=(r.context===10?2:1)&&r.weight>=2&&r.weight<=48:
    exactKeys(r,['race','space','from','to'])&&['ahead','behind','even'].includes(r.race)&&['open','crowded'].includes(r.space)&&
    prep.has(r.from)&&prep.has(r.to)&&r.from!==r.to);
 }
 export function proBoard(own,other,bench){
  return {race:own===other?'even':own<other?'ahead':'behind',space:bench<3?'open':'crowded'};
 }
-export function proChoice(input,base,receipt,model){
+export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
  const {observation:o,legalActions:menu}=input;
- if(model?.schema!==4||!prep.has(base?.type)||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
+ if(!model||!(model.schema===5?changeable(base):model.schema===4&&prep.has(base?.type))||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
     receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
     ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return base;
  const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);
@@ -131,6 +204,7 @@ export function proChoice(input,base,receipt,model){
  const {race,space}=proBoard(me.prizes,opp.prizes,me.bench.length);
  // Preserve entry abilities, attack completion and unambiguous costs.
  if(base.type==='use_ability'||['complete_attack','enable_retreat','activate_ability'].includes(receipt?.strategy?.attachment?.reason))return base;
+ if(model.schema===5)return featureChoice(input,base,receipt,model,engine);
  for(const r of model.rules){
   if(r.from!==base.type||r.race!==race||r.space!==space)continue;
   const alternatives=menu.filter(a=>a.type===r.to);

@@ -1,6 +1,6 @@
 import {continuations} from './pro-continuation.mjs';
 // Automatic private-group recording; data-only learning; no external endpoints.
-import {feature as attachFeature,safeObservation} from './learning-policy-runtime.mjs';
+import {feature as attachFeature,safeObservation,describeMove} from './learning-policy-runtime.mjs';
 import {onlineLearningId} from './learning-online.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const safe=k=>!['__proto__','constructor','prototype'].includes(String(k));
@@ -117,7 +117,7 @@ export async function summarize(record,engine=globalThis.Pokeca){
  if(enc.encode(JSON.stringify(payload)).length>32768){
   for(const d of decisions){
    const c=d.comparison;
-   if(c?.paths){c.alternatives.splice(2);c.paths.splice(3);}
+   if(c?.paths){c.alternatives.splice(2);c.paths.splice(3);c.profiles?.splice(3);}
   }
  }
  while(decisions.length&&enc.encode(JSON.stringify(payload)).length>32768)decisions.pop();
@@ -356,6 +356,8 @@ export function comparePublicMoves(d,engine,second){
  if(d.legal.length<2)return null;
  const result=project(d.selected);
  if(!result)return null;
+ const feature=a=>describeMove(d.observation,a,d.reason?.plan,engine);
+ const profiles=[feature(d.selected)];
  const chosen=result.values,alternatives=[],paths=[result.lines];
  const others=d.legal.filter(a=>!same(a,d.selected)&&kinds.has(a.type));
  // Prioritize unique action types, the only alternatives the model can apply.
@@ -369,9 +371,9 @@ export function comparePublicMoves(d,engine,second){
  for(const a of others.slice(0,8)){
   const trial=project(a);
   if(!trial)continue;
-  paths.push(trial.lines);
+  paths.push(trial.lines);profiles.push(feature(a));
   alternatives.push([a.type,counts.get(a.type)===1&&a.type!==d.selected.type?1:0,...trial.values]);
   if(alternatives.length===4)break;
  }
- return alternatives.length?{chosen,alternatives,...(result.lines&&paths.slice(1).some(Boolean)?{paths}:{})}:null;
+ return alternatives.length?{chosen,alternatives,...(result.lines&&paths.slice(1).some(Boolean)?{paths,profiles}:{})}:null;
 }

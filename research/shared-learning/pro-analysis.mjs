@@ -24,7 +24,32 @@ export function verdict(chosen,other){
    (v[5]===1||v[5]!==-1&&v[1]>=y[i][1]&&v[2]<=y[i][2]));
  return better(chosen,other)?1:better(other,chosen)?-1:0;
 }
+// Contrast preferred and rejected features in the same public context.
+// Count each match once per contrast; an inverse observation vetoes it.
+function contrast(votes,source,target,id){
+ if(!source[0]||!target[0]||source[0]===4||target[0]===10||
+    source[0]===9&&source[3]||target[0]===9&&target[3])return;
+ for(let axis=0;axis<8;axis++){
+  const from=source[axis],to=target[axis];
+  if(from===to||([0,2].includes(axis)&&[from,to].some(v=>v===9||v===10)))continue;
+  for(let context=8;context<=11;context++){
+   const rule={axis,from,to,context,when:source[context]};
+   const key=JSON.stringify(rule);
+   if(!votes.has(key))votes.set(key,{rule,matches:new Set()});
+   votes.get(key).matches.add(id);
+  }
+ }
+}
+function preferences(votes){
+ const result=[];
+ for(const {rule,matches} of votes.values()){
+  if(matches.size<2||votes.has(JSON.stringify({...rule,from:rule.to,to:rule.from})))continue;
+  result.push({...rule,weight:Math.min(48,matches.size)});
+ }
+ return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
 export function analyze(rows,compat,activeVersion,previous=null){
+ const votesByFeature=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map();
  const breakdown=new Map();
  function record(source,action,goal,basis,won,id,prizes,available){
@@ -87,9 +112,17 @@ export function analyze(rows,compat,activeVersion,previous=null){
     audit.qualityDelta+=paths[i+1].reduce((sum,line,j)=>sum+lineScore(line)-lineScore(paths[0][j]),0)/2;
     const direction=decisions[i];
     if(direction<0)audit.betterAlternatives++;
-    if(!direction||!unique||d.ownPrizes<=2||d.opponentPrizes<=2||d.legalTypes.includes('attack_turn'))continue;
+    if(!direction||d.ownPrizes<=2||d.opponentPrizes<=2||d.legalTypes.includes('attack_turn'))continue;
     const preferred=direction===1;
     if(preferred&&!good)continue;
+    const profiles=d.comparison.profiles;
+    if(profiles){
+     const [x,y]=[profiles[0],profiles[i+1]];
+     if(!['complete_attack','enable_retreat','activate_ability','teacher_choice','avoid_next_loss','close_win'].includes(d.reasonCode))
+      contrast(votesByFeature,preferred?y:x,preferred?x:y,p.matchId);
+     continue;
+    }
+    if(!unique)continue;
     const board=proBoard(d.ownPrizes,d.opponentPrizes,d.ownBench);
     const from=preferred?alt:d.chosenType,to=preferred?d.chosenType:alt;
     const rule={...board,from,to};
@@ -117,7 +150,17 @@ export function analyze(rows,compat,activeVersion,previous=null){
   if(model.rules.some(r=>key(r)===key(rule))||old.some(r=>key(r)===key(rule)&&r.to===rule.to))continue;
   model.rules.push(rule);
  }
- const candidate=audit.pro>=3&&model.rules.length?{...model,rules:[...model.rules,...old.filter(r=>!model.rules.some(x=>key(x)===key(r)))].slice(0,16)}:null;
+ const learned=preferences(votesByFeature);
+ audit.contrasts=votesByFeature.size;
+ audit.repeated=learned.length;
+ const featureRules=learned.slice(0,16);
+ let candidate=null;
+ if(audit.pro>=3&&featureRules.length){
+  if(previous?.schema!==5||JSON.stringify(previous.rules)!==JSON.stringify(featureRules))
+   candidate={...model,schema:5,rules:featureRules};
+ }else if(audit.pro>=3&&previous?.schema!==5&&model.rules.length){
+  candidate={...model,rules:[...model.rules,...old.filter(r=>!model.rules.some(x=>key(x)===key(r)))].slice(0,16)};
+ }
  audit.byPurpose=[...breakdown.values()].map(({outcomes,...entry})=>{
   const votes=[...outcomes.values()];
   return {...entry,winningMatches:votes.filter(x=>x===true).length,losingMatches:votes.filter(x=>x===false).length,

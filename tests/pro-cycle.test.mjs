@@ -92,7 +92,7 @@ const mistakes=analyze(wins,compat,compat.basePolicy);
 assert.equal(mistakes.audit.judgments.win.bad,3);
 assert.deepEqual(mistakes.candidate,analysis.candidate);
 const losses=wins.map(r=>{
- const d=r.decisions[0];d.comparison.paths.reverse();
+ const d=r.decisions[0];d.comparison.paths.reverse();d.comparison.profiles.reverse();
  d.chosenType='bench_basic';d.comparison.alternatives[0][0]='play_item';
  return {...r,ending:'loss'};
 });
@@ -132,7 +132,7 @@ assert.equal(runtime.choose('other',input,base,{}),base);
 const manifest=await (await loadManifest(compat)).json();
 assert.equal(await verifyApprovedProfile(manifest,compat),null);
 assert.equal((await loadManifest({...compat,engineVersion:engine})).status,204);
-const second={...model,rules:[{...model.rules[0],to:'evolve'}]};
+const second={...model,rules:[{...model.rules[0],to:3}]};
 await assert.rejects(()=>adapter.install(second,compat.basePolicy,evidence(second)),/concurrently/);
 assert.equal((await adapter.current()).version,version);
 db.prepare('UPDATE approved_learning_policy SET approved=0').run();
@@ -140,3 +140,23 @@ await assert.rejects(()=>adapter.current(),/paused/);
 runtime.finish('after');await runtime.refresh();runtime.begin('revoked');
 assert.equal(runtime.choose('revoked',input,base,{}),base);
 console.log('PASS Pro recording, D1 separation, peer observations, next-match pinning, revocation and paired gate');
+
+// Replay the feature trial through the real gate backed only by in-memory
+// SQLite. The administrator store and production database are never contacted.
+db.prepare('DELETE FROM learning_matches').run();
+const featureDir='research/shared-learning/pro-review/feature-trial/';
+const profile=JSON.parse(fs.readFileSync(featureDir+'candidate.json','utf8'));
+const records=fs.readFileSync(featureDir+'training.jsonl','utf8').trim().split('\n').map(JSON.parse);
+const upload=row=>fetcher(origin+'/api/learning/records',{method:'POST',
+ headers:{'X-Pokeca-Learning-Device':'d'.repeat(64),'Content-Type':'application/json'},body:JSON.stringify(row)});
+const malformed=structuredClone(records[0]);
+malformed.decisions.find(d=>d.comparison?.profiles).comparison.profiles[0][0]='private';
+assert.equal((await upload(malformed)).status,400);
+for(const row of records)assert.equal((await upload(row)).status,201);
+db.prepare('DELETE FROM approved_learning_policy').run();
+assert.deepEqual((await proposal(adapter)).analysis.candidate,profile);
+const v5=await adapter.install(profile,compat.basePolicy,evidence(profile));
+assert.equal((await adapter.current()).version,v5);
+assert.equal((await loadManifest(teacher)).status,200);
+assert.equal((await loadManifest({...compat,engineVersion:engine})).status,204);
+console.log('PASS isolated feature policy round trip and invalid profile rejection');
