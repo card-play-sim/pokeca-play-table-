@@ -54,8 +54,8 @@ const groupsOf = name => [...groups.values()].filter(ids =>
   cards.get(ids[0]).name === name).map(ids => ids.slice().sort().join(',')).sort();
 
 // ノコッチ: HP60 prints and HP70 prints are different cards -> two groups.
-assert.deepEqual(groupsOf('ノコッチ'), ['45202,46790', '47086,49290'],
-  'ノコッチ HP60 (45202/46790) and HP70 (47086/49290) must be separate search results');
+assert.deepEqual(groupsOf('ノコッチ'), ['45202,46790,46944', '47086,49290'],
+  'ノコッチ HP60 (45202/46790/46944) and HP70 (47086/49290) must be separate search results');
 
 // Same performance, different illustrations / boilerplate -> one group each.
 const poffin = groupsOf('なかよしポフィン');

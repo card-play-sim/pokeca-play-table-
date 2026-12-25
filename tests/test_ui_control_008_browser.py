@@ -60,6 +60,21 @@ async def main():
     await page.locator('#card-zoom').wait_for(state='hidden')
    else:await page.locator('#card-zoom-close').tap()
    assert await snap()==before;await page.wait_for_timeout(750)
+  async def stadium_long_press(expected_text,expected_name=None):
+   before=await snap()
+   box=await page.locator('#stadium').bounding_box()
+   cdp=await c.new_cdp_session(page)
+   await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]})
+   await page.wait_for_timeout(620)
+   await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
+   await page.locator('#stadium-current-detail').wait_for(state='visible')
+   assert expected_text in await page.locator('#stadium-current-detail').inner_text()
+   assert await page.locator('#stadium-actions').count()==0,'long press must be read-only'
+   if expected_name: await assert_art(page.locator('#stadium-current-detail img:not([hidden])').first,expected_name)
+   assert await snap()==before
+   await page.locator('#sheet-close').tap()
+   assert await snap()==before
+   await page.wait_for_timeout(650)
   for width,height in [(320,568),(360,640),(393,851),(412,915)]:
    print('START portrait',width,height,flush=True);await page.set_viewport_size({'width':width,'height':height})
    s=await page.evaluate(FIXTURE,{'active':['メガガルーラex','ドラメシヤ'],'bench':{'0':['マシマシラ'],'1':['ドロンチ']},'hand':{'0':['基本悪エネルギー','エネルギーつけかえ','ポケモンいれかえ','アカマツ','ファイアローex','ヒーローマント','シェイミ']},'energy':{'0':{'active':['基本悪エネルギー','基本悪エネルギー','イグニッションエネルギー']}}})
@@ -86,15 +101,41 @@ async def main():
    await zoom('#self-active .card');await zoom('#self-hand .card:first-child')
    await page.screenshot(path=str(ROOT/f'artifacts/ui-control-008-{width}.png'),full_page=True)
    reports.append({'viewport':[width,height],'withinViewport':True,'legalMarksMatchPort':True,'zoneBacksAndCounts':True,'longPressNoMutation':True,'specialEnergyName':True})
+  # User-reported damaged Fire Arrow plus attached energy and long stadium.
+  # Both sides and Active/Bench must retain a distinct red total.
+  damaged=await page.evaluate(FIXTURE,{'active':['ファイアローex','ドラメシヤ'],'bench':{'0':['メガガルーラex'],'1':['ドロンチ']},'energy':{'0':{'active':['基本悪エネルギー','基本超エネルギー'],'0':['基本悪エネルギー','基本超エネルギー']},'1':{'active':['基本炎エネルギー'],'0':['基本超エネルギー']}},'damage':{'0':20,'1':10},'benchDamage':{'0':{'0':30},'1':{'0':20}},'stadiumPrint':{'name':'ロケット団のファクトリー','id':'47490'}})
+  for width,height in [(320,568),(360,640),(393,851),(412,915),(851,393)]:
+   await page.set_viewport_size({'width':width,'height':height})
+   assert await page.locator('#stadium-name').text_content()=='ロケット団のファクトリー'
+   assert await page.locator('#stadium-effect-summary').text_content()=='タップで効果・操作'
+   assert '山札を2枚' in await page.locator('#stadium').get_attribute('title')
+   layout=await page.locator('#stadium').evaluate("""e=>{const r=e.getBoundingClientRect(),a=e.querySelector('.stadium-art').getBoundingClientRect(),left=document.querySelector('#self-left').getBoundingClientRect(),active=document.querySelector('#self-active').getBoundingClientRect(),table=e.parentElement.getBoundingClientRect(),print=e.querySelector('.stadium-print').getBoundingClientRect();return {inGap:r.left>=left.right-1&&r.right<=active.left+1,center:Math.abs((r.top+r.bottom)/2-(table.top+table.bottom)/2)<3,artInside:a.top>=r.top-1&&a.bottom<=r.bottom+1,portrait:print.height>print.width,hit:e.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))};}""")
+   assert all(layout.values()),layout
+   assert await page.evaluate("document.querySelector('#opponent-active').getBoundingClientRect().bottom<=document.querySelector('#self-active').getBoundingClientRect().top+1")
+   assert await page.locator('.table .card > .field-damage').count()==4,await page.locator('.table .card').evaluate_all("cs=>cs.map(c=>[c.dataset.cardName,c.querySelector('.field-damage')?.textContent])")
+   problems=await page.evaluate("""()=>[...document.querySelectorAll('.table .card > .field-damage')].flatMap(d=>{const c=d.parentElement,a=c.querySelector('.attached-energy-images'),r=d.getBoundingClientRect(),ar=a?.getBoundingClientRect(),cr=c.getBoundingClientRect(),overlap=ar&&Math.min(r.right,ar.right)-Math.max(r.left,ar.left)>1&&Math.min(r.bottom,ar.bottom)-Math.max(r.top,ar.top)>1;return !r.width||!r.height||overlap||r.top<cr.top-1||r.bottom>cr.bottom+1?[{name:c.dataset.cardName,damage:r.toJSON(),energy:ar?.toJSON(),card:cr.toJSON()}]:[];})""")
+   assert not problems,problems
+   assert await page.locator('#self-active .field-damage').inner_text()=='20'
+   assert await page.locator('#self-active .field-hp strong').inner_text()=='260'
+   await page.screenshot(path=str(ROOT/f'artifacts/damage-stadium-{width}.png'),full_page=True)
+   assert await snap()==damaged
+  await stadium_long_press('山札を2枚','ロケット団のファクトリー')
+  await page.locator('#stadium').tap()
+  assert '山札を2枚' in await page.locator('#stadium-current-detail').inner_text()
+  await page.locator('#sheet-close').tap()
+  assert await snap()==damaged
   # A real paired stadium uses its physical IDs and full official print without clipping.
   pair=await page.evaluate(FIXTURE,{'stadiumHalves':1,'stadiumOnField':True})
   for width,height in [(360,640),(390,844),(430,932),(851,393)]:
    await page.set_viewport_size({'width':width,'height':height})
-   assert await page.locator('#stadium-name').inner_text()=='伝説の溶岩洞（左右）'
-   assert '進化ポケモン' in await page.locator('#stadium-effect-summary').inner_text()
+   assert await page.locator('#stadium-name').text_content()=='伝説の溶岩洞（左右）'
+   assert await page.locator('#stadium-effect-summary').text_content()=='タップで効果・操作'
+   assert '進化ポケモン' in await page.locator('#stadium').get_attribute('title')
    assert await page.locator('#stadium-art [data-halves="left right"]').count()==1
-   assert await page.locator('#stadium').evaluate('el=>{const r=el.getBoundingClientRect(),a=el.querySelector(".stadium-art").getBoundingClientRect(),t=el.querySelector("#stadium-effect-summary");return a.top>=r.top&&a.bottom<=r.bottom&&t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1}')
+   assert await page.locator('#stadium').evaluate('el=>{const r=el.getBoundingClientRect(),a=el.querySelector(".stadium-full-print").getBoundingClientRect(),rail=document.querySelector("#self-left").getBoundingClientRect(),active=document.querySelector("#self-active").getBoundingClientRect();return a.top>=r.top-1&&a.bottom<=r.bottom+1&&a.width>a.height&&r.left>=rail.right-1&&r.right<=active.left+1}')
+   await page.screenshot(path=str(ROOT/f'artifacts/landscape-stadium-{width}.png'),full_page=True)
    assert await snap()==pair
+  await stadium_long_press('進化ポケモン')
   await page.locator('#stadium').tap();assert '進化ポケモン' in await page.locator('#stadium-current-detail').inner_text();await page.locator('#sheet-close').tap()
   assert await snap()==pair
   await page.set_viewport_size({'width':412,'height':915})
@@ -133,7 +174,7 @@ async def main():
   await hand('ロケット団の監視塔').tap()
   await page.locator('#stadium.legal-target').tap()
   await page.wait_for_function('PokecaMobile.port.getSnapshot().stadium?.name==="ロケット団の監視塔"')
-  await zoom('#stadium','ロケット団の監視塔',background_close=True)
+  await stadium_long_press('ロケット団の監視塔','ロケット団の監視塔')
   before=await snap();await page.locator('#stadium').tap()
   assert await page.locator('#stadium-current-detail').is_visible()
   assert 'ロケット団の監視塔' in await page.locator('#stadium-current-detail').inner_text()
@@ -244,7 +285,7 @@ async def main():
   assert await page.locator('#setup-confirm').is_disabled();assert await snap()==before
   await page.locator('#setup-cancel').tap()
   assert not errors,errors
-  report={'url':page.url,'cases':reports,'stadiumZoomAndOutsideDismiss':True,'toolAttachSwitchRestore':True,'switchTargetsUseVerifiedImages':True,'friendlyHistory':True,'physicalEnergyAttachMoveDiscard':True,'handAbilityDOM':True,'saveReloadExact':True,'galleryZoom':True,'openingZoomNoPlacement':True,'setupZoomSurvivesRelease':True,'emptyDeckAndTakenPrizes':True,'javascriptErrors':errors,'physicalAndroidVerified':False}
+  report={'url':page.url,'cases':reports,'stadiumLongPressReadOnlyDetail':True,'stadiumNormalPortraitLegendaryLandscape':True,'damageSeparateFromAttachments':True,'toolAttachSwitchRestore':True,'switchTargetsUseVerifiedImages':True,'friendlyHistory':True,'physicalEnergyAttachMoveDiscard':True,'handAbilityDOM':True,'saveReloadExact':True,'galleryZoom':True,'openingZoomNoPlacement':True,'setupZoomSurvivesRelease':True,'emptyDeckAndTakenPrizes':True,'javascriptErrors':errors,'physicalAndroidVerified':False}
   (ROOT/'artifacts/ui-control-008-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n');print(json.dumps(report,ensure_ascii=False),flush=True);await b.close()
 if __name__=='__main__':
  try:asyncio.run(main())

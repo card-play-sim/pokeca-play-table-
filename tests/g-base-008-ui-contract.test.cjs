@@ -74,7 +74,7 @@ test('restore binds only the active policy to the live session and rolls back fa
     assert(api.restoreLiveGame(saves[1-mode]).ok);
     events.length=0;
     assert(api.restoreLiveGame(saves[mode]).ok);
-    const expected=mode ? {uiAIPro:pro} : {uiAIStrategy:{receipts:standard}};
+    const expected=mode ? {uiAIPro:{...pro,version:'teacher-pro-private-v3'}} : {uiAIStrategy:{receipts:standard}};
     assert.deepEqual(events,['mark',expected,'onlineReattach'], 'correct policy must be available at render time and online session must reattach after a successful restore');
     const before=api.state();
     assert.equal(before.proSession,mode ? session : null);
