@@ -3,8 +3,8 @@ window.PokecaMobileBuild='267';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;
-  // Public play uses the strengthened standard policy. Keep opt-in training
-  // diagnostics and stored profiles intact without exposing them in ordinary play.
+  // Ordinary local play uses Pro. Keep standard and training diagnostics
+  // intact, isolated from ordinary play and the online match path.
   const showAITraining=new URLSearchParams(location.search).get('aiTraining')==='1';
   const halfLabel=card=>({left:'左',right:'右'})[card?.validationReference?.combinedHalf]||'';
   const battleCardName=card=>card.name+(halfLabel(card)?'（'+halfLabel(card)+'）':'');
@@ -434,14 +434,15 @@ window.PokecaMobileBuild='267';
     const home=$('deck-home'),confirm=$('deck-home-confirm');if(!home||!confirm)return;
     const onlineLaunch=button('通信対戦',()=>{onlineMenu();});onlineLaunch.id='online-battle-open';home.insertBefore(onlineLaunch,$('deck-home-grid'));
     if(!showAITraining){
-      const label=document.createElement('label');label.className='match-ai-choice';
-      const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';
-      const select=document.createElement('select');select.id='ai-training-mode';
-      select.append(new Option('標準AI','standard'),new Option('AIプロ','pro'));
-      const note=document.createElement('small');note.id='ai-pro-disclosure';note.textContent='AIプロは相手の手札・山札・裏向きのサイドも参照する高難度の非公平対戦です。通信対戦では使用しません。';note.hidden=true;
-      select.setAttribute('aria-describedby',note.id);
-      select.onchange=()=>{note.hidden=select.value!=='pro';};
-      label.append(title,select,note);confirm.insertBefore(label,$('deck-home-match-status'));
+      const label=document.createElement('div');label.className='match-ai-choice';
+      const title=document.createElement('strong');title.textContent=validationUI?'対戦AI：標準AI（検証用）':'対戦AI：AIプロ';
+      label.append(title);
+      if(!validationUI){
+        const note=document.createElement('small');note.id='ai-pro-disclosure';
+        note.textContent='相手の手札・山札・裏向きのサイドも参照します。通信対戦では使用しません。';
+        label.append(note);
+      }
+      confirm.insertBefore(label,$('deck-home-match-status'));
       return;
     }
     const label=document.createElement('label');label.className='match-ai-choice';const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';label.append(title);
@@ -4607,7 +4608,7 @@ window.PokecaMobileBuild='267';
     await sessionReady;
     if(aiPracticeRunning)throw Error('AI操作が完了するまで待ってください');
     if(trainingBusy)throw Error('AI育成を停止してから開始してください');
-    if(!showAITraining){const select=$('ai-training-mode'),profile=select?.value==='pro'?'pro':aiTraining.standard();if(select){select.value='standard';select.onchange?.();}chooseReferenceOpening(manifest,0,{},profile);return;}
+    if(!showAITraining){chooseReferenceOpening(manifest,0,{},validationUI?aiTraining.standard():'pro');return;}
     const mode=$('ai-training-mode');let selected=mode?.value==='trial'&&typeof Pokeca.choosePreparationCandidate==='function'?'trial':mode?.value==='trained'?aiTraining.adopted()?.profile:aiTraining.standard();
     if(mode?.value==='deck-trained'){const trained=deckTraining(manifest.decks[1]).adopted();selected=trained?.profile;if(!selected)throw Error('このデッキ構成の専用AIは未育成です');const plans=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));manifest={...manifest,decks:[manifest.decks[0],applyTrainingHalves(manifest.decks[1],plans,trained.halves||[])]};}
     if(mode?.value==='shared-trained'){const shared=deckTransfer().lookup(manifest.decks[1]);selected=shared?.profile;if(!selected)throw Error('このデッキ構成の共有AIがありません');const plans=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));manifest={...manifest,decks:[manifest.decks[0],applyTrainingHalves(manifest.decks[1],plans,shared.halves||[])]};}
