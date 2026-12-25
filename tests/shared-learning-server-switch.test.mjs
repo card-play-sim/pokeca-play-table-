@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {createLearningClient} from '../ui/learning-client.mjs';
+const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+let status=200,body={enabled:true,schema:2},requests=[];
+const store={pending:async()=>[],stats:async()=>({count:0,pending:0})};
+const client=createLearningClient({store,storage,origin:'https://feature-test.pokeca-play-table.pages.dev',idle:()=>true,fetcher:async(url,options)=>{
+ requests.push([String(url),options.method]);return new Response(JSON.stringify(body),{status});
+}});
+assert(await client.authorize());
+assert(client.begin('enabled','a'.repeat(64),'standard'));
+status=503;body={error:'LEARNING_DISABLED'};assert.equal(await client.authorize(),false);
+assert.equal(client.begin('disabled','a'.repeat(64),'standard'),false);
+status=200;body={enabled:true,schema:1};assert.equal(await client.authorize(),false);
+assert.equal(client.begin('wrong-schema','a'.repeat(64),'standard'),false);
+status=401;body={error:'AUTH_REQUIRED'};assert.equal(await client.authorize(),false);
+assert.equal(client.begin('unauthenticated','a'.repeat(64),'standard'),false);
+status=200;body={enabled:true,schema:2};assert(await client.authorize());
+assert(client.begin('reenabled','a'.repeat(64),'standard'));
+assert(requests.every(([url,method])=>url==='https://feature-test.pokeca-play-table.pages.dev/api/learning/status'&&method==='GET'));
+console.log('PASS 11 checks: server switch controls recording from authorized preview; no upload on status checks.');

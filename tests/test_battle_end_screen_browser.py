@@ -71,6 +71,38 @@ async () => {
 }
 '''
 
+# A legal terminal loss can leave a multi-selection Supporter in hand and
+# no Pokémon to receive its Energy. The finished UI must not resolve it.
+SETUP_LOST_NO_FIELD = r'''
+async () => {
+  const manifest = await (await fetch('data/fixed-test-decks.json')).json();
+  let seed = 2; const rng = () => { seed = (Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+  const g = Pokeca.createReferenceValidationMatch(manifest,{rng,firstDeck:0}).game;
+  delete g.pendingReferenceChoice; delete g.pendingPrizeSelection;
+  const me=g.players[0];
+  const all=[...me.hand,...me.deck,...me.prizeCards];
+  const supporter=all.find(c=>c.name==='アカマツ');
+  if(!supporter)throw Error('Missing multi-selection Supporter');
+  for(const zone of ['hand','deck','prizeCards'])me[zone]=me[zone].filter(c=>c.id!==supporter.id);
+  me.hand.push(supporter);
+  // Keep two distinct energy types in the deck, and card counts conserved.
+  for(const energy of ['基本超エネルギー','基本悪エネルギー']){
+    const card=[...me.hand,...me.prizeCards].find(c=>c.name===energy);
+    if(!me.deck.some(c=>c.name===energy)&&card){
+      for(const zone of ['hand','prizeCards'])me[zone]=me[zone].filter(c=>c.id!==card.id);
+      me.deck.push(card);
+    }
+  }
+  me.prizes=me.prizeCards.length;
+  me.discard.push(...[me.active,...me.bench].filter(Boolean));me.active=null;me.bench=[];
+  g.turnNumber=6;g.turnPlayer='ai';g.history=[];g.effectStates=[];g.status='finished';g.winner='ai';
+  const result=PokecaMobile.port.loadGame(g);
+  if(!result.ok||result.viewError)throw Error(JSON.stringify(result));
+  PokecaMobile.render();
+  return {hand:me.hand.length};
+}
+'''
+
 SETUP_ACTIVE = r'''
 async () => {
   const E = Pokeca;
@@ -126,8 +158,10 @@ async def main():
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
-        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"', timeout=60000)
 
+        # Wait for both the image registry and asynchronous IndexedDB restore.
+        # A direct test fixture can otherwise be overwritten by startup recovery.
         # The committed result is visible only after the last toss lands.
         await page.evaluate(SETUP_COMBO)
         await page.evaluate("""() => {
@@ -145,8 +179,9 @@ async def main():
         assert f'＝{200+50*sum(rolls)}' in summary
         assert not await page.locator('#battle-result').is_visible()
         await overlay.wait_for(state='hidden')
+        await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
         await page.reload(wait_until='domcontentloaded')
-        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"')
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
         # --- Single-player finished match: result panel + locked board ---
         info = await page.evaluate(SETUP_FINISHED)
         await page.locator('#battle-result').wait_for(state='visible', timeout=10000)
@@ -228,7 +263,7 @@ async def main():
         await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
         assert not await page.locator('#app').is_visible()
         await page.reload(wait_until='domcontentloaded', timeout=60000)
-        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"', timeout=60000)
         await page.wait_for_timeout(1000)
         await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
         assert not await page.locator('#app').is_visible()
@@ -241,6 +276,7 @@ async def main():
         assert reloaded['finishedSaves'] == 0, reloaded
         assert reloaded['totalSaves'] == 0, reloaded
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"', timeout=60000)
         await page.locator('#empty-board').wait_for(state='visible', timeout=10000)
         assert not await page.locator('#battle-result').is_visible()
         assert await page.locator('#self-hand [data-card-id]').count() == 0
@@ -258,7 +294,7 @@ async def main():
         await page.locator('#empty-board').wait_for(state='visible', timeout=5000)
         assert await page.locator('#self-hand [data-card-id]').count() == 0
         await page.reload(wait_until='domcontentloaded', timeout=60000)
-        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"', timeout=60000)
         await page.wait_for_timeout(1000)
         await page.locator('#empty-board').wait_for(state='visible', timeout=10000)
         assert await page.locator('#self-hand [data-card-id]').count() == 0
@@ -305,7 +341,7 @@ async def main():
 
         # --- Online (realtime guest) concede: no AI resume, home clears ---
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
-        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"', timeout=60000)
         online = await page.evaluate(SETUP_ONLINE_GUEST)
         assert online['status'] == 'active' and online['stored'], online
         await page.locator('#concede-match').tap()
@@ -335,7 +371,7 @@ async def main():
         # Clearing from the online menu while the battle screen is open must
         # also land on the empty board, not on the reset practice board.
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
-        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"', timeout=60000)
         online = await page.evaluate(SETUP_ONLINE_GUEST)
         assert online['status'] == 'active' and online['stored'], online
         await page.locator('#concede-match').tap()
@@ -366,6 +402,15 @@ async def main():
         assert menu_cleared['totalSaves'] == 0, menu_cleared
         assert menu_cleared['online'] is None, menu_cleared
 
+        # With no own Pokémon left, no attack/Ability/hand selection
+        # previews should execute at all; the result and download remain usable.
+        await page.evaluate(SETUP_LOST_NO_FIELD)
+        await page.locator('#battle-result').wait_for(state='visible',timeout=10000)
+        assert await page.locator('#battle-result-title').inner_text()=='相手の勝ち'
+        assert 'ポケモンがいなくなりました' in await page.locator('#battle-result-reason').inner_text()
+        for key in ['attack-button','ability-button','draw-button','end-turn']:
+            assert await page.locator('#'+key).is_disabled()
+        assert await page.locator('#battle-result-download').is_visible()
         assert not errors, errors
         print('BATTLE_END_SCREEN_BROWSER_PASS', flush=True)
 

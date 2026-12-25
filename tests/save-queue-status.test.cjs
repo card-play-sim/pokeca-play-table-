@@ -9,7 +9,7 @@ let session='match-1',resumeSnapshot=null;
 const context={persistenceReady:true,storageUnavailable:false,saveQueue:Promise.resolve(),saveSequence:0,$:()=>node,port:{getSessionId:()=>session,getResumeSnapshot:()=>resumeSnapshot?{...resumeSnapshot,sequence:++counter}:{sequence:++counter}},store:{save:snapshot=>new Promise((resolve,reject)=>pending.push({snapshot,resolve:()=>{written.push(snapshot.sequence);resolve();},reject}))}};
 const helperStart=source.indexOf('  function proResumeSnapshot(){'),helperEnd=source.indexOf('  function validProConfig(',helperStart);
 assert(helperStart>=0&&helperEnd>helperStart);
-Object.assign(context,{standardReceiptSession:null,standardReceipts:[],isProMatch:()=>false,clone:x=>JSON.parse(JSON.stringify(x)),proConfig:{version:'teacher-pro-public-v2'},proReceipts:[]});
+Object.assign(context,{teacherRuntime:null,standardReceiptSession:null,standardReceipts:[],isProMatch:()=>false,clone:x=>JSON.parse(JSON.stringify(x)),proConfig:{version:'teacher-pro-public-v2'},proReceipts:[]});
 vm.createContext(context);vm.runInContext(source.slice(helperStart,helperEnd)+source.slice(idleStart,end),context);
 const setIdlePracticeSessionId=value=>vm.runInContext(`idlePracticeSessionId=${JSON.stringify(value)}`,context);
 const setEmptyBoard=value=>vm.runInContext(`emptyBoard=${JSON.stringify(value)}`,context);

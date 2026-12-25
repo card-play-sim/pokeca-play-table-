@@ -1,0 +1,451 @@
+{
+  "id": "06df5b8e1cf4c5c9f3b7b4932ff932848126aad359ff1dea69ccf0b41267aa52",
+  "trainingSeeds": [
+    381100,
+    381101,
+    381102,
+    381103
+  ],
+  "comparisonSeeds": [
+    925000,
+    925023
+  ],
+  "analysis": {
+    "audit": {
+      "pro": 4,
+      "human": 0,
+      "ignored": 0,
+      "reported": {
+        "develop_attack": 8,
+        "develop_evolution": 2,
+        "complete_attack": 6
+      },
+      "inferred": {
+        "item": 20,
+        "develop_board": 10,
+        "unknown": 16,
+        "support": 11,
+        "stadium": 6,
+        "switch": 7,
+        "attack": 16,
+        "advance_line": 6,
+        "ability": 10
+      },
+      "immediatePrizeGains": 4,
+      "legalAlternatives": 317,
+      "humanResults": {
+        "prizes": 0,
+        "benchGrowth": 0,
+        "energyGrowth": 0,
+        "damageIncrease": 0
+      },
+      "humanMenus": "unobserved",
+      "byPurpose": [
+        {
+          "source": "pro",
+          "action": "play_item",
+          "goal": "item",
+          "basis": "inferred",
+          "occurrences": 20,
+          "prizes": 0,
+          "alternatives": {
+            "attach_energy": 6,
+            "end_turn": 20,
+            "bench_basic": 8,
+            "play_stadium": 2,
+            "attack_turn": 10,
+            "evolve": 1,
+            "retreat": 6,
+            "play_supporter": 4,
+            "use_ability": 1
+          },
+          "winningMatches": 1,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "bench_basic",
+          "goal": "develop_board",
+          "basis": "inferred",
+          "occurrences": 10,
+          "prizes": 0,
+          "alternatives": {
+            "end_turn": 10,
+            "play_item": 3,
+            "attach_energy": 3,
+            "retreat": 3,
+            "use_ability": 2,
+            "attack_turn": 1
+          },
+          "winningMatches": 1,
+          "losingMatches": 2,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "end_turn",
+          "goal": "unknown",
+          "basis": "inferred",
+          "occurrences": 16,
+          "prizes": 0,
+          "alternatives": {
+            "bench_basic": 4,
+            "play_item": 2,
+            "use_ability": 2,
+            "play_supporter": 1,
+            "retreat": 6
+          },
+          "winningMatches": 1,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "play_supporter",
+          "goal": "support",
+          "basis": "inferred",
+          "occurrences": 11,
+          "prizes": 0,
+          "alternatives": {
+            "end_turn": 11,
+            "play_item": 6,
+            "bench_basic": 4,
+            "attach_energy": 1,
+            "retreat": 3,
+            "attack_turn": 2,
+            "use_ability": 1
+          },
+          "winningMatches": 1,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "play_stadium",
+          "goal": "stadium",
+          "basis": "inferred",
+          "occurrences": 6,
+          "prizes": 0,
+          "alternatives": {
+            "bench_basic": 3,
+            "end_turn": 6,
+            "play_item": 5,
+            "attack_turn": 2,
+            "use_ability": 2,
+            "attach_energy": 2,
+            "retreat": 1,
+            "play_supporter": 1
+          },
+          "winningMatches": 1,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "attach_energy",
+          "goal": "develop_attack",
+          "basis": "reported",
+          "occurrences": 8,
+          "prizes": 0,
+          "alternatives": {
+            "bench_basic": 3,
+            "end_turn": 8,
+            "play_item": 5,
+            "attack_turn": 5,
+            "retreat": 3,
+            "play_supporter": 3,
+            "use_ability": 3,
+            "play_stadium": 1
+          },
+          "winningMatches": 1,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "retreat",
+          "goal": "switch",
+          "basis": "inferred",
+          "occurrences": 7,
+          "prizes": 0,
+          "alternatives": {
+            "bench_basic": 3,
+            "end_turn": 7,
+            "play_item": 4,
+            "attach_energy": 3,
+            "attack_turn": 2,
+            "play_stadium": 2,
+            "use_ability": 2,
+            "play_supporter": 2
+          },
+          "winningMatches": 1,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "attack_turn",
+          "goal": "attack",
+          "basis": "inferred",
+          "occurrences": 16,
+          "prizes": 4,
+          "alternatives": {
+            "bench_basic": 7,
+            "end_turn": 15,
+            "play_item": 6,
+            "retreat": 5,
+            "play_supporter": 5,
+            "use_ability": 1
+          },
+          "winningMatches": 1,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "attach_energy",
+          "goal": "develop_evolution",
+          "basis": "reported",
+          "occurrences": 2,
+          "prizes": 0,
+          "alternatives": {
+            "end_turn": 2,
+            "play_item": 2,
+            "bench_basic": 1,
+            "use_ability": 1
+          },
+          "winningMatches": 0,
+          "losingMatches": 2,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "evolve",
+          "goal": "advance_line",
+          "basis": "inferred",
+          "occurrences": 6,
+          "prizes": 0,
+          "alternatives": {
+            "end_turn": 6,
+            "attach_energy": 2,
+            "attack_turn": 4,
+            "play_item": 3,
+            "retreat": 4,
+            "play_supporter": 2,
+            "bench_basic": 2,
+            "play_stadium": 1
+          },
+          "winningMatches": 0,
+          "losingMatches": 2,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "use_ability",
+          "goal": "ability",
+          "basis": "inferred",
+          "occurrences": 10,
+          "prizes": 0,
+          "alternatives": {
+            "end_turn": 10,
+            "attach_energy": 2,
+            "attack_turn": 5,
+            "play_item": 6,
+            "retreat": 5,
+            "play_supporter": 4,
+            "bench_basic": 1
+          },
+          "winningMatches": 0,
+          "losingMatches": 3,
+          "bothSeats": 0
+        },
+        {
+          "source": "pro",
+          "action": "attach_energy",
+          "goal": "complete_attack",
+          "basis": "reported",
+          "occurrences": 6,
+          "prizes": 0,
+          "alternatives": {
+            "attack_turn": 1,
+            "end_turn": 6,
+            "play_item": 1,
+            "play_supporter": 1,
+            "retreat": 4,
+            "use_ability": 1
+          },
+          "winningMatches": 1,
+          "losingMatches": 2,
+          "bothSeats": 0
+        }
+      ]
+    },
+    "ranked": [
+      {
+        "rule": {
+          "race": "behind",
+          "space": "crowded",
+          "from": "play_supporter",
+          "to": "play_item"
+        },
+        "score": 2,
+        "losses": 2,
+        "wins": 0,
+        "humanSupport": false
+      },
+      {
+        "rule": {
+          "race": "even",
+          "space": "crowded",
+          "from": "attach_energy",
+          "to": "bench_basic"
+        },
+        "score": 2,
+        "losses": 2,
+        "wins": 0,
+        "humanSupport": false
+      },
+      {
+        "rule": {
+          "race": "even",
+          "space": "crowded",
+          "from": "attach_energy",
+          "to": "play_item"
+        },
+        "score": 2,
+        "losses": 2,
+        "wins": 0,
+        "humanSupport": false
+      },
+      {
+        "rule": {
+          "race": "even",
+          "space": "open",
+          "from": "play_item",
+          "to": "attach_energy"
+        },
+        "score": 2,
+        "losses": 1,
+        "wins": 1,
+        "humanSupport": false
+      },
+      {
+        "rule": {
+          "race": "even",
+          "space": "open",
+          "from": "play_item",
+          "to": "play_stadium"
+        },
+        "score": 2,
+        "losses": 1,
+        "wins": 1,
+        "humanSupport": false
+      },
+      {
+        "rule": {
+          "race": "even",
+          "space": "open",
+          "from": "play_supporter",
+          "to": "play_item"
+        },
+        "score": 2,
+        "losses": 2,
+        "wins": 0,
+        "humanSupport": false
+      },
+      {
+        "rule": {
+          "race": "behind",
+          "space": "crowded",
+          "from": "play_item",
+          "to": "bench_basic"
+        },
+        "score": 1,
+        "losses": 2,
+        "wins": 0,
+        "humanSupport": false
+      }
+    ],
+    "candidate": {
+      "schema": 4,
+      "regulation": "H/I/J",
+      "engineVersion": "9d28ab7f4f773b78fb9d8b17ad6c7dafea361094c04cdfaef30efda90069add9",
+      "basePolicy": "8f04202806e1022492097595a03db6d6167a1c761ee05fadf8eba060df2b2401",
+      "approved": false,
+      "rules": [
+        {
+          "race": "behind",
+          "space": "crowded",
+          "from": "play_supporter",
+          "to": "play_item"
+        },
+        {
+          "race": "even",
+          "space": "crowded",
+          "from": "attach_energy",
+          "to": "bench_basic"
+        },
+        {
+          "race": "even",
+          "space": "open",
+          "from": "play_item",
+          "to": "attach_energy"
+        },
+        {
+          "race": "even",
+          "space": "open",
+          "from": "play_supporter",
+          "to": "play_item"
+        }
+      ]
+    }
+  },
+  "decision": {
+    "adopt": false,
+    "failures": [
+      "improvement not established"
+    ],
+    "modes": {
+      "standard": {
+        "wins": 24,
+        "losses": 24,
+        "draws": 0,
+        "winRate": 0.5,
+        "pairWins": 0,
+        "pairLosses": 0,
+        "p": 1,
+        "changes": 0,
+        "illegal": 0,
+        "actions": 1587,
+        "oldActions": 1575,
+        "p95": 429.246,
+        "oldP95": 437.215,
+        "withMenuP95": 821.85,
+        "oldWithMenuP95": 845.735,
+        "timeouts": 0,
+        "oldTimeouts": 0
+      },
+      "pro": {
+        "wins": 24,
+        "losses": 24,
+        "draws": 0,
+        "winRate": 0.5,
+        "pairWins": 0,
+        "pairLosses": 0,
+        "p": 1,
+        "changes": 22,
+        "illegal": 0,
+        "actions": 1723,
+        "oldActions": 1724,
+        "p95": 452.55,
+        "oldP95": 452.441,
+        "withMenuP95": 819.273,
+        "oldWithMenuP95": 832.115,
+        "timeouts": 0,
+        "oldTimeouts": 0
+      }
+    }
+  },
+  "activated": false
+}

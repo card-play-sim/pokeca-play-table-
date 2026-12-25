@@ -13,7 +13,7 @@ assert(route.indexOf('if(onlineSession)throw')<route.indexOf('privateRoot=clone(
 assert.match(route,/delete privateRoot\.referenceRngState/);
 assert.match(route,/worker\.postMessage\(\{requestId,observation,privateRoot,legalActions:candidates/);
 assert.match(mobile,/if\(isProMatch\(\)\)return chooseProAction\(observation,candidates,session,menuMs\);/);
-assert.match(mobile,/'AIプロ','pro'/);
+assert.match(mobile,/validationUI\?aiTraining.standard\(\):'pro'/);
 const ctx={window:{},Math,performance,console,setTimeout};vm.runInNewContext(bundle,ctx);const E=ctx.window.Pokeca;
 let n=730011;const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
 const created=E.createReferenceValidationMatch({decks},{rng,firstPlayer:'ai',firstDeck:0});

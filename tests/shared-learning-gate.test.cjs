@@ -1,0 +1,42 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
+const sql=fs.readFileSync('worker/learning-schema.sql','utf8'),db=new DatabaseSync(':memory:');db.exec(sql);
+const sandbox={module:{exports:{}},crypto,TextEncoder,TextDecoder,URL,Request,Response,Headers,setTimeout,console};
+vm.runInNewContext(fs.readFileSync('worker/gate.js','utf8').replace('export default','module.exports ='),sandbox);
+const gate=sandbox.module.exports,origin='https://pokeca-play-table.pages.dev';
+let dbCalls=0;const env={GATE_PASSWORD:'fixture-only-password',LEARNING_ENABLED:'1',LEARNING_DB:{prepare(s){dbCalls++;let stmt=db.prepare(s);return{bind(...a){return{first:async()=>stmt.get(...a)||null,run:async()=>({meta:stmt.run(...a)})}}}}},ASSETS:{fetch:async()=>new Response('fixture')}};
+const d={phase:'setup',turn:2,ownPrizes:6,opponentPrizes:6,ownBench:2,opponentBench:1,legalTypes:['attach_energy','end_turn'],chosenType:'attach_energy',nextOwnPrizes:6,nextOpponentPrizes:6,resultWindow:'immediate'};
+const payload={schema:1,consent:true,completed:true,matchId:'match-test-1',regulation:'H/I/J',engineVersion:'a'.repeat(64),aiVersion:'b'.repeat(64),ending:'loss',decisions:[d]};
+const req=(path,{cookie,body,from=origin,device='c'.repeat(64),method=body?'POST':'GET'}={})=>new Request(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json',Origin:from,'X-Pokeca-Learning-Device':device}:{})},...(body?{body:JSON.stringify(body)}:{})});
+(async()=>{
+ const route='/api/learning/records',status='/api/learning/status';
+ assert.equal((await gate.fetch(req(status),{...env,GATE_PASSWORD:undefined})).status,503);
+ assert.equal((await gate.fetch(req(status),{...env,LEARNING_ENABLED:'0'})).status,503);
+ assert.equal((await gate.fetch(req(status),env)).status,401);assert.equal(dbCalls,0);
+ const login=await gate.fetch(new Request(origin+'/__gate/login',{method:'POST',body:new URLSearchParams({password:env.GATE_PASSWORD})}),env);assert.equal(login.status,302);
+ const cookie=login.headers.get('Set-Cookie').split(';')[0];assert.equal((await gate.fetch(req(status,{cookie}),env)).status,200);
+ assert.equal((await gate.fetch(req(route,{cookie,body:payload,from:'https://wrong.invalid'}),env)).status,403);
+ assert.equal((await gate.fetch(req(route,{cookie,body:payload,device:'bad'}),env)).status,401);
+ assert.equal((await gate.fetch(req(route,{body:payload}),env)).status,401);
+ assert.equal((await gate.fetch(req(route,{cookie,body:{...payload,privateHand:[]}}),env)).status,400);
+ const r=await gate.fetch(req(route,{cookie,body:payload}),env);assert.equal(r.status,201);assert.equal((await r.json()).status,'stored');
+ assert.equal((await gate.fetch(req(route,{cookie,body:payload}),env)).status,200);
+ assert.equal((await gate.fetch(req(route,{cookie,body:payload,device:'d'.repeat(64)}),env)).status,200);
+ assert.equal(db.prepare('SELECT count(*) n FROM learning_matches').get().n,1);
+ assert.equal(db.prepare('SELECT bytes FROM learning_usage').get().bytes,db.prepare('SELECT bytes FROM learning_matches').get().bytes);
+ assert.equal((await gate.fetch(req('/api/learning/policy?regulation=H/I/J&engineVersion='+payload.engineVersion+'&basePolicy='+payload.aiVersion,{cookie}),env)).status,204);
+ assert.equal((await gate.fetch(req('/api/learning/policy',{cookie,body:{approved:true}}),env)).status,405);
+ // Synthetic approved profile exists only in this in-memory test.
+ const model={schema:1,regulation:'H/I/J',engineVersion:payload.engineVersion,basePolicy:payload.aiVersion,rules:[{phase:'setup',purpose:'develop_attack',from:{role:'other',position:'bench',energyCount:0},to:{role:'primary',position:'active',energyCount:0}}],approved:false};
+ const modelJSON=JSON.stringify(model),version=crypto.createHash('sha256').update(modelJSON).digest('hex');
+ db.prepare('INSERT INTO learning_policy_profiles VALUES(?,?,?,?,?)').run(version,model.regulation,model.engineVersion,model.basePolicy,modelJSON);
+ db.prepare('INSERT INTO approved_learning_policy VALUES(?,?,?,?,?)').run(model.regulation,model.engineVersion,version,'e'.repeat(64),0);
+ const path='/api/learning/policy?regulation=H/I/J&engineVersion='+model.engineVersion+'&basePolicy='+model.basePolicy;
+ assert.equal((await gate.fetch(req(path,{cookie}),env)).status,204);
+ db.prepare('UPDATE approved_learning_policy SET approved=1').run();
+ const approved=await gate.fetch(req(path,{cookie}),env);assert.equal(approved.status,200);assert.equal((await approved.json()).policyVersion,version);
+ db.prepare('UPDATE learning_policy_profiles SET model_json=?').run(modelJSON+' ');
+ assert.equal((await gate.fetch(req(path,{cookie}),env)).status,204);
+
+ console.log('PASS protected same-origin shared learning: 21 tests, mock D1 only');
+})().catch(e=>{console.error(e);process.exitCode=1});

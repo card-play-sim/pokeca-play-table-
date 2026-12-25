@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import {DatabaseSync} from 'node:sqlite';
+import {priorities,readRecentSummaries} from './shared-learning-priority.mjs';
+const meta={regulation:'H/I/J',engineVersion:'a'.repeat(64),aiVersion:'b'.repeat(64)};
+const d={phase:'setup',turn:2,ownPrizes:6,opponentPrizes:6,ownBench:2,opponentBench:2,legalTypes:['attach_energy','end_turn'],chosenType:'end_turn',nextOwnPrizes:6,nextOpponentPrizes:6,resultWindow:'between_decisions'};
+const item=(id,ending)=>({schema:1,consent:true,completed:true,matchId:id.padEnd(12,'0'),...meta,ending,decisions:[d,d]});
+const a=item('one','loss'),b=item('two','win'),c=item('three','concession');
+let r=priorities([a,a,b,c,{...a,matchId:'different_123',regulation:'I/J/K'}],meta);
+assert.equal(r.accepted,2);assert.equal(r.discarded,3);assert.equal(r.queue.length,1);assert.equal(r.queue[0].lossMatches,1);assert.equal(r.queue[0].winMatches,1);assert.equal(r.queue[0].occurrences,4);
+assert(!Object.hasOwn(r.queue[0],'weight'));assert.match(r.rule,/Correlation only/);
+const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(new URL('../../worker/learning-schema.sql',import.meta.url),'utf8'));
+const insert=db.prepare('INSERT INTO learning_matches VALUES(?,?,?,?,?,?,?,?,?)');
+for(const [i,x] of [a,b,c].entries()){let p=JSON.stringify(x);insert.run('fixture',x.matchId,'digest'+i,x.regulation,x.engineVersion,x.aiVersion,p,Buffer.byteLength(p),'2026-12-24')}
+const D1={prepare(sql){return {bind(...params){return {all:async()=>({results:db.prepare(sql).all(...params)})}}}}};
+assert.deepEqual(await readRecentSummaries(D1,meta),priorities([a,b,c],meta));
+await assert.rejects(()=>readRecentSummaries(D1,{...meta,limit:1001}));
+const v2={...a,matchId:'versiontwo001',schema:2,decisions:[{...d,chosenType:'attach_energy',reasonCode:'develop_attack',attachment:{chosen:{role:'primary',position:'active',energyCount:0},alternatives:[{role:'secondary',position:'bench',energyCount:0}]}}]};
+const v2q=priorities([v2],meta);
+assert.equal(v2q.accepted,1);assert(v2q.queue.some(x=>x.alternativeType==='attach_energy'&&x.reasonCode==='develop_attack'&&x.detail.alternatives.length===1));
+assert.equal(priorities([{...v2,decisions:[{...v2.decisions[0],attachment:{...v2.decisions[0].attachment,privateHand:[]}}]}],meta).accepted,0);
+console.log('13 checks passed: D1-compatible read -> prioritized replay queue; no unvalidated policy change.');

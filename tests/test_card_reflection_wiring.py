@@ -39,7 +39,10 @@ class CardReflectionWiringTests(unittest.TestCase):
         self.assertIn("if(result.ok&&source){", played)
 
     def test_restore_uses_port_and_rerender_hook(self):
-        self.assertIn("restoreLiveGame(await store.read(entry.matchId))", UI)
+        self.assertIn("await restoreStoredGame(await store.read(entry.matchId))", UI)
+        stored = UI.split("async function restoreStoredGame(snapshot){", 1)[1].split("function restoreLiveGame(snapshot){", 1)[0]
+        self.assertIn("return restoreLiveGame(snapshot)", stored)
+        self.assertIn("const result=restoreLiveGame(snapshot)", stored)
         restore = UI.split("function restoreLiveGame(snapshot){", 1)[1].split("port=Pokeca.createUIPort", 1)[0]
         self.assertIn("const result=port.restoreSession(snapshot);", restore)
         self.assertIn("if(result.ok)Pokeca.markLiveCoinGame(game);", restore)
