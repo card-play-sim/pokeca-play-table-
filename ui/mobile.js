@@ -3602,7 +3602,7 @@ window.PokecaMobileBuild='267';
     const slotHtml=(card,label)=>card?('<span class="setup-slot filled"><span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(card.name)+'</span></span>'):('<span class="setup-slot">'+esc(label)+'</span>');
     const paintBoard=(host,placement,revealed)=>{
       const bench=placement?.bench||[];
-      host.innerHTML='<div class="setup-active">'+slotHtml(revealed?placement?.active:null,placement?'配置済み':'バトル場')+'</div><div class="setup-bench">'+Array.from({length:5},(_,i)=>slotHtml(revealed?bench[i]:null,placement?'配置済み':'ベンチ')).join('')+'</div>';
+      host.innerHTML='<div class="setup-active">'+slotHtml(revealed?placement?.active:null,placement?'配置済み':'バトル場')+'</div><div class="setup-bench">'+Array.from({length:5},(_,i)=>slotHtml(revealed?bench[i]:null,(revealed||!placement)?'ベンチ':'配置済み')).join('')+'</div>';
     };
     const state={firstPlayer:cfg.firstPlayer||null,data:null,attemptIndex:0,declared:0,bonusDraw:0,activeId:null,benchIds:new Set(),mode:'active'};
     const finish=()=>{
