@@ -53,7 +53,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    }else if(menu.length>1&&budget>0){
     const root=port.getSnapshot();delete root.referenceRngState;
     const base=E.chooseTeacherProCandidate(q,{expired:()=>performance.now()-t>=budget-Math.min(500,budget*.55),evaluate,
-     onProgress:(a,d)=>{if(performance.now()-t<budget&&menu.includes(a)){latest=a;receipt=d;}}});
+     onProgress:(a,d)=>{if(performance.now()-t<budget&&menu.includes(a)){const displaced=latest!==a&&receipt.reason?latest.type:receipt.displaced;latest=a;receipt={...d,displaced};}}});
     action=menu.includes(base)?base:latest;
     if(!['public_terminal_win','public_next_turn_loss_avoidance'].includes(receipt.reason)){
      const alt=await privateChoice(root,menu,action,t+budget,steps,E,actor);
@@ -63,7 +63,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
     const old=pick(previous),choice=trial?pick(candidate):old;
     timedOut=performance.now()-t>=budget;
     if(!timedOut&&choice!==old)changes++;
-    if(!timedOut&&choice!==action)receipt={reason:'validated_experience'};
+    if(!timedOut&&choice!==action)receipt={reason:'validated_experience',displaced:action.type};
     action=timedOut?latest:choice;
    }else if(mode==='pro'&&menu.length>1)timedOut=true;
    const end=performance.now(),total=end-start+input.menuMs;

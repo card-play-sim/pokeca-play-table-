@@ -70,7 +70,7 @@ async def run(mode):
         if mode:
             # Shorten only the initial piles. Real AI, turn dispatch, saves and
             # deck exhaustion run through the unmodified browser application.
-            await page.evaluate("""manifest=>{
+            await page.evaluate("""([manifest,review])=>{
               PokecaMobile.setAnimationsEnabled(false);
               const {port}=PokecaMobile,s=port.getResumeSnapshot();
               let seed=2;
@@ -81,13 +81,14 @@ async def run(mode):
                 p.hand=[];
                 p.deck=p.id==='you'?pile.slice(0,1):pile.filter(c=>c.evolvesFrom&&
                   ![p.active,...p.bench].some(m=>(m.species||m.name)===c.evolvesFrom)).slice(0,2);
-                p.discard.push(...pile.filter(c=>!p.deck.includes(c)));
+                if(review&&p.id==='ai')p.hand=[pile.find(c=>c.kind==='energy'&&!c.isSpecial)];
+                p.discard.push(...pile.filter(c=>!p.deck.includes(c)&&!p.hand.includes(c)));
               }
               const fixture=Pokeca.createUIPort({getGame:()=>s.game,setGame:g=>{s.game=g;}});
               const loaded=fixture.loadGame(s.game);if(!loaded.ok)throw Error(JSON.stringify(loaded.errors));
               s.research.initialState=s.game;s.research.steps=[];
               const r=port.restoreSession(s);if(!r.ok)throw Error(JSON.stringify(r.errors));
-            }""",json.loads((ROOT/'research/prebattle-input.json').read_text()))
+            }""",[json.loads((ROOT/'research/prebattle-input.json').read_text()),mode=="review"])
         await page.locator('#end-turn').tap()
         await page.locator('#confirm-ok').tap()
         await page.wait_for_function("""()=>{const g=PokecaMobile.port.getSnapshot();
@@ -120,7 +121,7 @@ async def run(mode):
         else:
             await page.locator('#concede-match').tap()
             await page.locator('#confirm-ok').tap()
-        for _ in range(100):
+        for _ in range(600 if mode=="review" else 100):
             if posted: break
             await page.wait_for_timeout(100)
         await page.wait_for_timeout(300)
@@ -141,6 +142,8 @@ async def run(mode):
 
 async def main():
     await run(None)
+    reviewed=await run('review')
+    assert any(d.get('comparison',{}).get('paths') for d in reviewed['decisions']),reviewed
     for mode in ['continuous','reload','reopen']:
         row=await run(mode)
         if mode=='continuous':

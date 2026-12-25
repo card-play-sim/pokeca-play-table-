@@ -37,10 +37,11 @@ const obs={referenceEffectValidation:true,status:'active',turnPlayer:'ai',player
 const input={observation:obs,legalActions:[base,alt]};
 // Two deterministic public transitions through the recording/validation path.
 Object.assign(obs.players[0],{handCount:1,active:{attacks:[],hp:100},discard:[]});
-Object.assign(obs.players[1],{handCount:0,deckCount:30,active:{attacks:[],hp:100},discard:[]});
-globalThis.Pokeca={createUIPort:({getGame})=>({dispatch(actor,a){
- const p=getGame().players[0];
- assert.equal(p.bench.length,0);
+Object.assign(obs.players[1],{handCount:1,deckCount:30,active:{attacks:[],hp:100},discard:[{kind:'energy',energyType:'C'}]});
+globalThis.Pokeca={createUIPort:({getGame})=>({getPokemonActions:()=>[],canDispatch:()=>true,dispatch(actor,a){
+ const g=getGame(),p=g.players[0];
+ if(a.type==='end_turn'){g.turnNumber++;g.turnPlayer=actor==='ai'?'you':'ai';}
+ if(a.type===base.type||a.type===alt.type)assert.equal(p.bench.length,0);
  if(a.type==='bench_basic')p.bench.push({attacks:[{cost:[]}]});
  return {ok:true};
 }})};
@@ -78,13 +79,26 @@ for(const values of [null,[0,0,0,0,0],[40,0,2,0,9],[40,-1,0,0,9]]){
  const changed=rows.map(({payload})=>{
   const r=JSON.parse(payload),d=r.decisions[0];
   if(!values)delete d.comparison;
-  else d.comparison.alternatives=[['bench_basic',1,...values]];
+  else for(const path of d.comparison.paths[1])path.splice(0,4,...values.slice(0,4));
   return r;
  });
  const result=analyze(changed,compat,compat.basePolicy);
  assert.equal(result.audit.pro,3);
  assert.equal(result.candidate,null);
 }
+// The exact same move must not switch polarity when the game result changes.
+const wins=rows.map(({payload})=>({...JSON.parse(payload),ending:'win'}));
+const mistakes=analyze(wins,compat,compat.basePolicy);
+assert.equal(mistakes.audit.judgments.win.bad,3);
+assert.deepEqual(mistakes.candidate,analysis.candidate);
+const losses=wins.map(r=>{
+ const d=r.decisions[0];d.comparison.paths.reverse();
+ d.chosenType='bench_basic';d.comparison.alternatives[0][0]='play_item';
+ return {...r,ending:'loss'};
+});
+const correct=analyze(losses,compat,compat.basePolicy);
+assert.equal(correct.audit.judgments.loss.good,3);
+assert.deepEqual(correct.candidate,analysis.candidate);
 const model=analysis.candidate;assert(model);
 const loadManifest=approvedProfileLoader({origin},fetcher);
 const runtime=createApprovedRuntime({compatibility:teacher,loadManifest,idle:()=>idle});

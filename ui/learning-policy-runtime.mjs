@@ -186,5 +186,15 @@ export function proLearningReason(input,action,receipt,engine=globalThis.Pokeca)
    s&&action.type==='evolve'?'develop_evolution_route':
    selectedEffect(input,action,engine,s)||
    s?.purpose||(input.legalActions.length===1?'only_legal_action':'unknown'));
- return {phase:s?.phase,plan:s?.plan,line:s?.line,reason};
+ // Only an actual override can name the displaced action. Keep the
+ // decision-time basis separate from the subsequent rollout verdict.
+ const basis=branch==='teacher_tree'&&receipt.search?.escape?'avoid_reply':
+  branch==='public_terminal_win'?'win_now':branch==='public_next_turn_loss_avoidance'?'avoid_reply':
+  branch==='validated_experience'?'approved_order':input.legalActions.length===1?'forced':
+  branch==='public_strategy'?'public_rank':Object.hasOwn(publicGoals,branch)?'override':'unknown';
+ const a=s?.attachment;
+ const gap=a&&Number.isInteger(a.missingBefore)&&Number.isInteger(a.missingAfter)?
+  [a.missingBefore,a.missingAfter]:null;
+ return {phase:s?.phase,plan:s?.plan,line:s?.line,reason,basis,gap,
+  displaced:basis==='unknown'?null:receipt.displaced??null};
 }

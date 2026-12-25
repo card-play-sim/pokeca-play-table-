@@ -10,6 +10,20 @@ const bump=(m,k)=>m[k]=(m[k]||0)+1;
 export function quality([ready,margin,risk,spent,next]){
  return 2*ready+12*margin-6*risk-spent+3*next;
 }
+// A vote needs two genuinely distinct continuations. A match result
+// labels the audit only, never the direction of the preference.
+export function lineScore([ready,margin,danger,resources,damage,end]){
+ if(end)return end===2?0:end*1000;
+ return 2*ready+12*margin-8*danger+resources+damage;
+}
+export function verdict(chosen,other){
+ if(!chosen||!other)return 0;
+ const different=pair=>JSON.stringify(pair[0])!==JSON.stringify(pair[1]);
+ if(!different(chosen)&&!different(other))return 0;
+ const better=(x,y)=>x.every((v,i)=>lineScore(v)-lineScore(y[i])>=3&&
+   (v[5]===1||v[5]!==-1&&v[1]>=y[i][1]&&v[2]<=y[i][2]));
+ return better(chosen,other)?1:better(other,chosen)?-1:0;
+}
 export function analyze(rows,compat,activeVersion,previous=null){
  const seen=new Set(),pairs=new Map(),human=new Map();
  const breakdown=new Map();
@@ -21,7 +35,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   x.outcomes.set(id,x.outcomes.has(id)&&x.outcomes.get(id)!==won?null:won);
   breakdown.set(key,x);
  }
- const audit={compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved'};
+ const audit={judgments:{win:{good:0,bad:0,unclear:0},loss:{good:0,bad:0,unclear:0}},compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved'};
  const model={schema:4,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules:[]};
  for(const row of rows){
   let p=row.payload??row;
@@ -57,22 +71,31 @@ export function analyze(rows,compat,activeVersion,previous=null){
    if(d.reasonCode==='unknown')bump(audit.inferred,purpose(d.chosenType));else bump(audit.reported,d.reasonCode);
    audit.immediatePrizeGains+=Math.max(0,d.ownPrizes-d.nextOwnPrizes);
    audit.legalAlternatives+=d.legalTypes.length-1;
-   if(!d.comparison)continue;
-   const {chosen,alternatives}=d.comparison;
-   for(const [alt,unique,...values] of alternatives){
-    const delta=quality(values)-quality(chosen);
-    audit.compared++;audit.qualityDelta+=delta;
-    const improved=delta>=3&&values[1]>=chosen[1]&&values[2]<=chosen[2];
-    if(improved)audit.betterAlternatives++;
-    if(!unique||d.ownPrizes<=2||d.opponentPrizes<=2||d.legalTypes.includes('attack_turn'))continue;
-    const win=p.ending==='win';
-    if(win?!(delta<=-3&&chosen[1]>=values[1]&&chosen[2]<=values[2]):!improved)continue;
+   const judgments=audit.judgments[p.ending];
+   const paths=d.comparison?.paths;
+   if(!paths){judgments.unclear++;continue;}
+   const decisions=paths.slice(1).map(pair=>verdict(paths[0],pair));
+   // Ties with equivalent moves must not erase a verified advantage.
+   // Missing branches, mixed losses or worse risk still block a positive label.
+   const bad=decisions.includes(-1),good=decisions.includes(1)&&paths.slice(1).every(pair=>
+    pair&&pair.every((v,j)=>lineScore(paths[0][j])>=lineScore(v)&&
+     (paths[0][j][5]===1||paths[0][j][1]>=v[1]&&paths[0][j][2]<=v[2])));
+   judgments[bad?'bad':good?'good':'unclear']++;
+   for(const [i,[alt,unique]] of d.comparison.alternatives.entries()){
+    if(!paths[i+1])continue;
+    audit.compared++;
+    audit.qualityDelta+=paths[i+1].reduce((sum,line,j)=>sum+lineScore(line)-lineScore(paths[0][j]),0)/2;
+    const direction=decisions[i];
+    if(direction<0)audit.betterAlternatives++;
+    if(!direction||!unique||d.ownPrizes<=2||d.opponentPrizes<=2||d.legalTypes.includes('attack_turn'))continue;
+    const preferred=direction===1;
+    if(preferred&&!good)continue;
     const board=proBoard(d.ownPrizes,d.opponentPrizes,d.ownBench);
-    const from=win?alt:d.chosenType,to=win?d.chosenType:alt;
+    const from=preferred?alt:d.chosenType,to=preferred?d.chosenType:alt;
     const rule={...board,from,to};
     if(from==='use_ability'||!validProModel({...model,rules:[rule]},compat))continue;
     const key=JSON.stringify(rule),s=pairs.get(key)||{rule,wins:new Set(),losses:new Set()};
-    (win?s.wins:s.losses).add(p.matchId);pairs.set(key,s);
+    (p.ending==='win'?s.wins:s.losses).add(p.matchId);pairs.set(key,s);
    }
   }
  }
@@ -84,7 +107,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   const support=votes.length>=3&&votes.filter(Boolean).length>votes.length/2;
   // An observed alternative is a reason to experiment, never to adopt.
   const score=losses.size+wins.size+(support?1:0)-(reverse?.wins.size||0)-(reverse?.losses.size||0);
-  if(losses.size&&score>0&&new Set([...wins,...losses]).size>=2)ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport:support});
+  if(score>0&&!reverse&&new Set([...wins,...losses]).size>=2)ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport:support});
  }
  ranked.sort((a,b)=>b.score-a.score||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule)));
  const key=r=>[r.race,r.space,r.from].join('/');

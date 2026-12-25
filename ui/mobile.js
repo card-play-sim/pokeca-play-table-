@@ -171,8 +171,10 @@ window.PokecaMobileBuild='267';
             }
             const candidate=byKey.get(JSON.stringify(data.action));
             if(candidate){
+              const displaced=candidate!==action&&receipt.reason!=='safe_legal_action'?action.type:
+                candidate===action?receipt.displaced:null;
               action=candidate;
-              receipt=data.receipt?.reason?data.receipt:{reason:'worker_missing_receipt',transitions:0,depth:0};
+              receipt=data.receipt?.reason?{...data.receipt,displaced}:{reason:'worker_missing_receipt',transitions:0,depth:0};
               cause=null;
             }
             if(data.done)finish(candidate?null:'invalid_worker_choice');
@@ -198,7 +200,7 @@ window.PokecaMobileBuild='267';
       try{
         const picked=teacherRuntime.choose(session,input,action,receipt);
         if(!cause&&performance.now()<deadline&&picked!==action&&candidates.includes(picked)){
-          action=picked;receipt={reason:'validated_experience',learningPolicy:teacherRuntime.version(session)};
+          receipt={reason:'validated_experience',displaced:action.type,learningPolicy:teacherRuntime.version(session)};action=picked;
         }
         learningClient?.capture(session,input,action,learningModule.proLearningReason(input,action,receipt));
       }catch(_){/* Observability and profile availability cannot stop a legal move. */}
