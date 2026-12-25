@@ -172,7 +172,7 @@ function validateV1(o){
 // Caller has already checked the existing gate cookie and same-origin POST.
 // Anonymous per-installation random ID is not an authentication credential.
 // Schema 2 adds only whitelisted reason and generalized target features.
-const reasons=new Set(['unknown','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience']);
+const reasons=new Set(['unknown','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience','private_disrupt','private_gust','private_keep_hand','private_draw_evolution','private_prize_choice']);
 const feature=f=>keys(f,['role','position','energyCount'])&&['primary','secondary','other'].includes(f.role)&&['active','bench'].includes(f.position)&&int(f.energyCount,3);
 const ONLINE_ACTIONS=new Set(['attach_energy','attach_tool','attack_turn','attack','effect_attack','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat','end_turn','take_prizes','resolve_reference_choice','use_stadium','draw','promote','switch_active','concede','other']);
 const onlinePrint=n=>int(n,9999999);
@@ -251,7 +251,16 @@ const PURPOSE=new Set(['activate_ability','enable_retreat','develop_attack','com
 const purpose=receipt=>PURPOSE.has(receipt?.attachment?.reason)?receipt.attachment.reason:null;
 const exactKeys=(o,ks)=>o&&typeof o==='object'&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const featureOK=f=>exactKeys(f,['role','position','energyCount'])&&ROLES.has(f.role)&&POS.has(f.position)&&Number.isInteger(f.energyCount)&&f.energyCount>=0&&f.energyCount<=3;
+const prep=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+function validProModel(m,c){
+ return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&m.schema===4&&m.approved===false&&
+  validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
+  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>
+   exactKeys(r,['race','space','from','to'])&&['ahead','behind','even'].includes(r.race)&&['open','crowded'].includes(r.space)&&
+   prep.has(r.from)&&prep.has(r.to)&&r.from!==r.to);
+}
 function validModel(model,compatibility){
+ if(model?.schema===4)return validProModel(model,compatibility);
  return exactKeys(model,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&model.schema===1&&model.approved===false&&
   model.regulation===compatibility.regulation&&model.engineVersion===compatibility.engineVersion&&model.basePolicy===compatibility.basePolicy&&
   validSha(model.engineVersion)&&validSha(model.basePolicy)&&Array.isArray(model.rules)&&model.rules.length<=32&&

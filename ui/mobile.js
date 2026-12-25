@@ -15,6 +15,7 @@ window.PokecaMobileBuild='267';
   // Candidate learning is read only, bound to a verified engine version and
   // pinned for a new standard match. The server may be unconfigured; base AI
   // remains unchanged. Never fetch a model while a battle is running.
+  let teacherRuntime=null,teacherKey=null;
   let learningRuntime=null,learningModule=null,learningWarm=null,learningEngine=null,learningClient=null,learningBasePolicy=null;
   const learningIdle=()=>!aiPracticeRunning&&!trainingBusy&&(emptyBoard||view().status!=='active');
   // Pages branch aliases and deployment hashes are generated under the same
@@ -46,15 +47,23 @@ window.PokecaMobileBuild='267';
             idle:learningIdle,loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
             gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
         }
+        const workerDigest=Object.entries(state.releaseFiles).find(([key])=>key.split('?')[0].endsWith('/teacher-pro-worker.js'))?.[1];
+        const teacher=await learningModule.proCompatibility(engineVersion,workerDigest);
+        if(!learningIdle())return;
+        if(teacher?.engineVersion!==teacherKey?.engineVersion){
+          teacherKey=teacher;
+          teacherRuntime=teacher?learningModule.createApprovedRuntime({compatibility:teacher,idle:learningIdle,
+            loadManifest:learningModule.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)}))}):null;
+        }
         // Only the authenticated same-origin status response enables shared
         // recording and next-match profiles. A disabled preview/prod server
         // must not leave a previously loaded profile available.
         const enabled=await learningClient?.authorize();
         if(enabled&&learningIdle()){
-          await learningRuntime.refresh();
+          await Promise.all([teacherRuntime?.refresh(),learningRuntime.refresh()]);
           if(onlineSession?.pkg?.stage==='finished')void learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild).then(()=>learningClient.flush()).catch(()=>{});
           if(learningIdle())void learningClient.flush().catch(()=>{});
-        }else learningRuntime.clearAvailable();
+        }else{learningRuntime.clearAvailable();teacherRuntime?.clearAvailable();}
       }catch(_){/* optional research profile must not interrupt a match */}
       finally{learningWarm=null;}
     })();
@@ -181,6 +190,18 @@ window.PokecaMobileBuild='267';
       receipt={...receipt,[key]:cause,legalCount:candidates.length};
     }
     if(session!==port.getSessionId()||config!==proConfig||game.status!=='active')throw Error('対戦が終了または切り替わりました');
+    // The public terminal safety filter has already removed losing alternatives.
+    // Never give the recorder a private snapshot or a raw Worker reply.
+    if(teacherRuntime&&!onlineSession){
+      const input={observation,legalActions:candidates};
+      try{
+        const picked=teacherRuntime.choose(session,input,action,receipt);
+        if(!cause&&performance.now()<deadline&&picked!==action&&candidates.includes(picked)){
+          action=picked;receipt={reason:'validated_experience',learningPolicy:teacherRuntime.version(session)};
+        }
+        learningClient?.capture(session,input,action,receipt.strategy||{reason:receipt.reason});
+      }catch(_){/* Observability and profile availability cannot stop a legal move. */}
+    }
     const thinkMs=menuMs+performance.now()-started;
     config.thinkMs+=thinkMs-menuMs;
     proReceipts.push({turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs});
@@ -1147,7 +1168,7 @@ window.PokecaMobileBuild='267';
     if(matchId!==resultPanelMatchId){resultPanelMatchId=matchId;resultPanelDismissed=false;}
     const info=battleResultInfo(s);
     if(!info){panel.hidden=true;reopen.hidden=true;return;}
-    learningRuntime?.finish(matchId);
+    learningRuntime?.finish(matchId);teacherRuntime?.finish(matchId);
     if(!learningClient&&learningIdle())void warmLearningProfile();
     if(learningClient)queueMicrotask(async()=>{try{if(onlineSession?.pkg?.stage==='finished')await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);else if(!onlineSession)await learningClient.finish(matchId,s);if(learningIdle())await learningClient.flush();}catch(_){/* retain local queue */}});
     const title=$('battle-result-title');title.textContent=info.title;title.className=s.winner==='you'?'':s.winner?'lose':'draw';
@@ -2717,7 +2738,7 @@ window.PokecaMobileBuild='267';
   async function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard()){
     lastReferenceMatch={manifest,firstDeck,referenceIds,aiProfile};
     if(!await protectBeforeNewMatch())return;
-    if(!validationUI&&aiProfile!=='pro')await Promise.race([warmLearningProfile(),new Promise(resolve=>setTimeout(resolve,1500))]);
+    if(!validationUI)await Promise.race([warmLearningProfile(),new Promise(resolve=>setTimeout(resolve,1500))]);
     // Diagnostic fixtures keep their explicit first-player behavior.
     if(validationUI)return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,'you');
     return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,null);
@@ -2763,6 +2784,13 @@ window.PokecaMobileBuild='267';
             const match=port.getSessionId();learningRuntime?.begin(match);
             const policy=learningRuntime?.version(match),tag='standard:'+learningEngine+(policy&&policy!==learningBasePolicy?':'+policy:'');
             try{learningClient?.begin(match,learningEngine,tag);}catch(_){}
+          }
+          if(config&&teacherRuntime&&teacherKey&&!onlineSession){
+            const match=port.getSessionId();
+            teacherRuntime.begin(match);
+            const version=teacherRuntime.version(match);
+            const tag='pro:'+teacherKey.engineVersion+(version===teacherKey.basePolicy?'':':'+version);
+            try{learningClient?.begin(match,teacherKey.engineVersion,tag);}catch(_){}
           }
           if(config){proConfig=config;proSession=port.getSessionId();proReceipts=[];await saveSession(true);}
           else{try{aiTraining.setMatch(port.getSessionId(),aiProfile);}catch(e){toast('育成AI設定を保存できないため標準AIを使用します');}}

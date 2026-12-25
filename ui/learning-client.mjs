@@ -56,7 +56,7 @@ const enc=new TextEncoder();
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
 const kinds=new Set(['attach_energy','attach_tool','attack_turn','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat','end_turn','take_prizes','resolve_reference_choice','use_stadium','draw']);
 const phases=new Set(['setup','exchange','closeout']);
-const reasons=new Set(['activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience']);
+const reasons=new Set(['activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience','private_disrupt','private_gust','private_keep_hand','private_draw_evolution','private_prize_choice']);
 const kind=a=>kinds.has(a?.type)?a.type:'other';
 const int=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function projectAfter(state){return {players:state.players.map(p=>({id:p.id,prizes:p.prizes??p.prizeCount,bench:p.bench?.length||0}))};}
@@ -64,7 +64,7 @@ export async function summarize(record){
  const decisions=[];
  for(const d of record.decisions){
   const o=d.observation,actor=d.actor,own=o.players.find(p=>p.id===actor),other=o.players.find(p=>p.id!==actor);
-  // Only standard observations; neither opponent hand/deck/prizes nor RNG may leave.
+  // Only sanitized observations, in both modes; neither opponent hand/deck/prizes nor RNG may leave.
   if(!own||!other||other.hand?.length||other.deck?.length||other.prizeCards?.length||other.strategyDeckProfile||Object.hasOwn(o,'referenceRngState'))continue;
   const legalTypes=[...new Set(d.legal.map(kind))].sort(),chosenType=kind(d.selected),after=d.after?.players;
   if(!legalTypes.includes(chosenType)||!after)continue;

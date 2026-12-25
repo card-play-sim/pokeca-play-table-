@@ -22,7 +22,7 @@ function validateV1(o){
 // Caller has already checked the existing gate cookie and same-origin POST.
 // Anonymous per-installation random ID is not an authentication credential.
 // Schema 2 adds only whitelisted reason and generalized target features.
-const reasons=new Set(['unknown','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience']);
+const reasons=new Set(['unknown','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience','private_disrupt','private_gust','private_keep_hand','private_draw_evolution','private_prize_choice']);
 const feature=f=>keys(f,['role','position','energyCount'])&&['primary','secondary','other'].includes(f.role)&&['active','bench'].includes(f.position)&&int(f.energyCount,3);
 const ONLINE_ACTIONS=new Set(['attach_energy','attach_tool','attack_turn','attack','effect_attack','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat','end_turn','take_prizes','resolve_reference_choice','use_stadium','draw','promote','switch_active','concede','other']);
 const onlinePrint=n=>int(n,9999999);

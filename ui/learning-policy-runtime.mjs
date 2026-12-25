@@ -58,7 +58,7 @@ export async function verifyApprovedProfile(manifest,compatibility){
     !validSha(manifest.policyVersion)||!validSha(manifest.evidenceSha)||typeof manifest.modelJSON!=='string'||new TextEncoder().encode(manifest.modelJSON).length>32768||
     await sha(manifest.modelJSON)!==manifest.policyVersion)return null;
  let model;try{model=JSON.parse(manifest.modelJSON);}catch{return null;}
- return validModel(model,compatibility)?Object.freeze({model,policyVersion:manifest.policyVersion,evidenceSha:manifest.evidenceSha}):null;
+ return (compatibility.teacher===true?validProModel:validModel)(model,compatibility)?Object.freeze({model,policyVersion:manifest.policyVersion,evidenceSha:manifest.evidenceSha}):null;
 }
 // Fetch only when not in an active match. Pin an immutable version at match
 // start. Unavailable, incompatible, or unapproved data => existing AI.
@@ -81,6 +81,7 @@ export function createApprovedRuntime({compatibility,loadManifest,idle,gate}){
   finish(session){if(session===match){pinned=null;match=null;}},
   choose(session,input,base,receipt){
    if(session!==match||!pinned)return base;
+   if(compatibility.teacher===true)return proChoice(input,base,receipt,pinned.model);
    return candidateChoice(input,base,receipt,pinned.model,gate,compatibility);
   },
   version(session){return session===match&&pinned?pinned.policyVersion:compatibility.basePolicy;}
@@ -92,4 +93,40 @@ export function approvedProfileLoader(location,fetcher=fetch){
   u.searchParams.set('regulation',regulation);u.searchParams.set('engineVersion',engineVersion);u.searchParams.set('basePolicy',basePolicy);
   return fetcher(u,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{accept:'application/json'}});
  };
+}
+
+// Distinct version space for the teacher. Neither privateRoot nor a human
+// replay package is input to the data-only ordering rule.
+const prep=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+export function validProModel(m,c){
+ return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&m.schema===4&&m.approved===false&&
+  validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
+  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>
+   exactKeys(r,['race','space','from','to'])&&['ahead','behind','even'].includes(r.race)&&['open','crowded'].includes(r.space)&&
+   prep.has(r.from)&&prep.has(r.to)&&r.from!==r.to);
+}
+export function proBoard(own,other,bench){
+ return {race:own===other?'even':own<other?'ahead':'behind',space:bench<3?'open':'crowded'};
+}
+export function proChoice(input,base,receipt,model){
+ const {observation:o,legalActions:menu}=input;
+ if(model?.schema!==4||!prep.has(base?.type)||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
+    receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
+    ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return base;
+ const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);
+ if(me.prizes<=2||opp.prizes<=2||!(me.deckCount>5)||menu.some(a=>a.type==='attack_turn'))return base;
+ const {race,space}=proBoard(me.prizes,opp.prizes,me.bench.length);
+ // Preserve entry abilities, attack completion and unambiguous costs.
+ if(base.type==='use_ability'||['complete_attack','enable_retreat','activate_ability'].includes(receipt?.strategy?.attachment?.reason))return base;
+ for(const r of model.rules){
+  if(r.from!==base.type||r.race!==race||r.space!==space)continue;
+  const alternatives=menu.filter(a=>a.type===r.to);
+  if(alternatives.length===1)return alternatives[0];
+ }
+ return base;
+}
+export async function proCompatibility(engine,worker){
+ if(!validSha(engine)||!validSha(worker))return null;
+ const engineVersion=await sha('pro-cycle-v1:'+engine+':'+worker);
+ return {regulation:'H/I/J',engineVersion,basePolicy:await sha('pro:'+engineVersion),teacher:true};
 }
