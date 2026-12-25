@@ -6,7 +6,7 @@ export function priorities(payloads,{regulation,engineVersion,aiVersion}){
  const stats=new Map(),seen=new Set();let discarded=0,accepted=0;
  for(const raw of payloads){
   let p;try{p=typeof raw==='string'?JSON.parse(raw):raw;}catch{discarded++;continue;}
-  if(!validate(p)||p.regulation!==regulation||p.engineVersion!==engineVersion||p.aiVersion!==aiVersion||
+  if(!validate(p)||p.schema===3||p.regulation!==regulation||p.engineVersion!==engineVersion||p.aiVersion!==aiVersion||
    !['win','loss'].includes(p.ending)||seen.has(p.matchId)){discarded++;continue;}
   seen.add(p.matchId);accepted++;
   const inMatch=new Map();

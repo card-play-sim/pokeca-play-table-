@@ -38,9 +38,11 @@ async function branch(snapshot,randomSeed,actor,action){
  for(let i=0;i<120&&m.get().status==='active';i++){
   const g=m.get(),actor=actorOf(g),q=e.getAIPolicyOptions(g,actor);assert(!q.truncated);
   const {a,receipt}=decision(e,q),phase=context(q.observation,actor,receipt),from=feature(q.observation,actor,a,receipt);
-  if(phase&&from&&purpose(receipt)&&(!wantedPhase||phase===wantedPhase)&&(!wanted?.reasonCode||wanted.reasonCode==='unknown'||purpose(receipt)===wanted.reasonCode)&&(!wanted?.detail?.chosen||JSON.stringify(wanted.detail.chosen)===JSON.stringify(from))){
+  const human=wanted?.human;const me=q.observation.players.find(p=>p.id===actor),op=q.observation.players.find(p=>p.id!==actor);
+  const humanContext=!human||JSON.stringify([me.prizes,op.prizes,me.bench.length,op.bench.length])===JSON.stringify(human.publicContext)&&a.type===human.baselineType&&from?.position===human.baselinePosition;
+  if(humanContext&&phase&&from&&purpose(receipt)&&(!wantedPhase||phase===wantedPhase)&&(!wanted?.reasonCode||wanted.reasonCode==='unknown'||purpose(receipt)===wanted.reasonCode)&&(!wanted?.detail?.chosen||JSON.stringify(wanted.detail.chosen)===JSON.stringify(from))){
    const safe=e.publicTerminalSafety(q.observation,actor,q.legalActions,{expired:()=>false});
-   const other=!safe.win&&safe.actions.includes(a)&&safe.actions.find(x=>x!==a&&x.type==='attach_energy'&&x.cardIndex===a.cardIndex&&feature(q.observation,actor,x,receipt)&&JSON.stringify(feature(q.observation,actor,x,receipt))!==JSON.stringify(from)&&(!wanted?.detail?.alternatives||wanted.detail.alternatives.some(f=>JSON.stringify(f)===JSON.stringify(feature(q.observation,actor,x,receipt)))));
+   const other=!safe.win&&safe.actions.includes(a)&&safe.actions.find(x=>x!==a&&x.type==='attach_energy'&&x.cardIndex===a.cardIndex&&feature(q.observation,actor,x,receipt)&&JSON.stringify(feature(q.observation,actor,x,receipt))!==JSON.stringify(from)&&(!human||x.type===human.humanType&&feature(q.observation,actor,x,receipt)?.position===human.humanPosition)&&(!wanted?.detail?.alternatives||wanted.detail.alternatives.some(f=>JSON.stringify(f)===JSON.stringify(feature(q.observation,actor,x,receipt)))));
    if(other){found={index:i,actor,phase,from,to:feature(q.observation,actor,other,receipt),baseline:a,alternative:other,snapshot:clone(g),rng:rt.state(),reason:receipt?.attachment?.reason||receipt?.reason||'unknown'};break;}
   }
   const res=await e.chooseAndDispatch(m.port,actor,x=>{const match=x.legalActions.find(v=>JSON.stringify(v)===JSON.stringify(a));assert(match);return match;});assert(res.ok&&!res.aiDiagnostic.truncated);

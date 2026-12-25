@@ -1,5 +1,6 @@
 // Automatic private-group recording; data-only learning; no external endpoints.
 import {feature as attachFeature,safeObservation} from './learning-policy-runtime.mjs';
+import {onlineLearningId} from './learning-online.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const safe=k=>!['__proto__','constructor','prototype'].includes(String(k));
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -103,6 +104,7 @@ function deviceId(storage){
  let id=storage.getItem('pokeca-learning-device-v1');if(!/^[a-f0-9]{64}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');storage.setItem('pokeca-learning-device-v1',id);}return id;
 }
 export function createLearningClient({store,storage,origin,fetcher=fetch,idle,now=Date.now}){
+ let onlinePending=null,onlineUnsaved=null;
  let allowed=false,localAllowed=storage.getItem('pokeca-learning-group-enabled')==='yes',current=null,unsaved=null,finishing=false,flushing=false,tentative=null,controller=null,nextTry=0,last='準備中';
  const paused=()=>storage.getItem('pokeca-learning-paused')==='yes';
  async function request(path,options={}){
@@ -145,6 +147,40 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   }catch(e){last='保存停止：'+String(e?.message||e);}
   finally{finishing=false;}
  }
+ // Called only from verified finished online sessions. Worker performs replay
+ // away from the game UI; both peers generate the same payload.
+ async function finishOnline(pkg,build,workerFactory=(url,options)=>new Worker(url,options)){
+  if(!localAllowed||paused()||pkg?.stage!=='finished'||!idle())return false;
+  if(onlinePending)return onlinePending;
+  if(unsaved||finishing)return false;
+  onlinePending=(async()=>{
+   try{
+    const id=await onlineLearningId(pkg);
+    if(await store.archive(id))return true;
+    if(onlineUnsaved&&onlineUnsaved.payload.matchId!==id){last='未保存の通信対戦あり';return false;}
+    if(!onlineUnsaved){
+     const result=await new Promise((resolve,reject)=>{
+      const worker=workerFactory(new URL('./learning-online-worker.mjs?build='+build,import.meta.url),{type:'module'});
+      const timer=setTimeout(()=>{worker.terminate();reject(Error('通信対戦記録の照合待ち'));},180000);
+      const finish=(fn,value)=>{clearTimeout(timer);worker.terminate();fn(value);};
+      worker.onmessage=({data})=>data?.ok?finish(resolve,data):finish(reject,Error(data?.error||'通信対戦記録失敗'));
+      worker.onerror=()=>finish(reject,Error('通信対戦記録読み込み失敗'));
+      worker.postMessage({pkg,build});
+     });
+     if(paused())return false;
+     onlineUnsaved={payload:result.payload,archive:result.archive};
+    }
+    const {payload,archive}=onlineUnsaved;
+    const blob=await new Response(new Blob([JSON.stringify(archive)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    if(blob.size>MAX_RECORD)throw Error('1戦の端末保存上限');
+    const status=await store.save({id:payload.matchId,blob,payload,bytes:enc.encode(JSON.stringify(payload)).length});
+    if(status==='full'){last='端末容量上限・未保存の通信対戦あり';return false;}
+    onlineUnsaved=null;last='通信対戦の端末保存済み';return true;
+   }catch(e){last='通信対戦記録停止：'+String(e?.message||e);return false;}
+   finally{onlinePending=null;}
+  })();
+  return onlinePending;
+ }
  async function flush(){
   if(!idle()||flushing||paused()||now()<nextTry)return {sent:0,status:'paused'};
   flushing=true;let sent=0;
@@ -171,5 +207,5 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    return {sent,status:'ok'};
   }finally{flushing=false;}
  }
- return Object.freeze({authorize,begin,capture,confirmed,finish,flush,stats:async()=>({...await store.stats(),last,unsaved:!!unsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();current=null;tentative=null;}}});
+ return Object.freeze({authorize,begin,capture,confirmed,finish,finishOnline,flush,stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();current=null;tentative=null;}}});
 }

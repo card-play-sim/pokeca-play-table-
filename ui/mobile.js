@@ -52,6 +52,7 @@ window.PokecaMobileBuild='267';
         const enabled=await learningClient?.authorize();
         if(enabled&&learningIdle()){
           await learningRuntime.refresh();
+          if(onlineSession?.pkg?.stage==='finished')void learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild).then(()=>learningClient.flush()).catch(()=>{});
           if(learningIdle())void learningClient.flush().catch(()=>{});
         }else learningRuntime.clearAvailable();
       }catch(_){/* optional research profile must not interrupt a match */}
@@ -1147,7 +1148,8 @@ window.PokecaMobileBuild='267';
     const info=battleResultInfo(s);
     if(!info){panel.hidden=true;reopen.hidden=true;return;}
     learningRuntime?.finish(matchId);
-    if(learningClient)queueMicrotask(async()=>{try{await learningClient.finish(matchId,s);if(learningIdle())await learningClient.flush();}catch(_){/* retain local queue */}});
+    if(!learningClient&&learningIdle())void warmLearningProfile();
+    if(learningClient)queueMicrotask(async()=>{try{if(onlineSession?.pkg?.stage==='finished')await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);else if(!onlineSession)await learningClient.finish(matchId,s);if(learningIdle())await learningClient.flush();}catch(_){/* retain local queue */}});
     const title=$('battle-result-title');title.textContent=info.title;title.className=s.winner==='you'?'':s.winner?'lose':'draw';
     $('battle-result-reason').textContent=info.reason;
     panel.hidden=resultPanelDismissed;reopen.hidden=!resultPanelDismissed;
@@ -1160,6 +1162,7 @@ window.PokecaMobileBuild='267';
     try{lastFinishedLog=matchLogFile();}catch(error){toast('ログを保持できません：'+error.message);}
   }
   async function clearFinishedBattleData(){
+    if(onlineSession?.pkg?.stage==='finished'&&learningClient){await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);}
     if(rtc?.channel)try{rtc.channel.close();}catch{}
     if(rtc?.pc)try{rtc.pc.close();}catch{}
     finishResume();rtc=null;onlineSession=null;onlineSave();
@@ -2133,9 +2136,9 @@ window.PokecaMobileBuild='267';
     const s=view(),context=receiptContext(s),matchId=String(port.getSessionId()||'match').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80);
     if(!s.history.length&&s.status!=='finished')throw Error('まだ書き出せるログがありません');
     const practice=s.mode==='practice'&&!s.referenceEffectValidation;
-    const kind=s.referenceEffectValidation?'reference-match':practice?'practice':'test-match';
+    const kind=onlineSession?'online-match':s.referenceEffectValidation?'reference-match':practice?'practice':'test-match';
     const date=new Date().toISOString(),stamp=date.replace(/[:.]/g,'-');
-    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,aiMode:isProMatch()?'pro':'standard',...(isProMatch()?{aiPolicyVersion:proVersion,aiDecisions:clone(proReceipts)}:{aiDecisions:standardReceiptSession===port.getSessionId()?clone(standardReceipts):[]}),mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
+    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,aiMode:onlineSession?'human':isProMatch()?'pro':'standard',...(onlineSession?{aiDecisions:[]}:isProMatch()?{aiPolicyVersion:proVersion,aiDecisions:clone(proReceipts)}:{aiDecisions:standardReceiptSession===port.getSessionId()?clone(standardReceipts):[]}),mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
     return {text:JSON.stringify(log,null,2),filename:'pokeca-'+kind+'-log-'+stamp+'-'+matchId+'.json',practice};
   }
   function downloadMatchLog(saved=null){
@@ -3381,6 +3384,7 @@ window.PokecaMobileBuild='267';
       const canonicalState=ob.toCanonicalState(port.getSnapshot(),onlineSession.seat);
       onlineSession={...onlineSession,pkg:ob.appendCanonicalAction(onlineSession.pkg,onlineSeatPlayer(onlineSession.seat),ob.toCanonicalAction(action,onlineSession.seat),canonicalState,onlineNow())};
       onlineSave();
+      if(canonicalState.status==='finished'&&learningClient)void learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild).then(()=>learningClient.flush()).catch(()=>{});
       const actor=canonicalState.status==='finished'?null:ob.actorOf(canonicalState);
       if(onlineSession.mode==='realtime'){
         rtcSendLocal();
@@ -3580,6 +3584,7 @@ window.PokecaMobileBuild='267';
   }
   function onlineStoredFinished(stored){try{return !!stored&&stored.pkg.stage!=='invitation'&&OB().replay(stored.pkg).finished;}catch{return false;}}
   function onlineMenu(){
+    if(learningIdle())void warmLearningProfile();
     const stored=onlineSession||onlineStored();
     const finished=onlineStoredFinished(stored);
     const status=stored?`<p>${finished?'終了した対戦':'進行中'}：${esc(onlineMatchupLine(stored.pkg,stored.seat))}／あなたは${stored.seat==='host'?'ホスト':'ゲスト'}</p><p>${esc(stored.pkg.stage==='invitation'?'相手の参加待ちです。「対戦の続きを送る」から招待の文字列を相手に送ってください':onlineStatusLine(stored.pkg,stored.seat))}</p>`:'<p>離れた相手と対戦できます。サーバーは使いません。</p>';
@@ -4591,6 +4596,7 @@ window.PokecaMobileBuild='267';
     $('rtc-turn-back').onclick=back;
   }
   function rtcMenu(){
+    if(learningIdle())void warmLearningProfile();
     const stored=onlineSession||onlineStored();
     const realtimeStored=stored&&stored.mode==='realtime'?stored:null;
     const finished=onlineStoredFinished(realtimeStored);
@@ -4666,6 +4672,10 @@ window.PokecaMobileBuild='267';
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveSafely();});
   window.addEventListener('pagehide',saveSafely);
   })();
+  // Online-only players must not need to start an AI match to enable the
+  // authenticated learning client. Recheck on verified release or idle startup.
+  window.addEventListener('pokeca-release-ready',()=>{void sessionReady.then(()=>warmLearningProfile());});
+  void sessionReady.then(()=>warmLearningProfile());
   // Realtime invite link (#rtc=...): open the join sheet prefilled, or
   // apply an answer when this device is a host waiting for one.
   sessionReady.then(async()=>{

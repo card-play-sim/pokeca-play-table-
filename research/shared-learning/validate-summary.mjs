@@ -24,7 +24,24 @@ function validateV1(o){
 // Schema 2 adds only whitelisted reason and generalized target features.
 const reasons=new Set(['unknown','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience']);
 const feature=f=>keys(f,['role','position','energyCount'])&&['primary','secondary','other'].includes(f.role)&&['active','bench'].includes(f.position)&&int(f.energyCount,3);
+const ONLINE_ACTIONS=new Set(['attach_energy','attach_tool','attack_turn','attack','effect_attack','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat','end_turn','take_prizes','resolve_reference_choice','use_stadium','draw','promote','switch_active','concede','other']);
+const onlinePrint=n=>int(n,9999999);
+const onlinePokemon=p=>p===null||Array.isArray(p)&&p.length>=3&&p.length<=63&&onlinePrint(p[0])&&int(p[1],9999)&&int(p[2],9999)&&p.slice(3).every(onlinePrint);
+const onlineBoard=b=>Array.isArray(b)&&b.length===2&&b.every(s=>Array.isArray(s)&&s.length>=2&&s.length<=10&&int(s[0],6)&&onlinePokemon(s[1])&&s.slice(2).every(p=>p!==null&&onlinePokemon(p)));
+function validateOnline(o){
+ if(!keys(o,['schema','source','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','winner','totalActions','decisions'])||
+ o.schema!==3||o.source!=='human_online'||o.consent!==true||o.completed!==true||!hex.test(o.matchId)||!/^([A-Z]\/){1,5}[A-Z]$/.test(o.regulation)||!hex.test(o.engineVersion)||!hex.test(o.aiVersion)||
+ !['win','loss','draw','concession'].includes(o.ending)||!['host','guest','draw'].includes(o.winner)||!int(o.totalActions,200000)||!Array.isArray(o.decisions)||!o.decisions.length||o.decisions.length>300||o.decisions.length>o.totalActions)return false;
+ if(o.ending==='win'&&o.winner!=='host'||o.ending==='loss'&&o.winner!=='guest'||o.ending==='draw'&&o.winner!=='draw'||o.ending==='concession'&&o.winner==='draw')return false;
+ let seq=0;
+ return o.decisions.every(d=>{
+  if(!keys(d,['seq','actor','turn','chosenType','selection','before','after'])||!int(d.seq,o.totalActions)||d.seq<=seq||!['host','guest'].includes(d.actor)||!int(d.turn,500)||!ONLINE_ACTIONS.has(d.chosenType)||!onlineBoard(d.before)||!onlineBoard(d.after))return false;
+  const s=d.selection;if(!Array.isArray(s)||s.length!==2||!onlinePrint(s[0])||!(s[1]===null||Array.isArray(s[1])&&s[1].length===2&&int(s[1][0],1)&&int(s[1][1],8)))return false;
+  seq=d.seq;return true;
+ });
+}
 export function validate(o){
+ if(o?.schema===3)return validateOnline(o);
  if(o?.schema===1)return validateV1(o);
  if(o?.schema!==2||!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions'])||!Array.isArray(o.decisions)||o.decisions.length>300)return false;
  const base=[];

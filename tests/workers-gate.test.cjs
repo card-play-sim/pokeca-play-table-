@@ -4,7 +4,7 @@
 //    cookie, so the app content cannot be fetched without the password;
 //  - send page navigations to the Japanese login form instead;
 //  - accept the password once and let the cookie through for 30 days;
-//  - let the PWA release check (sw.js install: fetch + SHA-256 of all 53
+//  - let the PWA release check (sw.js install: fetch + SHA-256 of all 55
 //    manifest files) pass unchanged when the cookie is present, because
 //    those fetches carry the same-origin cookie;
 //  - invalidate every cookie when the password (GATE_PASSWORD) changes;
@@ -145,12 +145,15 @@ function sha256(buffer) {
     assert.equal(sha256(Buffer.from(await home.arrayBuffer())), sha256(fs.readFileSync(path.join(DIST, 'index.html'))));
   }
 
-  // --- PWA release check: all 53 manifest files through the gate ---------
+  // --- PWA release check: all 55 manifest files through the gate ---------
   {
     const swSource = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
     const manifest = JSON.parse(swSource.match(/const FILES=(\{[\s\S]*?\});/)[1]);
     const entries = Object.entries(manifest);
-    assert.equal(entries.length, 53, 'release manifest size');
+    assert.equal(entries.length, 55, 'release manifest size');
+    for (const name of ['learning-online.mjs', 'learning-online-worker.mjs']) {
+      assert(entries.some(([url]) => url.split('?')[0] === './ui/'+name), 'online learning asset required: '+name);
+    }
     for (const [fileUrl, expectedHash] of entries) {
       const target = new URL(fileUrl, ORIGIN + '/').href;
       const authed = await gate.fetch(new Request(target, { headers: { Cookie: cookie } }), env);
