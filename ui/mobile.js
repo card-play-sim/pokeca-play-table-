@@ -2716,6 +2716,15 @@ window.PokecaMobileBuild='267';
     renderReferenceChoice(choice,state);
     if(sheet.open&&$('reference-choice'))addHandReview();
   }
+  function selectionFieldStateNote(targetId){
+    const field=fieldTarget(targetId);
+    if(!field)return null;
+    const mon=field.mon,hpLeft=Math.max(0,Number(mon.hp||0)-Number(mon.damage||0));
+    const energyCount=(mon.energyCards||[]).length,toolNames=(mon.tools||[]).map(t=>t.name);
+    const text=(field.owner.id==='you'?'自分':'相手')+' '+field.position+' ・残りHP '+hpLeft+'/'+(mon.hp??'—')+(energyCount?' ・エネ'+energyCount+'枚':'')+(toolNames.length?' ・'+toolNames.join('、'):'');
+    const note=document.createElement('span');note.className='selection-choice-note';note.textContent=text;
+    return {note,text};
+  }
   function renderReferenceChoice(choice,state){
     if(choice.kind==='COIN_POST_SELECTION'){
       const owner=state.players.find(side=>side.id===choice.playerId);
@@ -2912,6 +2921,7 @@ window.PokecaMobileBuild='267';
           if(dispatch('you',action).ok){closeSheet();render();}
         });
         item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',card.name);item.innerHTML=selectionArt(card);
+        if(!handTrim){const st=selectionFieldStateNote(value);if(st){item.append(st.note);item.setAttribute('aria-label',card.name+'（'+st.text+'）');}}
         $('reference-choice').append(item);
       }
       return;
@@ -2932,6 +2942,7 @@ window.PokecaMobileBuild='267';
         b.className='selection-card-art';b.setAttribute('aria-label',label);
         b.innerHTML=selectionArt(target);
         if(energy){const description=document.createElement('span');description.className='selection-choice-note';description.textContent=energy.name;b.append(description);}
+        else{const st=selectionFieldStateNote(targetId);if(st){b.append(st.note);b.setAttribute('aria-label',label+'（'+st.text+'）');}}
       }
       $('reference-choice').append(b);
     }
@@ -3602,7 +3613,7 @@ window.PokecaMobileBuild='267';
     const slotHtml=(card,label)=>card?('<span class="setup-slot filled"><span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(card.name)+'</span></span>'):('<span class="setup-slot">'+esc(label)+'</span>');
     const paintBoard=(host,placement,revealed)=>{
       const bench=placement?.bench||[];
-      host.innerHTML='<div class="setup-active">'+slotHtml(revealed?placement?.active:null,placement?'配置済み':'バトル場')+'</div><div class="setup-bench">'+Array.from({length:5},(_,i)=>slotHtml(revealed?bench[i]:null,placement?'配置済み':'ベンチ')).join('')+'</div>';
+      host.innerHTML='<div class="setup-active">'+slotHtml(revealed?placement?.active:null,placement?'配置済み':'バトル場')+'</div><div class="setup-bench">'+Array.from({length:5},(_,i)=>slotHtml(revealed?bench[i]:null,(revealed||!placement)?'ベンチ':'配置済み')).join('')+'</div>';
     };
     const state={firstPlayer:cfg.firstPlayer||null,data:null,attemptIndex:0,declared:0,bonusDraw:0,activeId:null,benchIds:new Set(),mode:'active'};
     const finish=()=>{
