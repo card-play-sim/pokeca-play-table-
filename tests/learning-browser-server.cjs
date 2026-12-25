@@ -5,7 +5,7 @@ const sandbox={module:{exports:{}},crypto,TextEncoder,TextDecoder,URL,Request,Re
 vm.runInNewContext(fs.readFileSync('worker/gate.js','utf8').replace('export default','module.exports ='),sandbox);
 const gate=sandbox.module.exports;
 const env={GATE_PASSWORD:'learning-test-only',LEARNING_ENABLED:'1',LEARNING_DB:{prepare(s){let stmt=db.prepare(s);return{bind(...a){return{first:async()=>stmt.get(...a)||null,run:async()=>({meta:stmt.run(...a)})}}}}},ASSETS:{async fetch(req){const path=new URL(req.url).pathname;if(path==='/learning-test.html')return new Response('<!doctype html><html><head><meta charset="utf-8"></head><body>learning fixture</body></html>',{headers:{'content-type':'text/html'}});
-if(['/ui/learning-client.mjs','/ui/learning-policy-runtime.mjs','/ui/learning-online.mjs','/ui/learning-online-worker.mjs','/ui/engine.bundle.js'].includes(path))return new Response(fs.readFileSync('.'+path),{headers:{'content-type':'text/javascript'}});
+if(['/ui/learning-client.mjs','/ui/learning-policy-runtime.mjs','/ui/learning-online.mjs','/ui/pro-continuation.mjs','/ui/pro-continuation-worker.mjs','/ui/learning-online-worker.mjs','/ui/engine.bundle.js'].includes(path))return new Response(fs.readFileSync('.'+path),{headers:{'content-type':'text/javascript'}});
 return new Response('not found',{status:404});}}};
 const server=http.createServer(async(req,res)=>{try{
  // Test-only inspection endpoint bound to loopback. Never copied into app dist.

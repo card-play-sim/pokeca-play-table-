@@ -7,6 +7,6 @@ for(const origin of ['https://pokeca-play-table.pages.dev','https://7b98ecab.pok
 for(const origin of ['http://pokeca-play-table.pages.dev','https://pokeca-play-table.kg102090.workers.dev','https://other-project.pages.dev','https://pokeca-play-table.pages.dev.evil.example','https://evil-pokeca-play-table.pages.dev','https://a.b.pokeca-play-table.pages.dev','https://pokeca-play-table.pages.dev:444','https://user@pokeca-play-table.pages.dev','https://pokeca-play-table.pages.dev/other','null','https://card-play-sim'+'.github.io'])assert.equal(allowed(origin),false,origin);
 const warm=source.slice(b,source.indexOf('  function standardChoice(',b));
 assert.match(warm,/!learningOriginAllowed\(location\.origin\)/);
-assert.match(warm,/const enabled=await learningClient\?\.authorize\(\);\s*if\(enabled&&learningIdle\(\)\)\{\s*await learningRuntime\.refresh\(\);/);
-assert.match(warm,/else learningRuntime\.clearAvailable\(\)/);
+assert.match(warm,/const enabled=await learningClient\?\.authorize\(\);\s*if\(enabled&&learningIdle\(\)\)\{\s*await Promise\.all\(\[teacherRuntime\?\.refresh\(\),learningRuntime\.refresh\(\)\]\);/);
+assert.match(warm,/else\{learningRuntime\.clearAvailable\(\);teacherRuntime\?\.clearAvailable\(\)/);
 console.log('PASS same-project HTTPS production and preview origins, reject unrelated/old hosts; server authorization required for learning');

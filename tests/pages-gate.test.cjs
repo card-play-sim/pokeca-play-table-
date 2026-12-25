@@ -7,7 +7,7 @@
 // single-page-application fallback), proving that:
 //  - app files are refused without the gate cookie and navigations are
 //    sent to the login form, exactly like the Workers delivery;
-//  - after login, the PWA release check (all 55 manifest files, hashed)
+//  - after login, the PWA release check (all 57 manifest files, hashed)
 //    passes through the gate unchanged;
 //  - unknown navigation paths fall back to the app shell (index.html)
 //    for signed-in users, while missing files still return a real 404.
@@ -139,13 +139,13 @@ function sha256(buffer) {
     assert.equal(missing.status, 404, 'missing files keep their real 404');
   }
 
-  // --- PWA release check: all 55 manifest files through the gate ---------
+  // --- PWA release check: all 57 manifest files through the gate ---------
   {
     const swSource = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
     const manifest = JSON.parse(swSource.match(/const FILES=(\{[\s\S]*?\});/)[1]);
     const entries = Object.entries(manifest);
-    assert.equal(entries.length, 55, 'release manifest size');
-    for (const name of ['learning-online.mjs', 'learning-online-worker.mjs']) {
+    assert.equal(entries.length, 57, 'release manifest size');
+    for (const name of ['learning-online.mjs', 'learning-online-worker.mjs', 'pro-continuation.mjs', 'pro-continuation-worker.mjs']) {
       assert(entries.some(([url]) => url.split('?')[0] === './ui/'+name), 'online learning asset required: '+name);
     }
     for (const [fileUrl, expectedHash] of entries) {

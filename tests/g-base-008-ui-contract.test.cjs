@@ -31,7 +31,7 @@ test('switch and search choices are dispatched through one guarded path', () => 
 test('save and restore use the existing session contract', () => {
   assert.match(source, /port\.getResumeSnapshot\(\)/);
   assert.match(source, /store\.save\(snapshot\)/);
-  assert.match(source, /restoreLiveGame\(await store\.read\(item\.matchId\)\)/);
+  assert.match(source, /await restoreStoredGame\(await store\.read\(item\.matchId\)\)/);
   const restore = source.slice(source.indexOf('  function restoreLiveGame(snapshot){'), source.indexOf('  port=Pokeca.createUIPort'));
   assert.match(restore, /const result=port\.restoreSession\(snapshot\);\s*if\(result\.ok\)Pokeca\.markLiveCoinGame\(game\);/);
   assert.match(restore, /if\(config&&!validProConfig\(config\)\)return \{ok:false/);

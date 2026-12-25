@@ -22,7 +22,7 @@ function validateV1(o){
 // Caller has already checked the existing gate cookie and same-origin POST.
 // Anonymous per-installation random ID is not an authentication credential.
 // Schema 2 adds only whitelisted reason and generalized target features.
-const reasons=new Set(['unknown','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience']);
+const reasons=new Set(['search_resources','draw_resources','avoid_next_loss','close_win','disrupt','prepare_attack','draw_before_evolution','develop_board','prepare_energy','gather_information','develop_backup','develop_or_restore','attack_and_develop','only_legal_action','teacher_choice','unknown','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience','private_disrupt','private_gust','private_keep_hand','private_draw_evolution','private_prize_choice']);
 const feature=f=>keys(f,['role','position','energyCount'])&&['primary','secondary','other'].includes(f.role)&&['active','bench'].includes(f.position)&&int(f.energyCount,3);
 const ONLINE_ACTIONS=new Set(['attach_energy','attach_tool','attack_turn','attack','effect_attack','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat','end_turn','take_prizes','resolve_reference_choice','use_stadium','draw','promote','switch_active','concede','other']);
 const onlinePrint=n=>int(n,9999999);
@@ -40,17 +40,42 @@ function validateOnline(o){
   seq=d.seq;return true;
  });
 }
+function validPriority(p,legal){
+ return Array.isArray(p)&&p.length===4&&(p[3]===null||Array.isArray(p[3])&&p[3].length===3&&
+   Array.isArray(legal)&&legal.includes(p[3][0])&&legal.includes(p[3][1])&&[0,1].includes(p[3][2]))&&['avoid_reply','win_now','approved_order','forced','public_rank','override','unknown'].includes(p[0])&&
+  Array.isArray(legal)&&(p[1]===null||legal.includes(p[1]))&&(p[2]===null||Array.isArray(p[2])&&p[2].length===2&&p[2].every(n=>int(n,60)));
+}
+function validLine(v){
+ return Array.isArray(v)&&v.length===9&&v.every(Number.isInteger)&&Math.abs(v[0])<=40&&Math.abs(v[1])<=12&&
+  v[2]>=-2&&v[2]<=3&&Math.abs(v[3])<=60&&Math.abs(v[4])<=60&&[-1,0,1,2].includes(v[5])&&
+  int(v[6],4)&&int(v[7],4)&&v[8]>0&&int(v[8],16)&&(v[5]!==0||v[6]&&v[7]&&v[8]>=3);
+}
+function validComparison(c,legal){
+ const scores=v=>Array.isArray(v)&&v.length===5&&v.every(Number.isInteger)&&
+  v[0]>=0&&v[0]<=40&&Math.abs(v[1])<=6&&v[2]>=0&&v[2]<=2&&v[3]>=0&&v[3]<=60&&v[4]>=0&&v[4]<=9;
+ const paths=Object.hasOwn(c||{},'paths'),profiles=Object.hasOwn(c||{},'profiles');
+ const limits=[10,4,15,3,5,2,3,3,1,1,2,1];
+ if(profiles&&(!paths||!Array.isArray(c.profiles)||c.profiles.length!==c.alternatives?.length+1||
+    !c.profiles.every(v=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>int(n,limits[i])))))return false;
+ return keys(c,['chosen','alternatives',...(profiles?['profiles']:[]),...(paths?['paths']:[])])&&scores(c.chosen)&&Array.isArray(legal)&&
+  Array.isArray(c.alternatives)&&c.alternatives.length>0&&c.alternatives.length<=8&&
+  (!paths||Array.isArray(c.paths)&&c.paths.length===c.alternatives.length+1&&c.paths[0]!==null&&
+    c.paths.every(pair=>pair===null||Array.isArray(pair)&&pair.length===2&&pair.every(validLine)))&&
+  c.alternatives.every(a=>Array.isArray(a)&&legal.includes(a[0])&&[0,1].includes(a[1])&&scores(a.slice(2)));
+}
 export function validate(o){
  if(o?.schema===3)return validateOnline(o);
  if(o?.schema===1)return validateV1(o);
  if(o?.schema!==2||!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions'])||!Array.isArray(o.decisions)||o.decisions.length>300)return false;
  const base=[];
  for(const x of o.decisions){
-  if(!keys(x,['phase','turn','ownPrizes','opponentPrizes','ownBench','opponentBench','legalTypes','chosenType','nextOwnPrizes','nextOpponentPrizes','resultWindow','reasonCode','attachment'])||!reasons.has(x.reasonCode))return false;
+  if(!keys(x,['phase','turn','ownPrizes','opponentPrizes','ownBench','opponentBench','legalTypes','chosenType','nextOwnPrizes','nextOpponentPrizes','resultWindow','reasonCode','attachment',...(Object.hasOwn(x||{},'priority')?['priority']:[]),...(Object.hasOwn(x||{},'comparison')?['comparison']:[])])||!reasons.has(x.reasonCode))return false;
+  if(Object.hasOwn(x,'priority')&&!validPriority(x.priority,x.legalTypes))return false;
+  if(Object.hasOwn(x,'comparison')&&!validComparison(x.comparison,x.legalTypes))return false;
   if(x.attachment!==null){
    if(x.chosenType!=='attach_energy'||!keys(x.attachment,['chosen','alternatives'])||!feature(x.attachment.chosen)||!Array.isArray(x.attachment.alternatives)||x.attachment.alternatives.length>8||!x.attachment.alternatives.every(feature))return false;
   }
-  const {reasonCode,attachment,...d}=x;base.push(d);
+  const {reasonCode,attachment,comparison,priority,...d}=x;base.push(d);
  }
  return validateV1({...o,schema:1,decisions:base});
 }
