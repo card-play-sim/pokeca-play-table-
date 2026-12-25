@@ -68,7 +68,10 @@ for (const group of manifest.groups) {
         officialPageUrl,imageSourceUrl,verified:true,legality:legacy.EXCEPTION,aceSpec,
         exceptionEvidence:{ruleName:group.name,rulePageUrl:legacy.RULE_URL,rulePageSha256:rules.sha256,method:legacy.METHOD,
           latestEffectPrintId:current.officialCardId,latestEffectSha256:current.source.sha256},
-        markEvidence:{method:'original-official-legacy-JPEG-sha256',imageSha256:image.imageSha256,width:image.width,height:image.height},
+        markEvidence:{method:image.nativeResolutionReviewed===true
+          ?'original-official-legacy-JPEG-native-resolution-sha256':'original-official-legacy-JPEG-sha256',
+          imageSha256:image.imageSha256,width:image.width,height:image.height,
+          ...(image.nativeResolutionReviewed===true?{format:image.format,fullImageIdentityReviewed:true}:{})},
         source:{kind:'official-import-legacy-standard-verified-print',url:officialPageUrl,sha256:detail.htmlSha256,
           identityName:group.name,identityImageUrl:imageSourceUrl}};
       const evidencePath='data/effect-extensions/evidence/'+id+'.json';

@@ -1,0 +1,429 @@
+{
+  "seeds": [
+    730011,
+    730034
+  ],
+  "games": 48,
+  "wins": 24,
+  "losses": 24,
+  "draws": 0,
+  "full": {
+    "actions": 2112,
+    "changes": {
+      "private_disrupt": 3
+    },
+    "decisionP95ms": 470.95,
+    "menuP95ms": 569.95,
+    "totalP95ms": 1018.33,
+    "timeouts": 1
+  },
+  "public": {
+    "actions": 2090,
+    "changes": {},
+    "decisionP95ms": 466.9,
+    "menuP95ms": 545.99,
+    "totalP95ms": 988.82,
+    "timeouts": 1
+  },
+  "matches": [
+    {
+      "pair": 0,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 64,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 0,
+      "seat": "you",
+      "winner": "you",
+      "actions": 64,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 1,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 92,
+      "changes": [
+        {
+          "step": 66,
+          "reason": "private_disrupt"
+        }
+      ],
+      "timeouts": 1
+    },
+    {
+      "pair": 1,
+      "seat": "you",
+      "winner": "you",
+      "actions": 96,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 2,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 85,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 2,
+      "seat": "you",
+      "winner": "you",
+      "actions": 84,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 3,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 40,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 3,
+      "seat": "you",
+      "winner": "you",
+      "actions": 40,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 4,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 114,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 4,
+      "seat": "you",
+      "winner": "you",
+      "actions": 114,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 5,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 130,
+      "changes": [
+        {
+          "step": 120,
+          "reason": "private_disrupt"
+        }
+      ],
+      "timeouts": 0
+    },
+    {
+      "pair": 5,
+      "seat": "you",
+      "winner": "you",
+      "actions": 128,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 6,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 110,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 6,
+      "seat": "you",
+      "winner": "you",
+      "actions": 110,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 7,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 77,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 7,
+      "seat": "you",
+      "winner": "you",
+      "actions": 77,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 8,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 82,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 8,
+      "seat": "you",
+      "winner": "you",
+      "actions": 82,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 9,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 113,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 9,
+      "seat": "you",
+      "winner": "you",
+      "actions": 113,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 10,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 90,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 10,
+      "seat": "you",
+      "winner": "you",
+      "actions": 81,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 11,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 127,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 11,
+      "seat": "you",
+      "winner": "you",
+      "actions": 112,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 12,
+      "seat": "ai",
+      "winner": "ai",
+      "actions": 75,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 12,
+      "seat": "you",
+      "winner": "ai",
+      "actions": 75,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 13,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 74,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 13,
+      "seat": "you",
+      "winner": "you",
+      "actions": 74,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 14,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 80,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 14,
+      "seat": "you",
+      "winner": "you",
+      "actions": 92,
+      "changes": [
+        {
+          "step": 27,
+          "reason": "private_disrupt"
+        }
+      ],
+      "timeouts": 0
+    },
+    {
+      "pair": 15,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 75,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 15,
+      "seat": "you",
+      "winner": "you",
+      "actions": 75,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 16,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 93,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 16,
+      "seat": "you",
+      "winner": "you",
+      "actions": 93,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 17,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 98,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 17,
+      "seat": "you",
+      "winner": "you",
+      "actions": 98,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 18,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 97,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 18,
+      "seat": "you",
+      "winner": "you",
+      "actions": 97,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 19,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 81,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 19,
+      "seat": "you",
+      "winner": "you",
+      "actions": 86,
+      "changes": [],
+      "timeouts": 1
+    },
+    {
+      "pair": 20,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 76,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 20,
+      "seat": "you",
+      "winner": "you",
+      "actions": 76,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 21,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 103,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 21,
+      "seat": "you",
+      "winner": "you",
+      "actions": 103,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 22,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 46,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 22,
+      "seat": "you",
+      "winner": "you",
+      "actions": 46,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 23,
+      "seat": "ai",
+      "winner": "you",
+      "actions": 82,
+      "changes": [],
+      "timeouts": 0
+    },
+    {
+      "pair": 23,
+      "seat": "you",
+      "winner": "you",
+      "actions": 82,
+      "changes": [],
+      "timeouts": 0
+    }
+  ]
+}

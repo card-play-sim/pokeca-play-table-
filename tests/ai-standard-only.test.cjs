@@ -23,7 +23,7 @@ calls=[];assert.equal(choose(true,engine,{trialMatch:()=>false,matchProfile:()=>
 const section=src.slice(src.indexOf('  function installTrainingControls(){'),src.indexOf('  async function openTraining(){'));
 const ordinary=section.slice(section.indexOf('if(!showAITraining){'),section.indexOf('      return;'));
 assert.deepEqual([...ordinary.matchAll(/new Option\('[^']+','([^']+)'\)/g)].map(m=>m[1]),['standard','pro']);
-assert.match(ordinary,/見えている盤面/);
+assert.match(ordinary,/非公開情報|裏向き/);
 assert.doesNotMatch(ordinary,/ai-training-open|ai-deck-training-open|aiTraining.adopted/);
 assert.match(src,/if\(!showAITraining\)\{const select=\$\('ai-training-mode'\),profile=select\?\.value==='pro'\?'pro':aiTraining.standard\(\);if\(select\)\{select.value='standard';select.onchange\?\.\(\);\}chooseReferenceOpening\(manifest,0,\{\},profile\);return;\}/);
 calls=[];const answer=choose(false,engine,hidden,port,input,true,(observation,actions,session,menuMs)=>{assert.equal(observation,input.observation);assert.equal(menuMs,0);assert.equal(actions,input.legalActions);assert.equal(session,'legacy');calls.push('pro');return 'teacher';});assert.equal(answer,'teacher');assert.deepEqual(calls,['pro']);
