@@ -53,8 +53,11 @@ function validLine(v){
 function validComparison(c,legal){
  const scores=v=>Array.isArray(v)&&v.length===5&&v.every(Number.isInteger)&&
   v[0]>=0&&v[0]<=40&&Math.abs(v[1])<=6&&v[2]>=0&&v[2]<=2&&v[3]>=0&&v[3]<=60&&v[4]>=0&&v[4]<=9;
- const paths=Object.hasOwn(c||{},'paths');
- return keys(c,['chosen','alternatives',...(paths?['paths']:[])])&&scores(c.chosen)&&Array.isArray(legal)&&
+ const paths=Object.hasOwn(c||{},'paths'),profiles=Object.hasOwn(c||{},'profiles');
+ const limits=[10,4,15,3,5,2,3,3,1,1,2,1];
+ if(profiles&&(!paths||!Array.isArray(c.profiles)||c.profiles.length!==c.alternatives?.length+1||
+    !c.profiles.every(v=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>int(n,limits[i])))))return false;
+ return keys(c,['chosen','alternatives',...(profiles?['profiles']:[]),...(paths?['paths']:[])])&&scores(c.chosen)&&Array.isArray(legal)&&
   Array.isArray(c.alternatives)&&c.alternatives.length>0&&c.alternatives.length<=8&&
   (!paths||Array.isArray(c.paths)&&c.paths.length===c.alternatives.length+1&&c.paths[0]!==null&&
     c.paths.every(pair=>pair===null||Array.isArray(pair)&&pair.length===2&&pair.every(validLine)))&&

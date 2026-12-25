@@ -1,0 +1,85 @@
+{
+  "buckets": {
+    "same": 1,
+    "multiple": 30,
+    "protected": 7,
+    "unsupported": 5,
+    "single": 1
+  },
+  "replay": {
+    "matched": 40,
+    "distinct": 40,
+    "unmatchedProtected": 4
+  },
+  "training": {
+    "games": 4,
+    "better": 40,
+    "contrasts": 121,
+    "repeated": 27,
+    "features": 16,
+    "version": "6792beed998a28d6c13e431078f750136e914e51f338f88275b34120c1a4ec9b"
+  },
+  "games": 96,
+  "changedGames": 37,
+  "byMatchup": {
+    "different": {
+      "games": 24,
+      "wins": 12,
+      "losses": 12,
+      "changes": 65
+    },
+    "mirror": {
+      "games": 24,
+      "wins": 14,
+      "losses": 10,
+      "changes": 54
+    }
+  },
+  "decision": {
+    "adopt": false,
+    "failures": [
+      "improvement not established"
+    ],
+    "modes": {
+      "standard": {
+        "wins": 23,
+        "losses": 23,
+        "draws": 2,
+        "winRate": 0.4791666666666667,
+        "pairWins": 0,
+        "pairLosses": 0,
+        "p": 1,
+        "changes": 0,
+        "illegal": 0,
+        "actions": 1603,
+        "oldActions": 1606,
+        "p95": 551.117,
+        "oldP95": 523.817,
+        "withMenuP95": 1108.964,
+        "oldWithMenuP95": 1123.993,
+        "timeouts": 0,
+        "oldTimeouts": 0
+      },
+      "pro": {
+        "wins": 26,
+        "losses": 22,
+        "draws": 0,
+        "winRate": 0.5416666666666666,
+        "pairWins": 3,
+        "pairLosses": 1,
+        "p": 0.3125,
+        "changes": 119,
+        "illegal": 0,
+        "actions": 1766,
+        "oldActions": 1755,
+        "p95": 462.514,
+        "oldP95": 468.759,
+        "withMenuP95": 999.166,
+        "oldWithMenuP95": 1101.694,
+        "timeouts": 1,
+        "oldTimeouts": 3
+      }
+    }
+  },
+  "activated": false
+}

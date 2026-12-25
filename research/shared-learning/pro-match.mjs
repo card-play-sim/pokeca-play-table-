@@ -59,7 +59,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
      const alt=await privateChoice(root,menu,action,t+budget,steps,E,actor);
      if(alt){receipt={...alt,strategy:action===alt.action?receipt.strategy:undefined};action=alt.action;}
     }
-    const pick=model=>model?policy.proChoice(q,action,receipt,model):action;
+    const pick=model=>model?policy.proChoice(q,action,receipt,model,E):action;
     const old=pick(previous),choice=trial?pick(candidate):old;
     timedOut=performance.now()-t>=budget;
     if(!timedOut&&choice!==old)changes++;
