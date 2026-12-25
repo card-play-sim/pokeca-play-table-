@@ -949,6 +949,7 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .setup-card[data-position="バトル場"],.setup-card[data-position="ベンチ"]{border-color:#137551;box-shadow:inset 0 0 0 1px #137551}
 .setup-card-art{display:block;width:100%}
 .setup-card-art img,.setup-slot .setup-card-art img{width:100%;height:auto;display:block;border-radius:4px}
+.setup-card-art img[hidden]{display:none!important}
 .setup-card-name{overflow-wrap:anywhere;line-height:1.3}
 .setup-card-position{background:#21664d;color:#fff;border-radius:4px;padding:0 4px}
 .setup-card-bonus{position:absolute;top:2px;left:2px;background:#b87908;color:#fff;border-radius:4px;padding:0 4px;font-size:8px}
