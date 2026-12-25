@@ -6,7 +6,7 @@ if(!process.env.POKECA_SEED_BATCH){
  Promise.all(batches.map(batch=>new Promise((resolve,reject)=>{
   const child=spawn(process.execPath,[__filename],{env:{...process.env,POKECA_SEED_BATCH:String(batch)},stdio:['ignore','pipe','pipe']});
   let stdout='',stderr='';
-  child.stdout.on('data',chunk=>{stdout+=chunk;});
+  child.stdout.on('data',chunk=>{stdout+=chunk;process.stdout.write(chunk);});
   child.stderr.on('data',chunk=>{stderr+=chunk;});
   child.on('error',reject);
   child.on('close',code=>{
@@ -33,8 +33,11 @@ if(!process.env.POKECA_SEED_BATCH){
 }else{
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.resolve(__dirname,'../ui/engine.bundle.js'),'utf8');
-const sandbox={window:{},performance:require('node:perf_hooks').performance,setTimeout};
-vm.runInNewContext(source,sandbox,{filename:'engine.bundle.js',timeout:10000});
+// Preserve the isolated browser-like global realm without the contextified
+// global proxy overhead during thousands of engine transitions (Node 22+).
+const sandbox=vm.constants?.DONT_CONTEXTIFY?vm.createContext(vm.constants.DONT_CONTEXTIFY):vm.createContext({});
+Object.assign(sandbox,{window:{},performance:require('node:perf_hooks').performance,setTimeout});
+vm.runInContext(source,sandbox,{filename:'engine.bundle.js',timeout:10000});
 const engine=sandbox.window.Pokeca;
 const manifest=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/fixed-test-decks.json'),'utf8'));
 const families=new Map(),prints=new Set();
@@ -83,6 +86,7 @@ for(let seed=1+Number(process.env.POKECA_SEED_BATCH)*16;seed<=16+Number(process.
   if(print)prints.add(String(print));
   assert.notEqual(JSON.stringify(game),before,'legal action must mutate state seed='+seed+' step='+step);
  }
+ if(seed%4===0)console.log('CROSS_FAMILY_PROGRESS',process.env.POKECA_SEED_BATCH,seed,executed,conservation);
 }
 console.log('SEED_BATCH_RESULT:'+JSON.stringify({executed,conservation,families:Object.fromEntries(families),prints:[...prints]}));
 }

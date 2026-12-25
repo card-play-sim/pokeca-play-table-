@@ -4,8 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.resolve(__dirname, '../ui/engine.bundle.js'), 'utf8');
-const sandbox = { window: {}, performance: require('node:perf_hooks').performance, setTimeout };
-vm.runInNewContext(source, sandbox, { filename: 'engine.bundle.js', timeout: 10000 });
+// Test-only isolated realm: avoid the contextified global proxy on Node 22+.
+const sandbox = vm.constants?.DONT_CONTEXTIFY ? vm.createContext(vm.constants.DONT_CONTEXTIFY) : vm.createContext({});
+Object.assign(sandbox, { window: {}, performance: require('node:perf_hooks').performance, setTimeout });
+vm.runInContext(source, sandbox, { filename: 'engine.bundle.js', timeout: 10000 });
 const engine = sandbox.window.Pokeca;
 assert.equal(typeof engine?.createReferenceValidationMatch, 'function', 'reference validation adapter must be bundled');
 assert.equal(typeof engine?.getReferenceEffectCoverage, 'function', 'reference effect runtime must be bundled');
@@ -68,6 +70,7 @@ for (let initialSeed = 1; initialSeed <= 40; initialSeed++) {
     multiTurnTypes.add(action.type);
     if (action.type === 'end_turn') multiTurnEnds++;
   }
+  if(initialSeed%10===0) console.log('MULTI_TURN_PROGRESS',initialSeed,multiTurnActions,multiTurnEnds);
 }
 assert.ok(multiTurnActions >= 1000, 'insufficient stateful multi-turn exercise');
 assert.ok(multiTurnEnds >= 300, 'insufficient real turn transitions');

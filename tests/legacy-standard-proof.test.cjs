@@ -33,3 +33,12 @@ assert.throws(()=>legacy.deriveEffect(old,proof,effects,new Map()),/LATEST_EFFEC
 const conflicting={...current,officialCardId:'49351',mainPlan:{mechanic:'HEAL_DAMAGE'}};
 assert.throws(()=>legacy.deriveEffect(old,proof,new Map([...effects,['49351',conflicting]]),new Map([...classification,['49351',currentBinding]])),/LATEST_EFFECT_CONFLICT/);
 console.log('Legacy exact print identity, current effect, official dimensions and conflicting reprints PASS');
+// Native original historical images can be accepted only after full-image
+// identity review, exact page/registry proof and current regulation exception.
+const native={...proof,markEvidence:{imageSha256:sha,method:'original-official-legacy-JPEG-native-resolution-sha256',
+  width:162,height:226,format:'JPEG',fullImageIdentityReviewed:true}};
+legacy.verifyPrint(old,native,oldImage,rule,registry,eligibility);
+for(const change of [{fullImageIdentityReviewed:false},{height:225},{format:'PNG'},{method:'original-official-legacy-JPEG-sha256'}])
+ assert.throws(()=>legacy.verifyPrint(old,{...native,markEvidence:{...native.markEvidence,...change}},oldImage,rule,registry,eligibility),/IMAGE_OR_PAGE_UNVERIFIED/);
+assert.throws(()=>legacy.verifyPrint(old,native,oldImage,rule,registry,undefined),/IDENTITY_MISMATCH/);
+console.log('Low resolution legacy original: proof kept fail-closed');

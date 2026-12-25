@@ -994,8 +994,10 @@ window.PokecaMobileBuild='267';
     const update=refreshImageSheet,scroll=($('card-gallery-grid')||$('sheet-content')).scrollTop;update();($('card-gallery-grid')||$('sheet-content')).scrollTop=scroll;
   }
     function statesFor(snapshot,id){return port.getStatusView().filter(s=>s.targetInstanceId===id);}
+  function damageBadge(card){
+    return card.damage?`<span class="badge damage field-damage" aria-label="ダメージ ${esc(card.damage)}">${esc(card.damage)}</span>`:'';
+  }
   function badges(card,snapshot,owner){let html='';
-    if(card.damage)html+=`<span class="badge damage">${esc(card.damage)}</span>`;
     
 
     if(card.statusCondition)html+=`<span class="badge effect" data-state-card="${esc(idOf(card))}">${esc(port.getCardInfo(owner.id,idOf(card))?.specialStatus?.short || card.statusCondition)}</span>`;
@@ -1043,7 +1045,7 @@ window.PokecaMobileBuild='267';
     const options=hand?port.getHandOptions('you',idOf(card)):port.getPokemonActions('you',idOf(card));
     return tableUI.marks(options.filter(o=>!isMeowthEntryOption(o))).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
   }
-  function cardHTML(card,snapshot,owner,hand=false){return `<button class="card${selected===idOf(card)?' selected':''}" data-card-id="${esc(idOf(card))}" data-owner="${esc(owner.id)}" data-card-name="${esc(card.name)}" ${hand?'data-hand="true"':''} aria-label="${esc(battleCardName(card))}${hand?'・手札':'・HP '+Math.max(0,card.hp-(card.damage || 0))}" title="長押しで拡大">${cardArt(card)}<span class="available-marks">${legalMarks(card,snapshot,owner,hand)}</span>${hand?(halfLabel(card)?'<span class="badge effect">'+esc(halfLabel(card))+'</span>':''):attachedEnergyHTML(card)+(card.kind==='pokemon'?`<span class="field-hp" aria-label="残りHP ${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}"><b>HP</b> <strong>${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}</strong><span class="hp-total"> / ${esc(card.hp ?? '—')}</span></span>`:'')+badges(card,snapshot,owner)}</button>`;}
+  function cardHTML(card,snapshot,owner,hand=false){return `<button class="card${selected===idOf(card)?' selected':''}" data-card-id="${esc(idOf(card))}" data-owner="${esc(owner.id)}" data-card-name="${esc(card.name)}" ${hand?'data-hand="true"':''} aria-label="${esc(battleCardName(card))}${hand?'・手札':'・HP '+Math.max(0,card.hp-(card.damage || 0))}" title="長押しで拡大">${cardArt(card)}<span class="available-marks">${legalMarks(card,snapshot,owner,hand)}</span>${hand?(halfLabel(card)?'<span class="badge effect">'+esc(halfLabel(card))+'</span>':''):attachedEnergyHTML(card)+damageBadge(card)+(card.kind==='pokemon'?`<span class="field-hp" aria-label="残りHP ${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}"><b>HP</b> <strong>${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}</strong><span class="hp-total"> / ${esc(card.hp ?? '—')}</span></span>`:'')+badges(card,snapshot,owner)}</button>`;}
   function zoneHTML(player,zone,label,icon){
     const count=zone==='deck'?player.deckCount:zone==='prize'?player.prizeCount:player.discardCount;
     const back='<img class="zone-back" src="ui/card-back.svg" alt="" draggable="false">';
@@ -1148,7 +1150,7 @@ window.PokecaMobileBuild='267';
       $(prefix+'-right').innerHTML=zoneHTML(emptyPlayer,'deck','山札','▤')+zoneHTML(emptyPlayer,'discard','トラッシュ','↘');
       $(prefix+'-effects').replaceChildren();
     }
-    $('stadium-name').textContent='スタジアムなし';$('stadium-art').innerHTML='';$('stadium').classList.remove('paired-stadium','has-stadium');$('stadium-effect-summary').textContent='';
+    $('stadium-name').textContent='スタジアムなし';$('stadium-art').innerHTML='';$('stadium').classList.remove('paired-stadium','landscape-stadium','has-stadium');$('stadium-effect-summary').textContent='';$('stadium').title='';$('stadium').setAttribute('aria-label','スタジアムの詳細');
     $('self-hand').innerHTML='';$('hand-count').textContent='0枚';updateHandScrollHint();
     $('limits').innerHTML='';
     $('history-count').textContent='0';
@@ -1207,8 +1209,11 @@ window.PokecaMobileBuild='267';
     $('stadium-name').textContent=s.stadium?s.stadium.name+(s.referenceStadiumPair?'（左右）':''):'スタジアムなし';
     $('stadium-art').innerHTML=stadiumDisplayArt(s);
     $('stadium').classList.toggle('paired-stadium',!!s.referenceStadiumPair);
+    $('stadium').classList.toggle('landscape-stadium',!!s.referenceStadiumPair||!!halfLabel(s.stadium));
     $('stadium').classList.toggle('has-stadium',!!s.stadium);
-    $('stadium-effect-summary').textContent=stadiumEffectText(s);
+    $('stadium-effect-summary').textContent=s.stadium?'タップで効果・操作':'';
+    $('stadium').setAttribute('aria-label',s.stadium?s.stadium.name+'・効果と操作':'スタジアムの詳細');
+    $('stadium').title=s.stadium?(Pokeca.getReferenceEffectRecord(s.stadium)?.text||stadiumEffectText(s)):'';
     for(const [prefix,p] of [['self',you],['opponent',opp]]){const states=scopedStates(p.id);$(prefix+'-effects').replaceChildren(...states.map(state=>button(state.short,()=>scopedStateDetail(p.id),{className:'scope-chip'})));}
     bindCards();highlight();
     renderBattleResult(s);
@@ -2511,10 +2516,16 @@ window.PokecaMobileBuild='267';
     const result=dispatch(s.turnPlayer,{type:'end_turn'});
     if(result.ok&&aiAutoMode&&s.turnPlayer==='you'&&view().turnPlayer==='ai'&&view().status==='active')void runOpponentPracticeTurn();
   }};
+  function stadiumDetailHTML(s){
+    const record=s.stadium&&Pokeca.getReferenceEffectRecord(s.stadium);
+    return s.stadium?'<section id="stadium-current-detail"><strong>'+esc(s.stadium.name+(s.referenceStadiumPair?'（左＋右）':''))+'</strong><div class="detail-art stadium-detail-art">'+stadiumDisplayArt(s)+'</div><p>'+esc(record?.text||stadiumEffectText(s))+'</p>'+((record?.rulesText||[]).map(t=>'<p>'+esc(t)+'</p>').join(''))+'</section>':'';
+  }
+  // Long press is read-only: full-size art and verified effect text together.
+  function showStadiumReadOnly(){const s=view();if(!s.stadium)return;openSheet('スタジアムの詳細',stadiumDetailHTML(s));}
   let stadiumPressTimer=null,stadiumLongPressed=false;
-  $('stadium').addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;stadiumLongPressed=false;clearTimeout(stadiumPressTimer);stadiumPressTimer=setTimeout(()=>{if(!view().stadium)return;stadiumLongPressed=true;suppressClick=Date.now()+600;cardZoom.open($('stadium-art'));},480);});
+  $('stadium').addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;stadiumLongPressed=false;clearTimeout(stadiumPressTimer);stadiumPressTimer=setTimeout(()=>{if(!view().stadium)return;stadiumLongPressed=true;suppressClick=Date.now()+600;showStadiumReadOnly();},480);});
   for(const eventName of ['pointerup','pointercancel','pointerleave'])$('stadium').addEventListener(eventName,()=>clearTimeout(stadiumPressTimer));
-  $('stadium').addEventListener('contextmenu',event=>{event.preventDefault();if(view().stadium){stadiumLongPressed=true;cardZoom.open($('stadium-art'));}});
+  $('stadium').addEventListener('contextmenu',event=>{event.preventDefault();if(view().stadium&&!stadiumLongPressed){stadiumLongPressed=true;showStadiumReadOnly();}});
   $('stadium').onclick=()=>{
     if(stadiumLongPressed){stadiumLongPressed=false;return;}
     if(selected&&dropOn($('stadium')))return;
@@ -2522,9 +2533,7 @@ window.PokecaMobileBuild='267';
       const option=port.getHandOptions('you',idOf(card)).find(o=>o.action?.type==='play_stadium');
       return option?[{card,option}]:[];
     });
-    const s=view(),record=s.stadium&&Pokeca.getReferenceEffectRecord(s.stadium);
-    const detail=s.stadium?'<section id="stadium-current-detail"><strong>'+esc(s.stadium.name+(s.referenceStadiumPair?'（左＋右）':''))+'</strong><div class="detail-art stadium-detail-art">'+stadiumDisplayArt(s)+'</div><p>'+esc(record?.text||stadiumEffectText(s))+'</p>'+((record?.rulesText||[]).map(t=>'<p>'+esc(t)+'</p>').join(''))+'</section>':'';
-    openSheet('スタジアム',detail+'<div id="stadium-actions" class="menu-list"></div>');
+    openSheet('スタジアム',stadiumDetailHTML(view())+'<div id="stadium-actions" class="menu-list"></div>');
     const container=$('stadium-actions');
     for(const {card,option} of stadiumCards){
       const paired=Boolean(halfLabel(card));
