@@ -437,7 +437,7 @@ window.PokecaMobileBuild='267';
       const label=document.createElement('label');label.className='match-ai-choice';
       const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';
       const select=document.createElement('select');select.id='ai-training-mode';
-      select.append(new Option('標準AI','standard'),new Option('AIプロ（非公開情報参照）','pro'));
+      select.append(new Option('標準AI','standard'),new Option('AIプロ','pro'));
       const note=document.createElement('small');note.id='ai-pro-disclosure';note.textContent='AIプロは相手の手札・山札・裏向きのサイドも参照する高難度の非公平対戦です。通信対戦では使用しません。';note.hidden=true;
       select.setAttribute('aria-describedby',note.id);
       select.onchange=()=>{note.hidden=select.value!=='pro';};
@@ -1171,7 +1171,7 @@ window.PokecaMobileBuild='267';
     if(s.pendingPrizeSelection?.playerId==='ai'&&aiAutoMode&&!aiPracticeRunning&&!aiPrizeAutoAttempted){aiPrizeAutoAttempted=true;queueMicrotask(()=>{if(!aiPracticeRunning&&view().pendingPrizeSelection?.playerId==='ai')void runOpponentPracticeTurn();});}
     $('concede-match').disabled=s.status!=='active';
     $('turn-label').textContent=s.status==='finished'?'対戦終了 · '+(s.winner==='you'?'自分の勝ち':s.winner?'相手の勝ち':'引き分け'):`TURN ${s.turnNumber} · ${s.turnPlayer==='you'?'自分の番':'相手の番'}`;
-    if(isProMatch())$('turn-label').textContent+=' · AIプロ（非公開情報参照）';
+    if(isProMatch())$('turn-label').textContent+=' · AIプロ';
     $('game-note').textContent=s.referenceEffectValidation?'公式効果の検証対戦・参照版／採用未確定':s.fixedDeckPractice?'固定デッキ操作練習・暫定画像／公式効果未接続':s.practiceScenario?`実証${s.practiceScenario.index+1} · ${s.practiceScenario.label}`:s.mode==='practice'?'操作練習・仮HP':s.demo?'架空カードの試験対戦・公式データではありません':'JSON試験対戦・公式検証未完了';
     $('opponent-hand').innerHTML=Array.from({length:Math.min(opp.handCount,14)},()=>'<i class="card-back"></i>').join('');$('opponent-hand-count').textContent=opp.handCount+'枚';
     for(const [prefix,p] of [['opponent',opp],['self',you]]){
