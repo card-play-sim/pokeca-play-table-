@@ -39,10 +39,10 @@ window.PokecaMobileBuild='267';
     const destination=(receipt?.strategy||receipt)?.plan?.primary?.destination;
     return typeof destination==='string'&&destination.length<=100?{destination}:undefined;
   }
-  const proVersion='teacher-pro-public-v2';
+  const proVersion='teacher-pro-private-v3';
   const isProMatch=()=>proConfig?.version===proVersion&&proSession===port?.getSessionId();
   function proResumeSnapshot(){const snapshot=port.getResumeSnapshot();if(isProMatch())snapshot.uiAIPro={...clone(proConfig),receipts:clone(proReceipts)};else if(standardReceiptSession===port.getSessionId())snapshot.uiAIStrategy={receipts:clone(standardReceipts)};return snapshot;}
-  function validProConfig(config){return [proVersion,'teacher-pro-20261210-v1'].includes(config?.version);}
+  function validProConfig(config){return [proVersion,'teacher-pro-public-v2','teacher-pro-20261210-v1'].includes(config?.version);}
   let proRequestId=0;
   function stopProWorker(){proWorker?.terminate();proWorker=null;}
   function assertProPublicObservation(observation){
@@ -59,13 +59,20 @@ window.PokecaMobileBuild='267';
     if(!candidates.length)throw Error('AIプロ：合法候補なし');
     if(!Number.isFinite(menuMs)||menuMs<0)throw Error('AIプロ：候補生成時間が不正');
     assertProPublicObservation(observation);
+    // Opt-in local Pro only. Keep the public observation untouched and use
+    // a cloned snapshot without the live RNG in its separate local worker.
+    if(onlineSession)throw Error('通信対戦ではAIプロを使用できません');
+    const privateRoot=clone(port.getSnapshot());
+    if(privateRoot.onlineSeatSymmetric||privateRoot.status!=='active'||
+       privateRoot.turnNumber!==observation.turnNumber)throw Error('AIプロ専用の対戦状態ではありません');
+    delete privateRoot.referenceRngState;
     const turnNumber=observation.turnNumber, config=proConfig;
     if(config.turnNumber!==turnNumber){config.turnNumber=turnNumber;config.thinkMs=0;}
     if(!Number.isFinite(config.thinkMs)||config.thinkMs<0)throw Error('AIプロ：累積時間が不正');
     config.thinkMs+=menuMs;
     const deadline=started+Math.min(950,Math.max(0,10000-config.thinkMs));
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
-    let receipt={reason:'safe_legal_action',transitions:0,depth:0};
+    let receipt={reason:'safe_legal_action',transitions:0,depth:0,privateEvaluated:false};
     // Never persist a raw exception: it may contain card IDs or hidden data.
     let cause=candidates.length===1?'single_legal_action':'turn_budget';
     const byKey=new Map(candidates.map(candidate=>[JSON.stringify(candidate),candidate]));
@@ -107,7 +114,7 @@ window.PokecaMobileBuild='267';
           const remaining=deadline-performance.now();
           if(remaining<=0){finish('startup_timeout');return;}
           timer=setTimeout(()=>finish('worker_timeout'),remaining);
-          try{worker.postMessage({requestId,observation,legalActions:candidates,...(priorStrategy(proReceipts.at(-1))?{priorStrategy:priorStrategy(proReceipts.at(-1))}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
+          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(priorStrategy(proReceipts.at(-1))?{priorStrategy:priorStrategy(proReceipts.at(-1))}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
           catch{finish('post_message_failed');}
         });
       }catch{cause='worker_start';stopProWorker();}
@@ -430,8 +437,8 @@ window.PokecaMobileBuild='267';
       const label=document.createElement('label');label.className='match-ai-choice';
       const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';
       const select=document.createElement('select');select.id='ai-training-mode';
-      select.append(new Option('標準AI','standard'),new Option('AIプロ（試験版）','pro'));
-      const note=document.createElement('small');note.id='ai-pro-disclosure';note.textContent='AIプロは見えている盤面から複数手の準備と相手の反撃を評価します。';note.hidden=true;
+      select.append(new Option('標準AI','standard'),new Option('AIプロ（非公開情報参照）','pro'));
+      const note=document.createElement('small');note.id='ai-pro-disclosure';note.textContent='AIプロは相手の手札・山札・裏向きのサイドも参照する高難度の非公平対戦です。通信対戦では使用しません。';note.hidden=true;
       select.setAttribute('aria-describedby',note.id);
       select.onchange=()=>{note.hidden=select.value!=='pro';};
       label.append(title,select,note);confirm.insertBefore(label,$('deck-home-match-status'));
@@ -1164,7 +1171,7 @@ window.PokecaMobileBuild='267';
     if(s.pendingPrizeSelection?.playerId==='ai'&&aiAutoMode&&!aiPracticeRunning&&!aiPrizeAutoAttempted){aiPrizeAutoAttempted=true;queueMicrotask(()=>{if(!aiPracticeRunning&&view().pendingPrizeSelection?.playerId==='ai')void runOpponentPracticeTurn();});}
     $('concede-match').disabled=s.status!=='active';
     $('turn-label').textContent=s.status==='finished'?'対戦終了 · '+(s.winner==='you'?'自分の勝ち':s.winner?'相手の勝ち':'引き分け'):`TURN ${s.turnNumber} · ${s.turnPlayer==='you'?'自分の番':'相手の番'}`;
-    if(isProMatch())$('turn-label').textContent+=' · AIプロ（試験版）';
+    if(isProMatch())$('turn-label').textContent+=' · AIプロ（非公開情報参照）';
     $('game-note').textContent=s.referenceEffectValidation?'公式効果の検証対戦・参照版／採用未確定':s.fixedDeckPractice?'固定デッキ操作練習・暫定画像／公式効果未接続':s.practiceScenario?`実証${s.practiceScenario.index+1} · ${s.practiceScenario.label}`:s.mode==='practice'?'操作練習・仮HP':s.demo?'架空カードの試験対戦・公式データではありません':'JSON試験対戦・公式検証未完了';
     $('opponent-hand').innerHTML=Array.from({length:Math.min(opp.handCount,14)},()=>'<i class="card-back"></i>').join('');$('opponent-hand-count').textContent=opp.handCount+'枚';
     for(const [prefix,p] of [['opponent',opp],['self',you]]){
