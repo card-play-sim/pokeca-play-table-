@@ -16,7 +16,7 @@ const weights=Object.freeze({
   "reference-effect-cross-family-rejection.test.cjs": 80,
   "battle-energy-acceleration-official.test.cjs": 10,
   "control-005-effect-matrix.test.cjs": 4,
-  "control-013-continuation.test.cjs": 174,
+  "control-013-continuation.test.cjs": 583, // measured main run 51718043172, 582773 ms
   "battle-coin-energy-official.test.cjs": 5,
   "reference-effect-cross-family-seeded.test.cjs": 158,
   "reference-effect-runtime-bundle.test.cjs": 7,
@@ -79,7 +79,7 @@ for(const file of testFiles){
   : file==='control-014-shared-effects.test.cjs'
   ? Math.max(timeoutMs,300000) // Full multi-print workload; do not drop cases.
   : ['reference-effect-cross-family-rejection.test.cjs','battle-energy-acceleration-official.test.cjs'].includes(file)
-  ? Math.max(timeoutMs,300000):file==='control-013-continuation.test.cjs'?Math.max(timeoutMs,600000):timeoutMs;
+  ? Math.max(timeoutMs,300000):file==='control-013-continuation.test.cjs'?Math.max(timeoutMs,900000):timeoutMs; // main passed in 583s; three PR runs exceeded 600s. Keep every assertion.
  const result=spawnSync(process.execPath,[path.join('tests',file)],{stdio:'inherit',timeout:workloadTimeoutMs});
  const durationMs=Date.now()-started;
  const ok=result.status===0&&!result.error;
