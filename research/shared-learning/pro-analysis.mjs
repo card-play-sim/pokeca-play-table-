@@ -5,6 +5,11 @@ import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
 const purpose=t=>({bench_basic:'develop_board',evolve:'advance_line',attach_energy:'fund_action',attack_turn:'attack',
  retreat:'switch',use_ability:'ability',play_supporter:'support',play_item:'item',play_stadium:'stadium',attach_tool:'tool'}[t]||'unknown');
 const bump=(m,k)=>m[k]=(m[k]||0)+1;
+// Absolute score is not an adoption decision. Neither a prize deficit nor
+// greater exposure to a reply can be offset by extra setup points.
+export function quality([ready,margin,risk,spent,next]){
+ return 2*ready+12*margin-6*risk-spent+3*next;
+}
 export function analyze(rows,compat,activeVersion,previous=null){
  const seen=new Set(),pairs=new Map(),human=new Map();
  const breakdown=new Map();
@@ -16,7 +21,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   x.outcomes.set(id,x.outcomes.has(id)&&x.outcomes.get(id)!==won?null:won);
   breakdown.set(key,x);
  }
- const audit={pro:0,human:0,ignored:0,reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved'};
+ const audit={compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved'};
  const model={schema:4,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules:[]};
  for(const row of rows){
   let p=row.payload??row;
@@ -52,10 +57,18 @@ export function analyze(rows,compat,activeVersion,previous=null){
    if(d.reasonCode==='unknown')bump(audit.inferred,purpose(d.chosenType));else bump(audit.reported,d.reasonCode);
    audit.immediatePrizeGains+=Math.max(0,d.ownPrizes-d.nextOwnPrizes);
    audit.legalAlternatives+=d.legalTypes.length-1;
-   if(d.ownPrizes<=2||d.opponentPrizes<=2||d.legalTypes.includes('attack_turn'))continue;
-   const board=proBoard(d.ownPrizes,d.opponentPrizes,d.ownBench);
-   for(const alt of d.legalTypes){
-    const win=p.ending==='win',from=win?alt:d.chosenType,to=win?d.chosenType:alt;
+   if(!d.comparison)continue;
+   const {chosen,alternatives}=d.comparison;
+   for(const [alt,unique,...values] of alternatives){
+    const delta=quality(values)-quality(chosen);
+    audit.compared++;audit.qualityDelta+=delta;
+    const improved=delta>=3&&values[1]>=chosen[1]&&values[2]<=chosen[2];
+    if(improved)audit.betterAlternatives++;
+    if(!unique||d.ownPrizes<=2||d.opponentPrizes<=2||d.legalTypes.includes('attack_turn'))continue;
+    const win=p.ending==='win';
+    if(win?!(delta<=-3&&chosen[1]>=values[1]&&chosen[2]<=values[2]):!improved)continue;
+    const board=proBoard(d.ownPrizes,d.opponentPrizes,d.ownBench);
+    const from=win?alt:d.chosenType,to=win?d.chosenType:alt;
     const rule={...board,from,to};
     if(from==='use_ability'||!validProModel({...model,rules:[rule]},compat))continue;
     const key=JSON.stringify(rule),s=pairs.get(key)||{rule,wins:new Set(),losses:new Set()};
@@ -71,7 +84,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   const support=votes.length>=3&&votes.filter(Boolean).length>votes.length/2;
   // An observed alternative is a reason to experiment, never to adopt.
   const score=losses.size+wins.size+(support?1:0)-(reverse?.wins.size||0)-(reverse?.losses.size||0);
-  if(losses.size&&score>0&&(wins.size||support||losses.size>=2))ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport:support});
+  if(losses.size&&score>0&&new Set([...wins,...losses]).size>=2)ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport:support});
  }
  ranked.sort((a,b)=>b.score-a.score||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule)));
  const key=r=>[r.race,r.space,r.from].join('/');

@@ -18,8 +18,11 @@ for(const row of read('training.jsonl')){
  const text=JSON.stringify(row);
  insert.run(row.matchId,hash(text),row.regulation,row.engineVersion,row.aiVersion,text,Buffer.byteLength(text));
 }
-const {analysis,id}=await proposal(storage(query,compat,onlineKey));
-assert(analysis.candidate);
+// Historical evidence predates same-board comparisons and is audit-only.
+const {analysis}=await proposal(storage(query,compat,onlineKey));
+assert.equal(analysis.candidate,null);
+const old=JSON.parse(readFileSync(dir+'/report.json','utf8'));
+const id=hash(JSON.stringify({baseline:compat.basePolicy,candidate:old.analysis.candidate}));
 assert.equal(id,readFileSync(dir+'/candidate-id.txt','utf8').trim());
 const games=['pro','standard'].flatMap(mode=>read(mode+'.jsonl'));
 const decision=assess(games,trainingIds,925000);

@@ -35,6 +35,15 @@ assert(await client.authorize());
 const base={type:'play_item'},alt={type:'bench_basic'};
 const obs={referenceEffectValidation:true,status:'active',turnPlayer:'ai',players:[{id:'ai',prizes:6,deckCount:34,bench:[],hand:[{name:'SENSITIVE'}]},{id:'you',prizes:6,bench:[],hand:[]}]};
 const input={observation:obs,legalActions:[base,alt]};
+// Two deterministic public transitions through the recording/validation path.
+Object.assign(obs.players[0],{handCount:1,active:{attacks:[],hp:100},discard:[]});
+Object.assign(obs.players[1],{handCount:0,deckCount:30,active:{attacks:[],hp:100},discard:[]});
+globalThis.Pokeca={createUIPort:({getGame})=>({dispatch(actor,a){
+ const p=getGame().players[0];
+ assert.equal(p.bench.length,0);
+ if(a.type==='bench_basic')p.bench.push({attacks:[{cost:[]}]});
+ return {ok:true};
+}})};
 for(let i=0;i<4;i++){
  const match='pro-case-'+i,standard=i===3;
  assert(client.begin(match,standard?engine:compat.engineVersion,standard?'standard:'+engine:'pro:'+compat.engineVersion));
@@ -47,6 +56,7 @@ for(let i=0;i<4;i++){
  await client.finish(match,{status:'finished',winner:'you'});
  assert.equal((await client.flush()).sent,1);
 }
+delete globalThis.Pokeca;
 const rows=await adapter.recent(compat.basePolicy);
 assert.equal(rows.length,3);
 for(const {payload} of rows){
@@ -63,6 +73,18 @@ assert.equal(analysis.audit.humanResults.benchGrowth,1);
 assert.equal(analysis.audit.reported.private_disrupt,3);
 assert.equal(analyze([...rows,...rows],compat,compat.basePolicy).audit.pro,3);
 assert.equal(analyze(rows,compat,hash('standard:'+engine)).candidate,null);
+assert.equal(analysis.audit.compared,3);
+for(const values of [null,[0,0,0,0,0],[40,0,2,0,9],[40,-1,0,0,9]]){
+ const changed=rows.map(({payload})=>{
+  const r=JSON.parse(payload),d=r.decisions[0];
+  if(!values)delete d.comparison;
+  else d.comparison.alternatives=[['bench_basic',1,...values]];
+  return r;
+ });
+ const result=analyze(changed,compat,compat.basePolicy);
+ assert.equal(result.audit.pro,3);
+ assert.equal(result.candidate,null);
+}
 const model=analysis.candidate;assert(model);
 const loadManifest=approvedProfileLoader({origin},fetcher);
 const runtime=createApprovedRuntime({compatibility:teacher,loadManifest,idle:()=>idle});

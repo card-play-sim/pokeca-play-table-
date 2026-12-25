@@ -15,7 +15,8 @@ window.PokecaMobileBuild='267';
   // Candidate learning is read only, bound to a verified engine version and
   // pinned for a new standard match. The server may be unconfigured; base AI
   // remains unchanged. Never fetch a model while a battle is running.
-  let teacherRuntime=null,teacherKey=null;
+  let teacherRuntime=null,teacherKey=null,proDispatch=false;
+  const proTag=(key,version)=>'pro:'+key.engineVersion+(version===key.basePolicy?'':':'+version);
   let learningRuntime=null,learningModule=null,learningWarm=null,learningEngine=null,learningClient=null,learningBasePolicy=null;
   const learningIdle=()=>!aiPracticeRunning&&!trainingBusy&&(emptyBoard||view().status!=='active');
   // Pages branch aliases and deployment hashes are generated under the same
@@ -199,7 +200,7 @@ window.PokecaMobileBuild='267';
         if(!cause&&performance.now()<deadline&&picked!==action&&candidates.includes(picked)){
           action=picked;receipt={reason:'validated_experience',learningPolicy:teacherRuntime.version(session)};
         }
-        learningClient?.capture(session,input,action,receipt.strategy||{reason:receipt.reason});
+        learningClient?.capture(session,input,action,learningModule.proLearningReason(input,action,receipt));
       }catch(_){/* Observability and profile availability cannot stop a legal move. */}
     }
     const thinkMs=menuMs+performance.now()-started;
@@ -221,6 +222,10 @@ window.PokecaMobileBuild='267';
   function saveSession(force=false){
     if(!persistenceReady||!store||(!force&&storageUnavailable))return saveQueue;
     const snapshot=proResumeSnapshot();
+    if(snapshot.uiAIPro&&teacherRuntime&&!onlineSession){
+      const pin=teacherRuntime.checkpoint(snapshot.matchId);
+      if(pin)snapshot.localLearning={pin,record:learningClient?.checkpoint(snapshot.matchId)};
+    }
     if(emptyBoard||isIdlePracticeSnapshot(snapshot)){$('save-status').textContent='自動保存済';$('save-status').title='';$('save-status').classList.remove('save-error');return saveQueue;}
     const sequence=++saveSequence;
     $('save-status').textContent='保存中';
@@ -515,7 +520,7 @@ window.PokecaMobileBuild='267';
       const label=document.createElement('label');label.className='match-ai-choice';
       const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';
       const select=document.createElement('select');select.id='ai-training-mode';
-      select.append(new Option('標準AI','standard'),new Option('AIプロ（非公開情報参照）','pro'));
+      select.append(new Option('標準AI','standard'),new Option('AIプロ','pro'));
       const note=document.createElement('small');note.id='ai-pro-disclosure';note.textContent='AIプロは相手の手札・山札・裏向きのサイドも参照する高難度の非公平対戦です。通信対戦では使用しません。';note.hidden=true;
       select.setAttribute('aria-describedby',note.id);
       select.onchange=()=>{note.hidden=select.value!=='pro';};
@@ -1168,7 +1173,7 @@ window.PokecaMobileBuild='267';
     if(matchId!==resultPanelMatchId){resultPanelMatchId=matchId;resultPanelDismissed=false;}
     const info=battleResultInfo(s);
     if(!info){panel.hidden=true;reopen.hidden=true;return;}
-    learningRuntime?.finish(matchId);teacherRuntime?.finish(matchId);
+    learningRuntime?.finish(matchId);queueMicrotask(()=>teacherRuntime?.finish(matchId));
     if(!learningClient&&learningIdle())void warmLearningProfile();
     if(learningClient)queueMicrotask(async()=>{try{if(onlineSession?.pkg?.stage==='finished')await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);else if(!onlineSession)await learningClient.finish(matchId,s);if(learningIdle())await learningClient.flush();}catch(_){/* retain local queue */}});
     const title=$('battle-result-title');title.textContent=info.title;title.className=s.winner==='you'?'':s.winner?'lose':'draw';
@@ -1254,7 +1259,7 @@ window.PokecaMobileBuild='267';
     if(s.pendingPrizeSelection?.playerId==='ai'&&aiAutoMode&&!aiPracticeRunning&&!aiPrizeAutoAttempted){aiPrizeAutoAttempted=true;queueMicrotask(()=>{if(!aiPracticeRunning&&view().pendingPrizeSelection?.playerId==='ai')void runOpponentPracticeTurn();});}
     $('concede-match').disabled=s.status!=='active';
     $('turn-label').textContent=s.status==='finished'?'対戦終了 · '+(s.winner==='you'?'自分の勝ち':s.winner?'相手の勝ち':'引き分け'):`TURN ${s.turnNumber} · ${s.turnPlayer==='you'?'自分の番':'相手の番'}`;
-    if(isProMatch())$('turn-label').textContent+=' · AIプロ（非公開情報参照）';
+    if(isProMatch())$('turn-label').textContent+=' · AIプロ';
     $('game-note').textContent=s.referenceEffectValidation?'公式効果の検証対戦・参照版／採用未確定':s.fixedDeckPractice?'固定デッキ操作練習・暫定画像／公式効果未接続':s.practiceScenario?`実証${s.practiceScenario.index+1} · ${s.practiceScenario.label}`:s.mode==='practice'?'操作練習・仮HP':s.demo?'架空カードの試験対戦・公式データではありません':'JSON試験対戦・公式検証未完了';
     $('opponent-hand').innerHTML=Array.from({length:Math.min(opp.handCount,14)},()=>'<i class="card-back"></i>').join('');$('opponent-hand-count').textContent=opp.handCount+'枚';
     for(const [prefix,p] of [['opponent',opp],['self',you]]){
@@ -2216,7 +2221,7 @@ window.PokecaMobileBuild='267';
     $('save-actions').append(button('端末への保存を再試行',async()=>{try{await saveSession(true);toast('端末への保存を確認しました');}catch(error){toast('保存できません：'+error.message+'。再開用JSONを書き出してください');}}));
     $('save-actions').append(button('再開用JSONを書き出す',()=>{try{const saved=proResumeSnapshot();downloadJSON(saved,'pokeca-resume-'+saved.matchId+'.json');toast('再開用JSONの書き出しを開始しました。端末のダウンロードを確認してください');}catch(error){toast('JSONを書き出せません：'+error.message);}}));
     const list=store?await store.list():[];
-    for(const item of list){$('saved-matches').append(button(item.valid?`再開：TURN ${item.turnNumber} · ${item.status} · ${item.matchId}`:`破損・未対応の保存（保持中）：${item.matchId}`,async()=>{if(!await confirmAction('選んだ対戦の保存状態へ切り替えますか？'))return;try{const result=restoreLiveGame(await store.read(item.matchId));if(!result.ok)throw Error(result.errors.join(' / '));selected=null;closeSheet();toast('保存した対戦を再開しました');if(view().turnPlayer==='ai'&&aiAutoMode)void runOpponentPracticeTurn();}catch(error){toast('再開できません：'+error.message);}},{disabled:!item.valid}));}
+    for(const item of list){$('saved-matches').append(button(item.valid?`再開：TURN ${item.turnNumber} · ${item.status} · ${item.matchId}`:`破損・未対応の保存（保持中）：${item.matchId}`,async()=>{if(!await confirmAction('選んだ対戦の保存状態へ切り替えますか？'))return;try{const result=await restoreStoredGame(await store.read(item.matchId));if(!result.ok)throw Error(result.errors.join(' / '));selected=null;closeSheet();toast('保存した対戦を再開しました');if(view().turnPlayer==='ai'&&aiAutoMode)void runOpponentPracticeTurn();}catch(error){toast('再開できません：'+error.message);}},{disabled:!item.valid}));}
     $('resume-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>25*1024*1024)throw Error('ファイルが大きすぎます');const saved=JSON.parse(await file.text());if(!await confirmAction('再開用JSONの状態へ切り替えますか？'))return;const result=restoreLiveGame(saved);if(!result.ok)throw Error(result.errors.join(' / '));selected=null;closeSheet();toast('再開用JSONを復元しました');}catch(error){toast('復元できません：'+error.message);}};
   }
   function saveSafely(){void saveSession().catch(error=>{toast('保存失敗：'+error.message+'。再開用JSONを書き出してください');});}
@@ -2524,7 +2529,16 @@ window.PokecaMobileBuild='267';
     // Let Android paint the busy state before the synchronous AI action loop.
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
     try{
-      const result=await Pokeca.runAITurn({...port,dispatch:(playerId,action,options)=>{const result=dispatchOpponentWithReplay(playerId,action,options,session);try{learningClient?.confirmed(session,action,result,port.getView('ai'));}catch(_){}return result;}},'ai',{
+      const result=await Pokeca.runAITurn({...port,dispatch:(playerId,action,options)=>{
+        proDispatch=isProMatch();
+        try{
+          const result=dispatchOpponentWithReplay(playerId,action,options,session);
+          try{learningClient?.confirmed(session,action,result,port.getView('ai'));}catch(_){}
+          return result;
+        }finally{
+          if(proDispatch){proDispatch=false;saveSafely();}
+        }
+      }},'ai',{
         ...(isProMatch()?{maxActions:200}:{}),
         policy:async({legalActions,observation,menuMs})=>{
           await (opponentReplay?.done||render.coinWait);
@@ -2789,7 +2803,7 @@ window.PokecaMobileBuild='267';
             const match=port.getSessionId();
             teacherRuntime.begin(match);
             const version=teacherRuntime.version(match);
-            const tag='pro:'+teacherKey.engineVersion+(version===teacherKey.basePolicy?'':':'+version);
+            const tag=proTag(teacherKey,version);
             try{learningClient?.begin(match,teacherKey.engineVersion,tag);}catch(_){}
           }
           if(config){proConfig=config;proSession=port.getSessionId();proReceipts=[];await saveSession(true);}
@@ -4642,6 +4656,30 @@ window.PokecaMobileBuild='267';
     if(result.ok){emptyBoard=false;Pokeca.markLiveCoinGame(game);if(onlineSession){onlineSession=null;onlineSave();}}
     return result;
   }
+  // Only the device's own save can supply a pin. Imported JSON never enters here.
+  async function restoreStoredGame(snapshot){
+    const local=snapshot.localLearning;
+    if(!snapshot.uiAIPro||!local||!learningOriginAllowed(location.origin)||onlineSession)return restoreLiveGame(snapshot);
+    const session=snapshot.matchId;
+    const previous={learningClient,teacherRuntime,teacherKey,learningModule};
+    try{
+      const module=await import('./learning-policy-runtime.mjs');
+      const client=await import('./learning-client.mjs?build='+window.PokecaMobileBuild);
+      const {pin,record}=local;
+      if(!/^[a-f0-9]{64}$/.test(pin.engineVersion))throw Error('invalid version');
+      const key={teacher:true,regulation:'H/I/J',engineVersion:pin.engineVersion,
+        basePolicy:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pro:'+pin.engineVersion))),x=>x.toString(16).padStart(2,'0')).join('')};
+      const runtime=module.createApprovedRuntime({compatibility:key,idle:learningIdle,
+        loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)}))});
+      if(!await runtime.restore(session,pin))throw Error('invalid policy');
+      const recorder=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle});
+      if(record)recorder.restore(session,key.engineVersion,proTag(key,pin.version),record);
+      learningClient=recorder;teacherRuntime=runtime;teacherKey=key;learningModule=module;
+    }catch(_){toast('学習記録を復元できません。対戦を再開します');}
+    const result=restoreLiveGame(snapshot);
+    if(!result.ok)({learningClient,teacherRuntime,teacherKey,learningModule}=previous);
+    return result;
+  }
   function restoreLiveGame(snapshot){
     const config=snapshot.uiAIPro;
     if(config&&!validProConfig(config))return {ok:false,errors:['AIプロの保存形式を照合できません']};
@@ -4657,7 +4695,7 @@ window.PokecaMobileBuild='267';
     else{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;standardReceiptSession=previous.standardSession;standardReceipts=previous.standardReceipts;}
     return result;
   }
-  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason==='load'||change.reason==='restore')emptyBoard=false;if(change.reason==='action')idlePracticeSessionId=null;if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
+  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason==='load'||change.reason==='restore')emptyBoard=false;if(change.reason==='action')idlePracticeSessionId=null;if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{if(proDispatch)return;void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
   window.addEventListener('online',()=>{if(learningIdle())void warmLearningProfile();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&learningIdle())void learningClient?.flush().catch(()=>{});});
   window.PokecaMobile={...(validationUI?{replayTestAction:action=>dispatchOpponentWithReplay('ai',action,{},port.getSessionId())}:{}),features:{manualOpening:true},prepareForUpdate:async()=>{if(aiPracticeRunning||trainingBusy||!persistenceReady)throw Error('対戦の保存またはAI育成の終了待ち');await saveSession(true);},port,metrics,dispatch,isOpponentBusy:()=>aiPracticeRunning||!!opponentReplay,setAnimationsEnabled:enabled=>{animationsEnabled=!!enabled;},cancelAnimations:()=>{document.getAnimations().forEach(a=>a.cancel());},render,
@@ -4688,7 +4726,7 @@ window.PokecaMobileBuild='267';
   });
   let restored=false,recoveryWarning='';
   const sessionReady=(async()=>{
-  try{store=PokecaStorage.createIndexedMatchStore(window.localStorage);const saves=await store.list();if(saves.length){const valid=saves.filter(entry=>entry.valid);if(!valid.length)throw Error('保存データを確認できません（既存データは削除しません）');let failures=[];for(const entry of valid){try{const result=restoreLiveGame(await store.read(entry.matchId));if(!result.ok)throw Error(result.errors.join(' / '));restored=true;break;}catch(error){failures.push(entry.matchId+': '+String(error?.message||error));}}if(!restored)throw Error('保存データの再開に失敗：'+failures.join(' / '));}}
+  try{store=PokecaStorage.createIndexedMatchStore(window.localStorage);const saves=await store.list();if(saves.length){const valid=saves.filter(entry=>entry.valid);if(!valid.length)throw Error('保存データを確認できません（既存データは削除しません）');let failures=[];for(const entry of valid){try{const result=await restoreStoredGame(await store.read(entry.matchId));if(!result.ok)throw Error(result.errors.join(' / '));restored=true;break;}catch(error){failures.push(entry.matchId+': '+String(error?.message||error));}}if(!restored)throw Error('保存データの再開に失敗：'+failures.join(' / '));}}
   catch(error){recoveryWarning=error.message;storageUnavailable=true;}
   if(!restored){const loaded=loadLiveGame(game);if(!loaded.ok)toast(loaded.errors.join(' / '));idlePracticeSessionId=port.getSessionId();emptyBoard=true;render();}
   persistenceReady=true;

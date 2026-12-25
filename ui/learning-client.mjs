@@ -28,11 +28,10 @@ function apply(base,ops){
  }
  return v;
 }
-function pack(record){
+function pack(record,offset=0,last=new Map()){
  if(record.schema!==1||!record.regulation||!record.engineVersion||!record.aiVersion||!Array.isArray(record.decisions)||!record.finished)throw Error('missing metadata');
- const last=new Map();
  const {decisions,...header}=record;
- return {codec:1,header,steps:decisions.map(({observation,...rest})=>{
+ return {codec:1,header,steps:decisions.slice(offset).map(({observation,...rest})=>{
   const actor=rest.actor;if(!['you','ai'].includes(actor))throw Error('invalid actor');
   const previous=last.get(actor),delta=previous?diff(previous,observation):null;
   last.set(actor,clone(observation));
@@ -56,11 +55,11 @@ const enc=new TextEncoder();
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
 const kinds=new Set(['attach_energy','attach_tool','attack_turn','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat','end_turn','take_prizes','resolve_reference_choice','use_stadium','draw']);
 const phases=new Set(['setup','exchange','closeout']);
-const reasons=new Set(['activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience','private_disrupt','private_gust','private_keep_hand','private_draw_evolution','private_prize_choice']);
+const reasons=new Set(['search_resources','draw_resources','avoid_next_loss','close_win','disrupt','prepare_attack','draw_before_evolution','develop_board','prepare_energy','gather_information','develop_backup','develop_or_restore','attack_and_develop','only_legal_action','teacher_choice','activate_ability','enable_retreat','develop_attack','complete_attack','develop_evolution','reserve_for_typed_cost','excess','other_effect','maintain_item_lock','compare_retreat_exchange','develop_energy_route','develop_evolution_route','evaluate_public_plan','validated_experience','verified_experience','private_disrupt','private_gust','private_keep_hand','private_draw_evolution','private_prize_choice']);
 const kind=a=>kinds.has(a?.type)?a.type:'other';
 const int=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function projectAfter(state){return {players:state.players.map(p=>({id:p.id,prizes:p.prizes??p.prizeCount,bench:p.bench?.length||0}))};}
-export async function summarize(record){
+export async function summarize(record,engine=globalThis.Pokeca){
  const decisions=[];
  for(const d of record.decisions){
   const o=d.observation,actor=d.actor,own=o.players.find(p=>p.id===actor),other=o.players.find(p=>p.id!==actor);
@@ -75,7 +74,9 @@ export async function summarize(record){
   if(!int(base.turn,500)||!['ownPrizes','opponentPrizes','nextOwnPrizes','nextOpponentPrizes'].every(k=>int(base[k],6))||!int(base.ownBench,8)||!int(base.opponentBench,8))continue;
   const selected=chosenType==='attach_energy'?attachFeature(o,actor,d.selected,d.reason):null;
   const alternatives=selected?[...new Map(d.legal.filter(x=>x!==d.selected&&x.type==='attach_energy'&&x.cardIndex===d.selected.cardIndex).map(x=>attachFeature(o,actor,x,d.reason)).filter(x=>x&&JSON.stringify(x)!==JSON.stringify(selected)).map(x=>[JSON.stringify(x),x])).values()].slice(0,8):[];
-  decisions.push({...base,reasonCode:reasons.has(reason)?reason:'unknown',attachment:selected?{chosen:selected,alternatives}:null});
+  const comparison=record.aiVersion.startsWith("pro:")?comparePublicMoves(d,engine):null;
+  if(comparison&&typeof window!=="undefined")await new Promise(resolve=>setTimeout(resolve,0));
+  decisions.push({...base,...(comparison?{comparison}:{}),reasonCode:reasons.has(reason)?reason:'unknown',attachment:selected?{chosen:selected,alternatives}:null});
   if(decisions.length>=300)break;
  }
  const payload={schema:2,consent:true,completed:true,matchId:await sha('learning:'+record.matchId+':'+record.engineVersion),regulation:record.regulation,engineVersion:record.engineVersion,aiVersion:await sha(record.aiVersion),ending:record.ending==='concede'?'concession':record.winner==='ai'?'win':record.winner==='you'?'loss':record.winner==null?'draw':'unknown',decisions};
@@ -120,6 +121,25 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   controller?.abort();tentative=null;
   if(!localAllowed||paused()||unsaved||finishing||!session||!/^[a-f0-9]{64}$/.test(engineVersion||'')){current=null;return false;}
   current={schema:1,finished:false,matchId:session,engineVersion,aiVersion,regulation:'H/I/J',decisions:[],rawBytes:0};return true;
+ }
+ // Append only confirmed steps. A queued IndexedDB write owns its array.
+ const checkpoints=new WeakMap();
+ function checkpoint(session){
+  if(!current||current.matchId!==session||paused())return null;
+  const cache=checkpoints.get(current)||{steps:[],last:new Map()};
+  const packed=pack({...current,finished:true},cache.steps.length,cache.last);
+  cache.steps.push(...packed.steps);
+  checkpoints.set(current,cache);
+  return {codec:1,header:{...packed.header,finished:false},steps:cache.steps.slice()};
+ }
+ function restore(session,engineVersion,aiVersion,packed){
+  const h=packed?.header;
+  if(!localAllowed||paused()||finishing||unsaved||!h||h.schema!==1||h.finished!==false||
+     h.regulation!=='H/I/J'||h.matchId!==session||h.engineVersion!==engineVersion||
+     h.aiVersion!==aiVersion||!int(h.rawBytes,MAX_RAW))return false;
+  const record=unpack(packed);
+  if(!record.decisions.every(d=>d.actor==='ai'&&safeObservation(d.observation,d.actor)&&d.after))return false;
+  tentative=null;current=record;return true;
  }
  function capture(session,input,selected,reason,priorStrategy){
   if(!current||current.matchId!==session||paused())return;
@@ -207,5 +227,70 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    return {sent,status:'ok'};
   }finally{flushing=false;}
  }
- return Object.freeze({authorize,begin,capture,confirmed,finish,finishOnline,flush,stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();current=null;tentative=null;}}});
+ return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();current=null;tentative=null;}}});
+}
+
+// Finished Pro matches only. Every branch is rebuilt from the same observation.
+// Never replay with real hidden zones, live coins, or a shared mutable game.
+function publicBranch(engine,d,action){
+ const g=clone(d.observation);
+ for(const p of g.players){
+  for(const [zone,n] of [['deck',p.deckCount],['prizeCards',p.prizes],['hand',p.handCount]]){
+   if(zone==='hand'&&p.id===d.actor)continue;
+   if(!int(n,60))return null;
+   p[zone]=Array.from({length:n},(_,i)=>({id:'opaque:'+p.id+zone+i,kind:'unknown'}));
+  }
+  let index=0;
+  if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(slot=>slot?p.prizeCards[index++].id:null);
+ }
+ g.referenceRngState=173;
+ const port=engine.createUIPort({getGame:()=>g});
+ const r=port.dispatch(d.actor,clone(action));
+ if(!r.ok||g.referenceRngState!==173||g.pendingReferenceChoice)return null;
+ const own=g.players.find(p=>p.id===d.actor),enemy=g.players.find(p=>p!==own);
+ const before=d.observation.players.find(p=>p.id===d.actor);
+ if(!own.active||!enemy.active||own.hand.some(c=>c.kind==='unknown'))return null;
+ // Estimate a single ordinary attachment per side, never assume a hidden
+ // evolution or a particular topdeck. Special energy is not proof of payment.
+ function routes(mon){
+  const cards=mon.energyCards||[];
+  if(cards.some(e=>e.isSpecial))throw Error('unsupported energy');
+  return (mon.attacks||[]).filter(a=>Array.isArray(a.cost)).map(a=>{
+   const pool=cards.map(e=>e.energyType);
+   let missing=0,neutral=0;
+   for(const t of a.cost){
+    if(['無','無色','C'].includes(t)){neutral++;continue;}
+    const i=pool.indexOf(t);
+    if(i<0)missing++;else pool.splice(i,1);
+   }
+   return {need:missing+Math.max(0,neutral-pool.length),damage:parseInt(a.damage,10)||0};
+  });
+ }
+ const field=p=>[p.active,...p.bench];
+ const ready=field(own).map(m=>Math.min(4,...routes(m).map(a=>a.need)));
+ const preparation=ready.reduce((s,n,i)=>s+(4-n)*(i?1:2),0);
+ const prizes=enemy.prizes-own.prizes+(g.pendingPrizeSelection?(g.pendingPrizeSelection.playerId===d.actor?1:-1)*g.pendingPrizeSelection.count:0);
+ const damage=Math.max(0,...field(enemy).flatMap(routes).filter(a=>a.need<=1).map(a=>a.damage));
+ const risk=damage>=own.active.hp-(own.active.damage||0)?2:damage>0?1:0;
+ const spent=Math.max(0,before.hand.length-own.hand.length)+Math.max(0,own.discard.length-before.discard.length-
+  Math.max(0,before.hand.length-own.hand.length));
+ const next=ready.filter((n,i)=>n<=1&&(i||risk<2)).length;
+ return [preparation,prizes,risk,spent,next].map(n=>Math.min(60,Math.max(-60,n)));
+}
+export function comparePublicMoves(d,engine){
+ if(!engine||d.actor!=='ai'||!safeObservation(d.observation,d.actor)||!d.legal.some(a=>same(a,d.selected)))return null;
+ const project=a=>{try{return publicBranch(engine,d,a);}catch{return null;}};
+ const chosen=project(d.selected);
+ if(!chosen)return null;
+ const alternatives=[];
+ const others=d.legal.filter(a=>!same(a,d.selected)&&kinds.has(a.type));
+ // Prioritize unique action types, the only alternatives the model can apply.
+ const counts=new Map();
+ for(const a of others)counts.set(a.type,(counts.get(a.type)||0)+1);
+ others.sort((a,b)=>counts.get(a.type)-counts.get(b.type));
+ for(const a of others.slice(0,8)){
+  const values=project(a);
+  if(values)alternatives.push([a.type,counts.get(a.type)===1&&a.type!==d.selected.type?1:0,...values]);
+ }
+ return alternatives.length?{chosen,alternatives}:null;
 }

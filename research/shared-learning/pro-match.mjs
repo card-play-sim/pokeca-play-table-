@@ -75,14 +75,14 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    if(dest)plans.set(actor,{destination:dest});else plans.delete(actor);
    assert(menu.includes(action),'illegal action');
    if(training&&actor==='ai'&&policy.safeObservation(o,actor))
-    sample={observation:o,actor,legal:menu,selected:action,reason:receipt.strategy||{reason:receipt.reason}};
+    sample={observation:o,actor,legal:menu,selected:action,reason:policy.proLearningReason(q,action,timedOut?{}:receipt,E)};
    return action;
   });
   assert(r.ok,JSON.stringify(r.errors));
   if(sample)decisions.push({...sample,after:{players:game.players.map(p=>({id:p.id,prizes:p.prizes}))}});
  }
  assert.equal(game.status,'finished');
- if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner});
+ if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
  return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
   steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0};
 }
