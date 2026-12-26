@@ -14487,6 +14487,43 @@ function raceValue(v){
   return 10000*v.result+32*v.prizes+18*v.clock+6*v.turns+4*v.nextPrize+5*v.development+v.resources;
 }
 
+// One comparison window per turn, including aborted searches. Wait until
+// an attack or a development decision is available. Reserve 5s for later moves.
+chooseTeacherProCandidate.windowFor=function(g,actions,spent,menuMs,last){
+  const remaining=Math.max(0,10000-spent);
+  const eligible=g.referenceEffectValidation&&!g.pendingPrizeSelection&&!g.pendingReferenceChoice&&
+    last!==g.turnNumber&&actions.length>1&&menuMs<=600&&
+    actions.some(a=>['attack_turn','attach_energy','evolve'].includes(a.type));
+  const cap=Math.min(3300,4100-menuMs,remaining-5000);
+  const compare=!!eligible&&cap>=1800;
+  return {compare,ms:Math.max(0,Math.min(remaining,4100-menuMs,compare?cap:950))};
+};
+
+// Stable public board instance tag for diagnostics, without logging raw IDs.
+function investmentTag(card){
+  if(!id(card))return;
+  let hash=0;
+  for(const ch of String(id(card)))hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;
+  return hash.toString(36);
+}
+function investmentTarget(own,a){
+  if(a.type==='evolve')return field(own).find(c=>id(c)===a.targetInstanceId);
+  if(a.type==='attach_energy')return a.target==='active'?own.active:own.bench[a.target];
+}
+chooseTeacherProCandidate.remember=function(g,action,receipt,prior){
+  const own=g.players.find(p=>p.id===g.turnPlayer);
+  if(g.pendingPrizeSelection||g.pendingReferenceChoice||!own)return {intent:prior};
+  const investment=investmentTag(investmentTarget(own,action));
+  const live=prior?.target&&field(own).some(c=>investmentTag(c)===prior.target);
+  const route=receipt.route||(live||!prior?.target?prior?.route:undefined);
+  const target=receipt.route?investment:live?prior.target:undefined;
+  const plan=receipt.strategy?.plan;
+  const destination=(receipt.route?plan?.[route]?.destination:live&&prior.destination)||
+    plan?.primary?.destination||(live||!prior?.target?prior?.destination:undefined);
+  return {investment,reinvested:!!investment&&investment===prior?.lastInvestment,
+    intent:{destination,route,target,lastInvestment:investment||prior?.lastInvestment}};
+};
+
 // Private, offline teacher only. Rebuild every continuation from the gateway's
 // current legal menu. Only action kinds and public route labels leave the tree.
 chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
@@ -14496,7 +14533,7 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
   const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy);
   function kind(a){
     if(a.type==='attach_energy'||a.type==='evolve'){
-      const target=a.type==='evolve'?field(own).find(c=>id(c)===a.targetInstanceId):a.target==='active'?own.active:own.bench[a.target];
+      const target=investmentTarget(own,a);
       if(target&&id(target)===strategy.plan?.backup?.targetId)return 'backup';
       if(target&&id(target)===strategy.plan?.primary?.targetId)return 'primary';
       return 'develop';
@@ -14546,16 +14583,26 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
     if(!lines.length)return;
   }
   if(lines.length<2||expired())return;
-  const prior=input.priorStrategy?.route;
-  lines.sort((a,b)=>b.value-a.value||Number(b.kind===prior)-Number(a.kind===prior));
-  const [best,...rest]=lines;
-  const rejected=rest.map(line=>{
+  const prior=input.priorStrategy;
+  // An action kind alone (e.g. attack) does not identify the same line.
+  // Keep the public choice on ties. A live investment raises the cost of
+  // leaving its target, but cannot force a repeat investment by itself.
+  const [anchor,alternative]=lines;
+  const follows=line=>prior?.target?investmentTag(investmentTarget(own,line.first))===prior.target:
+    !!prior?.route&&line.kind===prior.route;
+  const switching=follows(anchor)&&!follows(alternative);
+  const closes=alternative.first.type==='attack_turn'&&anchor.first.type!=='attack_turn';
+  const margin=(alternative.kind==='backup'||closes?64:32)+(switching?32:0);
+  const gain=alternative.value-anchor.value;
+  const best=gain>=margin?alternative:anchor;
+  const rejected=lines.filter(l=>l!==best).map(line=>{
+    if(line.value>best.value)return {kind:line.kind,steps:line.steps,reason:'continuity_margin'};
     const reason=Object.keys(best.outcome).find(k=>best.outcome[k]>line.outcome[k])||'tie';
     return {kind:line.kind,steps:line.steps,reason};
   });
   const reason='teacher_race';
   return {action:best.first,reason,privateEvaluated:true,strategy:strategicDecisionSummary(input,best.first,runtime,reason),
-    route:best.kind,steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
+    route:best.kind,gain,margin,retained:follows(best),steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
 };
 
 function chooseTeacherProCandidate(input,options){

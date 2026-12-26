@@ -7,8 +7,9 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 // rows: variant (0 main, 1 checkout), final reason, selected depth,
 // max onEvaluate depth, policy ms, menu+policy ms, fallback, action type.
 // Same public gateway as the PWA. No Worker scheduling/serialization:
-// Baseline gets 950ms, teacher rollouts get 3800ms within the same turn cap.
-// Extra columns: route, changed vs public incumbent, opponent simulated.
+// Baseline gets 950ms, teacher rollouts get one window per turn within the same turn cap.
+// Extra columns: route, changed vs public incumbent, opponent simulated,
+// investment tag, repeated investment, comparison window, gain, margin, turn.
 const seats=['ai','you'];
 const shard=Number(process.argv[3]??0),count=Number(process.argv[4]??1);
 assert(Number.isInteger(shard)&&Number.isInteger(count)&&shard>=0&&shard<count);
@@ -72,14 +73,17 @@ async function step(m,id,policy,fn){
    let x=seed^0x41bc67;
    vm.math.random=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
   }
-  let turn,spent;
+  let turn,spent,lastComparison;
   for(let j=0;j<600&&m.state().status==='active';j++){
    const g=m.state(),id=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
    const n=Number(id===seat),policy=n?policyVM:base;
 
    if(turn!==g.turnNumber){turn=g.turnNumber;spent={};}
    await step(m,id,policy,q=>{
-    const start=performance.now(),deadline=start+Math.min(n?3800:950,Math.max(0,10000-(spent[id]||0)-q.menuMs));
+    const start=performance.now(),used=(spent[id]||0)+q.menuMs;
+    const window=n&&!standard?policy.e.chooseTeacherProCandidate.windowFor(g,q.legalActions,used,q.menuMs,lastComparison):null;
+    if(window?.compare)lastComparison=turn;
+    const deadline=start+(window?.ms??Math.min(950,Math.max(0,10000-used)));
     let choice=q.legalActions.find(a=>a.type==='attack_turn')||q.legalActions.find(a=>a.type==='end_turn')||q.legalActions[0];
     let receipt={reason:'safe_legal_action',depth:0},evaluated=0,why=q.legalActions.length===1?'single':'deadline';
     if(standard){
@@ -94,14 +98,15 @@ async function step(m,id,policy,fn){
       });
     }
     let changed=false;
-    if(n&&!standard&&!why&&!['public_terminal_win','public_next_turn_loss_avoidance'].includes(receipt.reason)){
-      const race=policy.e.chooseTeacherProCandidate.compareLines(g,{...q,priorStrategy:prior[n]},choice,()=>performance.now()>=deadline-10);
+    if(window?.compare&&!why&&!['public_terminal_win','public_next_turn_loss_avoidance'].includes(receipt.reason)){
+      const race=policy.e.chooseTeacherProCandidate.compareLines(g,{...q,priorStrategy:prior[n]},choice,()=>performance.now()>=deadline-100);
       if(race){changed=choice!==race.action;choice=race.action;receipt=race;}
     }
     const ms=performance.now()-start, destination=receipt.strategy?.plan?.primary?.destination;
-    prior[n]=destination?{destination,route:receipt.route,...(standard&&receipt.strategy?.line?{line:receipt.strategy.line}:{})}:undefined;
+    const memory=window?policy.e.chooseTeacherProCandidate.remember(q.observation,choice,receipt,prior[n]):null;
+    prior[n]=memory?memory.intent:destination?{destination,route:receipt.route,...(standard&&receipt.strategy?.line?{line:receipt.strategy.line}:{})}:undefined;
     spent[id]=(spent[id]||0)+ms+q.menuMs;
-    rows.push([n,receipt.reason,receipt.depth,evaluated,+ms.toFixed(3),+(ms+q.menuMs).toFixed(3),why,choice.type,receipt.route,changed,!!receipt.opponentPlayed]);
+    rows.push([n,receipt.reason,receipt.depth,evaluated,+ms.toFixed(3),+(ms+q.menuMs).toFixed(3),why,choice.type,receipt.route,changed,!!receipt.opponentPlayed,memory?.investment,memory?.reinvested,window?.compare,receipt.gain,receipt.margin,turn]);
     return choice;
    });
   }
