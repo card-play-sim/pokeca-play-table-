@@ -33,7 +33,7 @@ const actions=Array.from({length:1000},(_,i)=>({...h.actions[1],seq:i+1,turn:Mat
 const long=await summarize({...record,humanPublic:{totalActions:1000,actions}});
 assert(validate(long));assert(long.humanPublic.actions.length<1000);assert.equal(long.humanPublic.actions[0].seq,1);assert.equal(long.humanPublic.actions.at(-1).seq,1000);
 assert.equal(long.humanPublic.totalActions,1000);const size=Buffer.byteLength(JSON.stringify(long));assert(size<=32768);
-for(const mutate of [p=>p.humanPublic.privateDeck=[],p=>p.humanPublic.actions[0].hand=[],p=>p.humanPublic.actions[0].effects[0].push('secret'),p=>p.humanPublic.actions[0].card='secret',p=>p.humanPublic.actions[0].targets=[[0,9,12345]],p=>p.humanPublic.actions[0].move='raw-id',p=>p.humanPublic.actions.reverse()]){
+for(const mutate of [p=>p.humanPublic.privateDeck=[],p=>p.humanPublic.actions[0].hand=[],p=>p.humanPublic.actions.find(a=>a.effects.length).effects[0].push('secret'),p=>p.humanPublic.actions[0].card='secret',p=>p.humanPublic.actions[0].targets=[[0,9,12345]],p=>p.humanPublic.actions[0].move='raw-id',p=>p.humanPublic.actions.reverse()]){
  const copy=structuredClone(long);mutate(copy);assert(!validate(copy));
 }
 console.log(JSON.stringify({status:'PASS',normalBytes:Buffer.byteLength(JSON.stringify(normal)),longBytes:size,longActions:1000,retained:long.humanPublic.actions.length,privacyRejects:7}));

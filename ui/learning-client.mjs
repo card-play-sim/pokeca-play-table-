@@ -137,7 +137,7 @@ export function extractHumanPublic(log){
   }
   const targets=[],addTarget=id=>{const t=pos(id);if(t&&!targets.some(x=>same(x,t)))targets.push(t);};
   if(type!=='other'){
-   for(const id of [a.targetInstanceId,a.benchInstanceId,a.targetId,...(Array.isArray(a.targetIds)?a.targetIds:[])])addTarget(id);
+   for(const id of [a.targetInstanceId,a.benchInstanceId,a.targetId,a.target,...(Array.isArray(a.targetIds)?a.targetIds:[])])addTarget(id);
    if(type==='attach_energy')addTarget(cardId(a.target==='active'?own?.active:own?.bench?.[a.target]));
    // Read only known public positioning selectors, never hidden search arrays.
    for(const k of ['source','target','attachTo','bench','switchTo'])for(const id of Array.isArray(a.selections?.[k])?a.selections[k]:[])addTarget(id);
@@ -172,9 +172,19 @@ function fitHuman(payload,full){
   human.actions=[];
  }
  while(available.length&&payload.decisions.length>1&&bytes(payload)>16384)payload.decisions.pop();
+ // First retain action identity and public targets. Only then fill the
+ // remaining bytes with effects, so an unusually complex turn cannot
+ // crowd out the other turns. Effect count explicitly marks partial rows.
  for(const i of indices){
-  human.actions.push(available[i]);
-  if(bytes(payload)>32768){human.actions.pop();break;}
+  human.actions.push({...available[i],effects:[]});
+  if(bytes(payload)>26000&&human.actions.length>1){human.actions.pop();break;}
+ }
+ for(let j=0;j<human.actions.length;j++){
+  const entry=human.actions[j];
+  for(const effect of available[indices[j]].effects){
+   entry.effects.push(effect);
+   if(bytes(payload)>32768){entry.effects.pop();break;}
+  }
  }
  human.actions.sort((a,b)=>a.seq-b.seq);
 }
@@ -209,6 +219,7 @@ export async function summarize(record,engine=globalThis.Pokeca){
  }
  while(decisions.length&&bytes(payload)>32768)decisions.pop();
  if(record.humanPublic)fitHuman(payload,record.humanPublic);
+ while(decisions.length&&bytes(payload)>32768)decisions.pop();
  if(!decisions.length&&!payload.humanPublic?.actions.length)throw Error('共有できる判断記録がありません');
  return payload;
 }
