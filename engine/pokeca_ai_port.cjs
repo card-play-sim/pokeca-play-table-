@@ -31,6 +31,27 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
   return {actions,complete:false,truncated,coverage:'pending prize selection',playerId};
  }
  if(game.referenceEffectValidation&&game.pendingReferenceChoice){for(const value of game.pendingReferenceChoice.playerId===playerId?game.pendingReferenceChoice.options:[])add(require('./pokeca_reference_effect_runtime').referenceChoiceAction(game.pendingReferenceChoice,value));return {actions,complete:false,truncated,coverage:'pending reference choice',playerId};}
+ let allocationView;
+ const publicDamageOption=option=>{
+  if(!game.referenceEffectValidation||!option.requests?.length||!option.referenceEffect?.plan?.commands?.some(c=>['DAMAGE','PLACE_DAMAGE_COUNTERS','MOVE_DAMAGE_COUNTERS'].includes(c)))return false;
+  const runtime=require('./pokeca_reference_effect_runtime');
+  try{
+   const ranked=runtime.rankPublicDamageSelections(allocationView??=Adapter.view(game,playerId),playerId,option);
+   if(!ranked)return false;
+   const before=actions.length;
+   const original=option.action;
+   if(JSON.stringify(original)!==JSON.stringify(ranked.best)){
+    const old=runtime.previewAITerminal(allocationView,playerId,original,{strictPublic:true});
+    const improved=runtime.previewAITerminal(allocationView,playerId,ranked.best,{strictPublic:true});
+    if(old?.outcome==='win'||improved?.outcome==='loss'||improved?.outcome==='draw'&&old?.outcome!=='draw'||
+       ranked.score>=1e6&&improved?.outcome!=='win')return false;
+   }
+   add(ranked.best,option.requests);
+   // Keep the historical action only if the ranked choice fails the canonical
+   // gateway; the policy compares one representative per effect, not duplicates.
+   return actions.length>before;
+  }catch(_){return false;}
+ };
  const publicBench=new Set(game.players.flatMap(side=>side.bench.map(idOf)));
  const ownField=[p.active,...p.bench].filter(Boolean);
  const ownTargets=new Set(ownField.map(idOf));
@@ -74,6 +95,7 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of Adapter.pokemonActions(game,playerId,idOf(pokemon))){
   if(!option.enabled)continue;
   if(game.referenceEffectValidation){
+   if(publicDamageOption(option))continue;
    add(option.action,option.requests);
    if(option.action.type==='attack_turn'&&option.referenceEffect?.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC'){
     for(const candidate of require('./pokeca_reference_effect_runtime').publicFieldEnergyPayments(game,playerId,option.action))add(candidate,option.requests);

@@ -62,7 +62,7 @@ async function step(m,id,policy,fn){
  // Each contestant uses its own gateway, including search completion.
  const result=await policy.e.chooseAndDispatch(m.port,id,fn);
  assert(result.ok&&!result.aiDiagnostic.truncated,JSON.stringify(result.errors));
- return result.aiDiagnostic.decisionMs;
+ return result.aiDiagnostic.decisionMs+(process.env.BENCH_ALLOCATION_GATE==='1'?result.aiDiagnostic.searchMs:0);
 }
 
 (async()=>{
