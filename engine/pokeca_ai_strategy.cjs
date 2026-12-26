@@ -3963,7 +3963,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||expired())return normal;
   if(!input.legalActions.some(a=>a.type==='attach_energy'||a.type==='attach_tool'))return normal;
-  const line=strategyFor(g,own,enemy,runtime,input.priorStrategy).line;
+  const strat=strategyFor(g,own,enemy,runtime,input.priorStrategy);
+  const line=strat.line,plan=strat.plan;
   const name=c=>c.species||c.name;
   const visible=field(own).concat(own.hand.filter(c=>c.kind==='pokemon'));
   const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),
@@ -4019,23 +4020,34 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         const nd=r.tera?discount(tool?[...(target.tools||[]),tool]:target.tools):0;
         const old=Math.max(0,missing(move.cost,before)-d),next=Math.max(0,missing(move.cost,after)-nd);
         if(next>=old)continue;
-        let gain=Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1);
-        // One evolution and one manual attachment can be prepared in parallel.
-        // Only stages already in our hand establish a known two-turn route.
-        // Unknown draws stay unknown; the existing profile-based score remains.
+        // Readiness is measured in turns until the attack can be used:
+        // one evolution step and one manual attachment can be prepared in
+        // parallel, so the binding wait is max(steps, missing). The gain
+        // is the share of the attack's value unlocked by shortening that
+        // wait, which leaves no valley between missing 2 -> 1 and 1 -> 0.
+        // An attachment that only banks Energy behind an evolution
+        // bottleneck (the wait is unchanged) keeps a small fraction.
+        const turnsBefore=Math.max(steps,old),turnsAfter=Math.max(steps,next);
+        let gain=turnsAfter<turnsBefore?
+          Math.min(300,move.damage)*(turnsBefore-turnsAfter)/(turnsBefore+1):
+          Math.min(300,move.damage)*0.05;
         if(steps>0){
-          if(old<=2&&next<old&&needsDevelopment(own,enemy,
-             strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))gain+=move.damage*.18;
+          // A route whose final and intermediate stages are both in hand
+          // is a known route, not a speculative one; value it slightly
+          // higher, but never as a flat bonus that can outrank readiness
+          // progress on the plan's main attacker.
           const held=own.hand.filter(c=>c.kind==='pokemon');
           const finalHeld=held.some(c=>name(c)===r.name&&c.evolvesFrom===r.from);
           const intermediate=steps===1||held.some(c=>name(c)===r.from&&c.evolvesFrom===name(target));
-          if(finalHeld&&intermediate){
-            const horizon=Math.max(steps,next);
-            const readyProgress=old<move.cost.length?1:0;
-            const lowHP=hp(target)<=30;
-            if(horizon<=2&&!lowHP)gain+=Math.min(24,8+8*readyProgress+(next===0?8:0));
-          }
+          if(finalHeld&&intermediate&&hp(target)>30)gain*=1.15;
         }
+        // Connect the pre-battle plan: developing the primary route is
+        // worth more than the same progress on a reserve route, and a
+        // reserve or unplanned route overtakes the primary only when its
+        // readiness gain is clearly larger.
+        const role=plan?.primary&&plan.primary.targetId===id(target)&&plan.primary.destination===r.name?1.5:
+          plan?.backup&&plan.backup.targetId===id(target)&&plan.backup.destination===r.name?1.2:1;
+        gain*=role*(target===own.active?1.15:1);
         best=Math.max(best,gain);
       }
     }
