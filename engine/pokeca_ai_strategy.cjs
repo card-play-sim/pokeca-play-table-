@@ -4927,6 +4927,116 @@ function preservePublicSplashRoleAttachment(input,normal,runtime,expired){
  return normal;
 }
 
+// Estimate prize clocks only after resolving both attacks and the intervening
+// turn. Printed damage determines turns to KO, never a direct score bonus.
+function raceSide(side,rival,runtime){
+  let next=8,force=0;
+  for(const card of field(side)){
+    const units=resolvedUnits(card,runtime);
+    let delay=6;
+    for(const move of card.attacks||[]){
+      const {damage}=printedDamageEstimate(move);
+      if(!(damage>0))continue;
+      const wait=Math.max(0,attackMissing(move.cost||[],units)-1);
+      delay=Math.min(delay,wait);
+      next=Math.min(next,wait+Math.ceil(hp(rival.active)/damage)+Number(card!==side.active));
+    }
+    force+=1/(1+delay)+.25*(card.stage||0)+.3*Number(!!card.abilities?.length);
+  }
+  const turns=next+Math.ceil(Math.max(0,side.prizes-prizes(rival.active))/2);
+  const reserves=side.hand.reduce((sum,c)=>sum+(c.kind==='energy'||c.evolvesFrom||c.cardType==='SUPPORTER'?2:1),0)
+    +field(side).reduce((sum,c)=>sum+(c.energyCards?.length||0)*2,0);
+  return {turns,next,force,reserves};
+}
+function raceOutcome(game,seat,runtime){
+  const me=game.players.find(p=>p.id===seat),opp=game.players.find(p=>p.id!==seat);
+  const terminal=game.status==='finished';
+  const a=terminal?null:raceSide(me,opp,runtime),b=terminal?null:raceSide(opp,me,runtime);
+  return {
+    result:terminal?(game.winner==null?0:game.winner===seat?1:-1):0,
+    prizes:opp.prizes-me.prizes,
+    clock:terminal?0:a.turns<b.turns?1:-1, // opponent moves next
+    turns:terminal?0:b.turns-a.turns,
+    nextPrize:terminal?0:b.next-a.next,
+    development:terminal?0:a.force-b.force,
+    resources:terminal?0:a.reserves-b.reserves
+  };
+}
+function raceValue(v){
+  return 10000*v.result+32*v.prizes+18*v.clock+6*v.turns+4*v.nextPrize+5*v.development+v.resources;
+}
+
+// Private, offline teacher only. Rebuild every continuation from the gateway's
+// current legal menu. Only action kinds and public route labels leave the tree.
+chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
+  if(expired()||root.pendingPrizeSelection||root.pendingReferenceChoice||root.onlineSeatSymmetric)return;
+  const g=input.observation,seat=g.turnPlayer,runtime=require('./pokeca_reference_effect_runtime');
+  const own=g.players.find(p=>p.id===seat),enemy=g.players.find(p=>p.id!==seat);
+  const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy);
+  function kind(a){
+    if(a.type==='attach_energy'||a.type==='evolve'){
+      const target=a.type==='evolve'?field(own).find(c=>id(c)===a.targetInstanceId):a.target==='active'?own.active:own.bench[a.target];
+      if(target&&id(target)===strategy.plan?.backup?.targetId)return 'backup';
+      if(target&&id(target)===strategy.plan?.primary?.targetId)return 'primary';
+      return 'develop';
+    }
+    if(a.type==='attack_turn')return 'pressure';
+    if(a.type==='retreat')return 'switch';
+    if(a.type==='end_turn')return 'conserve';
+    return a.type;
+  }
+  const roots=[incumbent],seen=new Set([kind(incumbent)]);
+  const ranked=input.legalActions.filter(a=>a!==incumbent&&a.type!=='end_turn').map(a=>({
+    a,rank:a.type==='attack_turn'?150:preparationRank(g,own,enemy,a,strategy,runtime)
+  })).sort((x,y)=>y.rank-x.rank);
+  for(const {a,rank} of ranked){
+    if(rank<=0||seen.has(kind(a)))continue;
+    roots.push(a);seen.add(kind(a));
+    if(roots.length===2)break;
+  }
+  if(roots.length<2)return;
+  const {teacherMenu}=require('./pokeca_ai_port');
+  const {executeCanonicalAction}=require('./pokeca_canonical_controller');
+  const menu=teacherMenu(root,seat);
+  const lines=[];
+  for(const first of roots){
+    if(expired())break;
+    let game=JSON.parse(JSON.stringify(root));
+    game.referenceRngState=(0x41bc67^g.turnNumber)>>>0;
+    const steps=[[],[],[]];
+    let complete=false;
+    for(let i=0;i<27&&!expired();i++){
+      const phase=game.turnNumber-g.turnNumber;
+      if(phase>2){complete=true;break;}
+      const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
+      const q=i===0?menu:teacherMenu(game,actor);
+      if(!q.legalActions.length||expired())break;
+      const a=i===0?first:q.legalActions.length===1?q.legalActions[0]:
+        chooseTacticalCandidate({observation:q.observation,legalActions:q.legalActions});
+      const action=q.choices.get(JSON.stringify(a))?.action;
+      if(!action||!executeCanonicalAction(game,actor,action).ok)break;
+      steps[phase].push(a.type);
+      if(game.status==='finished'||game.turnNumber>g.turnNumber+2){complete=true;break;}
+    }
+    if(complete){
+      const outcome=raceOutcome(game,seat,runtime);
+      lines.push({first,kind:kind(first),steps,outcome,value:raceValue(outcome)});
+    }
+    if(!lines.length)return;
+  }
+  if(lines.length<2||expired())return;
+  const prior=input.priorStrategy?.route;
+  lines.sort((a,b)=>b.value-a.value||Number(b.kind===prior)-Number(a.kind===prior));
+  const [best,...rest]=lines;
+  const rejected=rest.map(line=>{
+    const reason=Object.keys(best.outcome).find(k=>best.outcome[k]>line.outcome[k])||'tie';
+    return {kind:line.kind,steps:line.steps,reason};
+  });
+  const reason='teacher_race';
+  return {action:best.first,reason,privateEvaluated:true,strategy:strategicDecisionSummary(input,best.first,runtime,reason),
+    route:best.kind,steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
+};
+
 function chooseTeacherProCandidate(input,options){
   input=planForPlay(input);
   const previous=decisionStrategies,oldRuntime=standardRuntime;

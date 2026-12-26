@@ -149,6 +149,16 @@ db.prepare('DELETE FROM learning_matches').run();
 const featureDir='research/shared-learning/pro-review/feature-trial/';
 const profile=JSON.parse(fs.readFileSync(featureDir+'candidate.json','utf8'));
 const records=fs.readFileSync(featureDir+'training.jsonl','utf8').trim().split('\n').map(JSON.parse);
+// The archived trial predates this engine. Verify its version pairing
+// before replaying the synthetic inputs under the current in-memory gate.
+assert.equal(profile.basePolicy,hash('pro:'+profile.engineVersion));
+for(const row of records){
+ assert.equal(row.engineVersion,profile.engineVersion);
+ assert.equal(row.aiVersion,profile.basePolicy);
+ row.engineVersion=compat.engineVersion;
+ row.aiVersion=compat.basePolicy;
+}
+Object.assign(profile,compat);
 const upload=row=>fetcher(origin+'/api/learning/records',{method:'POST',
  headers:{'X-Pokeca-Learning-Device':'d'.repeat(64),'Content-Type':'application/json'},body:JSON.stringify(row)});
 const malformed=structuredClone(records[0]);

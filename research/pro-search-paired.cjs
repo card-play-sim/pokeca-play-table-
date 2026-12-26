@@ -7,7 +7,8 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 // rows: variant (0 main, 1 checkout), final reason, selected depth,
 // max onEvaluate depth, policy ms, menu+policy ms, fallback, action type.
 // Same public gateway as the PWA. No Worker scheduling/serialization:
-// synchronous JS can finish after 950ms but late results are discarded.
+// Baseline gets 950ms, teacher rollouts get 3800ms within the same turn cap.
+// Extra columns: route, changed vs public incumbent, opponent simulated.
 const seats=['ai','you'];
 const shard=Number(process.argv[3]??0),count=Number(process.argv[4]??1);
 assert(Number.isInteger(shard)&&Number.isInteger(count)&&shard>=0&&shard<count);
@@ -78,7 +79,7 @@ async function step(m,id,policy,fn){
 
    if(turn!==g.turnNumber){turn=g.turnNumber;spent={};}
    await step(m,id,policy,q=>{
-    const start=performance.now(),deadline=start+Math.min(950,Math.max(0,10000-(spent[id]||0)-q.menuMs));
+    const start=performance.now(),deadline=start+Math.min(n?3800:950,Math.max(0,10000-(spent[id]||0)-q.menuMs));
     let choice=q.legalActions.find(a=>a.type==='attack_turn')||q.legalActions.find(a=>a.type==='end_turn')||q.legalActions[0];
     let receipt={reason:'safe_legal_action',depth:0},evaluated=0,why=q.legalActions.length===1?'single':'deadline';
     if(standard){
@@ -92,10 +93,15 @@ async function step(m,id,policy,fn){
         onProgress:(a,r)=>{if(performance.now()<deadline&&q.legalActions.includes(a)){choice=a;receipt=r;why='';}}
       });
     }
+    let changed=false;
+    if(n&&!standard&&!why&&!['public_terminal_win','public_next_turn_loss_avoidance'].includes(receipt.reason)){
+      const race=policy.e.chooseTeacherProCandidate.compareLines(g,{...q,priorStrategy:prior[n]},choice,()=>performance.now()>=deadline-10);
+      if(race){changed=choice!==race.action;choice=race.action;receipt=race;}
+    }
     const ms=performance.now()-start, destination=receipt.strategy?.plan?.primary?.destination;
-    prior[n]=destination?{destination,...(standard&&receipt.strategy?.line?{line:receipt.strategy.line}:{})}:undefined;
+    prior[n]=destination?{destination,route:receipt.route,...(standard&&receipt.strategy?.line?{line:receipt.strategy.line}:{})}:undefined;
     spent[id]=(spent[id]||0)+ms+q.menuMs;
-    rows.push([n,receipt.reason,receipt.depth,evaluated,+ms.toFixed(3),+(ms+q.menuMs).toFixed(3),why,choice.type]);
+    rows.push([n,receipt.reason,receipt.depth,evaluated,+ms.toFixed(3),+(ms+q.menuMs).toFixed(3),why,choice.type,receipt.route,changed,!!receipt.opponentPlayed]);
     return choice;
    });
   }

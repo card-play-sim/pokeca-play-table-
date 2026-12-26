@@ -104,7 +104,9 @@ window.PokecaMobileBuild='267';
   }
   function priorStrategy(receipt){
     const destination=(receipt?.strategy||receipt)?.plan?.primary?.destination;
-    return typeof destination==='string'&&destination.length<=100?{destination}:undefined;
+    const route=receipt?.route;
+    return typeof destination==='string'&&destination.length<=100?
+      {destination,...(typeof route==='string'&&/^[a-z_]{1,32}$/.test(route)?{route}:{})}:undefined;
   }
   const proVersion='teacher-pro-private-v3';
   const isProMatch=()=>proConfig?.version===proVersion&&proSession===port?.getSessionId();
@@ -137,7 +139,7 @@ window.PokecaMobileBuild='267';
     if(config.turnNumber!==turnNumber){config.turnNumber=turnNumber;config.thinkMs=0;}
     if(!Number.isFinite(config.thinkMs)||config.thinkMs<0)throw Error('AIプロ：累積時間が不正');
     config.thinkMs+=menuMs;
-    const deadline=started+Math.min(950,Math.max(0,10000-config.thinkMs));
+    const deadline=started+Math.min(privateRoot.referenceEffectValidation?3800:950,Math.max(0,10000-config.thinkMs));
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     let receipt={reason:'safe_legal_action',transitions:0,depth:0,privateEvaluated:false};
     // Never persist a raw exception: it may contain card IDs or hidden data.
