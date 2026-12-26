@@ -110,6 +110,35 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
      }
     }
    }
+   // Enumerate damage-counter distributions instead of only the gateway
+   // default (every counter on the first candidate): concentration on
+   // each visible target, plus a knockout-maximizing distribution that
+   // fills the lowest remaining HP first. Every variant still passes
+   // canonical Adapter.accepts via add().
+   if(option.action.type==='attack_turn'&&option.requests?.length===1){
+    const req=option.requests[0];
+    const foes=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
+    if(req.kind==='COUNTERS'&&req.key==='allocation'&&req.min===req.max&&req.min>=1&&req.min<=10&&
+       !req.hiddenUntilActivation&&req.candidates.length>=2&&req.candidates.length<=8&&
+       req.candidates.every(c=>c&&typeof c.id==='string'&&Number.isFinite(c.hp)&&Number.isFinite(c.damage)&&
+        foes.some(e=>idOf(e)===c.id))){
+     const total=req.min,targets=req.candidates;
+     const emit=allocation=>add({...option.action,selections:{...option.action.selections,allocation}},option.requests);
+     for(const target of targets){if(truncated)break;emit({[target.id]:total});}
+     const order=[...targets].sort((a,b)=>(a.hp-a.damage)-(b.hp-b.damage));
+     const allocation={};let left=total;
+     for(const target of order){
+      if(!left)break;
+      const need=Math.max(1,Math.ceil((target.hp-target.damage)/10)),placed=Math.min(need,left);
+      allocation[target.id]=(allocation[target.id]||0)+placed;left-=placed;
+     }
+     if(left>0){
+      const open=order.find(t=>(t.damage||0)+(allocation[t.id]||0)*10<t.hp)||order[0];
+      allocation[open.id]=(allocation[open.id]||0)+left;
+     }
+     emit(allocation);
+    }
+   }
    if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
     const source=option.requests?.find(r=>r.key==='source'),target=option.requests?.find(r=>r.key==='target');
     const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
