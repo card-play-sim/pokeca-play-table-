@@ -135,7 +135,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
  return null;
 }
 let loadedBuild;
-self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,priorStrategy,build,budgetMs}})=>{
+self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,priorStrategy,compare,build,budgetMs}})=>{
  try{
   const actor=observation.pendingPrizeSelection?.playerId||observation.pendingReferenceChoice?.playerId||observation.turnPlayer;
   if(!/^\d+$/.test(build)||observation.status!=='active'||actor!=='ai'||
@@ -144,7 +144,7 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
    throw Error('Invalid AI Pro observation');
   }
   proValidateRoot(privateRoot,observation);
-  if(!Number.isSafeInteger(requestId)||requestId<1||!Number.isFinite(budgetMs)||budgetMs<=0||budgetMs>950)throw Error('Invalid AI Pro request');
+  if(!Number.isSafeInteger(requestId)||requestId<1||!Number.isFinite(budgetMs)||budgetMs<=0||budgetMs>3800)throw Error('Invalid AI Pro request');
   const deadline=performance.now()+budgetMs;
   if(!loadedBuild){
    importScripts('./engine.bundle.js?build='+build);
@@ -166,6 +166,14 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
   });
   const incumbent=legalActions.includes(action)?action:best?.action||legalActions[0];
   const safetyReason=best?.receipt?.reason;
+  if(compare&&privateRoot.referenceEffectValidation&&!['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)){
+   const line=Pokeca.chooseTeacherProCandidate.compareLines(privateRoot,{observation,legalActions,priorStrategy},incumbent,()=>performance.now()>=deadline-100);
+   if(line&&legalActions.includes(line.action)){
+    const {action,...receipt}=line;
+    self.postMessage({requestId,done:true,action,receipt});
+    return;
+   }
+  }
   const privateDecision=['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)?null:await proPrivateChoice(privateRoot,legalActions,incumbent,deadline,requestId);
   if(privateDecision&&legalActions.includes(privateDecision.action)&&performance.now()<deadline){
    const {action,...receipt}=privateDecision;

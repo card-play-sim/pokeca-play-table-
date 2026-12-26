@@ -104,7 +104,9 @@ window.PokecaMobileBuild='267';
   }
   function priorStrategy(receipt){
     const destination=(receipt?.strategy||receipt)?.plan?.primary?.destination;
-    return typeof destination==='string'&&destination.length<=100?{destination}:undefined;
+    const route=receipt?.route;
+    return typeof destination==='string'&&destination.length<=100?
+      {destination,...(typeof route==='string'&&/^[a-z_]{1,32}$/.test(route)?{route}:{})}:undefined;
   }
   const proVersion='teacher-pro-private-v3';
   const isProMatch=()=>proConfig?.version===proVersion&&proSession===port?.getSessionId();
@@ -137,7 +139,18 @@ window.PokecaMobileBuild='267';
     if(config.turnNumber!==turnNumber){config.turnNumber=turnNumber;config.thinkMs=0;}
     if(!Number.isFinite(config.thinkMs)||config.thinkMs<0)throw Error('AIプロ：累積時間が不正');
     config.thinkMs+=menuMs;
-    const deadline=started+Math.min(950,Math.max(0,10000-config.thinkMs));
+    const teacher=privateRoot.referenceEffectValidation?Pokeca.chooseTeacherProCandidate:null;
+    const last=proReceipts.at(-1),intent=teacher&&last?.intent;
+    const prior=intent?priorStrategy({plan:{primary:intent},route:intent.route})||{}:priorStrategy(last);
+    if(intent){
+      if(typeof intent.route==='string'&&/^[a-z_]{1,32}$/.test(intent.route))prior.route=intent.route;
+      for(const key of ['target','lastInvestment']){
+        if(typeof intent[key]==='string'&&/^[a-z0-9]{1,7}$/.test(intent[key]))prior[key]=intent[key];
+      }
+    }
+    const windowBudget=teacher?.windowFor(observation,candidates,config.thinkMs,menuMs,last?.comparisonTurn)||
+      {ms:Math.min(950,Math.max(0,10000-config.thinkMs))};
+    const deadline=started+windowBudget.ms;
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     let receipt={reason:'safe_legal_action',transitions:0,depth:0,privateEvaluated:false};
     // Never persist a raw exception: it may contain card IDs or hidden data.
@@ -183,7 +196,7 @@ window.PokecaMobileBuild='267';
           const remaining=deadline-performance.now();
           if(remaining<=0){finish('startup_timeout');return;}
           timer=setTimeout(()=>finish('worker_timeout'),remaining);
-          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(priorStrategy(proReceipts.at(-1))?{priorStrategy:priorStrategy(proReceipts.at(-1))}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
+          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(prior?{priorStrategy:prior}:{}),...(windowBudget.compare?{compare:true}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
           catch{finish('post_message_failed');}
         });
       }catch{cause='worker_start';stopProWorker();}
@@ -207,7 +220,8 @@ window.PokecaMobileBuild='267';
     }
     const thinkMs=menuMs+performance.now()-started;
     config.thinkMs+=thinkMs-menuMs;
-    proReceipts.push({turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs});
+    const memory=teacher?.remember(observation,action,receipt,prior);
+    proReceipts.push({...memory,comparisonTurn:windowBudget.compare?turnNumber:last?.comparisonTurn,turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs});
     return action;
   }
   let store=null,persistenceReady=false,storageUnavailable=false,saveQueue=Promise.resolve(),saveSequence=0;

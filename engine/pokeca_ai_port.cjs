@@ -3,7 +3,24 @@ const Adapter=require('./pokeca_mobile_adapter');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const idOf=c=>c?.id || c?.cardId;
 const unrevealedRequests=new WeakMap();
-function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+function getLegalActions(game,playerId,options={}){
+ return enumerate(game,playerId,options,Adapter);
+}
+// In private rollouts, preflight the menu and execute only the chosen move
+// through the canonical controller. Live menus retain full inspect/accepts.
+function teacherMenu(game,playerId){
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const options=list=>list.map(o=>({...o,action:runtime.completeAction(game,playerId,o),ok:true,enabled:true}));
+ const legal=enumerate(game,playerId,{},{
+   handOptions:(g,p,id)=>options(runtime.handOptions(g,p,id)),
+   pokemonActions:(g,p,id)=>options(runtime.pokemonActions(g,p,id)),
+   accepts:(g,p,a)=>require('./pokeca_legality_guard').checkAction(g,p,a).legal
+ });
+ const observation=Adapter.view(game,playerId);
+ const choices=policyCandidates(game,playerId,observation,legal.actions);
+ return {observation,choices,legalActions:[...choices.values()].map(c=>c.shown)};
+}
+function enumerate(game,playerId,{maxCandidates=2000},Adapter){
  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
  const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
  if(!p)return {actions,complete:false,truncated:false,coverage:'implemented actions only'};
@@ -328,4 +345,4 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={publicTerminalSafety,getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
+module.exports={teacherMenu,publicTerminalSafety,getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};

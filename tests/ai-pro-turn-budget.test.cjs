@@ -86,5 +86,23 @@ vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNum
  assert.equal(last().fallbackReason,'worker_exception_TypeError');
  assert.equal(last().legalCount,2);
  assert(!JSON.stringify(last()).includes('secret'));
+ // Reference Pro shares the harness budget, including the attempt marker
+ // when a Worker finishes without returning a line.
+ const bundle={window:{},performance,console,setTimeout};
+ vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),bundle);
+ context.Pokeca=bundle.window.Pokeca;
+ view.referenceEffectValidation=true;
+ startupMs=0;
+ view.turnNumber++;
+ workerBehavior='complete';
+ await choice([ability,attack,endTurn],100);
+ assert.equal(posted.at(-1).compare,true);
+ assert.equal(posted.at(-1).budgetMs,3300);
+ await choice([ability,attack,endTurn],100);
+ assert.equal(posted.at(-1).compare,undefined);
+ assert.equal(posted.at(-1).budgetMs,950);
+ view.turnNumber+=2;
+ await choice([ability,attack,endTurn],100);
+ assert.equal(posted.at(-1).compare,true);
  console.log('PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

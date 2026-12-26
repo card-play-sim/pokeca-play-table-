@@ -392,7 +392,24 @@ const Adapter=require('./pokeca_mobile_adapter');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const idOf=c=>c?.id || c?.cardId;
 const unrevealedRequests=new WeakMap();
-function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+function getLegalActions(game,playerId,options={}){
+ return enumerate(game,playerId,options,Adapter);
+}
+// In private rollouts, preflight the menu and execute only the chosen move
+// through the canonical controller. Live menus retain full inspect/accepts.
+function teacherMenu(game,playerId){
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const options=list=>list.map(o=>({...o,action:runtime.completeAction(game,playerId,o),ok:true,enabled:true}));
+ const legal=enumerate(game,playerId,{},{
+   handOptions:(g,p,id)=>options(runtime.handOptions(g,p,id)),
+   pokemonActions:(g,p,id)=>options(runtime.pokemonActions(g,p,id)),
+   accepts:(g,p,a)=>require('./pokeca_legality_guard').checkAction(g,p,a).legal
+ });
+ const observation=Adapter.view(game,playerId);
+ const choices=policyCandidates(game,playerId,observation,legal.actions);
+ return {observation,choices,legalActions:[...choices.values()].map(c=>c.shown)};
+}
+function enumerate(game,playerId,{maxCandidates=2000},Adapter){
  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
  const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
  if(!p)return {actions,complete:false,truncated:false,coverage:'implemented actions only'};
@@ -717,7 +734,7 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={publicTerminalSafety,getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
+module.exports={teacherMenu,publicTerminalSafety,getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
 
 },"pokeca_ai_turn":function(require,module,exports){
 'use strict';
@@ -14430,6 +14447,163 @@ function preservePublicSplashRoleAttachment(input,normal,runtime,expired){
  }
  return normal;
 }
+
+// Estimate prize clocks only after resolving both attacks and the intervening
+// turn. Printed damage determines turns to KO, never a direct score bonus.
+function raceSide(side,rival,runtime){
+  let next=8,force=0;
+  for(const card of field(side)){
+    const units=resolvedUnits(card,runtime);
+    let delay=6;
+    for(const move of card.attacks||[]){
+      const {damage}=printedDamageEstimate(move);
+      if(!(damage>0))continue;
+      const wait=Math.max(0,attackMissing(move.cost||[],units)-1);
+      delay=Math.min(delay,wait);
+      next=Math.min(next,wait+Math.ceil(hp(rival.active)/damage)+Number(card!==side.active));
+    }
+    force+=1/(1+delay)+.25*(card.stage||0)+.3*Number(!!card.abilities?.length);
+  }
+  const turns=next+Math.ceil(Math.max(0,side.prizes-prizes(rival.active))/2);
+  const reserves=side.hand.reduce((sum,c)=>sum+(c.kind==='energy'||c.evolvesFrom||c.cardType==='SUPPORTER'?2:1),0)
+    +field(side).reduce((sum,c)=>sum+(c.energyCards?.length||0)*2,0);
+  return {turns,next,force,reserves};
+}
+function raceOutcome(game,seat,runtime){
+  const me=game.players.find(p=>p.id===seat),opp=game.players.find(p=>p.id!==seat);
+  const terminal=game.status==='finished';
+  const a=terminal?null:raceSide(me,opp,runtime),b=terminal?null:raceSide(opp,me,runtime);
+  return {
+    result:terminal?(game.winner==null?0:game.winner===seat?1:-1):0,
+    prizes:opp.prizes-me.prizes,
+    clock:terminal?0:a.turns<b.turns?1:-1, // opponent moves next
+    turns:terminal?0:b.turns-a.turns,
+    nextPrize:terminal?0:b.next-a.next,
+    development:terminal?0:a.force-b.force,
+    resources:terminal?0:a.reserves-b.reserves
+  };
+}
+function raceValue(v){
+  return 10000*v.result+32*v.prizes+18*v.clock+6*v.turns+4*v.nextPrize+5*v.development+v.resources;
+}
+
+// One comparison window per turn, including aborted searches. Wait until
+// an attack or a development decision is available. Reserve 5s for later moves.
+chooseTeacherProCandidate.windowFor=function(g,actions,spent,menuMs,last){
+  const remaining=Math.max(0,10000-spent);
+  const eligible=g.referenceEffectValidation&&!g.pendingPrizeSelection&&!g.pendingReferenceChoice&&
+    last!==g.turnNumber&&actions.length>1&&menuMs<=600&&
+    actions.some(a=>['attack_turn','attach_energy','evolve'].includes(a.type));
+  const cap=Math.min(3300,4100-menuMs,remaining-5000);
+  const compare=!!eligible&&cap>=1800;
+  return {compare,ms:Math.max(0,Math.min(remaining,4100-menuMs,compare?cap:950))};
+};
+
+// Stable public board instance tag for diagnostics, without logging raw IDs.
+function investmentTag(card){
+  if(!id(card))return;
+  let hash=0;
+  for(const ch of String(id(card)))hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;
+  return hash.toString(36);
+}
+function investmentTarget(own,a){
+  if(a.type==='evolve')return field(own).find(c=>id(c)===a.targetInstanceId);
+  if(a.type==='attach_energy')return a.target==='active'?own.active:own.bench[a.target];
+}
+chooseTeacherProCandidate.remember=function(g,action,receipt,prior){
+  const own=g.players.find(p=>p.id===g.turnPlayer);
+  if(g.pendingPrizeSelection||g.pendingReferenceChoice||!own)return {intent:prior};
+  const investment=investmentTag(investmentTarget(own,action));
+  const live=prior?.target&&field(own).some(c=>investmentTag(c)===prior.target);
+  const route=receipt.route||(live||!prior?.target?prior?.route:undefined);
+  const target=receipt.route?investment:live?prior.target:undefined;
+  const plan=receipt.strategy?.plan;
+  const destination=(receipt.route?plan?.[route]?.destination:live&&prior.destination)||
+    plan?.primary?.destination||(live||!prior?.target?prior?.destination:undefined);
+  return {investment,reinvested:!!investment&&investment===prior?.lastInvestment,
+    intent:{destination,route,target,lastInvestment:investment||prior?.lastInvestment}};
+};
+
+// Private, offline teacher only. Rebuild every continuation from the gateway's
+// current legal menu. Only action kinds and public route labels leave the tree.
+chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
+  if(expired()||root.pendingPrizeSelection||root.pendingReferenceChoice||root.onlineSeatSymmetric)return;
+  const g=input.observation,seat=g.turnPlayer,runtime=require('./pokeca_reference_effect_runtime');
+  const own=g.players.find(p=>p.id===seat),enemy=g.players.find(p=>p.id!==seat);
+  const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy);
+  function kind(a){
+    if(a.type==='attach_energy'||a.type==='evolve'){
+      const target=investmentTarget(own,a);
+      if(target&&id(target)===strategy.plan?.backup?.targetId)return 'backup';
+      if(target&&id(target)===strategy.plan?.primary?.targetId)return 'primary';
+      return 'develop';
+    }
+    if(a.type==='attack_turn')return 'pressure';
+    if(a.type==='retreat')return 'switch';
+    if(a.type==='end_turn')return 'conserve';
+    return a.type;
+  }
+  const roots=[incumbent],seen=new Set([kind(incumbent)]);
+  const ranked=input.legalActions.filter(a=>a!==incumbent&&a.type!=='end_turn').map(a=>({
+    a,rank:a.type==='attack_turn'?150:preparationRank(g,own,enemy,a,strategy,runtime)
+  })).sort((x,y)=>y.rank-x.rank);
+  for(const {a,rank} of ranked){
+    if(rank<=0||seen.has(kind(a)))continue;
+    roots.push(a);seen.add(kind(a));
+    if(roots.length===2)break;
+  }
+  if(roots.length<2)return;
+  const {teacherMenu}=require('./pokeca_ai_port');
+  const {executeCanonicalAction}=require('./pokeca_canonical_controller');
+  const menu=teacherMenu(root,seat);
+  const lines=[];
+  for(const first of roots){
+    if(expired())break;
+    let game=JSON.parse(JSON.stringify(root));
+    game.referenceRngState=(0x41bc67^g.turnNumber)>>>0;
+    const steps=[[],[],[]];
+    let complete=false;
+    for(let i=0;i<27&&!expired();i++){
+      const phase=game.turnNumber-g.turnNumber;
+      if(phase>2){complete=true;break;}
+      const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
+      const q=i===0?menu:teacherMenu(game,actor);
+      if(!q.legalActions.length||expired())break;
+      const a=i===0?first:q.legalActions.length===1?q.legalActions[0]:
+        chooseTacticalCandidate({observation:q.observation,legalActions:q.legalActions});
+      const action=q.choices.get(JSON.stringify(a))?.action;
+      if(!action||!executeCanonicalAction(game,actor,action).ok)break;
+      steps[phase].push(a.type);
+      if(game.status==='finished'||game.turnNumber>g.turnNumber+2){complete=true;break;}
+    }
+    if(complete){
+      const outcome=raceOutcome(game,seat,runtime);
+      lines.push({first,kind:kind(first),steps,outcome,value:raceValue(outcome)});
+    }
+    if(!lines.length)return;
+  }
+  if(lines.length<2||expired())return;
+  const prior=input.priorStrategy;
+  // An action kind alone (e.g. attack) does not identify the same line.
+  // Keep the public choice on ties. A live investment raises the cost of
+  // leaving its target, but cannot force a repeat investment by itself.
+  const [anchor,alternative]=lines;
+  const follows=line=>prior?.target?investmentTag(investmentTarget(own,line.first))===prior.target:
+    !!prior?.route&&line.kind===prior.route;
+  const switching=follows(anchor)&&!follows(alternative);
+  const closes=alternative.first.type==='attack_turn'&&anchor.first.type!=='attack_turn';
+  const margin=(alternative.kind==='backup'||closes?64:32)+(switching?32:0);
+  const gain=alternative.value-anchor.value;
+  const best=gain>=margin?alternative:anchor;
+  const rejected=lines.filter(l=>l!==best).map(line=>{
+    if(line.value>best.value)return {kind:line.kind,steps:line.steps,reason:'continuity_margin'};
+    const reason=Object.keys(best.outcome).find(k=>best.outcome[k]>line.outcome[k])||'tie';
+    return {kind:line.kind,steps:line.steps,reason};
+  });
+  const reason='teacher_race';
+  return {action:best.first,reason,privateEvaluated:true,strategy:strategicDecisionSummary(input,best.first,runtime,reason),
+    route:best.kind,gain,margin,retained:follows(best),steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
+};
 
 function chooseTeacherProCandidate(input,options){
   input=planForPlay(input);
