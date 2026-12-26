@@ -45,7 +45,8 @@ assert.equal(profile[5],1);
 own.hand[1].species='renamed';
 assert.deepEqual(describeMove(obs,b,{primary:{species:'renamed'}}),profile);
 assert.equal(choice(),b);
-for(const r of [{privateEvaluated:true},{interruptedBy:'timeout'},{fallbackReason:'worker_timeout'},
+assert.equal(choice({privateEvaluated:true,privateChanged:false}),b,'unchanged public action remains eligible for public learning');
+for(const r of [{privateEvaluated:true},{privateEvaluated:true,privateChanged:true},{interruptedBy:'timeout'},{fallbackReason:'worker_timeout'},
  {reason:'public_terminal_win'},{reason:'public_next_turn_loss_avoidance'},
  ...['enable_retreat','activate_ability','complete_attack'].map(reason=>({strategy:{attachment:{reason}}}))]){
  assert.equal(choice(r),a);

@@ -197,7 +197,7 @@ export function proBoard(own,other,bench){
 export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
  const {observation:o,legalActions:menu}=input;
  if(!model||!(model.schema===5?changeable(base):model.schema===4&&prep.has(base?.type))||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
-    receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
+    (receipt?.privateEvaluated&&receipt?.privateChanged!==false)||receipt?.interruptedBy||receipt?.fallbackReason||
     ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return base;
  const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);
  if(me.prizes<=2||opp.prizes<=2||!(me.deckCount>5)||menu.some(a=>a.type==='attack_turn'))return base;

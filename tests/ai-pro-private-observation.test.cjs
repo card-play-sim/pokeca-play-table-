@@ -107,6 +107,14 @@ const output=[];const self={postMessage:x=>output.push(x),Math:Object.create(Mat
  assert.equal(await redirect(),attach[1]);
  mine.deck=[filler];
  assert.equal(await redirect(),attach[0]);
+ // A private evaluation that confirms a public choice must not disappear
+ // from diagnostics. It is neither a change nor a simulated tree depth.
+ const review=vm.runInContext('proPrivateReview',sub);
+ const prep=q.legalActions.find(a=>a.type==='bench_basic'||a.type==='play_item'||a.type==='play_supporter')||finish;
+ const confirmed=await review(root,[prep],prep,performance.now()+1000,9,E);
+ assert(confirmed?.privateEvaluated&&confirmed.privateChanged===false&&confirmed.action===prep);
+ assert.equal(confirmed.depth,undefined);
+ assert.equal(JSON.stringify(root),before);
  // Every message is limited to legal actions and receipts, not full snapshots.
  assert(output.every(x=>!('privateRoot' in x)&&!('observation' in x)&&!('players' in x)));
  console.log('PASS local-only Pro private snapshot, opponent reply, prize sensitivity, no live mutation, Standard boundary');

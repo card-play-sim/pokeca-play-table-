@@ -156,9 +156,16 @@ malformed.decisions.find(d=>d.comparison?.profiles).comparison.profiles[0][0]='p
 assert.equal((await upload(malformed)).status,400);
 for(const row of records)assert.equal((await upload(row)).status,201);
 db.prepare('DELETE FROM approved_learning_policy').run();
-assert.deepEqual((await proposal(adapter)).analysis.candidate,profile);
-const v5=await adapter.install(profile,compat.basePolicy,evidence(profile));
-assert.equal((await adapter.current()).version,v5);
-assert.equal((await loadManifest(teacher)).status,200);
+// The saved feature-trial evidence belongs to its historical engine hash.
+// A new engine must never silently adopt it. Replay the old evidence against
+// its own compatibility identity, and verify the new engine stays isolated.
+const historical={regulation:profile.regulation,engineVersion:profile.engineVersion,basePolicy:profile.basePolicy};
+const historicalAdapter=storage(async(sql,params)=>db.prepare(sql).all(...params),historical,onlineKey);
+assert.deepEqual(analyze(await historicalAdapter.recent(historical.basePolicy),historical,historical.basePolicy).candidate,profile);
+if(historical.engineVersion!==compat.engineVersion)assert.equal((await proposal(adapter)).analysis.candidate,null);
+const v5=await historicalAdapter.install(profile,historical.basePolicy,{...evidence(profile),incumbent:historical.basePolicy});
+assert.equal((await historicalAdapter.current()).version,v5);
+assert.equal((await loadManifest({...historical,teacher:true})).status,200);
+if(historical.engineVersion!==compat.engineVersion)assert.equal((await loadManifest(teacher)).status,204);
 assert.equal((await loadManifest({...compat,engineVersion:engine})).status,204);
 console.log('PASS isolated feature policy round trip and invalid profile rejection');

@@ -1,0 +1,64 @@
+name: Pro search flow paired comparison
+on:
+  pull_request:
+    paths:
+      - 'engine/pokeca_ai_strategy.cjs'
+      - 'scripts/teacher-pro-worker-template.js'
+      - 'research/pro-search-paired.cjs'
+      - '.github/workflows/pro-search-flow-20261226.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify generated runtime and regression
+        run: |
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-teacher-browser.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node tests/ai-pro-private-observation.test.cjs
+          node tests/ai-tree-terminal-priority.test.cjs
+          node tests/ai-pro-tournament-replay.test.cjs
+          node tests/ai-pro-turn-budget.test.cjs
+          node tests/pro-feature-preferences.test.mjs
+      - name: Same-seed seat-swapped full private Pro comparison
+        run: |
+          git show bec9b9b6dafcebcab7de066db8702690f68da19f:ui/engine.bundle.js > /tmp/base.js
+          git show bec9b9b6dafcebcab7de066db8702690f68da19f:ui/teacher-pro-worker.js > /tmp/base-worker.js
+          PRO_FULL_COMPARE=1 PRO_BASE_WORKER=/tmp/base-worker.js node research/pro-search-paired.cjs /tmp/base.js ${{ matrix.shard }} 8 24 > results-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pro-flow-${{ matrix.shard }}
+          path: results-*.jsonl
+  summary:
+    needs: paired
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pro-flow-*
+          merge-multiple: true
+          path: results
+      - run: PRO_FLOW_GATE=1 node research/pro-flow-summary.cjs results/*.jsonl | tee summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pro-flow-summary
+          path: summary.json

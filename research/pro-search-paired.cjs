@@ -17,6 +17,32 @@ function engine(dir){
  return {e:ctx.window.Pokeca,math};
 }
 const current=engine('ui/engine.bundle.js'),policyVM=current,base=engine(process.argv[2]);
+const privateMode=process.env.PRO_FULL_COMPARE==='1';
+function privatePolicy(file){
+ const source=fs.readFileSync(file,'utf8');
+ return Function('self',source+';return typeof proPrivateReview==="function"?proPrivateReview:proPrivateChoice;')({});
+}
+const privatePolicies=privateMode?[privatePolicy(process.env.PRO_BASE_WORKER),privatePolicy('ui/teacher-pro-worker.js')]:[];
+async function decide(policy,index,q,root,id,prior,budget,seed){
+ const start=performance.now(),deadline=start+budget;
+ let choice=q.legalActions.find(a=>a.type==='attack_turn')||q.legalActions.find(a=>a.type==='end_turn')||q.legalActions[0];
+ let receipt={reason:'safe_legal_action',depth:0},evaluated=0,why=q.legalActions.length===1?'single':'deadline';
+ if(q.legalActions.length>1&&performance.now()<deadline){
+  const returned=policy.e.chooseTeacherProCandidate({...q,priorStrategy:prior},{
+   expired:()=>performance.now()>=deadline-(privateMode?Math.min(500,budget*.55):0),
+   onEvaluate:(a,v,s,d)=>{evaluated=Math.max(evaluated,d);},
+   onProgress:(a,r)=>{if(performance.now()<deadline&&q.legalActions.includes(a)){choice=a;receipt=r;why='';}}
+  });
+  if(privateMode&&!['public_terminal_win','public_next_turn_loss_avoidance'].includes(receipt.reason)&&performance.now()<deadline){
+   const incumbent=q.legalActions.includes(returned)?returned:choice;
+   const review=await privatePolicies[index](root,q.legalActions,incumbent,deadline,seed,policy.e,id);
+   if(review&&q.legalActions.includes(review.action)&&performance.now()<deadline){
+    const {action,...details}=review;choice=action;receipt={...(action===incumbent?receipt:{search:receipt.search}),...details,reason:details.reason||receipt.reason};
+   }
+  }
+ }
+ return {choice,receipt,evaluated,why,ms:performance.now()-start};
+}
 const engineAPI=current.e;
 
 const records = engineAPI.getReferenceEffectCatalog({ includeExtensions: true }).records;
@@ -77,8 +103,21 @@ async function step(m,id,policy,fn){
    const n=Number(id===seat),policy=n?policyVM:base;
 
    if(turn!==g.turnNumber){turn=g.turnNumber;spent={};}
-   await step(m,id,policy,q=>{
-    const start=performance.now(),deadline=start+Math.min(950,Math.max(0,10000-(spent[id]||0)-q.menuMs));
+   await step(m,id,policy,async q=>{
+    const start=performance.now(),budget=Math.min(950,Math.max(0,10000-(spent[id]||0)-q.menuMs)),deadline=start+budget;
+    if(privateMode&&!standard){
+      const root=m.port.getSnapshot();delete root.referenceRngState;
+      const result=await decide(policy,n,q,root,id,prior[n],budget,j+1);
+      const {choice,receipt,evaluated,why,ms}=result;
+      const destination=receipt.strategy?.plan?.primary?.destination;
+      const oldPrior=prior[n];
+      prior[n]=destination?{destination}:undefined;
+      spent[id]=(spent[id]||0)+ms+q.menuMs;
+      // Shadow evaluation on the same board (excluded from decision latency).
+      const shadow=n&&q.legalActions.length>1?await decide(base,0,q,root,id,oldPrior,budget,j+1):null;
+      rows.push([n,receipt.reason,receipt.depth||0,Math.max(evaluated,receipt.search?.maxDepth||0),+ms.toFixed(3),+(ms+q.menuMs).toFixed(3),why,choice.type,receipt.search||null,!!receipt.privateEvaluated,!!receipt.privateChanged,shadow?JSON.stringify(choice)!==JSON.stringify(shadow.choice):null]);
+      return choice;
+    }
     let choice=q.legalActions.find(a=>a.type==='attack_turn')||q.legalActions.find(a=>a.type==='end_turn')||q.legalActions[0];
     let receipt={reason:'safe_legal_action',depth:0},evaluated=0,why=q.legalActions.length===1?'single':'deadline';
     if(standard){

@@ -196,6 +196,53 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
  }
  return null;
 }
+// Separate evaluation from replacement: a completed private comparison may
+// legitimately confirm the public choice. Only local aggregate diagnostics
+// reach the receipt. The live public tree never gets the concealed snapshot.
+async function proPrivateReview(root,menu,incumbent,deadline,seed,E=Pokeca,seat='ai'){
+ if(performance.now()>=deadline-8)return null;
+ const me=root.players.find(p=>p.id===seat),opp=root.players.find(p=>p.id!==seat);
+ const changed=await proPrivateChoice(root,menu,incumbent,deadline,seed,E,seat);
+ if(changed)return {...changed,privateChanged:changed.action!==incumbent};
+ if(performance.now()>=deadline-8||root.pendingPrizeSelection||root.pendingReferenceChoice||!me?.active||!opp?.active)return null;
+ // Compare known next-draw development against the existing hand, then rank
+ // actual legal attachments. A printed estimate alone cannot override a
+ // ready attack, an active attachment, or a public terminal decision.
+ const ownCards=me.hand.concat(me.deck.slice(0,1)),rivalCards=opp.hand.concat(opp.deck.slice(0,1));
+ const ownThreat=proThreat(me,ownCards),rivalThreat=proThreat(opp,rivalCards);
+ let board;try{board=evaluateTeacherBoard(root,seat);}catch{return null;}
+ if(!Number.isFinite(board.value)||!Number.isFinite(ownThreat.damage)||!Number.isFinite(rivalThreat.damage))return null;
+ let compared=0;
+ if(incumbent.type==='attach_energy'&&incumbent.target!=='active'){
+  const energy=me.hand[incumbent.cardIndex],top=me.deck[0],base=me.bench[incumbent.target];
+  if(energy?.kind==='energy'&&!energy.isSpecial&&base&&top?.evolvesFrom){
+   const gain=(mon,cards)=>{
+    const p={active:mon,bench:[]};
+    const attached={...mon,energyCards:[...(mon.energyCards||[]),energy]};
+    return proThreat({active:attached,bench:[]},cards).damage-proThreat(p,cards).damage;
+   };
+   const publicCards=me.hand.filter(c=>c!==energy),privateCards=publicCards.concat(top);
+   const baseGain=gain(base,privateCards),basePublic=gain(base,publicCards);
+   let best=incumbent,bestGain=baseGain;
+   for(const a of menu){
+    if(performance.now()>=deadline-8)break;
+    if(a.type!=='attach_energy'||a.target==='active'||a.cardIndex!==incumbent.cardIndex)continue;
+    const mon=me.bench[a.target];if(!mon)continue;
+    compared++;
+    // Only a known evolution that yields a concrete improvement over
+    // both the incumbent and public gain can justify redirecting energy.
+    if(top.evolvesFrom===(mon.species||mon.name)&&basePublic===0&&gain(mon,publicCards)===0){
+     const value=gain(mon,privateCards);
+     if(value>=bestGain+60){best=a;bestGain=value;}
+    }
+   }
+   if(best!==incumbent&&performance.now()<deadline-8)return {action:best,reason:'private_draw_evolution',depth:1,transitions:0,privateEvaluated:true,privateChanged:true,privateCompared:compared};
+  }
+ }
+ // An evaluation is not a simulated transition. Preserve the public
+ // recommendation and depth when the private assessment has no safe change.
+ return {action:incumbent,privateEvaluated:true,privateChanged:false,privateCompared:compared};
+}
 let loadedBuild;
 self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,priorStrategy,build,budgetMs}})=>{
  try{
@@ -221,17 +268,14 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
   };
   const action=Pokeca.chooseTeacherProCandidate({observation,legalActions,priorStrategy},{
    expired:()=>performance.now()>=deadline-Math.min(500,budgetMs*.55),
-   evaluate:(state,id)=>{
-    try{return evaluateTeacherBoard(state,id).value;}catch{return 0;}
-   },
    onProgress
   });
   const incumbent=legalActions.includes(action)?action:best?.action||legalActions[0];
   const safetyReason=best?.receipt?.reason;
-  const privateDecision=['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)?null:await proPrivateChoice(privateRoot,legalActions,incumbent,deadline,requestId);
+  const privateDecision=['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)?null:await proPrivateReview(privateRoot,legalActions,incumbent,deadline,requestId);
   if(privateDecision&&legalActions.includes(privateDecision.action)&&performance.now()<deadline){
    const {action,...receipt}=privateDecision;
-   self.postMessage({requestId,done:true,action,receipt:{...receipt,publicReason:best?.receipt?.reason||'public_tree_choice',...(action===incumbent&&best?.receipt?.strategy?{strategy:best.receipt.strategy}:{})}});
+   self.postMessage({requestId,done:true,action,receipt:{...(action===incumbent?best?.receipt:{search:best?.receipt?.search}),...receipt,reason:receipt.reason||best?.receipt?.reason||'public_tree_choice',publicReason:best?.receipt?.reason||'public_tree_choice'}});
   }else self.postMessage({requestId,done:true,...(best?.action===incumbent?best:{action:incumbent,receipt:{reason:'public_tree_choice',privateEvaluated:false}})});
 
  }catch(error){self.postMessage({requestId,done:true,errorKind:error?.name,error:'AI Pro worker failed'});}
