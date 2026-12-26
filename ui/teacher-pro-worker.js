@@ -228,18 +228,36 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
   });
   const incumbent=legalActions.includes(action)?action:best?.action||legalActions[0];
   const safetyReason=best?.receipt?.reason;
-  if(compare&&privateRoot.referenceEffectValidation&&!['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)){
-   const line=Pokeca.chooseTeacherProCandidate.compareLines(privateRoot,{observation,legalActions,priorStrategy},incumbent,()=>performance.now()>=deadline-100);
-   if(line&&legalActions.includes(line.action)){
+  const guarded=['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason);
+  // Preserve the existing complete-information correction BEFORE spending
+  // the rest of the window on a race. A no-change or interrupted comparison
+  // must not silently erase it. The legal public terminal guard still wins.
+  const privateDecision=guarded?null:await proPrivateChoice(privateRoot,legalActions,incumbent,deadline,requestId);
+  const usablePrivate=privateDecision&&legalActions.includes(privateDecision.action)&&performance.now()<deadline;
+  const publicReason=best?.receipt?.reason||'public_tree_choice';
+  const anchor=usablePrivate?privateDecision.action:incumbent;
+  const privateReceipt=usablePrivate?{...privateDecision,publicReason,...(anchor===incumbent&&best?.receipt?.strategy?{strategy:best.receipt.strategy}:{})}:null;
+  if(compare&&!guarded&&privateRoot.referenceEffectValidation&&performance.now()<deadline-100){
+   // Post the better known fallback now, in case the main thread interrupts
+   // the Worker while the longer comparison is in flight.
+   if(privateReceipt){
+    const {action,...receipt}=privateReceipt;
+    self.postMessage({requestId,action,receipt});
+   }
+   const line=Pokeca.chooseTeacherProCandidate.compareLines(privateRoot,{observation,legalActions,priorStrategy},anchor,()=>performance.now()>=deadline-100);
+   if(line&&legalActions.includes(line.action)&&performance.now()<deadline){
     const {action,...receipt}=line;
-    self.postMessage({requestId,done:true,action,receipt});
+    // The race can change a private correction only on a completed legal
+    // comparison meeting its normal margin. Keep the final reason truthful.
+    self.postMessage({requestId,done:true,action,receipt:{...receipt,publicReason,
+     ...(privateReceipt?{privateReason:privateReceipt.reason,privateRetained:action===anchor,
+      ...(action===anchor?{reason:privateReceipt.reason,comparisonReason:receipt.reason}:{})}:{})}});
     return;
    }
   }
-  const privateDecision=['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)?null:await proPrivateChoice(privateRoot,legalActions,incumbent,deadline,requestId);
-  if(privateDecision&&legalActions.includes(privateDecision.action)&&performance.now()<deadline){
-   const {action,...receipt}=privateDecision;
-   self.postMessage({requestId,done:true,action,receipt:{...receipt,publicReason:best?.receipt?.reason||'public_tree_choice',...(action===incumbent&&best?.receipt?.strategy?{strategy:best.receipt.strategy}:{})}});
+  if(privateReceipt){
+   const {action,...receipt}=privateReceipt;
+   self.postMessage({requestId,done:true,action,receipt});
   }else self.postMessage({requestId,done:true,...(best?.action===incumbent?best:{action:incumbent,receipt:{reason:'public_tree_choice',privateEvaluated:false}})});
 
  }catch(error){self.postMessage({requestId,done:true,errorKind:error?.name,error:'AI Pro worker failed'});}
