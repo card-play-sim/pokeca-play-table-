@@ -238,8 +238,8 @@ window.PokecaMobileBuild='267';
   function saveSession(force=false){
     if(!persistenceReady||!store||(!force&&storageUnavailable))return saveQueue;
     const snapshot=proResumeSnapshot();
-    if(snapshot.uiAIPro&&teacherRuntime&&!onlineSession){
-      const pin=teacherRuntime.checkpoint(snapshot.matchId);
+    if(!onlineSession){
+      const pin=(snapshot.uiAIPro?teacherRuntime:learningRuntime)?.checkpoint(snapshot.matchId);
       if(pin)snapshot.localLearning={pin,record:learningClient?.checkpoint(snapshot.matchId)};
     }
     if(emptyBoard||isIdlePracticeSnapshot(snapshot)){$('save-status').textContent='自動保存済';$('save-status').title='';$('save-status').classList.remove('save-error');return saveQueue;}
@@ -1189,9 +1189,9 @@ window.PokecaMobileBuild='267';
     if(matchId!==resultPanelMatchId){resultPanelMatchId=matchId;resultPanelDismissed=false;}
     const info=battleResultInfo(s);
     if(!info){panel.hidden=true;reopen.hidden=true;return;}
-    learningRuntime?.finish(matchId);queueMicrotask(()=>teacherRuntime?.finish(matchId));
+    queueMicrotask(()=>{learningRuntime?.finish(matchId);teacherRuntime?.finish(matchId);});
     if(!learningClient&&learningIdle())void warmLearningProfile();
-    if(learningClient)queueMicrotask(async()=>{try{if(onlineSession?.pkg?.stage==='finished')await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);else if(!onlineSession)await learningClient.finish(matchId,s);if(learningIdle())await learningClient.flush();}catch(_){/* retain local queue */}});
+    if(learningClient)queueMicrotask(async()=>{try{if(onlineSession?.pkg?.stage==='finished')await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);else if(!onlineSession)await learningClient.finish(matchId,s,()=>port.getResearchLog());if(learningIdle())await learningClient.flush();}catch(_){/* retain local queue */}});
     const title=$('battle-result-title');title.textContent=info.title;title.className=s.winner==='you'?'':s.winner?'lose':'draw';
     $('battle-result-reason').textContent=info.reason;
     panel.hidden=resultPanelDismissed;reopen.hidden=!resultPanelDismissed;
@@ -2546,7 +2546,7 @@ window.PokecaMobileBuild='267';
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
     try{
       const result=await Pokeca.runAITurn({...port,dispatch:(playerId,action,options)=>{
-        proDispatch=isProMatch();
+        proDispatch=isProMatch()||!!learningClient;
         try{
           const result=dispatchOpponentWithReplay(playerId,action,options,session);
           try{learningClient?.confirmed(session,action,result,port.getView('ai'));}catch(_){}
@@ -2814,6 +2814,7 @@ window.PokecaMobileBuild='267';
             const match=port.getSessionId();learningRuntime?.begin(match);
             const policy=learningRuntime?.version(match),tag='standard:'+learningEngine+(policy&&policy!==learningBasePolicy?':'+policy:'');
             try{learningClient?.begin(match,learningEngine,tag);}catch(_){}
+            await saveSession(true);
           }
           if(config&&teacherRuntime&&teacherKey&&!onlineSession){
             const match=port.getSessionId();
@@ -4687,25 +4688,30 @@ window.PokecaMobileBuild='267';
   // Only the device's own save can supply a pin. Imported JSON never enters here.
   async function restoreStoredGame(snapshot){
     const local=snapshot.localLearning;
-    if(!snapshot.uiAIPro||!local||!learningOriginAllowed(location.origin)||onlineSession)return restoreLiveGame(snapshot);
+    if(!local||!learningOriginAllowed(location.origin)||onlineSession)return restoreLiveGame(snapshot);
     const session=snapshot.matchId;
-    const previous={learningClient,teacherRuntime,teacherKey,learningModule};
+    const previous={learningClient,teacherRuntime,teacherKey,learningModule,learningRuntime,learningEngine,learningBasePolicy};
     try{
       const module=await import('./learning-policy-runtime.mjs');
       const client=await import('./learning-client.mjs?build='+window.PokecaMobileBuild);
       const {pin,record}=local;
       if(!/^[a-f0-9]{64}$/.test(pin.engineVersion))throw Error('invalid version');
-      const key={teacher:true,regulation:'H/I/J',engineVersion:pin.engineVersion,
-        basePolicy:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pro:'+pin.engineVersion))),x=>x.toString(16).padStart(2,'0')).join('')};
+      const pro=!!snapshot.uiAIPro;
+      const baseText=pro?'pro:'+pin.engineVersion:JSON.stringify({engineVersion:pin.engineVersion,policy:'chooseTacticalCandidate'});
+      const key={...(pro?{teacher:true}:{}),regulation:'H/I/J',engineVersion:pin.engineVersion,
+        basePolicy:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(baseText))),x=>x.toString(16).padStart(2,'0')).join('')};
       const runtime=module.createApprovedRuntime({compatibility:key,idle:learningIdle,
-        loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)}))});
+        loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
+        gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
       if(!await runtime.restore(session,pin))throw Error('invalid policy');
       const recorder=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle});
-      if(record)recorder.restore(session,key.engineVersion,proTag(key,pin.version),record);
-      learningClient=recorder;teacherRuntime=runtime;teacherKey=key;learningModule=module;
+      const tag=pro?proTag(key,pin.version):'standard:'+key.engineVersion+(pin.version===key.basePolicy?'':':'+pin.version);
+      if(record)recorder.restore(session,key.engineVersion,tag,record);
+      learningClient=recorder;learningModule=module;
+      if(pro){teacherRuntime=runtime;teacherKey=key;}else{learningRuntime=runtime;learningEngine=key.engineVersion;learningBasePolicy=key.basePolicy;}
     }catch(_){toast('学習記録を復元できません。対戦を再開します');}
     const result=restoreLiveGame(snapshot);
-    if(!result.ok)({learningClient,teacherRuntime,teacherKey,learningModule}=previous);
+    if(!result.ok)({learningClient,teacherRuntime,teacherKey,learningModule,learningRuntime,learningEngine,learningBasePolicy}=previous);
     return result;
   }
   function restoreLiveGame(snapshot){
