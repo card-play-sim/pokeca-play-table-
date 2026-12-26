@@ -6679,6 +6679,192 @@ function handOptions(g,actor,ident){
  }
  return out;
 }
+// Public allocation search. The gateway supplies requests, but all values used
+// in ranking come from the redacted observation and verified effect plans.
+// Equal counter tokens are interchangeable; enumerate counts, not permutations.
+const publicEvolutionSpecies=new Set(fullCatalog.records.map(r=>r.facts?.evolvesFrom).filter(Boolean));
+function rankPublicDamageSelections(g,actor,option){
+ const p=player(g,actor),o=opponent(g,actor),a=option.action,req=option.requests||[],effect=option.referenceEffect;
+ const plan=effect?.plan,m=plan?.mechanic,attack=a.type==='attack_turn';
+ if(!p.active||!o.active||!plan||!req.length||a.referenceTrainerCoinStart||
+   Object.hasOwn(g,'referenceRngState')||g.players.some(s=>s.deck?.length||s.prizeCards?.length||s.id!==actor&&(s.hand?.length||s.strategyDeckProfile)))return null;
+ const foes=field(o),all=[...field(p),...foes],byId=new Map(all.map(c=>[id(c),c]));
+ const publicId=c=>c.instanceId||id(c);
+ const placement=plan.commands?.includes('PLACE_DAMAGE_COUNTERS'),transfer=plan.commands?.includes('MOVE_DAMAGE_COUNTERS');
+ if(!placement&&!transfer&&!plan.commands?.includes('DAMAGE'))return null;
+ // Never expand hidden, payment, energy, or random selections under this policy.
+ const redistribution=m==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS';
+ const valid=req.every(r=>!r.hiddenUntilActivation&&(['COUNTERS','COUNT'].includes(r.kind)||r.candidates.every(c=>byId.has(publicId(c))||redistribution&&r.key==='moveCounters'&&o.bench.some(mon=>id(mon)===c.sourceId))));
+ if(!valid)return null;
+ const counterAllowed=(c,isAttack)=>!opponentPokemonEffectBlocked(g,actor,c,'POKEMON',isAttack)&&!benchCounterGuard(g,actor,c)&&
+   (!isAttack||c.referenceProtection?.opponentTurn!==g.turnNumber&&!energyAttackEffectGuard(g,actor,c));
+ const cache=new Map();
+ const hit=(c,n,opts={})=>{
+  if(!n||n<0)return 0;
+  const key=JSON.stringify([id(c),n,opts]);if(cache.has(key))return cache.get(key);
+  const previous=attackEffectActors.get(g);attackEffectActors.set(g,actor);
+  let value;try{value=damages(g,actor,c,n,{bench:c!==o.active,...opts});}
+  finally{if(previous===undefined)attackEffectActors.delete(g);else attackEffectActors.set(g,previous);}
+  // Don't confuse damage protection with counter placement. Discount uncertain
+  // survival rather than promising a prize on a coin-dependent outcome.
+  const abilities=enabledAbilities(g,c),types=effectiveTypes(g,p.active);
+  if(!opts.ignore){
+   for(const t of c.tools||[]){const q=record(t)?.mainPlan;if(toolEnabled(g)&&q?.mechanic==='TOOL_TYPED_DAMAGE_REDUCTION_DISCARD'&&types.includes(q.attackerType))value=Math.max(0,value-q.amount);}
+   if(abilities.some(x=>x.plan.mechanic==='PASSIVE_MIN_DAMAGE_IMMUNITY'&&value>=x.plan.threshold))value=0;
+   if(abilities.some(x=>x.plan.mechanic==='PASSIVE_COIN_DAMAGE_GUARD'))value*=.5;
+   if(c.damage===0&&value>=c.hp){const survival=abilities.find(x=>x.plan.mechanic==='PASSIVE_FULL_HP_SURVIVAL')?.plan||
+     (toolEnabled(g)&&(c.tools||[]).map(t=>record(t)?.mainPlan).find(q=>q?.mechanic==='TOOL_FULL_HP_SURVIVAL'));
+    if(survival)value=Math.max(0,c.hp-survival.remainingHp);}
+   if(c.damage+value>=c.hp&&abilities.some(x=>x.plan.mechanic==='PASSIVE_COIN_KO_SURVIVAL'))value=Math.max(0,c.hp-c.damage-10);
+  }
+  cache.set(key,value);return value;
+ };
+ const dmg=Number(effect.damage)||0,base=new Map();
+ const add=(map,c,n)=>{if(c&&n)map.set(id(c),(map.get(id(c))||0)+n);};
+ const spreadOptions={ignore:plan.ignoreDefense,skipWeakness:plan.ignoreDefense||plan.skipWeakness,skipResistance:plan.ignoreDefense||plan.skipResistance};
+ const alloc=req.find(r=>r.kind==='COUNTERS'),targets=req.find(r=>['target','targetIds'].includes(r.key));
+ const singleDamage=['ANY_DAMAGE','BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE','ATTACK_SELECTED_ENERGY_DAMAGE'].includes(m);
+ const splash=['ATTACK_SPLASH_DAMAGE','ACTIVE_AND_BENCH_DAMAGE','ATTACK_SPREAD_DAMAGE'].includes(m);
+ const fixedCounter=['PHANTOM','MASS_COUNTER_GRAMMAR','MASS_PLACE_COUNTERS','ABILITY_EVOLVE_MULTI_COUNTERS'].includes(m);
+ const moving=['ADRENA_BRAIN','ATTACK_MOVE_BENCH_COUNTERS'].includes(m);
+ if(!(alloc&&(fixedCounter||m==='ATTACK_REPEAT_TARGET_DAMAGE')||targets&&(singleDamage||splash||fixedCounter)||moving||redistribution))return null;
+ if(!moving&&req.length!==1)return null;
+ if(attack&&(splash||fixedCounter||m==='ATTACK_MOVE_BENCH_COUNTERS'))add(base,o.active,hit(o.active,dmg));
+ if(plan.selfKnockout){const source=byId.get(a.sourceInstanceId);if(source)add(base,source,source.hp);}
+ const counterPass=new Map(foes.map(c=>[id(c),counterAllowed(c,attack)]));
+ const raw=(c,n)=>m==='ATTACK_REPEAT_TARGET_DAMAGE'?hit(c,n*plan.unit,{skipWeakness:true,skipResistance:true}):counterPass.get(id(c))?n*10:0;
+ const ready=(c)=> (record(c)?.attacks||[]).filter(x=>Array.isArray(x.cost)&&pays(c,x.cost));
+ const abilityPlans=c=>enabledAbilities(g,c).map(x=>x.plan);
+ const roles=new Map(foes.map(c=>{
+  const r=record(c),aps=abilityPlans(c),moves=ready(c);
+  const damage=Math.max(0,...moves.map(x=>strategyDamageEstimate(x).damage||0));
+  const draw=aps.some(x=>x.commands?.includes('DRAW')||x.commands?.includes('SEARCH_DECK')||/RECON|DRAW/.test(x.mechanic));
+  const control=aps.some(x=>/LOCK|DISRUPT|PROTECTION|COUNTER/.test(x.mechanic))||moves.some(x=>/LOCK|DISRUPT/.test(x.plan?.mechanic));
+  const evolution=publicEvolutionSpecies.has(c.species||r?.deckName);
+  const transfer=aps.some(x=>x.commands?.includes('MOVE_DAMAGE_COUNTERS')&&!x.ownRocket)&&energyUnits(c).some(u=>u.includes('悪'));
+  const heal=Math.max(0,...aps.filter(x=>x.commands?.includes('HEAL')).map(x=>Number(x.amount)||30));
+  return [id(c),{counterBlocked:!counterAllowed(c,true),damageBlocked:!!(c!==o.active&&benchDamagePrevention(g,actor,c,true)),value:Math.min(36,damage/7)+(draw?24:0)+(control?18:0)+(evolution?16:0)+Math.min(12,energyUnits(c).length*4),evolution,transfer,heal,damage}];
+ }));
+ // Future allocation is a bounded integer knapsack: choose which surviving
+ // targets to finish with the next spread, not an independent KO per target.
+ const future=[];
+ for(const mon of field(p))for(const x of ready(mon)){
+  if(mon!==p.active&&(p.active.retreatCost||0)>energyUnits(p.active).length)continue;
+  const q=x.plan;if(!q||q.commands?.some(y=>['COIN_FLIP','DISCARD'].includes(y)))continue;
+  const n=Number(x.damage)||0;
+  if(q.mechanic==='PHANTOM'||q.mechanic==='MASS_COUNTER_GRAMMAR'&&q.mode==='allocation'||q.mechanic==='ATTACK_REPEAT_TARGET_DAMAGE'){
+   const count=q.counterCount??q.count??q.amount??6,unit=q.mechanic==='ATTACK_REPEAT_TARGET_DAMAGE'?q.unit:10;
+   if(Number.isInteger(count)&&count>0&&count<=60)future.push({mon,n,count,unit,benchOnly:q.mechanic==='PHANTOM',counter:q.mechanic!=='ATTACK_REPEAT_TARGET_DAMAGE'});
+  }else if(['ATTACK_SPLASH_DAMAGE','ACTIVE_AND_BENCH_DAMAGE','ATTACK_SPREAD_DAMAGE','ANY_DAMAGE','BENCH_EX_DAMAGE','ATTACK_SELECTED_ENERGY_DAMAGE'].includes(q.mechanic)){
+   const sniper=['ANY_DAMAGE','BENCH_EX_DAMAGE','ATTACK_SELECTED_ENERGY_DAMAGE'].includes(q.mechanic);
+   const amount=q.benchDamage??q.amount??n;
+   if(amount>0)future.push({mon,n:sniper?0:n,count:q.count===null?foes.length:q.count??1,unit:amount,benchOnly:!sniper,counter:false,single:true});
+  }else if(n>0)future.push({mon,n,count:0,unit:0,benchOnly:true});
+ }
+ let examined=0,best=null,second=null;
+ const score=(delta)=>{
+  const hp=c=>Math.max(0,c.hp-(c.damage||0)-(delta.get(id(c))||0));
+  const dead=foes.filter(c=>hp(c)<=0),alive=foes.filter(c=>hp(c)>0);
+  const taken=dead.reduce((s,c)=>s+(c.prizeCount??1),0),lost=field(p).filter(c=>hp(c)<=0).reduce((s,c)=>s+(c.prizeCount??1),0);
+  if(lost>=o.prizes&&! (taken>=p.prizes))return -1e6;
+  if(taken>=p.prizes||!alive.length)return 1e6-lost*100;
+  const transferBudget=alive.filter(c=>roles.get(id(c)).transfer).length*30;
+  const healBudget=alive.reduce((s,c)=>Math.max(s,roles.get(id(c)).heal),0);
+  const remaining=c=>hp(c)+Math.min(c.hp-hp(c),transferBudget+healBudget)+(roles.get(id(c)).evolution&&c!==o.active?15:0);
+  const threat=Math.max(0,...alive.map(c=>roles.get(id(c)).damage));
+  const ownRisk=hp(p.active)<=threat?(p.active.prizeCount??1):0;
+  let next=0;
+  for(const route of future){
+   if(route.mon===p.active&&ownRisk&&field(p).length>1||hp(route.mon)<=0)continue;
+   // When Active is knocked out, opponent chooses the replacement. Evaluate
+   // all public promotions and take the least favorable next prize route.
+   const promotions=alive.includes(o.active)?[o.active]:alive;
+   let worst=Infinity;
+   for(const active of promotions){
+    let guaranteed=0;const costs=[];
+    for(const c of alive){
+     const rem=remaining(c)-(c===active?route.n:0),prize=c.prizeCount??1;
+     if(rem<=0){guaranteed+=prize;continue;}
+     if(!route.count||route.benchOnly&&c===active||route.counter&&roles.get(id(c)).counterBlocked||!route.counter&&c!==active&&roles.get(id(c)).damageBlocked)continue;
+     const need=route.single?(rem<=route.unit?1:Infinity):Math.ceil(rem/route.unit);
+     if(need<=route.count)costs.push([need,prize]);
+    }
+    const dp=Array(route.count+1).fill(0);
+    for(const [need,value] of costs)for(let k=route.count;k>=need;k--)dp[k]=Math.max(dp[k],dp[k-need]+value);
+    worst=Math.min(worst,guaranteed+dp[route.count]);
+   }
+   next=Math.max(next,Number.isFinite(worst)?worst:0);
+  }
+  const progress=alive.reduce((sum,c)=>{const added=delta.get(id(c))||0;return sum+added*(.22+roles.get(id(c)).value/180)*(hp(c)<=70?1.2:1)-Math.min(Math.max(0,added),transferBudget)*.10;},0);
+  const healed=field(p).reduce((s,c)=>s-Math.min(0,delta.get(id(c))||0)*(c===p.active?1:.65),0);
+  return 115*taken+dead.reduce((s,c)=>s+roles.get(id(c)).value,0)+60*Math.min(next,p.prizes-taken)+progress+healed*.55-130*lost-25*ownRisk-(ownRisk>=o.prizes?500:0);
+ };
+ const consider=(action,delta)=>{examined++;const value=score(delta),row={action,value};if(!best||value>best.value){second=best;best=row;}else if(!second||value>second.value)second=row;};
+ const withSelection=(key,value)=>key==='targetIds'?{...a,targetIds:value}:{...a,selections:{...a.selections,[key]:value}};
+ attackEffectActors.set(g,actor);
+ try{
+  if(alloc){
+   const cards=alloc.candidates.map(c=>byId.get(publicId(c)));if(cards.some(c=>!foes.includes(c))||alloc.min!==alloc.max||!Number.isInteger(alloc.max)||alloc.max<0)return null;
+   let combinations=1;for(let i=1;i<cards.length;i++)combinations=combinations*(alloc.max+i)/i;
+   // Refuse unsupported astronomical menus rather than presenting a partial
+   // enumeration as complete. Current 6-counter/8-bench requests fit.
+   if(combinations>20000)return null;
+   const allocation={};
+   const walk=(i,left,delta)=>{
+    if(i===cards.length){if(!left)consider(withSelection(alloc.key,{...allocation}),delta);return;}
+    const c=cards[i];for(let k=i===cards.length-1?left:0;k<=left;k++){
+     if(k)allocation[id(c)]=k;else delete allocation[id(c)];
+     const d=new Map(delta);add(d,c,raw(c,k));walk(i+1,left-k,d);
+    }
+   };walk(0,alloc.max,base);
+  }else if(redistribution){
+   const r=req.find(x=>x.key==='moveCounters');if(!r)return null;
+   const grouped=o.bench.map(c=>({c,tokens:r.candidates.filter(t=>t.sourceId===id(c))})).filter(x=>x.tokens.length);
+   if(grouped.reduce((n,x)=>n*(x.tokens.length+1),1)>20000)return null;
+   const blocked=counterMovesPrevented(g)||o.active.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,o.active);
+   const walk=(i,chosen,delta)=>{
+    if(i===grouped.length){if(chosen.length>=r.min&&chosen.length<=r.max)consider(withSelection(r.key,chosen),delta);return;}
+    const {c,tokens}=grouped[i];for(let k=0;k<=tokens.length&&chosen.length+k<=r.max;k++){
+     const d=new Map(delta);
+     if(!blocked&&!energyAttackEffectGuard(g,actor,c)&&!opponentPokemonEffectBlocked(g,actor,c)){
+      add(d,c,-k*10);if(counterAllowed(o.active,true))add(d,o.active,k*10);
+     }
+     walk(i+1,chosen.concat(tokens.slice(0,k).map(id)),d);
+    }
+   };walk(0,[],base);
+  }else if(moving){
+   const sources=req.find(r=>['source','counterSource'].includes(r.key)),dest=req.find(r=>['target','targetIds'].includes(r.key));
+   if(!sources)return null;
+   for(const from of sources.candidates.map(c=>byId.get(publicId(c))))for(const to of dest?dest.candidates.map(c=>byId.get(publicId(c))):[o.active]){
+    if(!from||!to||from===to)continue;
+    const max=m==='ADRENA_BRAIN'?Math.min(req.find(r=>r.kind==='COUNT').max,Math.floor(from.damage/10)):Math.floor(from.damage/10);
+    for(let k=m==='ADRENA_BRAIN'?1:max;k<=max&&k>0;k++){
+     const d=new Map(base);
+     if(!counterMovesPrevented(g)&&!benchCounterGuard(g,actor,to)&&(!attack||to.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,to)&&!energyAttackEffectGuard(g,actor,from))&&!opponentPokemonEffectBlocked(g,actor,from)){
+      add(d,from,-k*10);if(counterAllowed(to,attack))add(d,to,k*10);
+     }
+     const action=m==='ADRENA_BRAIN'?{...a,selections:{source:[id(from)],target:[id(to)],count:k}}:{...a,selections:{...a.selections,counterSource:[id(from)]},...(dest?{targetIds:[id(to)]}:{})};
+     consider(action,d);
+    }
+   }
+  }else{
+   const cards=targets.candidates.map(c=>byId.get(publicId(c)));if(cards.some(c=>!foes.includes(c)))return null;
+   const walk=(i,selected,delta)=>{
+    if(selected.length>=targets.min)consider(withSelection(targets.key,selected),delta);
+    if(selected.length===targets.max)return;
+    for(let j=i;j<cards.length;j++){
+     const c=cards[j],d=new Map(delta);let amount=0;
+     if(fixedCounter)amount=raw(c,plan.mode==='remaining'?Math.max(0,(c.hp-c.damage-plan.remaining)/10):plan.mode==='multiply'?c.damage/10*plan.unit:plan.mode==='hand'?p.hand.length*plan.unit:plan.amount||0);
+     else if(m==='ATTACK_SPREAD_DAMAGE')amount=hit(c,plan.counterUnit?c.damage/10*plan.counterUnit:plan.prizeUnit===undefined?plan.amount:(6-o.prizes)*plan.prizeUnit,spreadOptions);
+     else if(splash)amount=hit(c,m==='ATTACK_SPLASH_DAMAGE'?plan.benchDamage:dmg);
+     else amount=hit(c,m==='BENCH_COUNTER_DAMAGE'?c.damage*2:m==='BENCH_EX_DAMAGE'?60:m==='ANY_DAMAGE'?plan.amount??100:plan.unit?energyUnits(p.active).filter(u=>!plan.type||u.includes(plan.type)).length*plan.unit:plan.amount,{skipWeakness:plan.skipWeakness,skipResistance:plan.skipResistance});
+     add(d,c,amount);walk(j+1,[...selected,id(c)],d);
+    }
+   };walk(0,[],base);
+  }
+  return best&&{best:best.action,alternative:second?.action,examined,score:best.value};
+ }finally{attackEffectActors.delete(g);}
+}
 function completeAction(g,actor,option){
  const action=copy(option.action),p=player(g,actor);
  for(const original of option.requests||[]){
@@ -8337,4 +8523,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={publicExpectation,previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={rankPublicDamageSelections,publicExpectation,previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};

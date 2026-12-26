@@ -1,0 +1,88 @@
+name: Bench allocation paired tournament comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'engine/pokeca_ai_port.cjs'
+      - 'engine/pokeca_reference_effect_runtime.cjs'
+      - '.github/workflows/bench-allocation-comparison.yml'
+      - 'tests/ai-bench-allocation.test.cjs'
+permissions:
+  contents: read
+jobs:
+  comparison:
+    if: github.head_ref == 'research/bench-allocation-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [standard, pro]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check source and run two paired games
+        run: |
+          git show bec9b9b6dafcebcab7de066db8702690f68da19f:ui/engine.bundle.js > /tmp/base.bundle.js
+          BENCH_ALLOCATION_GATE=1 node research/prebattle-paired.cjs /tmp/base.bundle.js '${{ matrix.shard }}' 24 '${{ matrix.mode }}' | tee paired.log
+          grep '^SUMMARY ' paired.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.mode }}-${{ matrix.shard }}
+          path: paired.log
+  aggregate:
+    needs: comparison
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bench-*
+          path: evidence
+      - name: Aggregate all 96 games
+        run: |
+          python - <<'PY'
+          import glob,json,math
+          from collections import Counter
+          results={m:Counter() for m in ('standard','pro')}
+          times={m:[] for m in results}
+          files=glob.glob('evidence/*/paired.log'); assert len(files)==48
+          for f in files:
+            lines=open(f).read().splitlines()
+            summary=[json.loads(l[8:]) for l in lines if l.startswith('SUMMARY ')]
+            assert len(summary)==1 and len(summary[0]['results'])==2,f
+            m=summary[0]['variant'];results[m].update(summary[0]['results'])
+            for l in lines:
+              if l.startswith('SAMPLES '):
+                r=json.loads(l[8:]);
+                if r['metric']=='gateway' and r['seat']==1: times[m].extend(r['ms'])
+          for m,c in results.items():
+            assert sum(c.values())==48 and times[m]
+            x=sorted(times[m]);print(m,dict(c),'decisions',len(x),'p95',x[math.ceil(len(x)*.95)-1],'max',max(x))
+          assert all(c['W']>c['L'] for c in results.values()),'candidate did not beat baseline in both modes'
+          assert all(max(x)<=2000 for x in times.values()),'decision exceeded two seconds'
+          PY
+  scenarios:
+    if: github.head_ref == 'research/bench-allocation-20261226'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node tests/ai-bench-allocation.test.cjs
+          node tests/v260-ai-terminal-safety.test.cjs
+          node tests/v260-independent-terminal.test.cjs
+          node tests/repeated-target-damage-engine.test.cjs
+          node tests/ai-pro-private-observation.test.cjs
