@@ -12196,7 +12196,7 @@ function chooseTreeCandidate(input,normal,runtime,{
 }={}){
   const weighted=typeof evaluate==='function';
   const pro=weighted&&!standardWeighted;
-  if(trace)trace.status='ineligible';
+  if(trace)Object.assign(trace,{status:'ineligible',evaluatedDepths:{},ineligibleBranches:0,energyPruned:0,attachmentPruned:0,widthPruned:0,unpreviewable:0,searchLeaves:0});
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -12243,11 +12243,11 @@ function chooseTreeCandidate(input,normal,runtime,{
   function make(state,first,depth,cost,committed=false){
     const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
     const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:16,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true});
-    const ranked=depth>=maxDepth?[]:option.next.filter(a=>{if(!allowed.has(a.type)||a.referenceTrainerCoinStart)return false;const gain=repeatedEnergyMoveGain(side,a,runtime);return gain===null||gain>0.001;}).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)}))
+    const ranked=depth>=maxDepth?[]:option.next.filter(a=>{if(!allowed.has(a.type)||a.referenceTrainerCoinStart){if(trace)trace.ineligibleBranches++;return false;}const gain=repeatedEnergyMoveGain(side,a,runtime);if(gain!==null&&gain<=0.001){if(trace)trace.energyPruned++;return false;}return true;}).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)}))
       // A non-positive attachment (a wall/support Pokemon, an already
       // ready attacker) is not a development branch: the board heuristic
       // alone must not resurrect it in the tree. Playtest 2026-12-21.
-      .filter(row=>row.action.type!=='attach_energy'||row.score>0)
+      .filter(row=>{const keep=row.action.type!=='attach_energy'||row.score>0;if(!keep&&trace)trace.attachmentPruned++;return keep;})
       .sort((a,b)=>b.score-a.score||a.index-b.index);
     const keys=new Set();
     const unique=ranked.filter(({action:a})=>{
@@ -12256,12 +12256,19 @@ function chooseTreeCandidate(input,normal,runtime,{
       if(keys.has(key))return false;keys.add(key);return true;
     });
     const actions=diverseTreeBranches(unique,depth===0?8:5);
+    if(trace)trace.widthPruned+=Math.max(0,unique.length-actions.length);
     if(urgent){
       // Probe a switch into an available attack before speculative development.
       const priority=a=>a.type==='retreat'&&!option.moves.length?0:
         a.type==='play_supporter'&&effectPlan(side,a,runtime)?.commands?.includes('FORCE_SWITCH')?1:
         a.type==='attach_energy'||a.type==='evolve'?2:3;
       actions.sort((a,b)=>priority(a)-priority(b));
+    }
+    // Evaluate the incumbent preparation as a line as well as its challengers.
+    // Never reintroduce a move rejected by the attachment/energy safety filter.
+    if(pro&&depth===0&&unique.some(x=>x.action===normal)){
+      const i=actions.indexOf(normal);if(i>=0)actions.splice(i,1);else if(actions.length>=8)actions.pop();
+      actions.unshift(normal);
     }
     // The board heuristic breaks ties between lines; the exchange (damage,
     // prizes, the public reply) carries the decision. Cap the board term so
@@ -12306,9 +12313,11 @@ function chooseTreeCandidate(input,normal,runtime,{
         const leaf={state:parent.state,first:parent.first||action,depth:parent.depth+1,cost,
           score:baseline+preparationRank(parent.state,side,rival,action,strategy,runtime)*0.9,
           proved:false,win:false,committed:true,untried:[],children:[],visits:0,sum:0,best:null};
+        if(trace)trace.searchLeaves++;
         cached.set(key,leaf);
         return leaf;
       }
+      if(trace)trace.unpreviewable++;
       cached.set(key,null);return null;
     }
     const cost=parent.cost+8+(action.energyIds?.length||0)*24+(action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
@@ -12329,6 +12338,48 @@ function chooseTreeCandidate(input,normal,runtime,{
   };
   let choice=normal,bestScore=baseline+18;
   if(pro)bestScore=Math.max(bestScore,root.score+12);
+  if(pro){
+    // A frontier consumes each transition once. The old rollout cached
+    // descendants but never put them in the selection tree; repeated visits
+    // to exhausted nodes used iterations without examining a new position.
+    const frontier=[root], byFirst=new Map();
+    let attempts=0,rootProbes=0,incumbentDepth=0;
+    while(attempts<iterations&&used<nodeBudget&&!expired()){
+      const open=frontier.filter(n=>n.untried.length&&!n.win);
+      if(!open.length)break;
+      let parent;
+      if(root.untried.length&&(rootProbes<3||attempts%3===0))parent=root;
+      else parent=open.filter(n=>n!==root).sort((a,b)=>(b.score+12*b.depth)-(a.score+12*a.depth))[0]||root;
+      const child=advance(parent,parent.untried.shift());
+      attempts++;if(parent===root)rootProbes++;
+      if(!child)continue;
+      parent.children.push(child);frontier.push(child);
+      if(trace){trace.evaluatedDepths[child.depth]=(trace.evaluatedDepths[child.depth]||0)+1;trace.maxDepth=Math.max(trace.maxDepth,child.depth);}
+      if(onEvaluate)onEvaluate(child.first,child.score,child.state,child.depth);
+      recordBest(root,child);
+      if(uncertain&&!child.win||original&&child.committed&&!child.win&&child.score<=baseline+40)continue;
+      const before=byFirst.get(child.first);
+      if(!before||child.score>before.score)byFirst.set(child.first,child);
+      const incumbent=byFirst.get(normal);
+      if(incumbent)incumbentDepth=incumbent.depth;
+      const best=[...byFirst.values()].filter(n=>n.first!==normal).sort((a,b)=>b.score-a.score)[0];
+      const threshold=Math.max(baseline+18,root.score+12,(incumbent?.score??-Infinity)+12);
+      const next=best&&(best.win||best.score>threshold)?best:null;
+      const nextChoice=next?.first||normal;
+      if(nextChoice!==choice){
+        choice=nextChoice;
+        onProgress(choice,{reason:next?'teacher_tree':'public_tree_incumbent',score:next?.score??incumbent?.score??baseline,transitions:used,depth:next?.depth??incumbentDepth});
+      }
+      if(child.win){if(trace)trace.status='win';return child.first;}
+    }
+    if(trace){
+      trace.status=expired()?'deadline':used>=nodeBudget?'node_limit':attempts>=iterations?'iteration_limit':used?'frontier_exhausted':'no_preparation';
+      trace.iterations=attempts;trace.rootProbes=rootProbes;trace.recommendedDepth=choice===normal?incumbentDepth:byFirst.get(choice)?.depth||0;
+      trace.rootScore=root.score;trace.incumbentScore=byFirst.get(normal)?.score??null;
+      trace.challengerScore=Math.max(-10000,...[...byFirst.values()].filter(n=>n.first!==normal).map(n=>n.score));
+    }
+    return choice;
+  }
   for(let iteration=0;iteration<iterations&&used<nodeBudget&&!expired();iteration++){
     let node=root;const path=[root];
     // Select already-explored routes by their average result and uncertainty.
@@ -14437,7 +14488,7 @@ function chooseTeacherProCandidate(input,options){
   // Cache previews for this decision only. No standard win-line weights.
   decisionStrategies=new WeakMap();
   standardRuntime=previewScope(require('./pokeca_reference_effect_runtime'));
-  const trace={status:'before_tree',transitions:0,maxDepth:0};
+  const trace={status:'before_tree',transitions:0,maxDepth:0,evaluatedDepths:{},ineligibleBranches:0,energyPruned:0,attachmentPruned:0,widthPruned:0,unpreviewable:0,searchLeaves:0};
   let last;
   try{
     const result=teacherDecision(filterAttachments(input,standardRuntime),{...options,onProgress:(action,detail)=>{
@@ -14445,7 +14496,7 @@ function chooseTeacherProCandidate(input,options){
       options.onProgress(action,{...detail,search:{...trace}});
     }},trace);
     if(last?.action===result&&trace.status!=='before_tree')
-      options.onProgress(result,{...last.detail,search:{...trace}});
+      options.onProgress(result,{...last.detail,depth:trace.treeOverridden?last.detail.depth:Math.max(last.detail.depth||0,trace.recommendedDepth||0),search:{...trace}});
     return result;
   }finally{decisionStrategies=previous;standardRuntime=oldRuntime;}
 }
@@ -14535,6 +14586,7 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   if(mid!==prepared)onProgress(mid,{reason:'public_mid_retreat',transitions:0,depth:0});
   const until=clock()+450;
   const selected=chooseTreeCandidate(input,mid,runtime,{expired:()=>expired()||clock()>=until,evaluate:weightedEvaluator(input.observation,runtime),onProgress,onEvaluate,trace});
+  trace.treeChanged=selected!==mid;
   const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
   const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
@@ -14555,6 +14607,7 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   if(conserved!==role)onProgress(conserved,{reason:'avoid_redundant_control_attachment',transitions:0,depth:0});
   const safe=choosePublicNextTurnSafety(input,conserved,runtime,safetyDeadline);
   if(safe!==conserved)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  trace.treeOverridden=selected!==safe;
   return safe;
 }
 
