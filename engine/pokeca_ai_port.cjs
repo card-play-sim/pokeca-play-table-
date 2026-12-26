@@ -3,6 +3,8 @@ const Adapter=require('./pokeca_mobile_adapter');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const idOf=c=>c?.id || c?.cardId;
 const unrevealedRequests=new WeakMap();
+const allocationAlternatives=new WeakSet();
+function allocationGroup(a){return JSON.stringify([a.type,a.attackIndex,a.toolAttackId,a.evolutionAttackId,a.sourceInstanceId,a.abilityId,a.cardId]);}
 function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
  const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
@@ -31,6 +33,7 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
   return {actions,complete:false,truncated,coverage:'pending prize selection',playerId};
  }
  if(game.referenceEffectValidation&&game.pendingReferenceChoice){for(const value of game.pendingReferenceChoice.playerId===playerId?game.pendingReferenceChoice.options:[])add(require('./pokeca_reference_effect_runtime').referenceChoiceAction(game.pendingReferenceChoice,value));return {actions,complete:false,truncated,coverage:'pending reference choice',playerId};}
+ const preferredAllocations=new Map();
  let allocationView;
  const publicDamageOption=option=>{
   if(!game.referenceEffectValidation||!option.requests?.length||!option.referenceEffect?.plan?.commands?.some(c=>['DAMAGE','PLACE_DAMAGE_COUNTERS','MOVE_DAMAGE_COUNTERS'].includes(c)))return false;
@@ -49,7 +52,8 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
    add(ranked.best,option.requests);
    // Keep the historical action only if the ranked choice fails the canonical
    // gateway; the policy compares one representative per effect, not duplicates.
-   return actions.length>before;
+   if(actions.length>before){preferredAllocations.set(allocationGroup(ranked.best),JSON.stringify(ranked.best));return true;}
+   return false;
   }catch(_){return false;}
  };
  const publicBench=new Set(game.players.flatMap(side=>side.bench.map(idOf)));
@@ -95,7 +99,7 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of Adapter.pokemonActions(game,playerId,idOf(pokemon))){
   if(!option.enabled)continue;
   if(game.referenceEffectValidation){
-   if(publicDamageOption(option))continue;
+   publicDamageOption(option);
    add(option.action,option.requests);
    if(option.action.type==='attack_turn'&&option.referenceEffect?.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC'){
     for(const candidate of require('./pokeca_reference_effect_runtime').publicFieldEnergyPayments(game,playerId,option.action))add(candidate,option.requests);
@@ -191,6 +195,16 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  add({type:'end_turn'});
  // Manual draw is a practice control, not an AI strategy's free extra draw in a match.
  if(game.mode==='practice')add({type:'draw',count:1});
+ // Keep every pre-existing legal action for the UI/replay and the canonical
+ // parity contract. Only the policy projection collapses allocation variants.
+ for(const action of actions){
+  const preferred=preferredAllocations.get(allocationGroup(action));
+  if(preferred&&preferred!==JSON.stringify(action)){
+   // Never suppress a separately proven terminal victory.
+   if(p.prizes<=3){try{if(require('./pokeca_reference_effect_runtime').previewAITerminal(allocationView,playerId,action,{strictPublic:true})?.outcome==='win')continue;}catch(_){}}
+   allocationAlternatives.add(action);
+  }
+ }
  return {actions,complete:false,truncated,coverage:'implemented actions only; no claim of complete official rules',playerId};
 }
 // Keep execution-only selection IDs inside the gateway. A search or
@@ -289,6 +303,7 @@ function policyCandidates(game, playerId, observation, actions) {
  };
  const result=new Map();
  for(const action of prioritizePublicCopyOptions(observation,playerId,avoidRepeatedEnergyCycles(observation,playerId,actions,game.history||[],require('./pokeca_reference_effect_runtime')))){
+  if(allocationAlternatives.has(action))continue;
   // The existence of a mandatory private evolution target is itself private.
   if(game.referenceEffectValidation&&action.type==='use_ability'){
    const owner=observation.players.find(p=>p.id===playerId);
