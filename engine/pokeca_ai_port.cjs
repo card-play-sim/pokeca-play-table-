@@ -22,7 +22,7 @@ function teacherMenu(game,playerId){
 }
 function enumerate(game,playerId,{maxCandidates=2000},Adapter){
  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
- const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
+ const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set(),revealAlternatives=[];let truncated=false;
  if(!p)return {actions,complete:false,truncated:false,coverage:'implemented actions only'};
  // No actions may be proposed for a player whose turn has not started or a finished game.
  if(game.status!=='active'||(game.turnPlayer!==playerId&&game.pendingPrizeSelection?.playerId!==playerId&&game.pendingReferenceChoice?.playerId!==playerId))return {actions,complete:false,truncated:false,coverage:'implemented actions only',playerId};
@@ -98,6 +98,10 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
    // Enumerate visible single-energy moves instead of only the gateway's
    // default selection. Every choice still passes canonical Adapter.accepts.
    const plan=option.referenceEffect?.plan;
+   if(option.action.type==='attack_turn'&&['ATTACK_HAND_REVEAL_COUNT','ATTACK_NAMED_SUPPORTER_REVEAL_BONUS'].includes(plan?.mechanic)){
+    for(const candidate of require('./pokeca_reference_effect_runtime').handRevealAttackChoices(game,playerId,option.action))revealAlternatives.push([candidate,option.requests]);
+   }
+
    // END-MXO7: preserve each legal, visible single bench splash target.
    // The default completed action alone cannot express an alternative.
    if(option.action.type==='attack_turn'&&['ATTACK_SPLASH_DAMAGE','ACTIVE_AND_BENCH_DAMAGE'].includes(plan?.mechanic)&&option.requests?.length===1){
@@ -108,6 +112,35 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
       if(truncated)break;
       add({...option.action,targetIds:[target.instanceId||idOf(target)]},option.requests);
      }
+    }
+   }
+   // Enumerate damage-counter distributions instead of only the gateway
+   // default (every counter on the first candidate): concentration on
+   // each visible target, plus a knockout-maximizing distribution that
+   // fills the lowest remaining HP first. Every variant still passes
+   // canonical Adapter.accepts via add().
+   if(option.action.type==='attack_turn'&&option.requests?.length===1){
+    const req=option.requests[0];
+    const foes=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
+    if(req.kind==='COUNTERS'&&req.key==='allocation'&&req.min===req.max&&req.min>=1&&req.min<=10&&
+       !req.hiddenUntilActivation&&req.candidates.length>=2&&req.candidates.length<=8&&
+       req.candidates.every(c=>c&&typeof c.id==='string'&&Number.isFinite(c.hp)&&Number.isFinite(c.damage)&&
+        foes.some(e=>idOf(e)===c.id))){
+     const total=req.min,targets=req.candidates;
+     const emit=allocation=>add({...option.action,selections:{...option.action.selections,allocation}},option.requests);
+     for(const target of targets){if(truncated)break;emit({[target.id]:total});}
+     const order=[...targets].sort((a,b)=>(a.hp-a.damage)-(b.hp-b.damage));
+     const allocation={};let left=total;
+     for(const target of order){
+      if(!left)break;
+      const need=Math.max(1,Math.ceil((target.hp-target.damage)/10)),placed=Math.min(need,left);
+      allocation[target.id]=(allocation[target.id]||0)+placed;left-=placed;
+     }
+     if(left>0){
+      const open=order.find(t=>(t.damage||0)+(allocation[t.id]||0)*10<t.hp)||order[0];
+      allocation[open.id]=(allocation[open.id]||0)+left;
+     }
+     emit(allocation);
     }
    }
    if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
@@ -183,6 +216,7 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
    for(const candidate of candidates)add(candidate);
   }else add(option.action);
  }
+ for(const [candidate,requests] of revealAlternatives)add(candidate,requests);
  add({type:'end_turn'});
  // Manual draw is a practice control, not an AI strategy's free extra draw in a match.
  if(game.mode==='practice')add({type:'draw',count:1});
