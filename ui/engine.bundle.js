@@ -503,6 +503,35 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
      }
     }
    }
+   // Enumerate damage-counter distributions instead of only the gateway
+   // default (every counter on the first candidate): concentration on
+   // each visible target, plus a knockout-maximizing distribution that
+   // fills the lowest remaining HP first. Every variant still passes
+   // canonical Adapter.accepts via add().
+   if(option.action.type==='attack_turn'&&option.requests?.length===1){
+    const req=option.requests[0];
+    const foes=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
+    if(req.kind==='COUNTERS'&&req.key==='allocation'&&req.min===req.max&&req.min>=1&&req.min<=10&&
+       !req.hiddenUntilActivation&&req.candidates.length>=2&&req.candidates.length<=8&&
+       req.candidates.every(c=>c&&typeof c.id==='string'&&Number.isFinite(c.hp)&&Number.isFinite(c.damage)&&
+        foes.some(e=>idOf(e)===c.id))){
+     const total=req.min,targets=req.candidates;
+     const emit=allocation=>add({...option.action,selections:{...option.action.selections,allocation}},option.requests);
+     for(const target of targets){if(truncated)break;emit({[target.id]:total});}
+     const order=[...targets].sort((a,b)=>(a.hp-a.damage)-(b.hp-b.damage));
+     const allocation={};let left=total;
+     for(const target of order){
+      if(!left)break;
+      const need=Math.max(1,Math.ceil((target.hp-target.damage)/10)),placed=Math.min(need,left);
+      allocation[target.id]=(allocation[target.id]||0)+placed;left-=placed;
+     }
+     if(left>0){
+      const open=order.find(t=>(t.damage||0)+(allocation[t.id]||0)*10<t.hp)||order[0];
+      allocation[open.id]=(allocation[open.id]||0)+left;
+     }
+     emit(allocation);
+    }
+   }
    if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
     const source=option.requests?.find(r=>r.key==='source'),target=option.requests?.find(r=>r.key==='target');
     const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
@@ -13035,6 +13064,7 @@ function chooseTacticalCandidateCore(input) {
     take(preservePublicSplashRoleAttachment(input,chosen,runtime,expired));
     take(avoidRedundantControlAttachment(input,chosen,runtime,expired));
     take(openingBeforeClose(input,chosen,runtime,expired));
+    take(chooseCounterAllocation(input,chosen,runtime,expired));
     take(choosePublicNextTurnSafety(input,chosen,runtime,expired));
   }catch(_){/* retain the last canonical legal decision */}
   return chosen;
@@ -13547,7 +13577,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||expired())return normal;
   if(!input.legalActions.some(a=>a.type==='attach_energy'||a.type==='attach_tool'))return normal;
-  const line=strategyFor(g,own,enemy,runtime,input.priorStrategy).line;
+  const strat=strategyFor(g,own,enemy,runtime,input.priorStrategy);
+  const line=strat.line,plan=strat.plan;
   const name=c=>c.species||c.name;
   const visible=field(own).concat(own.hand.filter(c=>c.kind==='pokemon'));
   const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),
@@ -13603,23 +13634,34 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         const nd=r.tera?discount(tool?[...(target.tools||[]),tool]:target.tools):0;
         const old=Math.max(0,missing(move.cost,before)-d),next=Math.max(0,missing(move.cost,after)-nd);
         if(next>=old)continue;
-        let gain=Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1);
-        // One evolution and one manual attachment can be prepared in parallel.
-        // Only stages already in our hand establish a known two-turn route.
-        // Unknown draws stay unknown; the existing profile-based score remains.
+        // Readiness is measured in turns until the attack can be used:
+        // one evolution step and one manual attachment can be prepared in
+        // parallel, so the binding wait is max(steps, missing). The gain
+        // is the share of the attack's value unlocked by shortening that
+        // wait, which leaves no valley between missing 2 -> 1 and 1 -> 0.
+        // An attachment that only banks Energy behind an evolution
+        // bottleneck (the wait is unchanged) keeps a small fraction.
+        const turnsBefore=Math.max(steps,old),turnsAfter=Math.max(steps,next);
+        let gain=turnsAfter<turnsBefore?
+          Math.min(300,move.damage)*(turnsBefore-turnsAfter)/(turnsBefore+1):
+          Math.min(300,move.damage)*0.05;
         if(steps>0){
-          if(old<=2&&next<old&&needsDevelopment(own,enemy,
-             strategyFor(g,own,enemy,runtime,input.priorStrategy).objective))gain+=move.damage*.18;
+          // A route whose final and intermediate stages are both in hand
+          // is a known route, not a speculative one; value it slightly
+          // higher, but never as a flat bonus that can outrank readiness
+          // progress on the plan's main attacker.
           const held=own.hand.filter(c=>c.kind==='pokemon');
           const finalHeld=held.some(c=>name(c)===r.name&&c.evolvesFrom===r.from);
           const intermediate=steps===1||held.some(c=>name(c)===r.from&&c.evolvesFrom===name(target));
-          if(finalHeld&&intermediate){
-            const horizon=Math.max(steps,next);
-            const readyProgress=old<move.cost.length?1:0;
-            const lowHP=hp(target)<=30;
-            if(horizon<=2&&!lowHP)gain+=Math.min(24,8+8*readyProgress+(next===0?8:0));
-          }
+          if(finalHeld&&intermediate&&hp(target)>30)gain*=1.15;
         }
+        // Connect the pre-battle plan: developing the primary route is
+        // worth more than the same progress on a reserve route, and a
+        // reserve or unplanned route overtakes the primary only when its
+        // readiness gain is clearly larger.
+        const role=plan?.primary&&plan.primary.targetId===id(target)&&plan.primary.destination===r.name?1.5:
+          plan?.backup&&plan.backup.targetId===id(target)&&plan.backup.destination===r.name?1.2:1;
+        gain*=role*(target===own.active?1.15:1);
         best=Math.max(best,gain);
       }
     }
@@ -13679,6 +13721,74 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     if(!old||old.win&&!next.win||old.damage>next.damage)return normal;
   }
   return top.a;
+}
+// Choose among the enumerated distributions of one damage-counter
+// allocation attack. Prizes and knockouts come from the canonical
+// terminal preview; the distribution of counters left on surviving
+// opponents is progress toward their knockout, discounted by what ready
+// counter-transfer holders on the opponent's side can move back onto
+// our field on their next turn (the family's per-use amount times the
+// holders that survive the attack). A variant whose previewed knockout
+// count disagrees with the public arithmetic (guards, recoil, other
+// unmodelled effects) is not trusted.
+function chooseCounterAllocation(input,normal,runtime,expired){
+ const g=input.observation,actor=g?.turnPlayer;
+ if(expired()||normal?.type!=='attack_turn'||!normal.selections?.allocation||
+    !input.legalActions.includes(normal)||!g?.referenceEffectValidation||
+    g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active)return normal;
+ const variants=input.legalActions.filter(a=>a.type==='attack_turn'&&a.attackIndex===normal.attackIndex&&
+   a.toolAttackId===normal.toolAttackId&&a.evolutionAttackId===normal.evolutionAttackId&&
+   a.selections?.allocation&&JSON.stringify(a.targetIds||null)===JSON.stringify(normal.targetIds||null));
+ if(variants.length<2)return normal;
+ // A counter-transfer holder is ready when its Ability belongs to the
+ // transfer family and its required Energy type is attached; the engine's
+ // request bound for this family is three counters per use.
+ const perUse=3,holders=new Set();
+ for(const c of field(enemy)){
+  const plan=(runtime.record(c)?.abilities||[]).find(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&
+    !a.plan.ownRocket&&a.plan.commands?.join(',')==='MOVE_DAMAGE_COUNTERS');
+  if(plan&&runtime.energyUnits(c).some(u=>u.includes('悪')))holders.add(id(c));
+ }
+ // Returned counters land where they hurt us most: value one counter on
+ // our most exposed Pokemon (prize value times its share of remaining HP).
+ const ownCounterValue=Math.max(0,...field(own).map(c=>100*prizes(c)*10/Math.max(1,hp(c))));
+ const ordered=[normal,...variants.filter(a=>a!==normal)];
+ let best=normal,bestScore=-Infinity;
+ for(const variant of ordered.slice(0,16)){
+  if(expired())return normal;
+  const term=runtime.previewAITerminal(g,actor,variant);
+  if(!term||term.outcome==='loss'||term.outcome==='draw')continue;
+  if(term.outcome==='win')return variant;
+  const hit=runtime.previewAIAttack(g,actor,variant,{evaluateKnockout:true});
+  if(!hit?.exact)continue;
+  const activeDown=hit.damage>=hp(enemy.active)?1:0;
+  let counterDown=0,score=100*(term.taken||0);
+  const placed=[],down=new Set(activeDown?[id(enemy.active)]:[]);
+  for(const [targetId,count] of Object.entries(variant.selections.allocation)){
+   if(!Number.isInteger(count)||count<=0)continue;
+   const before=field(enemy).find(c=>id(c)===targetId);
+   if(!before)continue;
+   if(count*10>=hp(before)){counterDown++;down.add(targetId);continue;}
+   const per=100*prizes(before)*10/Math.max(1,hp(before));
+   for(let k=0;k<count;k++)placed.push(per);
+   score+=per*count;
+  }
+  if(term.knockouts!==activeDown+counterDown)continue;
+  if(holders.size&&placed.length){
+   const alive=[...holders].filter(h=>!down.has(h)).length;
+   const returned=Math.min(placed.length,perUse*alive);
+   if(returned>0){
+    placed.sort((a,b)=>b-a);
+    let removed=0;for(let k=0;k<returned;k++)removed+=placed[k];
+    score-=removed+returned*ownCounterValue;
+   }
+  }
+  if(score>bestScore+0.001){bestScore=score;best=variant;}
+ }
+ return best;
 }
 function chooseReconBeforeClosing(input,normal,runtime,expired){
   const g=input.observation,actor=g?.turnPlayer;
@@ -14790,8 +14900,10 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   if(role!==preserved)onProgress(role,{reason:'public_splash_role_attachment',transitions:0,depth:0});
   const conserved=avoidRedundantControlAttachment(input,role,runtime,expired);
   if(conserved!==role)onProgress(conserved,{reason:'avoid_redundant_control_attachment',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,conserved,runtime,safetyDeadline);
-  if(safe!==conserved)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  const allocated=chooseCounterAllocation(input,conserved,runtime,expired);
+  if(allocated!==conserved)onProgress(allocated,{reason:'counter_allocation_choice',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,allocated,runtime,safetyDeadline);
+  if(safe!==allocated)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
 
