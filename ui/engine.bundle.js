@@ -14736,9 +14736,21 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
     game.referenceRngState=(0x41bc67^g.turnNumber)>>>0;
     const steps=[[],[],[]];
     let complete=false;
+    // Snapshot the position at every depth so a line that runs out of
+    // time can still be compared: level 1 = the first action resolved,
+    // 2 = my turn over, 3 = the opponent's turn over, 4 = the final
+    // position of a completed line. Both lines are always read with the
+    // same ruler, at the deepest level they share.
+    const marks=new Map();
+    let lastPhase=0;
+    const snapshot=level=>{
+      const outcome=raceOutcome(game,seat,runtime);
+      marks.set(level,{outcome,value:raceValue(outcome)});
+    };
     for(let i=0;i<27&&!expired();i++){
       const phase=game.turnNumber-g.turnNumber;
       if(phase>2){complete=true;break;}
+      if(phase>lastPhase){snapshot(lastPhase+2);lastPhase=phase;}
       const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
       const q=i===0?menu:teacherMenu(game,actor);
       if(!q.legalActions.length||expired())break;
@@ -14747,15 +14759,22 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
       const action=q.choices.get(JSON.stringify(a))?.action;
       if(!action||!executeCanonicalAction(game,actor,action).ok)break;
       steps[phase].push(a.type);
+      if(i===0)snapshot(1);
       if(game.status==='finished'||game.turnNumber>g.turnNumber+2){complete=true;break;}
     }
-    if(complete){
-      const outcome=raceOutcome(game,seat,runtime);
-      lines.push({first,kind:kind(first),steps,outcome,value:raceValue(outcome)});
-    }
-    if(!lines.length)return;
+    if(complete)snapshot(4);
+    lines.push({first,kind:kind(first),steps,complete,marks});
+    if(!marks.size)return;
   }
-  if(lines.length<2||expired())return;
+  if(lines.length<2)return;
+  const shared=[...lines[0].marks.keys()].filter(level=>lines[1].marks.has(level));
+  if(!shared.length)return;
+  const level=Math.max(...shared);
+  const partial=level<4;
+  for(const line of lines){
+    const mark=line.marks.get(level);
+    line.outcome=mark.outcome;line.value=mark.value;
+  }
   const prior=input.priorStrategy;
   // An action kind alone (e.g. attack) does not identify the same line.
   // Keep the public choice on ties. A live investment raises the cost of
@@ -14765,7 +14784,10 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
     !!prior?.route&&line.kind===prior.route;
   const switching=follows(anchor)&&!follows(alternative);
   const closes=alternative.first.type==='attack_turn'&&anchor.first.type!=='attack_turn';
-  const margin=(alternative.kind==='backup'||closes?64:32)+(switching?32:0);
+  const baseMargin=(alternative.kind==='backup'||closes?64:32)+(switching?32:0);
+  // A partial comparison reads the position before the lines have played
+  // out, so it must clear a higher bar before it may overturn the choice.
+  const margin=partial?Math.max(baseMargin,96):baseMargin;
   const gain=alternative.value-anchor.value;
   const best=gain>=margin?alternative:anchor;
   const rejected=lines.filter(l=>l!==best).map(line=>{
@@ -14775,7 +14797,7 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
   });
   const reason='teacher_race';
   return {action:best.first,reason,privateEvaluated:true,strategy:strategicDecisionSummary(input,best.first,runtime,reason),
-    route:best.kind,gain,margin,retained:follows(best),steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
+    route:best.kind,gain,margin,partial,phase:level,retained:follows(best),steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
 };
 
 function chooseTeacherProCandidate(input,options){
