@@ -7379,6 +7379,38 @@ function publicFieldEnergyPayments(g,actor,action,limit=12){
  return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
    .filter(a=>!preflight(g,actor,a).errors.length);
 }
+// Selection-based attacks use only known cards in the acting player's hand.
+const handRevealMechanics=new Set(['ATTACK_HAND_REVEAL_COUNT','ATTACK_NAMED_SUPPORTER_REVEAL_BONUS']);
+function knownRevealHand(g,actor){
+ const p=player(g,actor);
+ return Array.isArray(p?.hand)&&p.hand.every(c=>c&&c.kind!=='unknown'&&record(c))&&
+   (!Number.isInteger(p.handCount)||p.handCount===p.hand.length);
+}
+function handRevealPool(p,plan){
+ return p.hand.filter(c=>plan.mechanic==='ATTACK_HAND_REVEAL_COUNT'?handRevealCountCandidate(c,plan):
+   record(c)?.category==='supporter'&&record(c).name===plan.name);
+}
+function handRevealAttackChoices(g,actor,action,limit=8){
+ const p=player(g,actor),plan=attackForAction(g,p.active,action)?.plan;
+ if(!handRevealMechanics.has(plan?.mechanic)||!knownRevealHand(g,actor))return [];
+ const pool=handRevealPool(p,plan);
+ // Reveal each useful type once where possible. Duplicate types add no damage.
+ let ordered=pool;
+ if(plan.mode==='types'){
+  const left=[...pool],seen=new Set();ordered=[];
+  while(left.length){
+   const gain=c=>record(c).facts.types.filter(t=>!seen.has(t)).length;
+   left.sort((a,b)=>gain(b)-gain(a));if(!gain(left[0]))break;
+   const c=left.shift();ordered.push(c);for(const t of record(c).facts.types)seen.add(t);
+  }
+ }
+ const max=Math.min(ordered.length,plan.limit??ordered.length);
+ // Maximum damage first for bounded lookahead; smaller selections are legal
+ // alternatives, especially when revealed supporters must return to the deck.
+ const counts=Array.from({length:max+1},(_,i)=>max-i).slice(0,Math.max(1,limit));
+ return counts.map(n=>({...action,selections:{...action.selections,revealCards:ordered.slice(0,n).map(id)}}))
+  .filter(a=>!preflight(g,actor,a).errors.length);
+}
 function previewAIAttack(observation,actor,action,options={}){
  return previewAIAttackEffect(observation,actor,action,options);
 }
@@ -7390,12 +7422,24 @@ function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,
  const effect=copiedEffect||attackForAction(g,source,action),plan=effect?.plan,m=plan?.mechanic;
  if(!effect||!plan)return unknown;
  const fixed=new Set(['VANILLA_DAMAGE','ATTACK_DRAW','HAND_LIMIT_DRAW_ATTACK','PHANTOM','ATTACK_APPLY_STATUS','ATTACK_HEAL_TEAM','HEAL_SELF_ATTACK','ATTACK_DAMAGE_REDUCTION','COIN_PROTECT','ITEM_LOCK','NO_NEXT_ATTACK','RETREAT_LOCK_ATTACK','ATTACK_DISABLE_DEFENDER','IGNORE_DEFENDER_EFFECTS','ATTACK_IGNORE_DAMAGE_RULES','ATTACK_NAMED_NEXT_TURN_LOCK','ATTACK_NAMED_NEXT_DAMAGE_BOOST']);
- let amount=Number(effect.damage),options={},energyAfterAttack;
+ let amount=Number(effect.damage),options={},energyAfterAttack,handAfterAttack,revealCountUsed;
  if(m==='BENCH_COUNT_DAMAGE')amount=plan.base+plan.unit*(plan.side==='own'?p:o).bench.length;
  else if(m==='SELF_COUNTER_DAMAGE')amount=plan.base+(source.damage||0)/10*plan.perCounter;
  else if(m==='MOON_RONDO')amount=Number.parseInt(effect.damage,10)+20*(p.bench.length+o.bench.length);
  else if(m==='EX_COUNT_DAMAGE')amount=60*field(o).filter(c=>record(c).facts.prizeCount>=2).length;
  else if(m==='ATTACK_TAKEN_PRIZES_DAMAGE')amount=plan.unit*(6-o.prizes);
+ else if(handRevealMechanics.has(m)){
+  // Do not mistake the opponent's opaque hand for zero matching cards.
+  if(copiedEffect||!knownRevealHand(observation,actor)||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.some(c=>c?.kind!=='unknown'))||
+    preflight(observation,actor,action).errors.length)return unknown;
+  const chosen=selected(action,'revealCards'),pool=handRevealPool(p,plan);
+  if(new Set(chosen).size!==chosen.length||chosen.length>(plan.limit??pool.length)||chosen.some(ident=>!pool.some(c=>id(c)===ident)))return unknown;
+  const cards=chosen.map(ident=>pool.find(c=>id(c)===ident));
+  revealCountUsed=chosen.length;
+  amount=m==='ATTACK_HAND_REVEAL_COUNT'?revealCount(cards,plan)*plan.unit:plan.base+cards.length*plan.unit;
+  if(plan.returnDeck&&chosen.length)handAfterAttack={returnedIds:chosen};
+ }
  else if(m==='SCALED_ATTACK_DAMAGE'){
   // Do not inspect a private hand's contents or rely on live random state.
   if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(side=>side.deck?.length||side.prizeCards?.length))return unknown;
@@ -7443,7 +7487,7 @@ function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,
    for(const t of target.tools||[]){const q=record(t)?.mainPlan;if(toolEnabled(g)&&q?.mechanic==='TOOL_TYPED_DAMAGE_REDUCTION_DISCARD'&&effectiveTypes(g,source).includes(q.attackerType))value=Math.max(0,value-q.amount);}
   }
   if(m==='ATTACK_APPLY_STATUS'&&plan.selfDamage||m==='HAND_LIMIT_DRAW_ATTACK'||m==='ATTACK_DRAW')exact=false;
-  const estimate={damage:value,exact,...(exact&&energyAfterAttack?{energyAfterAttack}:{})};
+  const estimate={damage:value,exact,...(exact&&energyAfterAttack?{energyAfterAttack}:{}),...(exact&&handAfterAttack?{handAfterAttack}:{}),...(revealCountUsed!==undefined?{revealCountUsed}:{})};
   if(!evaluateKnockout||!exact||(target.damage||0)+value<target.hp)return estimate;
   publicAIPreviewGames.add(g);
   try{
@@ -7563,7 +7607,7 @@ function previewAIFollowup(observation,actor,action){
  if(!source)return null;
  if(action.type==='attach_energy'&&action.target==='active'){
   const card=p.hand[action.cardIndex];if(!basicEnergy(card))return null;
-  p.hand.splice(action.cardIndex,1);source.energyCards.push(card);source.energies.push(card.energyType);p.normalEnergyAttached=true;
+  p.hand.splice(action.cardIndex,1);p.handCount=p.hand.length;source.energyCards.push(card);source.energies.push(card.energyType);p.normalEnergyAttached=true;
  }else if(action.type==='retreat'){
   const i=p.bench.findIndex(c=>id(c)===action.benchInstanceId);if(i<0)return null;
   const ids=new Set(action.energyIds||[]);source.energyCards=source.energyCards.filter(c=>!ids.has(id(c)));source.energies=source.energyCards.map(c=>c.energyType);
@@ -7572,8 +7616,10 @@ function previewAIFollowup(observation,actor,action){
  let best=null;
  for(const [attackIndex,a] of usableAttacks(g,p.active).entries()){
   const move={type:'attack_turn',attackIndex,...(a.toolAttackId?{toolAttackId:a.toolAttackId}:{}),...(a.evolutionAttackId?{evolutionAttackId:a.evolutionAttackId}:{})};
-  const check=preflight(g,actor,move);if(!check?.handled||check.errors.length)continue;
-  const result=previewAIAttack(g,actor,move);
+  const candidate=handRevealMechanics.has(a.plan?.mechanic)?handRevealAttackChoices(g,actor,move,1)[0]:move;
+  if(!candidate)continue;
+  const check=preflight(g,actor,candidate);if(!check?.handled||check.errors.length)continue;
+  const result=previewAIAttack(g,actor,candidate);
   if(result.damage!==null&&(!best||result.damage>best.damage))best=result;
  }
  return best;
@@ -8287,6 +8333,10 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
    ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
   const req=requests(g,actor,p.active,effect);
   if(publicEnergyMove&&effect.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC')moves.push(...publicFieldEnergyPayments(g,actor,a,Math.min(12,attacks-moves.length)).slice(0,attacks-moves.length));
+  else if(handRevealMechanics.has(effect.plan?.mechanic)){
+   // One representative per attack leaves space for the other printed moves.
+   const selected=handRevealAttackChoices(g,actor,a,1)[0];if(selected)moves.push(selected);
+  }
   else if(!req.length&&!preflight(g,actor,a).errors.length)moves.push(a);
   else if(publicEnergyMove&&(
    effect.plan?.mechanic==='ATTACK_DAMAGE_MOVE_ENERGY'&&req.length===2&&req.every(r=>!r.hiddenUntilActivation&&['energy','attachTo'].includes(r.key))||
@@ -8337,4 +8387,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={publicExpectation,previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={handRevealAttackChoices,publicExpectation,previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
