@@ -157,8 +157,12 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
    best={action,receipt:{...receipt,privateEvaluated:false}};
    self.postMessage({requestId,...best});
   };
+  // When the comparison window will run, cap the public search at 40% of
+  // the budget so the race is guaranteed the remaining share. Without a
+  // window the public search keeps its previous, larger share.
+  const raceReserved=compare&&privateRoot.referenceEffectValidation;
   const action=Pokeca.chooseTeacherProCandidate({observation,legalActions,priorStrategy},{
-   expired:()=>performance.now()>=deadline-Math.min(500,budgetMs*.55),
+   expired:()=>performance.now()>=deadline-(raceReserved?budgetMs*.6:Math.min(500,budgetMs*.55)),
    evaluate:(state,id)=>{
     try{return evaluateTeacherBoard(state,id).value;}catch{return 0;}
    },

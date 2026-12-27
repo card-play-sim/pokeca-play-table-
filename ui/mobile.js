@@ -150,18 +150,24 @@ window.PokecaMobileBuild='267';
     }
     const windowBudget=teacher?.windowFor(observation,candidates,config.thinkMs,menuMs,last?.comparisonTurn)||
       {ms:Math.min(950,Math.max(0,10000-config.thinkMs))};
-    const deadline=started+windowBudget.ms;
+    let deadline=started+windowBudget.ms;
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     let receipt={reason:'safe_legal_action',transitions:0,depth:0,privateEvaluated:false};
     // Never persist a raw exception: it may contain card IDs or hidden data.
     let cause=candidates.length===1?'single_legal_action':'turn_budget';
     const byKey=new Map(candidates.map(candidate=>[JSON.stringify(candidate),candidate]));
-    if(performance.now()<deadline&&candidates.length>1){
+    // One bounded Worker request. Progress messages keep the latest legal
+    // choice; the final message settles the request. The shared deadline
+    // advances per request, so a later stage reuses what is left.
+    const runWorker=async(budgetMs,withCompare)=>{
+      const stageDeadline=performance.now()+budgetMs;
+      deadline=stageDeadline;
+      if(performance.now()>=stageDeadline||candidates.length<=1)return;
       cause='worker_start';
       try{
         proWorker??=new Worker('ui/teacher-pro-worker.js?build='+window.PokecaMobileBuild);
         const worker=proWorker,requestId=++proRequestId;
-        if(performance.now()>=deadline){cause='startup_timeout';stopProWorker();}
+        if(performance.now()>=stageDeadline){cause='startup_timeout';stopProWorker();}
         else await new Promise(resolve=>{
           let settled=false,timer;
           const finish=(failure=null)=>{
@@ -176,7 +182,7 @@ window.PokecaMobileBuild='267';
           };
           worker.onmessage=({data})=>{
             if(settled||data?.requestId!==requestId)return;
-            if(performance.now()>=deadline){finish('late_response');return;}
+            if(performance.now()>=stageDeadline){finish('late_response');return;}
             if(session!==port.getSessionId()||config!==proConfig||game.status!=='active'){finish('session_changed');return;}
             if(data.error){
               const kind=['TypeError','RangeError','ReferenceError','SyntaxError','Error'].includes(data.errorKind)?data.errorKind:'Error';
@@ -193,14 +199,38 @@ window.PokecaMobileBuild='267';
             if(data.done)finish(candidate?null:'invalid_worker_choice');
           };
           worker.onerror=()=>finish('worker_error');
-          const remaining=deadline-performance.now();
+          const remaining=stageDeadline-performance.now();
           if(remaining<=0){finish('startup_timeout');return;}
           timer=setTimeout(()=>finish('worker_timeout'),remaining);
-          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(prior?{priorStrategy:prior}:{}),...(windowBudget.compare?{compare:true}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
+          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(prior?{priorStrategy:prior}:{}),...(withCompare?{compare:true}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,stageDeadline-performance.now())});}
           catch{finish('post_message_failed');}
         });
       }catch{cause='worker_start';stopProWorker();}
-    }
+    };
+    let windowUsed=false,windowOutcome;
+    if(windowBudget.compare){
+      // Probe with the normal budget first. The comparison window is kept
+      // for the decision it can actually change: while an attack or an
+      // attachment is still available later this turn, a preparatory
+      // public choice (ability, supporter, item) does not spend it. The
+      // probe time stays inside the turn budget through the spent total
+      // handed to the second windowFor call.
+      const probe=teacher.windowFor(observation,candidates,config.thinkMs,menuMs,turnNumber);
+      await runWorker(probe.ms,false);
+      const consequential=['attack_turn','attach_energy','evolve'].includes(action.type);
+      const developingLeft=candidates.some(a=>a.type==='attack_turn'||a.type==='attach_energy');
+      if(cause||(!consequential&&action.type!=='end_turn'&&developingLeft))windowOutcome='deferred';
+      else{
+        const win=teacher.windowFor(observation,candidates,config.thinkMs+(performance.now()-started),menuMs,last?.comparisonTurn);
+        if(!win.compare)windowOutcome='deferred';
+        else{
+          windowUsed=true;
+          await runWorker(win.ms,true);
+          windowOutcome=cause?(['worker_timeout','late_response','startup_timeout'].includes(cause)?'timeout':'no_verdict')
+            :receipt.reason==='teacher_race'?(receipt.partial?'partial':'complete'):'no_verdict';
+        }
+      }
+    }else await runWorker(windowBudget.ms,false);
     if(cause){
       const key=receipt.reason==='safe_legal_action'?'fallbackReason':'interruptedBy';
       receipt={...receipt,[key]:cause,legalCount:candidates.length};
@@ -221,7 +251,7 @@ window.PokecaMobileBuild='267';
     const thinkMs=menuMs+performance.now()-started;
     config.thinkMs+=thinkMs-menuMs;
     const memory=teacher?.remember(observation,action,receipt,prior);
-    proReceipts.push({...memory,comparisonTurn:windowBudget.compare?turnNumber:last?.comparisonTurn,turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs});
+    proReceipts.push({...memory,comparisonTurn:windowUsed?turnNumber:last?.comparisonTurn,turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs,...(windowOutcome?{window:windowOutcome}:{})});
     return action;
   }
   let store=null,persistenceReady=false,storageUnavailable=false,saveQueue=Promise.resolve(),saveSequence=0;

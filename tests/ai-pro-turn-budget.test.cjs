@@ -18,6 +18,10 @@ class Worker {
    this.onmessage({data:{requestId:data.requestId,action:ability,done:true}});
    return;
   }
+  if(workerBehavior==='completeAttack'){
+   this.onmessage({data:{requestId:data.requestId,action:attack,done:true}});
+   return;
+  }
   if(workerBehavior==='late'){
    now+=data.budgetMs;
    this.onmessage({data:{requestId:data.requestId,action:ability,done:true}});
@@ -95,14 +99,21 @@ vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNum
  startupMs=0;
  view.turnNumber++;
  workerBehavior='complete';
+ // An ability-first decision now probes at the normal budget and defers
+ // the comparison window while an attack is still available this turn.
  await choice([ability,attack,endTurn],100);
- assert.equal(posted.at(-1).compare,true);
- assert.equal(posted.at(-1).budgetMs,3300);
+ assert.equal(posted.at(-1).compare,undefined);
+ assert.equal(posted.at(-1).budgetMs,950);
+ assert.equal(last().window,'deferred');
  await choice([ability,attack,endTurn],100);
  assert.equal(posted.at(-1).compare,undefined);
  assert.equal(posted.at(-1).budgetMs,950);
  view.turnNumber+=2;
+ // When the public choice is the attack itself, the probe is followed by
+ // the window request at the full window cap.
+ workerBehavior='completeAttack';
  await choice([ability,attack,endTurn],100);
  assert.equal(posted.at(-1).compare,true);
+ assert.equal(posted.at(-1).budgetMs,3300);
  console.log('PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
