@@ -10159,7 +10159,11 @@ function attachmentPlan(own,action,runtime,plan){
  const role=ability?'ability':evolving?'evolution':passive?'support':route&&route===plan.primary?'primary':'reserve';
  const excess=attacks.length&&attacks.every(a=>!attackMissing(a.cost,before)&&!a.plan?.costOverride&&
    !conditionalDamageAttack(a)&&!/[+＋×]|エネルギー/.test(String(a.damage)+(a.text||'')));
- const reason=ability?'activate_ability':retreat&&!best?'enable_retreat':best?
+ // An attachment whose attack stays unpayable but which makes the
+ // retreat payable is retreat payment, not attack development: the
+ // Pokemon is about to leave, so crediting the Energy to its attack
+ // contradicts the retreat that follows. Playtest 2026-12-28.
+ const reason=ability?'activate_ability':retreat&&(!best||attackMissing(best.cost,after)>0)?'enable_retreat':best?
    (attackMissing(best.cost,after)?'develop_attack':'complete_attack'):evolving?'develop_evolution':
    moves.length?'reserve_for_typed_cost':excess?'excess':'other_effect';
  return {target:c.species||c.name,slot:action.target,energy:e.energyType,role,reason,
@@ -11414,15 +11418,29 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     if (active && own.bench.length) {
       const unitsAfter = resolvedUnits(prepared, runtime).length;
       const cost = retreatCostOf(target, runtime);
+      // Credit only when a Bench Pokemon can actually use the Active
+      // spot now (a meaningful payable attack or a disruption lock);
+      // otherwise the Energy is parked on a wall/self-KO Active.
+      const readyBench = own.bench.some(c => cardAttacks(c, runtime).some(a => Array.isArray(a.cost)
+        && attackMissing(a.cost, resolvedUnits(c, runtime)) === 0
+        && ((printedDamageEstimate(a).damage || 0) >= 80 || DISRUPTION_BASE[a.plan?.mechanic])));
+      const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost)));
       if (cost > resolvedUnits(target, runtime).length && unitsAfter >= cost) {
-        // Credit only when a Bench Pokemon can actually use the Active
-        // spot now (a meaningful payable attack or a disruption lock);
-        // otherwise the Energy is parked on a wall/self-KO Active.
-        const readyBench = own.bench.some(c => cardAttacks(c, runtime).some(a => Array.isArray(a.cost)
-          && attackMissing(a.cost, resolvedUnits(c, runtime)) === 0
-          && ((printedDamageEstimate(a).damage || 0) >= 80 || DISRUPTION_BASE[a.plan?.mechanic])));
-        const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost)));
-        if (readyBench && best > 0) rank = Math.max(rank, Math.min(80, best * 0.7));
+        if (readyBench && best > 0) {
+          const credit = Math.min(80, best * 0.7);
+          // When the attachment still leaves the Active unable to
+          // attack, its only work this turn is paying the retreat into
+          // the ready Bench attacker: value it as that retreat line
+          // alone, never stacked with attack-development credit for a
+          // Pokemon that is about to leave. Playtest 2026-12-28.
+          rank = payableNow(prepared) ? Math.max(rank, credit) : credit;
+        }
+      } else if (cost <= resolvedUnits(target, runtime).length && readyBench && best > 0 && !payableNow(prepared)) {
+        // The retreat is already payable without this Energy: parking
+        // the turn's attachment on an Active that is about to leave
+        // for the ready Bench attacker buys no attack and strands or
+        // discards the Energy. Playtest 2026-12-28.
+        rank -= 46;
       }
     }
     return rank;
@@ -11552,15 +11570,23 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     if (!candidate) continue;
     const next = { ...forecast, players: forecast.players.map(side => side.id === actor ?
       { ...side, active: candidate, bench: side.bench.filter(card => card !== candidate).concat(own.active || []) } : side) };
-    let ready = 0;
+    let ready = 0, canAttack = false, previewPriced = false;
     if (opponent?.active) {
       const { moves } = runtime.previewAIOptions(next, actor, { attacks: 3, preparations: 0 });
       for (const move of moves) {
+        canAttack = true;
         const hit = runtime.previewAIAttack(next, actor, move, { evaluateKnockout: true });
+        if (Number.isFinite(hit.damage)) previewPriced = true;
         ready = Math.max(ready, attackReward(hit, opponent.active, own.prizes));
       }
     }
     const power = attackPotential(candidate, [], own.strategyDeckProfile?.energy, runtime.energyUnits(candidate));
+    // Variable-damage attacks (coin combos, per-Energy scaling) preview
+    // with no finite damage, so the reward reads zero even when the
+    // attack is fully paid. When no payable attack could be priced,
+    // fall back to the printed-potential estimate so readiness reflects
+    // the attack the candidate actually has. Playtest 2026-12-28.
+    const attackValue = canAttack && !previewPriced ? Math.max(ready, power * 0.45) : ready;
     let reply = 0;
     if (opponent?.active && ready < 10000) {
       const response = futureTurn(next, opponent.id, 1);
@@ -11588,9 +11614,19 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // outright; otherwise the candidate is scored as a wall, with the
     // small attack as minor credit and the developing line protected.
     // Playtest 2026-12-21.
-    const meaningful = ready >= 45;
+    const meaningful = attackValue >= 45;
     const developing = (own.strategyDeckProfile?.evolutionLines?.[candidate.species || candidate.name] || 0) > 0;
-    const score = meaningful ? ready + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
+    // A completed attacker (no evolution of its own waiting in the
+    // deck) that can attack this turn is promoted for that attack even
+    // when its damage preview is not exact enough to clear the
+    // meaningful bar: scaling or coin-bonus previews discount the
+    // reward (x0.18), which otherwise demotes a ready heavy attacker
+    // to wall scoring, where the Prize term buries it and a support
+    // or a developing basic goes in instead. Developing lines keep
+    // the stricter bar, so a weak ready attack still never feeds a
+    // developing attacker to a reply knockout. Playtest 2026-12-28.
+    const attackFirst = meaningful || (!developing && attackValue >= 20);
+    const score = attackFirst ? attackValue + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
       : lockValue > 0 ? lockValue * 0.8 - 20 * prizes(candidate) - (exposed ? 30 : 0)
       : -60 * prizes(candidate) + 0.18 * hp(candidate) - 14 * invested - 0.12 * power
         + ready * 0.5 - (developing ? 25 : 0)
