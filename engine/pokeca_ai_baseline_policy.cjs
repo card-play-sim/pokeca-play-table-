@@ -105,6 +105,33 @@ function preparationScore(g,p,a,legalActions){
  if(supporter&&(hand>3||amount<3||legalActions.some(x=>x.type==='play_supporter'&&x.cardId!==a.cardId)))return 0;
  return (ability?100:supporter?20:60)+amount;
 }
+// A Supporter whose whole effect only modifies this turn's attacks
+// (a damage boost, or bonus Prizes for an attack knockout this turn)
+// does nothing on a turn when no attack it applies to can be used:
+// playing it just spends the turn's Supporter. The type-order fallback
+// in chooseBaseline is only reached when no available attack knocks
+// out, so a Prize-bonus Supporter never pays there; a damage boost
+// pays only when the Active can attack this turn and matches the
+// boost's scope. General draw/search Supporters are unaffected, and an
+// unknown plan keeps the legacy behaviour.
+function supporterEffectiveThisTurn(g,p,a,attackActions){
+ const card=p.hand?.find(c=>id(c)===a.cardId);
+ if(!card)return true;
+ let plan;
+ if(g.referenceEffectValidation){try{plan=referenceRuntime().record(card)?.mainPlan;}catch(_){plan=null;}}
+ else plan=card.mainPlan;
+ if(!plan)return true;
+ const commands=plan.commands||[];
+ const damageBoost=commands.length>0&&commands.every(c=>c==='MODIFY_DAMAGE');
+ const prizeBonus=plan.mechanic==='TRAINER_ATTACK_PRIZE_BONUS';
+ if(!damageBoost&&!prizeBonus)return true;
+ if(prizeBonus)return false;
+ if(!attackActions.length||!p.active)return false;
+ if(plan.mechanic==='BOOST_EX_DAMAGE_THIS_TURN')return (p.active.prizeCount??1)>=2;
+ if(plan.scope==='nonRule')return (p.active.prizeCount??1)<=1;
+ if(plan.scope==='mega')return (p.active.prizeCount??1)>=3;
+ return true;
+}
 function chooseBaseline({legalActions,observation:g,preAttackPreparation=false}){
  if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
  const actor=g?.pendingPrizeSelection?.playerId||g?.pendingReferenceChoice?.playerId||g?.turnPlayer;
@@ -136,7 +163,10 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
  if(best&&best.damage!==0)return best.a;
  if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
  for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
-  const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60):actions(type);if(candidates.length)return candidates[0];
+  const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60)
+   :type==='play_supporter'?actions(type).filter(a=>supporterEffectiveThisTurn(g,p,a,actions('attack_turn')))
+   :actions(type);
+  if(candidates.length)return candidates[0];
  }
  return best?.a||legalActions[0];
 }

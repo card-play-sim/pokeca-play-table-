@@ -239,6 +239,33 @@ function preparationScore(g,p,a,legalActions){
  if(supporter&&(hand>3||amount<3||legalActions.some(x=>x.type==='play_supporter'&&x.cardId!==a.cardId)))return 0;
  return (ability?100:supporter?20:60)+amount;
 }
+// A Supporter whose whole effect only modifies this turn's attacks
+// (a damage boost, or bonus Prizes for an attack knockout this turn)
+// does nothing on a turn when no attack it applies to can be used:
+// playing it just spends the turn's Supporter. The type-order fallback
+// in chooseBaseline is only reached when no available attack knocks
+// out, so a Prize-bonus Supporter never pays there; a damage boost
+// pays only when the Active can attack this turn and matches the
+// boost's scope. General draw/search Supporters are unaffected, and an
+// unknown plan keeps the legacy behaviour.
+function supporterEffectiveThisTurn(g,p,a,attackActions){
+ const card=p.hand?.find(c=>id(c)===a.cardId);
+ if(!card)return true;
+ let plan;
+ if(g.referenceEffectValidation){try{plan=referenceRuntime().record(card)?.mainPlan;}catch(_){plan=null;}}
+ else plan=card.mainPlan;
+ if(!plan)return true;
+ const commands=plan.commands||[];
+ const damageBoost=commands.length>0&&commands.every(c=>c==='MODIFY_DAMAGE');
+ const prizeBonus=plan.mechanic==='TRAINER_ATTACK_PRIZE_BONUS';
+ if(!damageBoost&&!prizeBonus)return true;
+ if(prizeBonus)return false;
+ if(!attackActions.length||!p.active)return false;
+ if(plan.mechanic==='BOOST_EX_DAMAGE_THIS_TURN')return (p.active.prizeCount??1)>=2;
+ if(plan.scope==='nonRule')return (p.active.prizeCount??1)<=1;
+ if(plan.scope==='mega')return (p.active.prizeCount??1)>=3;
+ return true;
+}
 function chooseBaseline({legalActions,observation:g,preAttackPreparation=false}){
  if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
  const actor=g?.pendingPrizeSelection?.playerId||g?.pendingReferenceChoice?.playerId||g?.turnPlayer;
@@ -270,7 +297,10 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
  if(best&&best.damage!==0)return best.a;
  if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
  for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
-  const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60):actions(type);if(candidates.length)return candidates[0];
+  const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60)
+   :type==='play_supporter'?actions(type).filter(a=>supporterEffectiveThisTurn(g,p,a,actions('attack_turn')))
+   :actions(type);
+  if(candidates.length)return candidates[0];
  }
  return best?.a||legalActions[0];
 }
@@ -10003,7 +10033,9 @@ function openingRole(c,profile){
  const evolutions=profile.evolutionLines?.[name]||0;
  const lineScore=lineDamage>=120?18+(deckBest?12*lineDamage/deckBest:0)+2*Math.min(6,evolutions)
   :lineDamage>0?14*lineDamage/120+2*Math.min(6,evolutions):0;
- return {entry,activeEntry,support,lineDamage,lineScore,strongLine:lineDamage>=120,anyLine:lineDamage>0,
+ const reactive=plans.some(reactiveAbilityPlan);
+ const planAttacker=profile.prebattle?.primary===name||profile.prebattle?.second===name;
+ return {entry,activeEntry,support,reactive,planAttacker,lineDamage,lineScore,strongLine:lineDamage>=120,anyLine:lineDamage>0,
   evolutions,prize:c.prizeCount??1};
 }
 
@@ -10055,6 +10087,18 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   // still be benched from hand on the first turn before the opponent's first
   // attack, so entry Basics are never placed during setup.
   if(r.entry)return -1000;
+  // A Basic earns a placement score only when it has a job in the opening:
+  // an evolution line to develop, the deck plan's attacker, a Bench
+  // ability that works now, or a disruption / quick attack to threaten
+  // with. A reactive ability whose condition cannot be met yet is not a
+  // job. A jobless Basic keeps only the fixed prize liability of being
+  // benched at all, so it stays in hand; the reserve fallback below
+  // still keeps a body when nothing with a job is available.
+  // (The plan's second-axis label does not rescue a reactive card: the
+  // deck analysis names the strongest remaining route, which can be a
+  // support print whose real role is its currently dead ability.)
+  const job=evolution>0||main||(r.planAttacker&&!r.reactive)||counter(c)||repeat(c)||control(c)||lock(c)||shield(c)||quick(c)>=50;
+  if(!job)return -(prize(c)-1)*JOBLESS_BENCH_LIABILITY;
   let s=0;
   if(evolution)s=Math.max(s,n===0?(main?85:64)+(usefulEvolution(c)?12:0):n===1&&evolution>=2?(main?72:48):0);
   if(!evolution&&main)s=Math.max(s,n===0?72:n===1?54:0);
@@ -10518,6 +10562,30 @@ function conditionalDamageAttack(attack) {
     || /数×\d+ダメージ/.test(attack?.text || '');
 }
 const BENCH_SUPPORT_MECHANICS = ['ADRENA_BRAIN', 'RECON', 'DASH', 'HAND_LIMIT_DRAW_ABILITY', 'ABILITY_DRAW_CARDS', 'BENCH_NON_RULE_PROTECTION'];
+// Reactive abilities are gated on an event from the opponent's previous
+// turn (one of the player's own Pokemon knocked out). Until that
+// condition holds, the ability does nothing from the Bench: the card is
+// not bench support, and benching it is pure prize exposure. The
+// classification reads plan mechanics and condition flags only, never
+// card names.
+const REACTIVE_ABILITY_MECHANICS = ['REVERSAL_DRAW'];
+function reactiveAbilityPlan(plan) {
+  return !!plan && (REACTIVE_ABILITY_MECHANICS.includes(plan.mechanic)
+    || plan.previousKnockout === true || !!plan.previousKnockoutType);
+}
+// The runtime's own gate for reactive abilities: one of the player's
+// Pokemon was knocked out during the opponent's previous turn. Pokemon
+// Checkup knockouts belong to neither player's turn and do not count.
+function reactiveConditionMet(g, own) {
+  if (!Array.isArray(g?.history) || !own?.id) return false;
+  const turn = (g.turnNumber || 0) - 1;
+  return g.history.some(e => e?.turnNumber === turn && e?.type === 'knockout'
+    && e?.details?.targetPlayerId === own.id && e?.details?.knockoutPhase !== 'pokemon_checkup');
+}
+// Fixed prize liability of benching a Pokemon with no job to do. It is
+// subtracted directly, not scaled by the public bench threat, so it
+// does not vanish in the opening while the threat sits at its floor.
+const JOBLESS_BENCH_LIABILITY = 24;
 function attackMissing(cost, units) {
   const typed = cost.filter(type => !colorless(type));
   const assigned = Array(units.length).fill(-1);
@@ -11322,6 +11390,19 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       const promotion = !own.bench.length || (canRetreat && (supportRole(active, runtime) || activeValue(active, own, opponent, strategy, runtime) < dv + power(card)));
       roleValue = Math.max(roleValue, promotion ? dv * 0.55 : 6);
     }
+    // The benching base value is earned only by a Pokemon with a job
+    // now: an evolution line to develop, a Bench ability that works
+    // now, a hand-entry trigger, the deck plan's attacker, or a
+    // disruption attack worth promoting. A reactive ability counts as
+    // a job only on the turn its condition (an own knockout during the
+    // opponent's last turn) actually holds. Without a job the base
+    // value is zero and the fixed prize liability applies instead,
+    // independent of the public bench threat, so a jobless body is not
+    // benched just because a slot is open.
+    const reactiveReady = role.reactive && reactiveConditionMet(g, own);
+    if (reactiveReady) roleValue = Math.max(roleValue, 30);
+    const hasJob = evolves > 0 || supportRole(card, runtime) || role.entry
+      || role.strongLine || (role.planAttacker && !role.reactive) || dv > 0 || reactiveReady;
     const lineValue = (evolves ? (deployed ? (evolutionInHand ? 14 : 4) : 18 + 14 * opening) : 0)
       + Math.min(18, power(card) * 0.12) + (deck === 'evolution' ? Math.min(28, evolves * 6) * opening : 0);
     const threat = benchThreat(opponent, runtime);
@@ -11330,8 +11411,9 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     const redundancy = deployed && !evolutionInHand && own.bench.length >= 2 ? (deployed >= 2 ? 30 : own.bench.length >= 3 ? 22 : 16) : 0;
     const develop=phase==='setup'&&own.deckCount>=10&&own.bench.length<4&&deployed<2&&
       (role.strongLine&&evolves||role.support||evolutionInHand)&&own.prizes>2&&opponent.prizes>2;
-    return (develop?24+redundancy*.75+space*.5:0)+(own.bench.length === 0 ? 95 : 8) + roleValue + lineValue + 10 * opening
+    return (hasJob&&develop?24+redundancy*.75+space*.5:0)+(hasJob ? (own.bench.length === 0 ? 95 : 8) + 10 * opening : 0) + roleValue + lineValue
       - exposure - entryHold - (roleValue >= 40 ? space * 0.4 : space) - redundancy
+      - (hasJob ? 0 : (prizes(card) - 1) * JOBLESS_BENCH_LIABILITY)
       - (own.bench.length ? 30 * finishing : 0);
   }
   if (action.type === 'attach_energy') {
