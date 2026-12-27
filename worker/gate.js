@@ -160,10 +160,10 @@ const keys=(o,names)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).
 const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
 const response=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
-function validateV1(o){
+function validateV1(o,allowEmpty=false){
  if(!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions'])||
     o.schema!==1||o.consent!==true||o.completed!==true||!id.test(o.matchId)||!/^([A-Z]\/){1,5}[A-Z]$/.test(o.regulation)||
-    !hex.test(o.engineVersion)||!hex.test(o.aiVersion)||!ENDINGS.has(o.ending)||!Array.isArray(o.decisions)||!o.decisions.length||o.decisions.length>300)return false;
+    !hex.test(o.engineVersion)||!hex.test(o.aiVersion)||!ENDINGS.has(o.ending)||!Array.isArray(o.decisions)||(!allowEmpty&&!o.decisions.length)||o.decisions.length>300)return false;
  return o.decisions.every(d=>keys(d,['phase','turn','ownPrizes','opponentPrizes','ownBench','opponentBench','legalTypes','chosenType','nextOwnPrizes','nextOpponentPrizes','resultWindow'])&&
    PHASES.has(d.phase)&&int(d.turn,500)&&int(d.ownPrizes,6)&&int(d.opponentPrizes,6)&&int(d.ownBench,8)&&int(d.opponentBench,8)&&
    Array.isArray(d.legalTypes)&&d.legalTypes.length>=1&&d.legalTypes.length<=17&&d.legalTypes.every(t=>ACTIONS.has(t))&&new Set(d.legalTypes).size===d.legalTypes.length&&
@@ -188,6 +188,21 @@ function validateOnline(o){
   if(!keys(d,['seq','actor','turn','chosenType','selection','before','after'])||!int(d.seq,o.totalActions)||d.seq<=seq||!['host','guest'].includes(d.actor)||!int(d.turn,500)||!ONLINE_ACTIONS.has(d.chosenType)||!onlineBoard(d.before)||!onlineBoard(d.after))return false;
   const s=d.selection;if(!Array.isArray(s)||s.length!==2||!onlinePrint(s[0])||!(s[1]===null||Array.isArray(s[1])&&s[1].length===2&&int(s[1][0],1)&&int(s[1][1],8)))return false;
   seq=d.seq;return true;
+ });
+}
+function validHumanPublic(h){
+ if(!keys(h,['totalActions','actions'])||!int(h.totalActions,200000)||!Array.isArray(h.actions)||h.actions.length>300||h.actions.length>h.totalActions)return false;
+ const types=new Set([...ONLINE_ACTIONS,'play_active_basic','switch','force_switch']);
+ const effects=new Set(['DAMAGE','HEAL','PLACE_DAMAGE_COUNTERS','MOVE_DAMAGE_COUNTERS','ATTACH_ENERGY','attach_energy','MOVE_ENERGY','SWITCH','FORCE_SWITCH','knockout','attach_tool','evolve','PREVENT_DAMAGE']);
+ const position=p=>Array.isArray(p)&&p.length===3&&int(p[0],1)&&int(p[1],8)&&onlinePrint(p[2]);
+ let seq=0;
+ return h.actions.every(a=>{
+  if(!keys(a,['seq','turn','type','card','move','targets','effectCount','effects'])||!int(a.seq,200000)||a.seq<=seq||!int(a.turn,500)||!types.has(a.type)||!onlinePrint(a.card)||
+   !(a.move===null||int(a.move,63)&&a.card>0&&['attack','attack_turn','effect_attack','use_ability'].includes(a.type))||
+   !Array.isArray(a.targets)||a.targets.length>18||!a.targets.every(position)||
+   !int(a.effectCount,200000)||!Array.isArray(a.effects)||a.effects.length>64||a.effects.length>a.effectCount||
+   !a.effects.every(e=>Array.isArray(e)&&e.length===5&&effects.has(e[0])&&(e[1]===null||position(e[1]))&&(e[2]===null||position(e[2]))&&(e[1]!==null||e[2]!==null)&&int(e[3],9999)&&onlinePrint(e[4])))return false;
+  seq=a.seq;return true;
  });
 }
 function validPriority(p,legal){
@@ -216,7 +231,8 @@ function validComparison(c,legal){
 function validate(o){
  if(o?.schema===3)return validateOnline(o);
  if(o?.schema===1)return validateV1(o);
- if(o?.schema!==2||!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions'])||!Array.isArray(o.decisions)||o.decisions.length>300)return false;
+ const human=Object.hasOwn(o||{},'humanPublic');
+ if(o?.schema!==2||!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions',...(human?['humanPublic']:[])])||!Array.isArray(o.decisions)||o.decisions.length>300||human&&!validHumanPublic(o.humanPublic))return false;
  const base=[];
  for(const x of o.decisions){
   if(!keys(x,['phase','turn','ownPrizes','opponentPrizes','ownBench','opponentBench','legalTypes','chosenType','nextOwnPrizes','nextOpponentPrizes','resultWindow','reasonCode','attachment',...(Object.hasOwn(x||{},'priority')?['priority']:[]),...(Object.hasOwn(x||{},'comparison')?['comparison']:[])])||!reasons.has(x.reasonCode))return false;
@@ -227,7 +243,8 @@ function validate(o){
   }
   const {reasonCode,attachment,comparison,priority,...d}=x;base.push(d);
  }
- return validateV1({...o,schema:1,decisions:base});
+ const {humanPublic,...legacy}=o;
+ return validateV1({...legacy,schema:1,decisions:base},!!humanPublic?.actions.length);
 }
 async function identity(req){
  const device=req.headers.get('X-Pokeca-Learning-Device')||'';

@@ -91,6 +91,103 @@ function priority(d,legalTypes,engine,order){
  const gap=r.gap?.length===2&&r.gap.every(n=>int(n,60))?r.gap:null;
  return [r.basis,legalTypes.includes(r.displaced)?r.displaced:null,gap,rankEvidence(d,engine,order)];
 }
+// Only completed, canonical research steps are used. Never serialize a raw
+// action, instance ID, observation, free-text label or private-zone snapshot.
+const humanKinds=new Set([...kinds,'attack','effect_attack','promote','switch_active','concede','play_active_basic','switch','force_switch']);
+const humanEffects=new Set(['DAMAGE','HEAL','PLACE_DAMAGE_COUNTERS','MOVE_DAMAGE_COUNTERS','ATTACH_ENERGY','attach_energy','MOVE_ENERGY','SWITCH','FORCE_SWITCH','knockout','attach_tool','evolve','PREVENT_DAMAGE']);
+const printId=c=>{const n=Number(c?.evolutionCards?.at(-1)?.validationReference?.officialCardId??c?.validationReference?.officialCardId??c?.officialCardId);return int(n,9999999)&&n>0?n:0;};
+const cardId=c=>c?.id??c?.cardId;
+function publicIndex(state){
+ const cards=new Map(),field=new Map();
+ const add=c=>{if(!c||!cardId(c))return;cards.set(cardId(c),c);for(const k of ['energyCards','tools','evolutionCards'])for(const child of c[k]||[])add(child);};
+ for(const [side,id] of ['you','ai'].entries()){
+  const p=state.players?.find(p=>p.id===id);if(!p)continue;
+  for(const c of p.discard||[])add(c);
+  for(const [pos,c] of [p.active,...(p.bench||[])].entries())if(c&&pos<=8){add(c);field.set(cardId(c),[side,pos,printId(c)]);}
+ }
+ add(state.stadium?.card??state.stadium);add(state.referenceStadiumPair);
+ return {cards,field};
+}
+export function extractHumanPublic(log){
+ if(!Array.isArray(log?.steps))return null;
+ const actions=[];let totalActions=0;
+ for(const step of log.steps){
+  if(step.playerId!=='you'||step.result?.ok!==true||step.legality!=='LEGAL')continue;
+  totalActions++;
+  if(!int(step.sequence,200000)||!step.sequence||!int(step.turnNumber,500)||!step.beforeState||!step.afterState)continue;
+  const a=step.action||{},type=humanKinds.has(a.type)?a.type:'other',before=publicIndex(step.beforeState),after=publicIndex(step.afterState);
+  const own=step.beforeState.players?.find(p=>p.id==='you');
+  const publicCard=id=>before.cards.get(id)||after.cards.get(id);
+  const pos=id=>before.field.get(id)||after.field.get(id)||null;
+  const isAttack=['attack','attack_turn','effect_attack'].includes(type);
+  const sourceId=a.cardId??a.sourceInstanceId??step.usedCard?.instanceId??(isAttack||type==='retreat'?cardId(own?.active):null);
+  // A private hand selection is never exported unless its instance is
+  // independently present in a public zone. Evolution uses its public stack.
+  const source=type==='use_stadium'?publicCard(sourceId)||step.beforeState.stadium?.card||step.beforeState.stadium:publicCard(sourceId);
+  const card=source&&type!=='other'?printId(source):0;
+  let move=null;
+  if(card&&isAttack){
+   const attackEvent=step.events?.find(e=>e.player==='you'&&e.type==='attack'&&!e.details?.privateTo&&!e.details?.redacted);
+   const index=(source.attacks||[]).findIndex(x=>(x.effectId??x.id)===attackEvent?.details?.effectId&&attackEvent?.details?.effectId!=null);
+   if(int(index,63))move=index;else if(int(a.attackIndex,63))move=a.attackIndex;
+  }
+  if(card&&type==='use_ability'){
+   const index=(source.abilities||[]).findIndex(x=>(x.effectId??x.id)===a.abilityId);
+   if(int(index,63))move=index;
+  }
+  const targets=[],addTarget=id=>{const t=pos(id);if(t&&!targets.some(x=>same(x,t)))targets.push(t);};
+  if(type!=='other'){
+   for(const id of [a.targetInstanceId,a.benchInstanceId,a.targetId,a.target,...(Array.isArray(a.targetIds)?a.targetIds:[])])addTarget(id);
+   if(type==='attach_energy')addTarget(cardId(a.target==='active'?own?.active:own?.bench?.[a.target]));
+   // Read only known public positioning selectors, never hidden search arrays.
+   for(const k of ['source','target','attachTo','bench','switchTo'])for(const id of Array.isArray(a.selections?.[k])?a.selections[k]:[])addTarget(id);
+   if(isAttack)addTarget(cardId(step.beforeState.players?.find(p=>p.id==='ai')?.active));
+  }
+  const effects=[];let effectCount=0;
+  for(const e of step.events||[]){
+   const d=e.details||{},kind=d.command||e.type;
+   if(e.player!=='you'||!humanEffects.has(kind)||d.privateTo||d.redacted||d.reference===true)continue;
+   const from=pos(d.sourceInstanceId),to=pos(d.targetInstanceId??d.activeInstanceId??(kind==='knockout'?d.cardId:null));
+   if(!from&&!to)continue;
+   const amount=d.prevented?0:d.counterCount??d.amount??0;
+   if(!int(amount,9999))continue;
+   const energy=kind==='ATTACH_ENERGY'||kind==='attach_energy'||kind==='MOVE_ENERGY'||kind==='attach_tool'?printId(publicCard(d.energyId??d.cardId)):0;
+   effectCount++;
+   if(effects.length<64)effects.push([kind,from,to,amount,energy]);
+  }
+  actions.push({seq:step.sequence,turn:step.turnNumber,type,card,move,targets:targets.slice(0,18),effectCount,effects});
+ }
+ return {totalActions,actions};
+}
+const bytes=o=>enc.encode(JSON.stringify(o)).length;
+function fitHuman(payload,full){
+ // Reserve up to half of the envelope for human actions when AI comparisons
+ // compete for space. Keep both ends of the match, not just opening turns.
+ const human={totalActions:full.totalActions,actions:[]};payload.humanPublic=human;
+ const available=full.actions;
+ const indices=Array.from({length:Math.min(300,available.length)},(_,i)=>i%2===0?Math.floor(i/2):available.length-1-Math.floor(i/2));
+ if(available.length<=300){
+  human.actions=available;
+  if(bytes(payload)<=32768)return;
+  human.actions=[];
+ }
+ while(available.length&&payload.decisions.length>1&&bytes(payload)>16384)payload.decisions.pop();
+ // First retain action identity and public targets. Only then fill the
+ // remaining bytes with effects, so an unusually complex turn cannot
+ // crowd out the other turns. Effect count explicitly marks partial rows.
+ for(const i of indices){
+  human.actions.push({...available[i],effects:[]});
+  if(bytes(payload)>26000&&human.actions.length>1){human.actions.pop();break;}
+ }
+ for(let j=0;j<human.actions.length;j++){
+  const entry=human.actions[j];
+  for(const effect of available[indices[j]].effects){
+   entry.effects.push(effect);
+   if(bytes(payload)>32768){entry.effects.pop();break;}
+  }
+ }
+ human.actions.sort((a,b)=>a.seq-b.seq);
+}
 export async function summarize(record,engine=globalThis.Pokeca){
  const decisions=[];
  for(const d of record.decisions){
@@ -120,8 +217,10 @@ export async function summarize(record,engine=globalThis.Pokeca){
    if(c?.paths){c.alternatives.splice(2);c.paths.splice(3);c.profiles?.splice(3);}
   }
  }
- while(decisions.length&&enc.encode(JSON.stringify(payload)).length>32768)decisions.pop();
- if(!decisions.length)throw Error('共有できる判断記録がありません');
+ while(decisions.length&&bytes(payload)>32768)decisions.pop();
+ if(record.humanPublic)fitHuman(payload,record.humanPublic);
+ while(decisions.length&&bytes(payload)>32768)decisions.pop();
+ if(!decisions.length&&!payload.humanPublic?.actions.length)throw Error('共有できる判断記録がありません');
  return payload;
 }
 export function openLearningStore(indexedDB){
@@ -196,11 +295,12 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   if(!t||!current||t.session!==session||current.matchId!==session||!result?.ok||action?.type!==t.entry.selected.type)return;
   t.entry.after=projectAfter(state);current.decisions.push(t.entry);current.rawBytes+=t.bytes;
  }
- async function finish(session,state){
-  if(!current||current.matchId!==session||state.status!=='finished'||finishing||!current.decisions.length)return;
+ async function finish(session,state,readResearch){
+  if(!current||current.matchId!==session||state.status!=='finished'||finishing)return;
   const record=current;current=null;tentative=null;record.finished=true;record.winner=state.winner??null;
   record.ending=state.history?.some(x=>x.type==='concede')?'concede':'finished';finishing=true;unsaved=record;
   try{
+   if(typeof readResearch==='function'){const log=readResearch();if(log?.matchId!==session)throw Error('対戦ログ不一致');record.humanPublic=extractHumanPublic(log);}
    // Commit before analysis. The archive remains queued on closure or
    // interruption, and a new game does not wait for a rollout.
    const review=record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&
