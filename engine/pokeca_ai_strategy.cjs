@@ -1170,7 +1170,10 @@ function exchangeWithPlan(g, actor, hit, move, runtime, budget) {
       DISRUPTION_BASE[own.active.attacks?.[move.attackIndex]?.plan?.mechanic])alignment=18;
     else if(line.status==='ready'&&speciesOf(own.active)!==line.main&&hit.damage<line.damage*.5)alignment=-14;
   }
-  return base+attackPlanBonus(g,actor,move,runtime)+lineWeight()*alignment;
+  // Avoid returning a useful supporter just to deal overkill; on tied
+  // outcomes prefer revealing less information and retaining more resources.
+  const payment=(hit?.handAfterAttack?.returnedIds?.length||0)*5+(hit?.revealCountUsed||0)*0.1;
+  return base+attackPlanBonus(g,actor,move,runtime)+lineWeight()*alignment-payment;
 }
 
 // Weakness/resistance on a card use the catalog shape
@@ -1350,7 +1353,12 @@ function afterDamage(g, actor, hit, promotes) {
   const target = knockedOut ? promotes : { ...defender.active, damage };
   return { ...g, players: g.players.map(side => {
     if (side.id === actor) {
-      const prepared=projectAttackEnergy(side,hit.energyAfterAttack);
+      let prepared=projectAttackEnergy(side,hit.energyAfterAttack);
+      const returned=hit.handAfterAttack?.returnedIds;
+      if(Array.isArray(returned)&&returned.length&&returned.every(ident=>prepared.hand.some(c=>id(c)===ident))){
+        const hand=prepared.hand.filter(c=>!returned.includes(id(c)));
+        prepared={...prepared,hand,handCount:hand.length,deckCount:prepared.deckCount+returned.length};
+      }
       return knockedOut?{...prepared,prizes:Math.max(0,side.prizes-(hit.prizes??prizes(defender.active)))}:prepared;
     }
     return { ...side, active: target, bench: knockedOut ? side.bench.filter(card => card !== target) : side.bench };

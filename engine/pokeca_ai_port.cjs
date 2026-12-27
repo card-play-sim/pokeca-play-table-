@@ -22,7 +22,7 @@ function teacherMenu(game,playerId){
 }
 function enumerate(game,playerId,{maxCandidates=2000},Adapter){
  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
- const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
+ const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set(),revealAlternatives=[];let truncated=false;
  if(!p)return {actions,complete:false,truncated:false,coverage:'implemented actions only'};
  // No actions may be proposed for a player whose turn has not started or a finished game.
  if(game.status!=='active'||(game.turnPlayer!==playerId&&game.pendingPrizeSelection?.playerId!==playerId&&game.pendingReferenceChoice?.playerId!==playerId))return {actions,complete:false,truncated:false,coverage:'implemented actions only',playerId};
@@ -98,6 +98,10 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
    // Enumerate visible single-energy moves instead of only the gateway's
    // default selection. Every choice still passes canonical Adapter.accepts.
    const plan=option.referenceEffect?.plan;
+   if(option.action.type==='attack_turn'&&['ATTACK_HAND_REVEAL_COUNT','ATTACK_NAMED_SUPPORTER_REVEAL_BONUS'].includes(plan?.mechanic)){
+    for(const candidate of require('./pokeca_reference_effect_runtime').handRevealAttackChoices(game,playerId,option.action))revealAlternatives.push([candidate,option.requests]);
+   }
+
    // END-MXO7: preserve each legal, visible single bench splash target.
    // The default completed action alone cannot express an alternative.
    if(option.action.type==='attack_turn'&&['ATTACK_SPLASH_DAMAGE','ACTIVE_AND_BENCH_DAMAGE'].includes(plan?.mechanic)&&option.requests?.length===1){
@@ -212,6 +216,7 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
    for(const candidate of candidates)add(candidate);
   }else add(option.action);
  }
+ for(const [candidate,requests] of revealAlternatives)add(candidate,requests);
  add({type:'end_turn'});
  // Manual draw is a practice control, not an AI strategy's free extra draw in a match.
  if(game.mode==='practice')add({type:'draw',count:1});
