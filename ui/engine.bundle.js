@@ -183,6 +183,39 @@ function attachmentScore(a,p,o){
  return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
+function strategyModule(){
+ // The bundle's module loader leaves an empty exports object cached when
+ // a load throws, so a returned module is only trusted when it actually
+ // carries the estimate functions.
+ for(const name of ['./pokeca_ai_strategy.cjs','./pokeca_ai_strategy']){
+  try{const m=require(name);
+   if(m&&typeof m.printedDamageEstimate==='function'&&typeof m.estimateDamageAgainst==='function')return m;
+  }catch(_){}
+ }
+ return null;
+}
+function referenceRuntimeOrNull(){try{return referenceRuntime();}catch(_){return null;}}
+// Shared printed-damage estimate, priced against the opposing Active with
+// the strategy module's weakness/resistance rules — the same exceptions
+// the engine preview applies (skip flags, Fairy Zone style grants,
+// temporary weakness changes, multiplier Abilities). Used whenever the
+// exact preview cannot price an attack; an estimate never proves a
+// knockout. Returns null only when the attack itself is unknown.
+function estimatePreview(g,p,o,a){
+ const attack=p.active.attacks?.[a.attackIndex],target=o.active;
+ if(!attack)return null;
+ let strategy=strategyModule();
+ if(!strategy)return null;
+ const estimate=strategy.printedDamageEstimate(attack);
+ if(estimate.kind==='none')return null;
+ let damage;
+ if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
+ else{
+  damage=strategy.estimateDamageAgainst(g,p.active,target,attack,estimate.damage,referenceRuntimeOrNull());
+  if(target.referenceDamageReduction?.turn===g.turnNumber)damage=Math.max(0,damage-target.referenceDamageReduction.amount);
+ }
+ return {damage,exact:estimate.kind==='fixed'&&!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate};
+}
 function preview(g,p,o,a,{evaluateKnockout=false}={}){
  const unknown={damage:null,ko:false,win:false};
  if(!p.active||!o?.active)return unknown;
@@ -190,21 +223,18 @@ function preview(g,p,o,a,{evaluateKnockout=false}={}){
  if(g.referenceEffectValidation){
   try{evaluated=referenceRuntime().previewAIAttack(g,p.id,a,{evaluateKnockout});({damage,exact}=evaluated);
   }catch(_){return unknown;}
- }else{
-  const attack=p.active.attacks?.[a.attackIndex],target=o.active;
-  if(!attack)return unknown;
-  // Symbol notations use the shared planning estimate; only a plain fixed
-  // print can be exact, so estimated damage never proves a knockout.
-  let estimate;try{estimate=(require('./pokeca_ai_strategy.cjs')).printedDamageEstimate(attack);}catch(_){try{estimate=require('./pokeca_ai_strategy').printedDamageEstimate(attack);}catch(__){return unknown;}}
-  if(estimate.kind==='none')return unknown;
-  damage=estimate.damage;
-  if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
-  else{
-   if(target.weakness?.types?.some(t=>p.active.types?.includes(t))&&target.weakness.value==='×2')damage*=2;
-   if(target.resistance?.types?.some(t=>p.active.types?.includes(t)))damage=Math.max(0,damage+(Number(String(target.resistance.value).replace('－','-'))||0));
-   if(target.referenceDamageReduction?.turn===g.turnNumber)damage=Math.max(0,damage-target.referenceDamageReduction.amount);
+  if(!Number.isFinite(damage)){
+   // The engine preview cannot price this attack (its damage depends on
+   // choices or chance the preview does not resolve). Price it with the
+   // shared estimate instead of letting it fall to a 1-damage swing in
+   // the ranking below; the estimate never proves a knockout.
+   const est=estimatePreview(g,p,o,a);
+   if(est){damage=est.damage;exact=false;}
   }
-  exact=estimate.kind==='fixed'&&!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate;
+ }else{
+  const est=estimatePreview(g,p,o,a);
+  if(!est)return unknown;
+  damage=est.damage;exact=est.exact;
  }
  const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;

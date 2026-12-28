@@ -12,9 +12,16 @@ function proValidateRoot(root,obs){
   if(!visible||visible.active?.id!==p.active?.id||JSON.stringify(visible.bench.map(c=>c.id))!==JSON.stringify(p.bench.map(c=>c.id)))throw Error('Private Pro root is stale');
  }
 }
+// Printed damage through the shared estimate, so variable prints ("70x",
+// "200+") count at their estimated value instead of the parseInt face
+// value. Falls back to the face value when the estimate is unavailable.
+function proDamage(E,attack){
+ try{const d=E.printedDamageEstimate(attack).damage;return Number.isFinite(d)?d:0;}
+ catch{return parseInt(attack?.damage,10)||0;}
+}
 // A single normal attachment and at most one evolution per line.
 // Bench damage is potential, not a prediction of a legal switch.
-function proThreat(p,cards){
+function proThreat(E,p,cards){
  let damage=0,evolution=false;
  const energy=cards.filter(c=>c.kind==='energy'&&!c.isSpecial);
  for(const mon of [p.active,...p.bench].filter(Boolean)){
@@ -32,7 +39,7 @@ function proThreat(p,cards){
    }
    const need=missing.length+Math.max(0,neutral-pool.length);
    if(need>1||need===1&&!energy.some(e=>!missing.length||missing[0]===e.energyType))continue;
-   damage=Math.max(damage,parseInt(attack.damage,10)||0);
+   damage=Math.max(damage,proDamage(E,attack));
   }
  }
  return {damage,evolution};
@@ -54,18 +61,15 @@ function proDisruption(E,card){
  return null;
 }
 // Damage reads in the private checks use the shared printed-damage
-// estimate, so scaled and text-only damage ("50x", blank) is judged the
-// same way the public strategy judges it, not by raw numeric parsing.
-function proAttackDamage(E,attack){
- try{const e=E?.printedDamageEstimate?.(attack);if(e&&Number.isFinite(e.damage))return e.damage;}catch{}
- return parseInt(attack?.damage,10)||0;
-}
+// estimate (proDamage above), so scaled and text-only damage ("50x",
+// blank) is judged the same way the public strategy judges it, not by
+// raw numeric parsing.
 // What a known set of cards (a hand, or a hypothetical redraw) lets a player
 // do next turn: attack damage and evolution reach from proThreat, plus the
 // reply classes printed damage cannot see — rebuilding (draw/search),
 // gust, switch, healing and a disruption of their own.
 function proProfile(E,p,set){
- const t=proThreat(p,set);
+ const t=proThreat(E,p,set);
  let rebuild=0,gust=false,switchOut=false,heal=0,disruption=false;
  for(const c of set){
   if(c?.kind!=='trainer')continue;
@@ -117,7 +121,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
  if(incumbent.type==='attach_energy'&&incumbent.target!=='active'){
   const top=me.deck[0],energy=me.hand[incumbent.cardIndex];
   if(!top?.evolvesFrom||energy?.isSpecial||energy?.kind!=='energy')return null;
-  const potential=(m,extra)=>proThreat({active:m,bench:[]},extra).damage;
+  const potential=(m,extra)=>proThreat(E,{active:m,bench:[]},extra).damage;
   const current=me.bench[incumbent.target];
   if(!current||potential(current,[...me.hand])>0||current.species===top.evolvesFrom)return null;
   for(const a of menu){
@@ -143,7 +147,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   const target=a=>opp.bench.find(m=>m.id===a.selections?.bench?.[0]);
   const base=target(incumbent);
   if(!base)return null;
-  const ready=m=>proThreat({active:m,bench:[]},next).damage;
+  const ready=m=>proThreat(E,{active:m,bench:[]},next).damage;
   const baseline=ready(base);
   for(const a of menu){
    if(expired())return null;
@@ -212,20 +216,20 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
  // resetting it; a target they can save is not a finishing target.
  if(incumbent.type==='attack_turn'&&me.active&&opp.active){
   const myAttack=(me.active.attacks||[])[incumbent.attackIndex];
-  const printed=myAttack?proAttackDamage(E,myAttack):0;
+  const printed=myAttack?proDamage(E,myAttack):0;
   const target=opp.active,remaining=target.hp-(target.damage||0);
   const myRemaining=me.active.hp-(me.active.damage||0);
   if(printed>0&&remaining>0&&myRemaining>0){
    const ko=printed>=remaining;
    const takesLast=ko&&me.prizes-(target.prizeCount||1)<=0;
    const counterKOsMe=nowProfile.damage>=myRemaining;
-   if(ko&&!takesLast&&counterKOsMe&&proThreat(opp,[]).damage<myRemaining){
+   if(ko&&!takesLast&&counterKOsMe&&proThreat(E,opp,[]).damage<myRemaining){
     const strip=disruptions.find(e=>e.after.damage<myRemaining);
     if(strip&&!expired())return decision(strip.action,'private_strip_reply');
    }
    if(!ko){
     const finisher=menu.find(a=>a.type==='attack_turn'&&a.attackIndex!==incumbent.attackIndex&&
-     proAttackDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining);
+     proDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining);
     if(finisher&&(me.prizes-(target.prizeCount||1)<=0||!counterKOsMe)&&!expired())
      return decision(finisher,'private_finish');
     const evoSave=next.some(c=>c.evolvesFrom&&c.evolvesFrom===(target.species||target.name)&&
@@ -263,7 +267,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   const myRemaining=me.active.hp-(me.active.damage||0);
   const counterKOsMe=myRemaining>0&&nowProfile.damage>=myRemaining;
   const finisher=menu.find(a=>a.type==='attack_turn'&&
-   proAttackDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining&&
+   proDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining&&
    (me.prizes-(opp.active.prizeCount||1)<=0||!counterKOsMe));
   if(finisher&&!expired())return decision(finisher,'private_finish');
  }
