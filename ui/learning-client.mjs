@@ -188,11 +188,175 @@ function fitHuman(payload,full){
  }
  human.actions.sort((a,b)=>a.seq-b.seq);
 }
+// Full-information record blocks (opening / ids / trace). Policy set by the
+// user on 2026-12-28: a learning record is only useful if every card is
+// visible in it, so the record keeps the start-of-match picture the AI
+// itself saw and computed (both decks, both prize sets, the prebattle
+// analysis) plus per-decision card identity and turn-boundary board
+// snapshots. Detectors run from records alone; nothing here is guessed or
+// reconstructed from names. Decision rows themselves stay sanitized.
+const SIDE_IDS=['you','ai'];
+const CLASS_CAT={parsed:0,conditional:1,unknown:2};
+const CLASS_CODES=new Set(['basic_pattern','composite_pattern','board_condition','unparsed_text','unconnected','unknown_pattern','unknown_composite','unregistered']);
+const DAMAGE_KIND={fixed:0,plus:1,minus:2,times:3,none:4,'null-fixed':5};
+// Resolve one kept decision to [chosen print, target [side,pos,print]|null,
+// full-information flag]. Instance IDs never leave; only print IDs do.
+function decisionIds(o,actor,a,reason){
+ const priv=[0,1,2].includes(reason?.priv)?reason.priv:0;
+ try{
+  const own=o.players.find(p=>p.id===actor),opp=o.players.find(p=>p.id!==actor);
+  if(!own||!opp||!a||typeof a!=='object')return [0,null,priv];
+  const field=new Map(),hand=new Map();
+  for(const p of o.players){
+   const side=SIDE_IDS.indexOf(p.id);if(side<0)continue;
+   const reg=(c,pos)=>{const id=c?.id??c?.cardId;if(id!=null&&!field.has(id))field.set(id,[side,pos,printId(c)]);};
+   if(p.active)reg(p.active,0);
+   (p.bench||[]).forEach((c,i)=>{if(c)reg(c,i+1);});
+  }
+  for(const c of own.hand||[]){const id=c?.id??c?.cardId;if(id!=null&&!hand.has(id))hand.set(id,c);}
+  const printOf=id=>{const c=hand.get(id);if(c)return printId(c);const f=field.get(id);return f?f[2]:0;};
+  let card=0;
+  if(Number.isInteger(a.cardIndex)&&own.hand?.[a.cardIndex])card=printId(own.hand[a.cardIndex]);
+  else if(a.cardId!=null)card=printOf(a.cardId);
+  else if(a.sourceInstanceId!=null)card=printOf(a.sourceInstanceId);
+  else if(a.type==='attack_turn'||a.type==='retreat')card=own.active?printId(own.active):0;
+  let target=null;
+  if(a.type==='attach_energy'){
+   if(a.target==='active'&&own.active)target=[SIDE_IDS.indexOf(own.id),0,printId(own.active)];
+   else if(Number.isInteger(a.target)&&own.bench?.[a.target])target=[SIDE_IDS.indexOf(own.id),a.target+1,printId(own.bench[a.target])];
+  }
+  else if(a.type==='attack_turn'){if(opp.active)target=[SIDE_IDS.indexOf(opp.id),0,printId(opp.active)];}
+  else if(a.type==='retreat')target=field.get(a.benchInstanceId)||null;
+  else if(a.targetInstanceId!=null)target=field.get(a.targetInstanceId)||null;
+  else if(Array.isArray(a.selections?.target)&&a.selections.target.length)target=field.get(a.selections.target[0])||null;
+  else if(a.targetId!=null)target=field.get(a.targetId)||null;
+  return [card,target,priv];
+ }catch{return [0,null,priv];}
+}
+function collectDeck(p){
+ const cards=[];
+ const add=c=>{if(!c||typeof c!=='object')return;cards.push(c);for(const k of ['energyCards','tools','evolutionCards'])for(const ch of c[k]||[])add(ch);};
+ for(const c of p.deck||[])cards.push(c);
+ for(const c of p.hand||[])cards.push(c);
+ for(const c of p.prizeCards||[])cards.push(c);
+ for(const c of p.discard||[])cards.push(c);
+ add(p.active);for(const c of p.bench||[])add(c);
+ return cards;
+}
+// The prebattle analysis for one deck, from the engine's own diagnostics
+// (previewDeck runs analyzeDeck over the catalog records for exactly these
+// prints). Effect classifications arrive name-labelled; they are zipped to
+// prints by replaying the analyzer's own row order and verifying every
+// label, and dropped entirely if the zip does not line up exactly.
+function openingAnalysis(cards,profile,engine){
+ if(!engine?.previewDeck||!engine?.getReferenceEffectRecord||!engine?.printedDamageEstimate)return null;
+ const groups=new Map();
+ for(const c of cards){const id=printId(c);const g=groups.get(id)||{rep:c,count:0};g.count++;groups.set(id,g);}
+ const entries=[];
+ for(const [id,g] of groups){
+  let rec=null;try{rec=engine.getReferenceEffectRecord(g.rep);}catch{rec=null;}
+  if(!rec?.deckName||!rec?.category)return null;
+  entries.push({name:rec.deckName,category:rec.category,count:g.count,referenceOfficialCardId:String(id)});
+ }
+ let a=null;try{a=engine.previewDeck(entries);}catch{a=null;}
+ if(!a||!Array.isArray(a.effectAnalysis)||!Array.isArray(a.roles)||!Array.isArray(a.routes))return null;
+ const axes=[Number(a.primary?.print)||0,Number(a.second?.print)||0];
+ const routes=[];
+ for(const r of a.routes.slice(0,24)){
+  const g=groups.get(Number(r.print));if(!g)continue;
+  const mi=(g.rep.attacks||[]).findIndex(x=>x.name===r.move);
+  const est=mi>=0?engine.printedDamageEstimate(g.rep.attacks[mi]):null;
+  routes.push([Number(r.print),Math.max(0,mi),[...(r.cost||[])].slice(0,5).map(x=>String(x)),int(r.damage,9999)?r.damage:0,est&&Object.hasOwn(DAMAGE_KIND,est.kind)?DAMAGE_KIND[est.kind]:4]);
+ }
+ let effects=null;
+ const sorted=[...groups.entries()].sort((x,y)=>String(x[0]).localeCompare(String(y[0])));
+ if(sorted.length===a.roles.length){
+  let at=0,ok=true;const out=[];
+  for(let i=0;i<sorted.length&&ok;i++){
+   const [id,g]=sorted[i],name=g.rep.species||g.rep.name;
+   if(a.roles[i].name!==name){ok=false;break;}
+   const n=g.rep.kind==='pokemon'?(g.rep.abilities?.length||0)+(g.rep.attacks?.length||0):1;
+   let cat=0;const codes=[],labels=[];
+   for(let j=0;j<n;j++){
+    const e=a.effectAnalysis[at++];
+    if(!e||!(e.label===name||String(e.label).startsWith(name+'・'))){ok=false;break;}
+    cat=Math.max(cat,CLASS_CAT[e.category]??2);
+    if(CLASS_CODES.has(e.code)&&!codes.includes(e.code)&&codes.length<4)codes.push(e.code);
+    for(const c of e.commands||[])if(typeof c==='string'&&c.length<=40&&!labels.includes(c)&&labels.length<8)labels.push(c);
+   }
+   if(ok)out.push([id,cat,codes,labels]);
+  }
+  if(ok&&at===a.effectAnalysis.length)effects=out;
+ }
+ const noAttack=Array.isArray(profile?.prebattle?.noAttack)?[...new Set(profile.prebattle.noAttack.map(Number).filter(n=>int(n,9999999)&&n>0))].slice(0,60):[];
+ return {axes,noAttack,effects,routes};
+}
+function buildOpening(log,engine){
+ const s0=log?.steps?.[0]?.beforeState;
+ if(!s0||!Array.isArray(s0.players))return null;
+ const players=SIDE_IDS.map(id=>s0.players.find(p=>p.id===id));
+ if(players.some(p=>!p))return null;
+ const decks=[],prizes=[],hands=[],analysis=[];
+ for(const p of players){
+  const cards=collectDeck(p);
+  if(cards.length!==60||cards.some(c=>!printId(c)))return null;
+  const counts=new Map();
+  for(const c of cards)counts.set(printId(c),(counts.get(printId(c))||0)+1);
+  decks.push([...counts.entries()].sort((a,b)=>a[0]-b[0]));
+  if(!Array.isArray(p.prizeCards)||p.prizeCards.length!==6||p.prizeCards.some(c=>!printId(c)))return null;
+  // Build these arrays element by element: a .map() over a game-state
+  // array would hand back an array from the state's own realm, which the
+  // record tooling does not treat as identical to a plain array.
+  const pz=[],hn=[];
+  for(const c of p.prizeCards)pz.push(printId(c));
+  for(const c of p.hand||[])hn.push(printId(c));
+  prizes.push(pz);
+  hands.push(hn);
+  analysis.push(openingAnalysis(cards,p.strategyDeckProfile,engine));
+ }
+ return {decks,prizes,hands,analysis};
+}
+function boardSide(p){
+ const mon=c=>c?[printId(c),Math.min(99,(c.energyCards||[]).length),Math.min(999,Math.max(0,Math.round((c.damage||0)/10))),(c.tools||[]).length?printId(c.tools[0]):0]:null;
+ const prizes=p.prizeCount??p.prizes;
+ return [int(prizes,6)?prizes:0,mon(p.active),...(p.bench||[]).slice(0,5).map(mon)];
+}
+function boardSnapshot(state,turn,turnSide){
+ if(!state||!Array.isArray(state.players))return null;
+ const players=SIDE_IDS.map(id=>state.players.find(p=>p.id===id));
+ if(players.some(p=>!p))return null;
+ return [turn,turnSide,boardSide(players[0]),boardSide(players[1])];
+}
+function buildTrace(log){
+ const steps=Array.isArray(log?.steps)?log.steps:[];
+ const out=[];let key=null;
+ for(const s of steps){
+  const k=s.turnNumber+':'+s.playerId;
+  if(k!==key){key=k;const snap=boardSnapshot(s.beforeState,s.turnNumber,SIDE_IDS.indexOf(s.playerId));if(snap)out.push(snap);}
+ }
+ const last=steps.at(-1);
+ if(last){const snap=boardSnapshot(last.afterState,last.turnNumber,SIDE_IDS.indexOf(last.playerId));if(snap&&JSON.stringify(snap)!==JSON.stringify(out.at(-1)))out.push(snap);}
+ if(out.length>96)return out.filter((_,i)=>i%2===0||i===out.length-1).slice(0,96);
+ return out.length?out:null;
+}
+// Built once at finish() from the research log and attached to the raw
+// record, so the archive and the continuation worker reproduce the same
+// payload. Any failure leaves the record in its previous shape.
+function buildFullInfo(log,engine){
+ try{
+  const opening=buildOpening(log,engine),trace=buildTrace(log);
+  if(!opening&&!trace)return null;
+  return {opening,trace};
+ }catch{return null;}
+}
 export async function summarize(record,engine=globalThis.Pokeca){
- const decisions=[];
+ const decisions=[],idRows=[];
  for(const d of record.decisions){
   const o=d.observation,actor=d.actor,own=o.players.find(p=>p.id===actor),other=o.players.find(p=>p.id!==actor);
-  // Only sanitized observations, in both modes; neither opponent hand/deck/prizes nor RNG may leave.
+  // Decision rows use sanitized observations only, in both modes; neither
+  // opponent hand/deck/prizes nor RNG may leave through a decision row.
+  // The separate opening/trace blocks carry the full start-of-match
+  // picture under the 2026-12-28 policy (see buildFullInfo).
   if(!own||!other||other.hand?.length||other.deck?.length||other.prizeCards?.length||other.strategyDeckProfile||Object.hasOwn(o,'referenceRngState'))continue;
   const legalTypes=[...new Set(d.legal.map(kind))].sort(),chosenType=kind(d.selected),after=d.after?.players;
   if(!legalTypes.includes(chosenType)||!after)continue;
@@ -207,19 +371,34 @@ export async function summarize(record,engine=globalThis.Pokeca){
   const basis=pro?priority(d,legalTypes,engine,order):null;
   const comparison=pro?comparePublicMoves(d,engine,order.second):null;
   decisions.push({...base,...(basis?{priority:basis}:{}),...(comparison?{comparison}:{}),reasonCode:reasons.has(reason)?reason:'unknown',attachment:selected?{chosen:selected,alternatives}:null});
+  idRows.push(decisionIds(o,actor,d.selected,d.reason));
   if(decisions.length>=300)break;
  }
  const payload={schema:2,consent:true,completed:true,matchId:await sha('learning:'+record.matchId+':'+record.engineVersion),regulation:record.regulation,engineVersion:record.engineVersion,aiVersion:await sha(record.aiVersion),ending:record.ending==='concede'?'concession':record.winner==='ai'?'win':record.winner==='you'?'loss':record.winner==null?'draw':'unknown',decisions};
+ if(decisions.length)payload.ids={card:idRows.map(r=>r[0]),target:idRows.map(r=>r[1]),priv:idRows.map(r=>r[2])};
+ if(record.fullInfo?.opening)payload.opening=record.fullInfo.opening;
+ if(record.fullInfo?.trace)payload.trace=record.fullInfo.trace;
+ // Oversize reduction order: comparison detail first (detectors never use
+ // it), then trace thinning (AI-turn starts only, then every other
+ // snapshot), then the opening hands. The rest of opening and all of ids
+ // are never dropped: they are the highest detection value per byte.
  // Preserve late-game decisions ahead of lower-priority branches.
- if(enc.encode(JSON.stringify(payload)).length>32768){
+ if(bytes(payload)>32768){
   for(const d of decisions){
    const c=d.comparison;
    if(c?.paths){c.alternatives.splice(2);c.paths.splice(3);c.profiles?.splice(3);}
   }
  }
+ if(bytes(payload)>32768&&payload.trace){payload.trace=payload.trace.filter(s=>s[1]===1);if(!payload.trace.length)delete payload.trace;}
+ if(bytes(payload)>32768&&payload.trace){payload.trace=payload.trace.filter((_,i,arr)=>i%2===0||i===arr.length-1);if(!payload.trace.length)delete payload.trace;}
+ if(bytes(payload)>32768&&payload.opening?.hands)delete payload.opening.hands;
  while(decisions.length&&bytes(payload)>32768)decisions.pop();
  if(record.humanPublic)fitHuman(payload,record.humanPublic);
  while(decisions.length&&bytes(payload)>32768)decisions.pop();
+ if(payload.ids){
+  if(!decisions.length)delete payload.ids;
+  else for(const k of ['card','target','priv'])payload.ids[k].length=decisions.length;
+ }
  if(!decisions.length&&!payload.humanPublic?.actions.length)throw Error('共有できる判断記録がありません');
  return payload;
 }
@@ -300,7 +479,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   const record=current;current=null;tentative=null;record.finished=true;record.winner=state.winner??null;
   record.ending=state.history?.some(x=>x.type==='concede')?'concede':'finished';finishing=true;unsaved=record;
   try{
-   if(typeof readResearch==='function'){const log=readResearch();if(log?.matchId!==session)throw Error('対戦ログ不一致');record.humanPublic=extractHumanPublic(log);}
+   if(typeof readResearch==='function'){const log=readResearch();if(log?.matchId!==session)throw Error('対戦ログ不一致');record.humanPublic=extractHumanPublic(log);record.fullInfo=buildFullInfo(log,globalThis.Pokeca);}
    // Commit before analysis. The archive remains queued on closure or
    // interruption, and a new game does not wait for a rollout.
    const review=record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&
