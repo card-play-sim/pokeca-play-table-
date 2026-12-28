@@ -149,7 +149,7 @@ window.PokecaMobileBuild='267';
       }
     }
     const windowBudget=teacher?.windowFor(observation,candidates,config.thinkMs,menuMs,last?.comparisonTurn)||
-      {ms:Math.min(950,Math.max(0,10000-config.thinkMs))};
+      {ms:Math.min(950,Math.max(0,20000-config.thinkMs))};
     let deadline=started+windowBudget.ms;
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     let receipt={reason:'safe_legal_action',transitions:0,depth:0,privateEvaluated:false};

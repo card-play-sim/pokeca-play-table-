@@ -297,7 +297,7 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
    throw Error('Invalid AI Pro observation');
   }
   proValidateRoot(privateRoot,observation);
-  if(!Number.isSafeInteger(requestId)||requestId<1||!Number.isFinite(budgetMs)||budgetMs<=0||budgetMs>3800)throw Error('Invalid AI Pro request');
+  if(!Number.isSafeInteger(requestId)||requestId<1||!Number.isFinite(budgetMs)||budgetMs<=0||budgetMs>15000)throw Error('Invalid AI Pro request');
   const deadline=performance.now()+budgetMs;
   if(!loadedBuild){
    importScripts('./engine.bundle.js?build='+build);
