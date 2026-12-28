@@ -123,15 +123,38 @@ function proPlan(E,card){
  try{return E.getReferenceEffectRecord(card)?.mainPlan||null;}catch{return null;}
 }
 // Hand-reset disruption, described by who resets and how the new hand is
-// formed. A bottom return keeps the current deck order, so the redraw is
-// exactly the known top cards. A full shuffle redraws from the known pool.
+// formed. The shape is derived from the effect plan's commands and the
+// printed text structure — never from card or mechanic names — so any
+// print with the same wording shape is judged the same way (the public
+// strategy derives the identical shape as handResetProfile). A bottom
+// return keeps the current deck order, so the redraw is exactly the
+// known top cards. A full shuffle redraws from the known pool. A reset
+// of only my own hand is a rebuild tool, not disruption, and is null
+// here.
 function proDisruption(E,card){
- const plan=proPlan(E,card);
+ let rec=null;
+ try{rec=E.getReferenceEffectRecord(card);}catch{return null;}
+ const plan=rec?.mainPlan;
  if(!plan)return null;
- if(plan.mechanic==='RED_CARD')return {scope:'opponent',model:'bottom',drawOpp:3,drawMe:0};
- if(plan.mechanic==='JUDGE')return {scope:'both',model:'shuffle',drawOpp:4,drawMe:4};
- if(plan.mechanic==='UNFAIR')return {scope:'both',model:'shuffle',drawOpp:2,drawMe:5};
- return null;
+ if(plan.handReset)return plan.handReset.scope==='own'?null:plan.handReset;
+ const cmds=plan.commands||[];
+ if(!cmds.includes('RETURN_TO_DECK')||!cmds.includes('DRAW'))return null;
+ const t=String(rec.text||'').replace(/\s+/g,'');
+ let scope=null;
+ if(/おたがいのプレイヤーは、それぞれ手札をすべて/.test(t))scope='both';
+ else if(/相手は[^。]*手札をすべて[^。]*もど/.test(t))scope='opponent';
+ else if(/自分の手札をすべて[^。]*もど/.test(t))scope='own';
+ if(!scope||scope==='own')return null;
+ let drawMe=0,drawOpp=0;
+ const pair=/自分は(\d+)枚、相手は(\d+)枚/.exec(t);
+ const each=/それぞれ山札を(\d+)枚引く/.exec(t);
+ const oppDraw=/相手は山札を(\d+)枚引く/.exec(t);
+ if(pair){drawMe=+pair[1];drawOpp=+pair[2];}
+ else if(each){drawMe=drawOpp=+each[1];}
+ else if(oppDraw){drawOpp=+oppDraw[1];}
+ if(!(drawOpp>0))return null;
+ const model=/山札の下にもど/.test(t)?'bottom':cmds.includes('SHUFFLE_DECK')?'shuffle':'bottom';
+ return {scope,model,drawOpp,drawMe};
 }
 // Damage reads in the private checks use the shared printed-damage
 // estimate (proDamage above), so scaled and text-only damage ("50x",
@@ -213,7 +236,9 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   if(card)return E.getReferenceEffectRecord(card)?.mainPlan?.mechanic;
  };
  const kind=reset(incumbent);
- if(!ending&&!['RED_CARD','JUDGE','UNFAIR','BOSS'].includes(kind))return null;
+ const incumbentCard=me.hand.find(c=>c.id===incumbent.cardId);
+ const incumbentReset=incumbentCard?proDisruption(E,incumbentCard):null;
+ if(!ending&&kind!=='BOSS'&&!incumbentReset)return null;
  const next=opp.hand.concat(opp.deck.slice(0,1));
  if(kind==='BOSS'){
   // Break ties between equally valuable, equally damaged gust targets.

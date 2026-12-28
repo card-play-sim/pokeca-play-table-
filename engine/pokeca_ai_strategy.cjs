@@ -1320,6 +1320,42 @@ function disruptionValue(card, own, opponent, strategy, runtime) {
   const handFactor = Math.max(0.55, Math.min(1.15, oppHand / 5));
   return base * (0.5 + 0.75 * setup) * handFactor;
 }
+// The shape of a hand-reset effect: who gives up their hand
+// ('opponent', 'both' or 'own'), how the new hand is formed ('shuffle'
+// back into the deck, or 'bottom' return under it) and how many cards
+// each side draws afterwards. Derived from the effect plan's commands
+// and the printed text structure — never from card or mechanic names —
+// so any print with the same wording shape is judged the same way.
+// The Pro worker's private checks derive the same shape from the same
+// inputs (proDisruption in the worker template mirrors this). A reset
+// of only the player's own hand is a rebuild, not disruption. When the
+// catalog ever carries the shape structurally (plan.handReset), that
+// form wins over the text derivation.
+function handResetProfile(plan, text) {
+  if (!plan) return null;
+  if (plan.handReset && typeof plan.handReset === 'object') return plan.handReset;
+  const commands = plan.commands || [];
+  if (!commands.includes('RETURN_TO_DECK') || !commands.includes('DRAW')) return null;
+  const t = String(text || '').replace(/\s+/g, '');
+  let scope = null;
+  if (/おたがいのプレイヤーは、それぞれ手札をすべて/.test(t)) scope = 'both';
+  else if (/相手は[^。]*手札をすべて[^。]*もど/.test(t)) scope = 'opponent';
+  else if (/自分の手札をすべて[^。]*もど/.test(t)) scope = 'own';
+  if (!scope) return null;
+  let drawMe = 0, drawOpp = 0;
+  const pair = /自分は(\d+)枚、相手は(\d+)枚/.exec(t);
+  const each = /それぞれ山札を(\d+)枚引く/.exec(t);
+  const oppDraw = /相手は山札を(\d+)枚引く/.exec(t);
+  const plain = /山札を(\d+)枚引く/.exec(t);
+  if (pair) { drawMe = Number(pair[1]); drawOpp = Number(pair[2]); }
+  else if (each) { drawMe = drawOpp = Number(each[1]); }
+  else if (oppDraw) { drawOpp = Number(oppDraw[1]); }
+  else if (plain && scope === 'own') { drawMe = Number(plain[1]); }
+  if (scope !== 'own' && !(drawOpp > 0)) return null;
+  const model = /山札の下にもど/.test(t) ? 'bottom' :
+    commands.includes('SHUFFLE_DECK') ? 'shuffle' : 'bottom';
+  return { scope, model, drawOpp, drawMe };
+}
 // A bench-support role functions from the Bench (counter moving, recurring
 // draw, bench protection), so it is worth less in the Active spot than a
 // Pokemon whose attacks or disruption need the Active spot.
@@ -2464,7 +2500,38 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
   const pressure = commands.some(c => ['MOVE_DAMAGE_COUNTERS', 'PLACE_DAMAGE_COUNTERS', 'SWITCH'].includes(c)) ?
     behind ? 26 : 10+16*finishing : 0;
   const healing = commands.includes('HEAL_DAMAGE') ? Math.min(26, (own.active.damage || 0) * 0.3) : 0;
-  const disruption = behind && commands.includes('RETURN_TO_DECK') && opponent.handCount >= 4 ? 20*finishing : 0;
+  // Hand-reset disruption is priced from what the reset actually
+  // does, not from a fixed condition: the opponent's hand — its public
+  // size, discounted by the redraw the card deals (a bottom return
+  // buries the hand, a shuffle can deal part of it back) and by the
+  // draw/search supporters already spent into the public discard,
+  // which a fresh hand cannot redraw — minus, for a reset that also
+  // resets my own hand, the cards of mine it gives up beyond my own
+  // redraw. A reset of only my own hand is a rebuild and earns no
+  // disruption value here; its draw is priced by the draw term above.
+  let disruption = 0;
+  {
+    const played = own.hand.find(c => id(c) === action.cardId);
+    const reset = handResetProfile(plan, runtime.record?.(played)?.text || played?.text);
+    if (reset && reset.scope !== 'own') {
+      const oppHand = Number.isInteger(opponent.handCount) ? opponent.handCount :
+        (opponent.hand?.length ?? 0);
+      const drawn = Math.min(reset.drawOpp, opponent.deckCount ?? reset.drawOpp);
+      const redrawQuality = reset.model === 'bottom' ? 0.55 : 0.7;
+      let value = Math.max(0, oppHand * 0.9 - drawn * redrawQuality) * 4.5;
+      if (value > 0) {
+        const spentRebuild = (opponent.discard || []).filter(c => {
+          const cs = runtime.record?.(c)?.mainPlan?.commands || [];
+          return cs.includes('DRAW') || cs.includes('SEARCH_DECK');
+        }).length;
+        value += Math.min(6, spentRebuild * 2);
+        if (behind) value *= 1.25;
+      }
+      if (reset.scope === 'both')
+        value -= Math.max(0, hand - reset.drawMe) * 3.5;
+      disruption = value;
+    }
+  }
   // A gust is worth what it removes. The target's Prizes are priced by
   // the followup attack, so this term prices the target's future: the
   // grown threat, invested Energy and engine Ability that leave the
@@ -6133,6 +6200,6 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  };
 }
 
-module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, handResetProfile, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
 
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, chooseCounterAllocation };

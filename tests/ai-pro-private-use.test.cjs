@@ -8,10 +8,17 @@ const fs = require('node:fs'), assert = require('node:assert/strict');
 const code = fs.readFileSync('ui/teacher-pro-worker.js', 'utf8');
 const choose = Function('self', code + ';return proPrivateChoice;')({});
 
-const T = (id, rec) => ({ id, kind: 'trainer', rec });
-const RED = T('red', { mechanic: 'RED_CARD', commands: ['RETURN_TO_DECK', 'DRAW'] });
-const JUDGE = T('judge', { mechanic: 'JUDGE', commands: ['RETURN_TO_DECK', 'SHUFFLE_DECK', 'DRAW'] });
-const UNFAIR = T('unfair', { mechanic: 'UNFAIR', commands: ['RETURN_TO_DECK', 'SHUFFLE_DECK', 'DRAW'] });
+const T = (id, rec, text) => ({ id, kind: 'trainer', rec, text });
+// The reset fixtures carry the prints' real main text: since the H12
+// fix, the Pro worker derives the reset shape (scope, shuffle/bottom,
+// draw counts) from the plan commands and the printed wording instead
+// of a mechanic table, so a fixture without text is not a reset at all.
+const RED = T('red', { mechanic: 'RED_CARD', commands: ['RETURN_TO_DECK', 'DRAW'] },
+  'このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く。');
+const JUDGE = T('judge', { mechanic: 'JUDGE', commands: ['RETURN_TO_DECK', 'SHUFFLE_DECK', 'DRAW'] },
+  'おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、それぞれ山札を4枚引く。サポートは、自分の番に1枚しか使えない。');
+const UNFAIR = T('unfair', { mechanic: 'UNFAIR', commands: ['RETURN_TO_DECK', 'SHUFFLE_DECK', 'DRAW'] },
+  'このカードは、前の相手の番に、自分のポケモンがきぜつしていなければ使えない。おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分は5枚、相手は2枚、山札を引く。');
 const HEAL = T('heal', { mechanic: 'HEAL_DAMAGE', commands: ['HEAL_DAMAGE'], amount: 120 });
 const BOSS = T('boss', { mechanic: 'BOSS', commands: ['SWITCH_OPPONENT'] });
 const DRAWSUP = T('drawsup', { mechanic: 'DRAW', commands: ['DRAW'] });
@@ -22,7 +29,7 @@ const ENERGY = { id: 'we', kind: 'energy', energyType: '水' };
 // the real estimator's value for the production scaled attack), "N+"
 // adds the plan bonus. Verified against the real bundle separately.
 const E = {
-  getReferenceEffectRecord: c => (c && c.rec ? { mainPlan: c.rec } : null),
+  getReferenceEffectRecord: c => (c && c.rec ? { mainPlan: c.rec, text: c.text } : null),
   printedDamageEstimate: a => {
     if (!a) return { damage: 0 };
     if (Number.isFinite(a.damage)) return { damage: a.damage };
