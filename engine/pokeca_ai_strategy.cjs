@@ -4281,9 +4281,12 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
 // opponents is progress toward their knockout, discounted by what ready
 // counter-transfer holders on the opponent's side can move back onto
 // our field on their next turn (the family's per-use amount times the
-// holders that survive the attack). A variant whose previewed knockout
-// count disagrees with the public arithmetic (guards, recoil, other
-// unmodelled effects) is not trusted.
+// holders that survive the attack). A survivor newly left within one
+// hit of an attack the player can use next turn also earns a setup
+// bonus (a fraction of its prize value, capped at one prize overall):
+// bringing two targets into range at once can beat overkilling one.
+// A variant whose previewed knockout count disagrees with the public
+// arithmetic (guards, recoil, other unmodelled effects) is not trusted.
 function chooseCounterAllocation(input,normal,runtime,expired){
  const g=input.observation,actor=g?.turnPlayer;
  if(expired()||normal?.type!=='attack_turn'||!normal.selections?.allocation||
@@ -4308,9 +4311,16 @@ function chooseCounterAllocation(input,normal,runtime,expired){
  // Returned counters land where they hurt us most: value one counter on
  // our most exposed Pokemon (prize value times its share of remaining HP).
  const ownCounterValue=Math.max(0,...field(own).map(c=>100*prizes(c)*10/Math.max(1,hp(c))));
+ // Damage values of the player's own attacks: a surviving opponent at
+ // or below one of them is one hit from a knockout next turn.
+ const ownDamage=new Set();
+ for(const c of field(own))for(const atk of runtime.record(c)?.attacks||[]){
+  const d=printedDamageEstimate(atk)?.damage;
+  if(Number.isFinite(d)&&d>0)ownDamage.add(d);
+ }
  const ordered=[normal,...variants.filter(a=>a!==normal)];
  let best=normal,bestScore=-Infinity;
- for(const variant of ordered.slice(0,16)){
+ for(const variant of ordered.slice(0,32)){
   if(expired())return normal;
   const term=runtime.previewAITerminal(g,actor,variant);
   if(!term||term.outcome==='loss'||term.outcome==='draw')continue;
@@ -4318,7 +4328,7 @@ function chooseCounterAllocation(input,normal,runtime,expired){
   const hit=runtime.previewAIAttack(g,actor,variant,{evaluateKnockout:true});
   if(!hit?.exact)continue;
   const activeDown=hit.damage>=hp(enemy.active)?1:0;
-  let counterDown=0,score=100*(term.taken||0);
+  let counterDown=0,score=100*(term.taken||0),setup=0;
   const placed=[],down=new Set(activeDown?[id(enemy.active)]:[]);
   for(const [targetId,count] of Object.entries(variant.selections.allocation)){
    if(!Number.isInteger(count)||count<=0)continue;
@@ -4328,7 +4338,10 @@ function chooseCounterAllocation(input,normal,runtime,expired){
    const per=100*prizes(before)*10/Math.max(1,hp(before));
    for(let k=0;k<count;k++)placed.push(per);
    score+=per*count;
+   const after=hp(before)-count*10;
+   if(after>0&&[...ownDamage].some(d=>after<=d&&hp(before)>d))setup+=30*prizes(before);
   }
+  score+=Math.min(100,setup);
   if(term.knockouts!==activeDown+counterDown)continue;
   if(holders.size&&placed.length){
    const alive=[...holders].filter(h=>!down.has(h)).length;
@@ -5215,14 +5228,17 @@ function raceValue(v){
 
 // One comparison window per turn, including aborted searches. Wait until
 // an attack or a development decision is available. Reserve 5s for later moves.
+// Per the owner's 2026-12-28 specification the Pro may think 15-20s per turn:
+// the cumulative turn frame is 20s and the window may use up to 14s of it, so
+// a window turn totals roughly 15-20s including the probe and later moves.
 chooseTeacherProCandidate.windowFor=function(g,actions,spent,menuMs,last){
-  const remaining=Math.max(0,10000-spent);
+  const remaining=Math.max(0,20000-spent);
   const eligible=g.referenceEffectValidation&&!g.pendingPrizeSelection&&!g.pendingReferenceChoice&&
     last!==g.turnNumber&&actions.length>1&&menuMs<=600&&
     actions.some(a=>['attack_turn','attach_energy','evolve'].includes(a.type));
-  const cap=Math.min(3300,4100-menuMs,remaining-5000);
+  const cap=Math.min(14000,14800-menuMs,remaining-5000);
   const compare=!!eligible&&cap>=1800;
-  return {compare,ms:Math.max(0,Math.min(remaining,4100-menuMs,compare?cap:950))};
+  return {compare,ms:Math.max(0,Math.min(remaining,14800-menuMs,compare?cap:950))};
 };
 
 // Stable public board instance tag for diagnostics, without logging raw IDs.
