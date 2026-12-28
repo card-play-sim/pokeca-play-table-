@@ -11157,6 +11157,173 @@ function attackReward(hit, target, remainingPrizes) {
 // from the printed plan and text, never from a card name.
 const LOCK_ATTACK_VALUE = { ITEM_LOCK: 68, ATTACK_SUPPORTER_LOCK: 52, ATTACK_HAND_ACTION_LOCK: 44,
   ATTACK_LOCK_UNTIL_SWITCH: 36, RETREAT_LOCK_ATTACK: 30 };
+// Non-damage effects beyond locks and Bench counters (base audit H8):
+// healing, hand redraws, status conditions, removing the Defending
+// Pokemon's Energy, returning the attacker's own Energy to hand and
+// putting a Basic from the discard onto the Bench used to price at
+// exactly 0 here, so a 0-damage effect attack lost to any damaging
+// swing and even to ending the turn. Each family is now priced from
+// the plan's commands/amounts and the live board, on deliberately
+// conservative, measurable grounds:
+//   - one net card drawn ≈ 8 (a full draw supporter is priced ~40 by
+//     the search ranks; an attack rider is worth less per card);
+//   - healed HP is worth 0.3 per point (below the 0.45 exact-damage
+//     rate: healing takes no Prize), plus half the usual Knock Out
+//     value when the heal measurably moves a Pokemon out of the
+//     opponent's best payable hit;
+//   - a status is worth a fraction of the attack it denies: paralysis
+//     denies the whole next attack (and retreat), confusion denies it
+//     about half the time in expectation and adds self-damage, poison
+//     and burn tick for a fixed amount per checkup;
+//   - Energy removal is worth the payable damage it actually delays,
+//     discounted because the opponent re-attaches next turn;
+//   - a Basic put onto the Bench from the discard is a body and an
+//     evolution line restarted: a flat, small setup value per body
+//     actually available.
+// Coin-flip riders are halved (they land half the time in expectation).
+const EFFECT_CARD_VALUE = 8;
+const STATUS_ATTACK_VALUE = { PARALYZED: 34, ASLEEP: 18, BURNED: 14 };
+// Best damage the card can deal with the Energy it already has: the
+// measurable threat its next attack poses right now.
+function payableThreat(card, runtime) {
+  if (!card) return 0;
+  const units = resolvedUnits(card, runtime);
+  let best = 0;
+  for (const attack of cardAttacks(card, runtime)) {
+    if (!Array.isArray(attack.cost) || attackMissing(attack.cost, units) > 0) continue;
+    best = Math.max(best, printedDamageEstimate(attack).damage || 0);
+  }
+  return best;
+}
+function attackEffectDescriptor(plan) {
+  const commands = plan.commands || [];
+  const mechanic = plan.mechanic || '';
+  const fx = {};
+  if (commands.includes('HEAL') && Number(plan.amount) > 0 || mechanic === 'MASS_HEAL_SCOPE') {
+    if (mechanic === 'ATTACK_HEAL_TEAM') fx.heal = { amount: Number(plan.amount), scope: 'team' };
+    else if (mechanic === 'HEAL_SELF_ATTACK') fx.heal = { amount: Number(plan.amount), scope: 'self' };
+    else if (mechanic === 'ATTACK_HEAL_OWN_TARGET')
+      fx.heal = { amount: Number(plan.amount), scope: 'single', benchOnly: Boolean(plan.prism) };
+    else if (mechanic === 'MASS_HEAL_SCOPE')
+      fx.heal = { amount: plan.amount === 'all' ? Infinity : Number(plan.amount) || 0,
+        scope: 'single', benchOnly: plan.scope === 'bench', energyCost: Boolean(plan.discardSourceEnergy) };
+  }
+  if (mechanic === 'ATTACK_DRAW' && Number(plan.draw) > 0) fx.draw = { count: Number(plan.draw), mode: 'draw' };
+  else if ((mechanic === 'ATTACK_DISCARD_HAND_DRAW' || mechanic === 'ATTACK_RESET_HAND') && Number(plan.amount) > 0)
+    fx.draw = { count: Number(plan.amount), mode: 'replace' };
+  else if (mechanic === 'ATTACK_OPTIONAL_DRAW_TO_LIMIT' && Number(plan.limit) > 0)
+    fx.draw = { count: Number(plan.limit), mode: 'toLimit' };
+  if (commands.includes('STATUS_CONDITION')) {
+    let statuses = Array.isArray(plan.statuses) && plan.statuses.length ? plan.statuses
+      : plan.status ? [plan.status]
+      : mechanic === 'CONFUSION' || mechanic === 'ATTACK_MODIFIED_CONFUSION' ? ['CONFUSED']
+      : mechanic === 'COIN_PARALYZE_ATTACK' ? ['PARALYZED'] : [];
+    statuses = statuses.filter(s => s === 'CONFUSED' || s === 'POISONED' || STATUS_ATTACK_VALUE[s] > 0);
+    if (statuses.length) fx.statuses = { list: statuses, coin: Boolean(plan.coin || commands.includes('COIN_FLIP')),
+      poisonCounters: Number(plan.poisonCounters) || 1 };
+  }
+  if (mechanic === 'ATTACK_DISCARD_DEFENDER_ENERGY' || mechanic === 'ATTACK_COIN_DISCARD_DEFENDER_ENERGY'
+    || mechanic === 'ATTACK_RETURN_DEFENDER_ENERGY')
+    fx.defenderEnergy = { coin: mechanic === 'ATTACK_COIN_DISCARD_DEFENDER_ENERGY',
+      returnToHand: mechanic === 'ATTACK_RETURN_DEFENDER_ENERGY' };
+  if (mechanic === 'ATTACK_RETURN_SELF_ENERGY') fx.selfEnergyReturn = Number(plan.count) || 1;
+  if (mechanic === 'ATTACK_NAMED_DISCARD_BENCH')
+    fx.benchFromZone = { name: plan.name || null, basicAny: Boolean(plan.basicAny), limit: Number(plan.limit) || 0 };
+  return Object.keys(fx).length ? fx : null;
+}
+function healEffectValue(fx, own, opponent, runtime) {
+  const { amount, scope, benchOnly, energyCost } = fx.heal;
+  let targets = scope === 'team' ? field(own) : scope === 'self' ? (own.active ? [own.active] : []) : field(own);
+  if (benchOnly) targets = targets.filter(c => c !== own.active);
+  if (!targets.length) return 0;
+  const threat = payableThreat(opponent?.active, runtime);
+  const valueOf = c => {
+    const healed = amount === Infinity ? (c.damage || 0) : Math.min(c.damage || 0, amount);
+    if (healed <= 0) return 0;
+    let v = healed * 0.3 - (energyCost ? (c.energyCards || []).length * 6 : 0);
+    const remaining = hp(c);
+    // The heal measurably saves this Pokemon from the opponent's best
+    // payable hit: worth half the usual Knock Out value (the opponent
+    // may still gust or switch targets, so not the full value).
+    if (threat > 0 && remaining > 0 && remaining <= threat && remaining + healed > threat)
+      v += (28 + 52 * Math.min(own?.prizes ?? 6, prizes(c))) * 0.5;
+    return v;
+  };
+  if (scope === 'team') {
+    let base = 0, save = 0;
+    for (const c of targets) {
+      const healed = amount === Infinity ? (c.damage || 0) : Math.min(c.damage || 0, amount);
+      base += healed * 0.3;
+      const v = valueOf(c);
+      save += Math.max(0, v - healed * 0.3);
+    }
+    return Math.min(90, Math.min(45, base) + Math.min(80, save));
+  }
+  return Math.min(90, Math.max(0, ...targets.map(valueOf)));
+}
+function drawEffectValue(fx, own) {
+  const handCount = own.hand?.length ?? own.handCount ?? 0;
+  // Decision states carry the deck as a count with an empty array, so
+  // the count field wins over the array length when both are present.
+  const deckCount = Number.isFinite(own.deckCount) ? own.deckCount : (own.deck?.length ?? 60);
+  let net;
+  if (fx.draw.mode === 'draw') net = fx.draw.count;
+  else if (fx.draw.mode === 'toLimit') net = Math.max(0, fx.draw.count - handCount) * 0.8;
+  else net = Math.max(0, fx.draw.count - handCount); // the hand is replaced, not added to
+  net = Math.min(net, Math.max(0, deckCount));
+  return Math.min(48, net * EFFECT_CARD_VALUE);
+}
+function statusEffectValue(fx, opponent, runtime) {
+  const target = opponent?.active;
+  if (!target) return 0;
+  const existing = new Set([target.statusCondition, ...(target.referenceExtraStatuses || [])].filter(Boolean));
+  const threat = payableThreat(target, runtime);
+  let best = 0;
+  for (const status of fx.statuses.list) {
+    if (existing.has(status)) continue;
+    let v = 0;
+    if (status === 'CONFUSED') v = 7 + 0.5 * Math.min(40, threat * 0.45);
+    else if (status === 'POISONED') v = 9 * fx.statuses.poisonCounters;
+    else v = STATUS_ATTACK_VALUE[status] || 0;
+    best = Math.max(best, v);
+  }
+  if (!best) return 0;
+  if (threat <= 0) best *= 0.4; // the Active was not going to attack anyway
+  if (fx.statuses.coin) best *= 0.5;
+  return Math.min(50, best);
+}
+function defenderEnergyEffectValue(fx, opponent, runtime) {
+  const target = opponent?.active;
+  if (!target) return 0;
+  const units = resolvedUnits(target, runtime);
+  if (!units.length) return 0;
+  const payableWith = us => {
+    let best = 0;
+    for (const attack of cardAttacks(target, runtime)) {
+      if (!Array.isArray(attack.cost) || attackMissing(attack.cost, us) > 0) continue;
+      best = Math.max(best, printedDamageEstimate(attack).damage || 0);
+    }
+    return best;
+  };
+  const before = payableWith(units);
+  if (!before) return 0;
+  let after = before;
+  for (let i = 0; i < units.length; i++)
+    after = Math.min(after, payableWith(units.filter((_, j) => j !== i)));
+  let v = (before - after) * 0.45 * 0.6 + (before > after ? 4 : 2);
+  if (fx.defenderEnergy.returnToHand) v *= 0.6;
+  if (fx.defenderEnergy.coin) v *= 0.5;
+  return Math.min(30, v);
+}
+function benchFromZoneEffectValue(fx, own, runtime) {
+  const free = Math.max(0, 5 - (own.bench?.length || 0));
+  if (!free) return 0;
+  const isBasic = c => c?.facts?.basic === true || runtime?.record?.(c)?.facts?.basic === true;
+  const pool = (own.discard || []).filter(c => c && (fx.benchFromZone.basicAny && !fx.benchFromZone.name
+    ? isBasic(c) : speciesOf(c) === fx.benchFromZone.name || c.name === fx.benchFromZone.name));
+  const placeable = Math.min(pool.length, fx.benchFromZone.limit || pool.length, free);
+  return placeable * 10;
+}
 const attackPlanStaticCache = new Map();
 function attackPlanBonus(g, actor, move, runtime) {
   if (!move || move.type !== 'attack_turn') return 0;
@@ -11178,7 +11345,7 @@ function attackPlanBonus(g, actor, move, runtime) {
         const match = /ダメカン(\d+)個/.exec(attack.text || '');
         if (match && (attack.text || '').includes('ベンチ')) counters = Number(match[1]);
       }
-      stat = { lock: LOCK_ATTACK_VALUE[plan.mechanic] || 0, counters };
+      stat = { lock: LOCK_ATTACK_VALUE[plan.mechanic] || 0, counters, fx: attackEffectDescriptor(plan) };
     }
     if (key) {
       if (attackPlanStaticCache.size > 512) attackPlanStaticCache.clear();
@@ -11201,6 +11368,17 @@ function attackPlanBonus(g, actor, move, runtime) {
         koBonus = Math.max(koBonus, 28 + 52 * Math.min(own?.prizes ?? 6, prizes(target)));
     }
     bonus += koBonus;
+  }
+  if (stat.fx) {
+    let effect = 0;
+    if (stat.fx.heal) effect += healEffectValue(stat.fx, own, opponent, runtime);
+    if (stat.fx.draw) effect += drawEffectValue(stat.fx, own);
+    if (stat.fx.statuses) effect += statusEffectValue(stat.fx, opponent, runtime);
+    if (stat.fx.defenderEnergy) effect += defenderEnergyEffectValue(stat.fx, opponent, runtime);
+    if (stat.fx.selfEnergyReturn)
+      effect += Math.min(12, Math.min(stat.fx.selfEnergyReturn, (active.energyCards || []).length) * 6);
+    if (stat.fx.benchFromZone) effect += benchFromZoneEffectValue(stat.fx, own, runtime);
+    bonus += Math.min(90, effect);
   }
   return bonus;
 }
@@ -12485,7 +12663,8 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
     const exchangeBudget = () => tactical ? { probes: 4, terminalThreats: true } : estimate;
     const attackScores = attacks.map(({ action }) => {
       const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
-      return { action, score: exchangeWithPlan(g, actor, hit, action, runtime, exchangeBudget()) };
+      const score = exchangeWithPlan(g, actor, hit, action, runtime, exchangeBudget());
+      return { action, score };
     });
     let best = (tactical && attackScores.find(row => row.action === normal)) || { action: normal, score: 24 };
     for (const row of attackScores) if (row.score > best.score) best = row;
