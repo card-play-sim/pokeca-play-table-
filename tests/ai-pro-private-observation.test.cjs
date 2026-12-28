@@ -52,7 +52,8 @@ const output=[];const self={postMessage:x=>output.push(x),Math:Object.create(Mat
  // Under an identical public prize menu, changing only hidden prize contents
  // must change the privileged choice. This is a decision-level fixture.
  const p=clone(root);p.pendingPrizeSelection={playerId:'ai',count:1};const own=p.players.find(x=>x.id==='ai');
- own.hand=[];own.prizeCards=[{id:'a',kind:'energy',name:'E'},{id:'b',kind:'trainer',name:'T'}];own.prizeSlots=['a','b'];
+ own.hand=[];own.active={species:'base',attacks:[{cost:['水'],damage:'60'}],energyCards:[]};
+ own.prizeCards=[{id:'a',kind:'energy',energyType:'水',name:'E'},{id:'b',kind:'trainer',name:'T'}];own.prizeSlots=['a','b'];
  const menu=[{type:'take_prizes',slots:[0]},{type:'take_prizes',slots:[1]}];
  assert.equal((await choose(p,menu,menu[1],performance.now()+1000,3,E)).action.slots[0],0);
  own.prizeSlots.reverse();
