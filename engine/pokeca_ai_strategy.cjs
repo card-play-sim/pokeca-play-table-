@@ -5149,14 +5149,17 @@ function raceValue(v){
 
 // One comparison window per turn, including aborted searches. Wait until
 // an attack or a development decision is available. Reserve 5s for later moves.
+// Per the owner's 2026-12-28 specification the Pro may think 15-20s per turn:
+// the cumulative turn frame is 20s and the window may use up to 14s of it, so
+// a window turn totals roughly 15-20s including the probe and later moves.
 chooseTeacherProCandidate.windowFor=function(g,actions,spent,menuMs,last){
-  const remaining=Math.max(0,10000-spent);
+  const remaining=Math.max(0,20000-spent);
   const eligible=g.referenceEffectValidation&&!g.pendingPrizeSelection&&!g.pendingReferenceChoice&&
     last!==g.turnNumber&&actions.length>1&&menuMs<=600&&
     actions.some(a=>['attack_turn','attach_energy','evolve'].includes(a.type));
-  const cap=Math.min(3300,4100-menuMs,remaining-5000);
+  const cap=Math.min(14000,14800-menuMs,remaining-5000);
   const compare=!!eligible&&cap>=1800;
-  return {compare,ms:Math.max(0,Math.min(remaining,4100-menuMs,compare?cap:950))};
+  return {compare,ms:Math.max(0,Math.min(remaining,14800-menuMs,compare?cap:950))};
 };
 
 // Stable public board instance tag for diagnostics, without logging raw IDs.
