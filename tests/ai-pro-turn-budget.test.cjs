@@ -40,7 +40,7 @@ const context=vm.createContext({onlineSession:null,clone:x=>JSON.parse(JSON.stri
  queueMicrotask(()=>{if(!timer.cancelled){now+=budget;fn();}});
  return timer;
 },clearTimeout(timer){if(timer)timer.cancelled=true;}});
-vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNumber:3,thinkMs:9860};proSession=1;',context);
+vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNumber:3,thinkMs:19860};proSession=1;',context);
 (async()=>{
  const view={status:'active',turnPlayer:'ai',turnNumber:3,players:[{id:'ai',hand:[],deck:[],prizeCards:[]},{id:'you',hand:[],deck:[],prizeCards:[]}]};
  const last=()=>vm.runInContext('proReceipts.at(-1)',context);
@@ -114,6 +114,6 @@ vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNum
  workerBehavior='completeAttack';
  await choice([ability,attack,endTurn],100);
  assert.equal(posted.at(-1).compare,true);
- assert.equal(posted.at(-1).budgetMs,3300);
+ assert.equal(posted.at(-1).budgetMs,14000);
  console.log('PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

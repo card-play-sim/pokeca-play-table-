@@ -104,7 +104,7 @@ async function partA(){
   assert.equal(await choice([ability,attach,attack,endTurn],100),attach);
   assert.equal(posted.length-before,2,'a consequential decision probes, then opens the window');
   assert.equal(posted.at(-1).compare,true,'window request asks for the race');
-  assert.equal(posted.at(-1).budgetMs,3300,'window request receives the full window cap');
+  assert.equal(posted.at(-1).budgetMs,14000,'window request receives the full window cap');
   assert.equal(last().window,'complete','a full race verdict is recorded');
   assert.equal(last().comparisonTurn,7,'the spent window is marked for this turn');
 
