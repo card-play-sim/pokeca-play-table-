@@ -13,9 +13,25 @@ const RED = T('red', { mechanic: 'RED_CARD', commands: ['RETURN_TO_DECK', 'DRAW'
 const JUDGE = T('judge', { mechanic: 'JUDGE', commands: ['RETURN_TO_DECK', 'SHUFFLE_DECK', 'DRAW'] });
 const UNFAIR = T('unfair', { mechanic: 'UNFAIR', commands: ['RETURN_TO_DECK', 'SHUFFLE_DECK', 'DRAW'] });
 const HEAL = T('heal', { mechanic: 'HEAL_DAMAGE', commands: ['HEAL_DAMAGE'], amount: 120 });
+const BOSS = T('boss', { mechanic: 'BOSS', commands: ['SWITCH_OPPONENT'] });
+const DRAWSUP = T('drawsup', { mechanic: 'DRAW', commands: ['DRAW'] });
 const FILLER = T('filler', { mechanic: 'VANILLA', commands: [] });
 const ENERGY = { id: 'we', kind: 'energy', energyType: '水' };
-const E = { getReferenceEffectRecord: c => (c && c.rec ? { mainPlan: c.rec } : null) };
+// printedDamageEstimate stands in for the bundle estimator: fixed digits
+// read as-is, "Nx" scales by the typical team-energy count (5, matching
+// the real estimator's value for the production scaled attack), "N+"
+// adds the plan bonus. Verified against the real bundle separately.
+const E = {
+  getReferenceEffectRecord: c => (c && c.rec ? { mainPlan: c.rec } : null),
+  printedDamageEstimate: a => {
+    if (!a) return { damage: 0 };
+    if (Number.isFinite(a.damage)) return { damage: a.damage };
+    const m = /^(\d+)([×x+])?$/.exec(String(a.damage ?? '').trim());
+    if (!m) return { damage: 0 };
+    const base = Number(m[1]);
+    return { damage: m[2] === '×' || m[2] === 'x' ? base * 5 : m[2] === '+' ? base + (a.plan?.bonus ?? 0) : base };
+  },
+};
 const M = (id, species, o = {}) => ({
   id, species, name: species, hp: o.hp ?? 200, damage: o.damage ?? 0,
   prizeCount: o.prizeCount ?? 1, attacks: o.attacks || [], energyCards: o.energyCards || [],
@@ -179,6 +195,93 @@ const playSup = card => ({ type: 'play_supporter', cardId: card.id });
     });
     assert.equal(await choose(buried, menu, ATK, deadline(), 1, E), null);
     console.log('PASS S6 known top card gates the disruption both ways');
+  }
+  // S7a: keeping a disruption must never "replace" it with itself. With
+  // no attack and no other draw/search trainer in the menu, there is no
+  // keep replacement at all, so the private choice stays silent. (Pre-fix
+  // the Judge matched its own DRAW command and was played under the
+  // private_keep_hand receipt.)
+  {
+    const oppActive = M('oa', 'base', { hp: 300, attacks: [{ cost: ['水'], damage: '120' }] });
+    const judgePlay = playSup(JUDGE);
+    const end = { type: 'end_turn' };
+    const g = root(
+      { hand: [JUDGE], active: M('ma', 'mine', { attacks: [{ cost: ['水'], damage: '50' }] }) },
+      { active: oppActive, hand: fillers(4), deck: [ENERGY, ...fillers(6)] });
+    const menu = [judgePlay, end];
+    assert.equal(await choose(g, menu, judgePlay, deadline(), 1, E), null);
+    console.log('PASS S7a keep-hand never replaces a disruption with itself');
+  }
+  // S7b: with a real draw supporter also in the menu (listed after the
+  // disruption), the keep replacement is that supporter, not the Judge.
+  {
+    const oppActive = M('oa', 'base', { hp: 300, attacks: [{ cost: ['水'], damage: '120' }] });
+    const judgePlay = playSup(JUDGE);
+    const drawPlay = playSup(DRAWSUP);
+    const g = root(
+      { hand: [JUDGE, DRAWSUP], active: M('ma', 'mine', { attacks: [{ cost: ['水'], damage: '50' }] }) },
+      { active: oppActive, hand: fillers(4), deck: [ENERGY, ...fillers(6)] });
+    const menu = [judgePlay, drawPlay];
+    const got = await choose(g, menu, judgePlay, deadline(), 1, E);
+    assert.equal(got?.action, drawPlay); assert.equal(got?.reason, 'private_keep_hand');
+    console.log('PASS S7b keep-hand replacement is a real alternative');
+  }
+  // S8: a passing turn is converted into the finishing attack when the
+  // attack's damage is scaled ("50x"): raw numeric parsing reads 50 and
+  // never finishes, the shared estimate reads the scaled value. A target
+  // beyond even the scaled value stays a pass.
+  {
+    const scaled = { cost: ['雷'], damage: '50×', plan: { mechanic: 'SCALED_ATTACK_DAMAGE', unit: 50, metric: 'teamEnergy' } };
+    const myActive = M('ma', 'mine', { hp: 200, attacks: [scaled] });
+    const end = { type: 'end_turn' };
+    const menu = [end, ATK];
+    const inRange = root(
+      { active: myActive, prizes: 3 },
+      { active: M('oa', 'base', { hp: 300, damage: 60 }), hand: fillers(3), deck: fillers(6), prizes: 3 });
+    const got = await choose(inRange, menu, end, deadline(), 1, E);
+    assert.equal(got?.action, ATK); assert.equal(got?.reason, 'private_finish');
+    const outOfRange = root(
+      { active: myActive, prizes: 3 },
+      { active: M('oa', 'base', { hp: 300, damage: 20 }), hand: fillers(3), deck: fillers(6), prizes: 3 });
+    assert.equal(await choose(outOfRange, menu, end, deadline(), 1, E), null);
+    console.log('PASS S8 finish judged by the scaled damage estimate');
+  }
+  // S9: the attack cannot drop the active, but it drops a benched target
+  // and the known hand holds no counter: gust and take the prize. When
+  // the known hand does hold a counter that takes my attacker, the gust
+  // finish stays silent.
+  {
+    const myActive = M('ma', 'mine', { hp: 130, attacks: [{ cost: ['水'], damage: '70' }] });
+    const bossPlay = { type: 'play_supporter', cardId: 'boss', selections: { bench: ['ob'] } };
+    const me = { hand: [BOSS], active: myActive, prizes: 3 };
+    const menu = [ATK, bossPlay];
+    const noCounter = root(me, {
+      active: M('oa', 'base', { hp: 300, attacks: [{ cost: ['水', '水'], damage: '200' }], energyCards: [ENERGY] }),
+      bench: [M('ob', 'small', { hp: 60 })], hand: fillers(3), deck: fillers(6), prizes: 3,
+    });
+    const got = await choose(noCounter, menu, ATK, deadline(), 1, E);
+    assert.equal(got?.action, bossPlay); assert.equal(got?.reason, 'private_finish');
+    const counter = root(me, {
+      active: M('oa', 'base', { hp: 300, attacks: [{ cost: ['水', '水'], damage: '200' }], energyCards: [ENERGY] }),
+      bench: [M('ob', 'small', { hp: 60 })], hand: [ENERGY, ...fillers(2)], deck: fillers(6), prizes: 3,
+    });
+    assert.equal(await choose(counter, menu, ATK, deadline(), 1, E), null);
+    console.log('PASS S9 gust finish into a hand with no counter');
+  }
+  // S10: a both-player reset must not count the card being played as part
+  // of the hand it "loses". Here the reset clears the score threshold
+  // only once that phantom self-count is removed.
+  {
+    const draw = T('draw', { mechanic: 'DRAW', commands: ['DRAW'] });
+    const me = { hand: [UNFAIR], active: M('ma', 'mine', { hp: 200, attacks: [{ cost: ['水'], damage: '50' }] }), deck: fillers(10) };
+    const opp = {
+      active: M('oa', 'base', { hp: 300, attacks: [{ cost: ['水'], damage: '50' }] }),
+      hand: [draw, { ...draw, id: 'draw2' }, ENERGY, { ...FILLER, id: 'f9' }], deck: fillers(10), prizes: 3,
+    };
+    const menu = [ATK, play(UNFAIR)];
+    const got = await choose(root(me, opp), menu, ATK, deadline(), 1, E);
+    assert.equal(got?.action, menu[1]); assert.equal(got?.reason, 'private_disrupt');
+    console.log('PASS S10 reset evaluation excludes the card being played');
   }
   console.log('PASS ai-pro-private-use');
 })().catch(e => { console.error(e); process.exitCode = 1; });
