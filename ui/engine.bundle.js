@@ -11664,7 +11664,7 @@ function discardResourceCost(own,card,source,runtime){
 // role functions. The energy discarded to retreat is a real cost, and a
 // replacement the opponent's public Active can already knock out is
 // discounted by its prize exposure.
-function retreatRankValue(own, opponent, strategy, runtime, replacement, energyCostCount) {
+function retreatRankValue(own, opponent, strategy, runtime, replacement, energyCostCount, state) {
   if (!replacement || !own.active) return 0;
   let score = 16 + (activeValue(replacement, own, opponent, strategy, runtime)
     - activeValue(own.active, own, opponent, strategy, runtime)) * 0.38;
@@ -11686,7 +11686,12 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
     const units = resolvedUnits(opponent.active, runtime);
     for (const attack of cardAttacks(opponent.active, runtime)) {
       if (Array.isArray(attack.cost) && attackMissing(attack.cost, units) === 0)
-        reply = Math.max(reply, boardDamageEstimate(opponent, own, opponent.active, attack, runtime).damage || 0);
+        // Exposure is judged against the replacement itself: the same
+        // printed hit can be doubled by its Weakness or blunted by its
+        // Resistance, so the raw number must pass through the shared
+        // weakness/resistance estimate aimed at that Pokemon.
+        reply = Math.max(reply, estimateDamageAgainst(state, opponent.active, replacement, attack,
+          boardDamageEstimate(opponent, own, opponent.active, attack, runtime).damage || 0, runtime));
     }
   }
   if (reply >= hp(replacement)) score -= prizes(replacement) >= 2 ? 22 : 8;
@@ -11880,7 +11885,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       const readyBench = own.bench.some(c => cardAttacks(c, runtime).some(a => Array.isArray(a.cost)
         && attackMissing(a.cost, resolvedUnits(c, runtime)) === 0
         && ((boardDamageEstimate(own, opponent, c, a, runtime).damage || 0) >= 80 || DISRUPTION_BASE[a.plan?.mechanic])));
-      const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost)));
+      const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost, g)));
       if (cost > resolvedUnits(target, runtime).length && unitsAfter >= cost) {
         if (readyBench && best > 0) {
           const credit = Math.min(80, best * 0.7);
@@ -11924,7 +11929,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
   }
   if (action.type === 'retreat') {
     const replacement = own.bench.find(c => id(c) === action.benchInstanceId);
-    return replacement ? retreatRankValue(own, opponent, strategy, runtime, replacement, action.energyIds?.length || 0) : 0;
+    return replacement ? retreatRankValue(own, opponent, strategy, runtime, replacement, action.energyIds?.length || 0, g) : 0;
   }
   if (action.type === 'play_stadium') {
     // Playing a Stadium is free: it costs neither the Supporter nor
@@ -14231,7 +14236,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
       if(cost>0&&units<cost&&units+1>=cost){
         const strat=strategyFor(g,own,enemy,runtime);
         let bestRetreat=0;
-        for(const c of own.bench)bestRetreat=Math.max(bestRetreat,retreatRankValue(own,enemy,strat,runtime,c,cost));
+        for(const c of own.bench)bestRetreat=Math.max(bestRetreat,retreatRankValue(own,enemy,strat,runtime,c,cost,g));
         best=Math.max(best,bestRetreat*0.7);
       }
     }
@@ -15033,7 +15038,7 @@ function avoidRedundantControlAttachment(input,normal,runtime,expired){
  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor),target=own?.active;
  if(!target||!enemy?.active||!own.strategyDeckProfile||own.strategyDeckProfile.size!==60)return normal;
  const record=runtime.record(target),energy=own.hand[normal.cardIndex];
- if(!record||record.facts?.retreatCost!==0||record.abilities?.length||!record.attacks?.length||
+ if(!record||retreatCostOf(target,runtime)!==0||record.abilities?.length||!record.attacks?.length||
     !record.attacks.every(a=>a.cost?.length===0&&a.plan?.mechanic==='ITEM_LOCK')||
     own.strategyDeckProfile.evolutionLines?.[target.species||target.name]||
     energy?.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')return normal;
@@ -15139,7 +15144,7 @@ function preservePublicSplashRoleAttachment(input,normal,runtime,expired){
     energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')return normal;
  const record=runtime.record(old),units=runtime.energyUnits(old);
  if(!record||record.abilities?.length||!record.facts?.basic||!units.length||
-    units.length<(record.facts.retreatCost??Infinity)||
+    units.length<retreatCostOf(old,runtime)||
     !record.attacks?.length||record.attacks.some(m=>!['VANILLA_DAMAGE','RETREAT_LOCK_ATTACK'].includes(m.plan?.mechanic)))return normal;
  const payable=(cost,pool)=>{
   if(!Array.isArray(cost)||cost.length>4)return false;
@@ -15619,7 +15624,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  };
 }
 
-module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
 
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
 
