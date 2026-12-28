@@ -1,13 +1,12 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_240087369B0F3732:2b6f9c87dda08cc72eb8b08ede6319d8e9c4ceea8d6b47b74be66ba4ecc33e44",
   "taskFingerprint": "2b6f9c87dda08cc72eb8b08ede6319d8e9c4ceea8d6b47b74be66ba4ecc33e44",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "31eaf353-2be6-49a5-a52a-d610738a16e1",
-  "status": "BLOCKED",
+  "executionFingerprint": "d80a3cc2250d0bed3e436a4f541d78e7e63ca4cc2810a1082ae872a52d63d0f1",
+  "attemptId": "b8693ed6-73eb-4bc7-8811-efa6c96dc0e4",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50782:item:エネルギーリサイクル:0",
@@ -17,11 +16,16 @@
           "RETURN_TO_DECK",
           "SHUFFLE_DECK"
         ],
-        "status": "BLOCKED",
-        "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
-        "details": []
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "08a12afe92a7f9b9d673597c7c9692b419d5cd8fb5a1ba5c894ace60f014db57"
+  "checksum": "93b329b33f8e6c9a4526a6b08fd5920584fe657163faa4bffeb4579c07e2a4e4"
 }
