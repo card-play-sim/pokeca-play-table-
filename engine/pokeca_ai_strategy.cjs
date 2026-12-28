@@ -2063,8 +2063,51 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     (commands.includes('DRAW')||commands.includes('SEARCH_DECK'))?openingGaps(own,runtime):null;
   const draw = commands.includes('DRAW') && own.deckCount > 2 ? Math.max(0, (4+2*opening) - hand) * 9+
     (gaps&&action.type!=='play_item'?24*Number(gaps.energy)+18*Number(gaps.evolution)+12*Number(gaps.bench):0) : 0;
-  let search = commands.includes('SEARCH_DECK') && own.deckCount > 0 ? (11+19*opening)+
-    (gaps?.energy&&(commands.includes('ATTACH_ENERGY')||/energy/i.test(plan.category||''))?48:gaps?.bench||gaps?.evolution?16:0) : 0;
+  // The gap bonuses below pay for a search because it can fetch the
+  // card that fills the gap. Deck composition is public and every
+  // other zone of our own deck is visible, so when every copy of the
+  // filling card is already accounted for outside the deck (hand,
+  // discard, field), the search cannot find its target and the bonus
+  // is not paid. Copies hidden in the face-down Prizes stay possible,
+  // so a filler counts as exhausted only when all copies are seen.
+  const gapRemains = { energy: false, evolution: false, bench: false };
+  if (gaps) {
+    const inventory = own.strategyDeckProfile.inventory;
+    const seenSpecies = new Map();
+    for (const c of [...own.hand, ...(own.discard || []), ...field(own)]) {
+      const n = c.species || c.name;
+      if (n) seenSpecies.set(n, (seenSpecies.get(n) || 0) + 1);
+    }
+    gapRemains.evolution = field(own).some(mon => {
+      const n = mon.species || mon.name;
+      if (own.hand.some(h => h.evolvesFrom === n)) return false;
+      return inventory.some(e => e.from === n && e.count - (seenSpecies.get(e.name) || 0) > 0);
+    });
+    gapRemains.bench = inventory.some(e => e.kind === 'pokemon' && e.basic &&
+      e.count - (seenSpecies.get(e.name) || 0) > 0);
+    const seenEnergy = {};
+    for (const c of [...own.hand, ...(own.discard || [])])
+      if (c.kind === 'energy' && c.energyType) seenEnergy[c.energyType] = (seenEnergy[c.energyType] || 0) + 1;
+    for (const mon of field(own)) for (const e of mon.energyCards || [])
+      if (e.energyType) seenEnergy[e.energyType] = (seenEnergy[e.energyType] || 0) + 1;
+    const neededTypes = new Set();
+    for (const mon of field(own)) {
+      const n = mon.species || mon.name;
+      for (const route of own.strategyDeckProfile?.attackRoutes || [])
+        if (route.name === n || route.from === n)
+          for (const attack of route.attacks || []) for (const t of attack.cost || [])
+            if (!colorless(t)) neededTypes.add(t);
+    }
+    gapRemains.energy = neededTypes.size
+      ? [...neededTypes].some(t => (supply?.[t] || 0) - (seenEnergy[t] || 0) > 0)
+      : Object.keys(supply || {}).some(t => (supply[t] || 0) - (seenEnergy[t] || 0) > 0);
+  }
+  let gapBonus = 0;
+  if (gaps?.energy && (commands.includes('ATTACH_ENERGY') || /energy/i.test(plan.category || ''))) {
+    if (gapRemains.energy) gapBonus = 48;
+    else if ((gaps.bench && gapRemains.bench) || (gaps.evolution && gapRemains.evolution)) gapBonus = 16;
+  } else if ((gaps?.bench && gapRemains.bench) || (gaps?.evolution && gapRemains.evolution)) gapBonus = 16;
+  let search = commands.includes('SEARCH_DECK') && own.deckCount > 0 ? (11+19*opening)+gapBonus : 0;
   if (plan?.mechanic === 'DECK_ORDER_SELECT' && plan.search && plan.side === 'own') {
     // Searched cards go on top of the deck, not into the hand: they only
     // convert this turn when a draw effect can still be used after this
@@ -2469,7 +2512,8 @@ function chooseDeckOrderChoice(g, choice, legalActions, runtime) {
   const choose = rankSearchPool(pool, field(owner), mine ? own.hand : [],
     mine ? own.strategyDeckProfile || {} : {},
     { record: c => runtime.referenceRecord?.(c.officialCardId) || runtime.record?.(c),
-      energyUnits: runtime.energyUnits, space: owner.bench.length < 5, turn: g.turnNumber });
+      energyUnits: runtime.energyUnits, space: owner.bench.length < 5, turn: g.turnNumber,
+      foes: field(g.players.find(side => side.id !== owner.id) || { active: null, bench: [] }) });
   const picked = (choice.picked || []).map(ident => {
     const c = choice.revealed.find(x => x.id === ident);
     const rec = c && runtime.referenceRecord?.(c.officialCardId);
@@ -5570,7 +5614,7 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
 
 // Called privately during action completion. Only eligible unordered candidates
 // enter this scorer. Never serialize the pool or its scores into policy input.
-function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium}) {
+function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, foes}) {
  const name=c=>c.species||c.name;
  const routes=profile.attackRoutes||[];
  const follows=(line,n)=>line.name===n||line.from===n||
@@ -5597,12 +5641,44 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
    }
   }
  }
+ // A gust (FORCE_SWITCH) Trainer is worth fetching ahead of time only
+ // when the opponent's Bench already holds the concrete target it
+ // would be fetched for: a Pokemon an attack route of ours can knock
+ // out for Prizes once the route is ready, or a grown main attacker
+ // (two or more Prizes, a 120+ damage print) worth dragging out
+ // before it is finished. The value is the target's, not the card's:
+ // with no such target the card earns no more than any other Trainer,
+ // so a strong card is never fetched merely for being strong
+ // (playtest rule, 2026-12-22). Holding a gust card already earns no
+ // second copy a pre-fetch value either.
+ const foeBench=(foes||[]).slice(1);
+ const holdsGust=held.some(c=>(record(c)?.mainPlan?.commands||[]).includes('FORCE_SWITCH'));
+ let gustFetch=0;
+ if(foeBench.length&&!holdsGust){
+  const routeDamage=Math.max(0,...routes.filter(line=>field.some(mon=>follows(line,name(mon))))
+   .flatMap(line=>line.attacks||[]).map(a=>a.damage||0));
+  for(const target of foeBench){
+   const targetPrizes=prizes(target),targetHp=hp(target);
+   if(targetHp>0&&routeDamage>=targetHp)
+    gustFetch=Math.max(gustFetch,30+14*(targetPrizes-1)+Math.min(14,routeDamage*0.05));
+   const grown=Math.max(0,...(record(target)?.attacks||target.attacks||[])
+    .map(a=>printedDamageEstimate(a).damage||0));
+   if(targetPrizes>=2&&grown>=120)
+    gustFetch=Math.max(gustFetch,18+10*(targetPrizes-1)+Math.min(12,grown*0.06));
+  }
+ }
+ // Gaps a searching Trainer can fill: an evolution the field is
+ // missing (its copies are part of the deck profile and none is in
+ // hand) or an Energy type an attack route is short of.
+ const evolutionGap=field.some(mon=>{const n=name(mon);
+  return (profile.evolutionLines?.[n]||0)>0&&!held.some(h=>(record(h)?.facts||h).evolvesFrom===n);});
+ const energyGap=energy.size>0;
  const scores=new Map();
  for(const c of pool){
   const n=name(c),facts=record(c)?.facts||c;
   const copies=held.filter(h=>name(h)===n).length;
   const present=field.filter(h=>name(h)===n).length;
-  const stranded=field[0]&&(record(field[0])?.facts?.retreatCost??field[0].retreatCost??0)>energyUnits(field[0]).length;
+  const stranded=field[0]&&(field[0].retreatCost??record(field[0])?.facts?.retreatCost??0)>energyUnits(field[0]).length;
   let score=0;
   if(c.kind==='energy'){
    score=energy.get(c.energyType)||Math.max(0,(stranded?30:20)-held.filter(h=>h.energyType===c.energyType).length*15);
@@ -5622,7 +5698,20 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
    }
   }else{
    const commands=record(c)?.mainPlan?.commands||[];
-   score=20+(needDraw&&commands.includes('DRAW')?40:0)+(stranded&&commands.some(x=>x.includes('SWITCH'))?55:0)-copies*35;
+   score=20+(needDraw&&commands.includes('DRAW')?40:0)+(stranded&&commands.includes('SWITCH')?55:0)-copies*35;
+   // Beyond the flat base, a Trainer is worth what its plan does for
+   // this board and win line: fetching the finisher for a target
+   // that already waits, chaining into the card a real gap needs,
+   // healing damage that is actually on the field, or attaching the
+   // Energy a route is short of. A plan that fills nothing here
+   // stays at the flat base.
+   if(commands.includes('FORCE_SWITCH'))score+=gustFetch;
+   if(commands.includes('SEARCH_DECK')&&commands.includes('ADD_TO_HAND')&&(evolutionGap||energyGap))score+=22;
+   if(commands.includes('ATTACH_ENERGY')&&energyGap)score+=16;
+   if(commands.some(x=>x==='HEAL'||x==='HEAL_DAMAGE')){
+    const damage=field.reduce((sum,mon)=>sum+(mon.damage||0),0);
+    if(damage>=50)score+=Math.min(22,damage*0.12);
+   }
   }
   scores.set(c,score);
  }
