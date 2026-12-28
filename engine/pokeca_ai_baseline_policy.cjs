@@ -72,7 +72,8 @@ function estimatePreview(g,p,o,a){
  if(!attack)return null;
  let strategy=strategyModule();
  if(!strategy)return null;
- const estimate=strategy.printedDamageEstimate(attack);
+ const counts=typeof strategy.boardScaledCounts==='function'?strategy.boardScaledCounts(p,o,p.active,attack,referenceRuntimeOrNull()):null;
+ const estimate=counts?strategy.printedDamageEstimate(attack,{counts,selfCounters:counts.selfCounters}):strategy.printedDamageEstimate(attack);
  if(estimate.kind==='none')return null;
  let damage;
  if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
