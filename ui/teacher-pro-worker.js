@@ -122,6 +122,10 @@ function proDisruption(E,card){
  if(plan.mechanic==='UNFAIR')return {scope:'both',model:'shuffle',drawOpp:2,drawMe:5};
  return null;
 }
+// Damage reads in the private checks use the shared printed-damage
+// estimate (proDamage above), so scaled and text-only damage ("50x",
+// blank) is judged the same way the public strategy judges it, not by
+// raw numeric parsing.
 // What a known set of cards (a hand, or a hypothetical redraw) lets a player
 // do next turn: attack damage and evolution reach from proThreat, plus the
 // reply classes printed damage cannot see — rebuilding (draw/search),
@@ -239,7 +243,10 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   e.netDamage=threatDamage-e.after.damage;
   e.netScore=nowScore-e.after.score;
   if(e.kind.scope==='both'){
-   const mine=proProfile(E,me,me.hand.concat(me.deck.slice(0,1)));
+   // The card being played leaves my hand: it is not a resource I lose.
+   const spent=me.hand.find(c=>c.id===e.action.cardId);
+   const myHand=spent?me.hand.filter(c=>c!==spent):me.hand;
+   const mine=proProfile(E,me,myHand.concat(me.deck.slice(0,1)));
    const myAfter=proProfile(E,me,proRedrawSet(me,e.kind.drawMe,'shuffle'));
    const myLoss=Math.max(0,mine.score-myAfter.score);
    e.netDamage-=myLoss;e.netScore-=myLoss;
@@ -257,6 +264,9 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   if(ownDisruption.fire&&!expired())return decision(incumbent,'private_disrupt');
   const keep=menu.find(a=>a.type==='attack_turn')||
    menu.find(a=>{if(a.type!=='play_item'&&a.type!=='play_supporter')return false;
+    // A kept disruption is replaced by a non-disruption: never by the
+    // disruption itself (its own plan carries DRAW) or another reset.
+    if(disruptions.some(e=>e.action===a))return false;
     const plan=proPlan(E,me.hand.find(c=>c.id===a.cardId));
     return plan&&(plan.commands||[]).some(c=>c==='DRAW'||c==='SEARCH_DECK');});
   if(keep&&!expired())return decision(keep,'private_keep_hand');
@@ -299,6 +309,16 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
       if(gust&&!expired())return decision(gust,'private_finish');
      }
     }
+    // A finishing gust needs no save on the active: when the attack
+    // cannot drop the active but drops a benched target, and the known
+    // hand holds no counter that takes my attacker (or the prize ends
+    // the game), converting the attack into that prize is the finish.
+    const gustFinish=menu.filter(a=>reset(a)==='BOSS')
+     .map(a=>({a,m:opp.bench.find(x=>x.id===a.selections?.bench?.[0])}))
+     .filter(x=>x.m&&x.m.hp-(x.m.damage||0)<=printed&&
+      (me.prizes-(x.m.prizeCount||1)<=0||!counterKOsMe))
+     .sort((x,y)=>(y.m.prizeCount||1)-(x.m.prizeCount||1))[0];
+    if(gustFinish&&!expired())return decision(gustFinish.a,'private_finish');
    }
   }
  }
