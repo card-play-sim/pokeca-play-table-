@@ -11,6 +11,44 @@ function deficit(mon,a,extra){
  return missing+Math.max(0,a.cost.filter(t=>!types.has(t)).length-pool.length);
 }
 function readiness(mon){return Math.min(Infinity,...(mon?.attacks||[]).map(a=>deficit(mon,a)));}
+// Deficit of an attack against an explicit unit list (each unit is
+// the list of types one attached Energy provides): typed costs are
+// matched against units that can supply the type, colourless costs
+// against whatever units remain — the same accounting deficit()
+// performs for single-type basic Energy, generalized to the
+// multi-type units Special Energy provides.
+function unitsDeficit(mon,attack,units){
+ if(!Array.isArray(attack?.cost)||!attack.cost.every(t=>types.has(t)||t==='C'||t==='無色'))return Infinity;
+ const pool=units.map(u=>[...u]);
+ let missing=0;
+ for(const t of attack.cost.filter(t=>types.has(t))){
+  const i=pool.findIndex(u=>u.includes(t));
+  if(i<0)missing++;else pool.splice(i,1);
+ }
+ return missing+Math.max(0,attack.cost.filter(t=>!types.has(t)).length-pool.length);
+}
+function attachedUnits(mon,runtime){
+ try{const u=runtime?.energyUnits?.(mon);if(Array.isArray(u))return u;}catch(_){}
+ return (mon.energyCards||[]).filter(c=>!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'&&types.has(c.energyType)).map(c=>[c.energyType]);
+}
+// The units a Special Energy adds on this holder, counted by the
+// shared runtime exactly as in battle (a team Energy adds two
+// dual-type units on its team and nothing off it; a Stage-rainbow
+// Energy adds rainbow units on its Stage and one colourless unit off
+// it). Returns null when the runtime cannot count them, in which
+// case the caller keeps the legacy score of 0.
+function specialAttachmentUnits(c,m){
+ let rt=null;try{rt=referenceRuntime();}catch(_){rt=null;}
+ if(!rt||typeof rt.energyUnits!=='function'||!rt.record(c))return null;
+ const before=attachedUnits(m,rt),after=attachedUnits({...m,energyCards:[...(m.energyCards||[]),c]},rt);
+ if(after.length<=before.length)return [];
+ const gain=after.map(u=>[...u]);
+ for(const unit of before){
+  const i=gain.findIndex(u=>u.length===unit.length&&u.every((t,j)=>t===unit[j]));
+  if(i>=0)gain.splice(i,1);
+ }
+ return gain;
+}
 // Conditional/scaling damage (damage-counter-proportional, Bench snipes,
 // count-scaled prints) makes a role a real attacker, not a wall, however
 // weak its fixed swing is; the fixed printed number undervalues it.
@@ -21,10 +59,33 @@ function conditionalDamageAttack(attack){
 }
 function attachmentScore(a,p,o){
  const c=p.hand?.[a.cardIndex],m=a.target==='active'?p.active:p.bench?.[a.target];
- if(!c||!m||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||!types.has(c.energyType))return 0;
+ if(!c||!m)return 0;
+ const special=Boolean(c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY');
+ if(!special&&!types.has(c.energyType))return 0;
+ // A Special Energy used to score 0 unconditionally, so the fallback
+ // never attached one even when it completed an attack. It is now
+ // scored by the units it actually adds on this holder (counted by
+ // the shared runtime): no units added, no score; units that advance
+ // an attack score on the same scale as a basic Energy.
+ let gain=null,beforeUnits=null,gainTypes=null;
+ if(special){
+  gain=specialAttachmentUnits(c,m);
+  if(!gain||!gain.length)return 0;
+  let rt=null;try{rt=referenceRuntime();}catch(_){rt=null;}
+  beforeUnits=attachedUnits(m,rt);
+  gainTypes=new Set(gain.flat());
+ }
  let best=0,knockout=false;for(const attack of m.attacks||[]){
-  const before=deficit(m,attack),after=deficit(m,attack,c.energyType);if(after>=before)continue;
-  const typed=attack.cost.filter(t=>t===c.energyType).length>(m.energyCards||[]).filter(e=>!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.energyType===c.energyType).length;
+  let before,after,typed;
+  if(special){
+   before=unitsDeficit(m,attack,beforeUnits);
+   after=unitsDeficit(m,attack,beforeUnits.concat(gain));
+   if(after>=before)continue;
+   typed=attack.cost.some(t=>gainTypes.has(t));
+  }else{
+   before=deficit(m,attack);after=deficit(m,attack,c.energyType);if(after>=before)continue;
+   typed=attack.cost.filter(t=>t===c.energyType).length>(m.energyCards||[]).filter(e=>!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.energyType===c.energyType).length;
+  }
   best=Math.max(best,(after===0?120:after===1?85:45)+(a.target==='active'?20:0)+(typed?10:0)-after);
   const damage=Number.parseInt(attack.damage,10);
   if(a.target==='active'&&after===0&&Number.isFinite(damage)&&o?.active&&damage>=hp(o.active))knockout=true;
@@ -36,8 +97,14 @@ function attachmentScore(a,p,o){
  const locks=['ITEM_LOCK','ATTACK_SUPPORTER_LOCK','ATTACK_HAND_ACTION_LOCK','ATTACK_LOCK_UNTIL_SWITCH','RETREAT_LOCK_ATTACK'];
  const bestDamage=Math.max(0,...(m.attacks||[]).map(x=>Number.parseInt(x.damage,10)||0));
  const evolutionInHand=(p.hand||[]).some(x=>x.kind==='pokemon'&&x.evolvesFrom&&(x.evolvesFrom===(m.species||m.name)));
- const abilityType=(m.abilities||[]).some(x=>(x.plan?.type===c.energyType||x.plan?.mechanic==='ADRENA_BRAIN'&&c.energyType==='悪')
-  &&!(m.energyCards||[]).some(e=>e.energyType===c.energyType));
+ const abilityType=(m.abilities||[]).some(x=>{
+  if(special){
+   const covers=t=>gainTypes.has(t)&&!beforeUnits.some(u=>u.includes(t));
+   return (x.plan?.type&&covers(x.plan.type))||(x.plan?.mechanic==='ADRENA_BRAIN'&&covers('悪'));
+  }
+  return (x.plan?.type===c.energyType||x.plan?.mechanic==='ADRENA_BRAIN'&&c.energyType==='悪')
+   &&!(m.energyCards||[]).some(e=>e.energyType===c.energyType);
+ });
  if((m.abilities||[]).some(x=>x.plan?.selfKnockout===true)&&!knockout&&!evolutionInHand)best-=90;
  // Charging a Bench reserve on a turn the Active already takes a
  // knockout is useful preparation, not wall parking.

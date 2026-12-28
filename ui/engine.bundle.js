@@ -145,6 +145,44 @@ function deficit(mon,a,extra){
  return missing+Math.max(0,a.cost.filter(t=>!types.has(t)).length-pool.length);
 }
 function readiness(mon){return Math.min(Infinity,...(mon?.attacks||[]).map(a=>deficit(mon,a)));}
+// Deficit of an attack against an explicit unit list (each unit is
+// the list of types one attached Energy provides): typed costs are
+// matched against units that can supply the type, colourless costs
+// against whatever units remain — the same accounting deficit()
+// performs for single-type basic Energy, generalized to the
+// multi-type units Special Energy provides.
+function unitsDeficit(mon,attack,units){
+ if(!Array.isArray(attack?.cost)||!attack.cost.every(t=>types.has(t)||t==='C'||t==='無色'))return Infinity;
+ const pool=units.map(u=>[...u]);
+ let missing=0;
+ for(const t of attack.cost.filter(t=>types.has(t))){
+  const i=pool.findIndex(u=>u.includes(t));
+  if(i<0)missing++;else pool.splice(i,1);
+ }
+ return missing+Math.max(0,attack.cost.filter(t=>!types.has(t)).length-pool.length);
+}
+function attachedUnits(mon,runtime){
+ try{const u=runtime?.energyUnits?.(mon);if(Array.isArray(u))return u;}catch(_){}
+ return (mon.energyCards||[]).filter(c=>!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'&&types.has(c.energyType)).map(c=>[c.energyType]);
+}
+// The units a Special Energy adds on this holder, counted by the
+// shared runtime exactly as in battle (a team Energy adds two
+// dual-type units on its team and nothing off it; a Stage-rainbow
+// Energy adds rainbow units on its Stage and one colourless unit off
+// it). Returns null when the runtime cannot count them, in which
+// case the caller keeps the legacy score of 0.
+function specialAttachmentUnits(c,m){
+ let rt=null;try{rt=referenceRuntime();}catch(_){rt=null;}
+ if(!rt||typeof rt.energyUnits!=='function'||!rt.record(c))return null;
+ const before=attachedUnits(m,rt),after=attachedUnits({...m,energyCards:[...(m.energyCards||[]),c]},rt);
+ if(after.length<=before.length)return [];
+ const gain=after.map(u=>[...u]);
+ for(const unit of before){
+  const i=gain.findIndex(u=>u.length===unit.length&&u.every((t,j)=>t===unit[j]));
+  if(i>=0)gain.splice(i,1);
+ }
+ return gain;
+}
 // Conditional/scaling damage (damage-counter-proportional, Bench snipes,
 // count-scaled prints) makes a role a real attacker, not a wall, however
 // weak its fixed swing is; the fixed printed number undervalues it.
@@ -155,10 +193,33 @@ function conditionalDamageAttack(attack){
 }
 function attachmentScore(a,p,o){
  const c=p.hand?.[a.cardIndex],m=a.target==='active'?p.active:p.bench?.[a.target];
- if(!c||!m||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||!types.has(c.energyType))return 0;
+ if(!c||!m)return 0;
+ const special=Boolean(c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY');
+ if(!special&&!types.has(c.energyType))return 0;
+ // A Special Energy used to score 0 unconditionally, so the fallback
+ // never attached one even when it completed an attack. It is now
+ // scored by the units it actually adds on this holder (counted by
+ // the shared runtime): no units added, no score; units that advance
+ // an attack score on the same scale as a basic Energy.
+ let gain=null,beforeUnits=null,gainTypes=null;
+ if(special){
+  gain=specialAttachmentUnits(c,m);
+  if(!gain||!gain.length)return 0;
+  let rt=null;try{rt=referenceRuntime();}catch(_){rt=null;}
+  beforeUnits=attachedUnits(m,rt);
+  gainTypes=new Set(gain.flat());
+ }
  let best=0,knockout=false;for(const attack of m.attacks||[]){
-  const before=deficit(m,attack),after=deficit(m,attack,c.energyType);if(after>=before)continue;
-  const typed=attack.cost.filter(t=>t===c.energyType).length>(m.energyCards||[]).filter(e=>!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.energyType===c.energyType).length;
+  let before,after,typed;
+  if(special){
+   before=unitsDeficit(m,attack,beforeUnits);
+   after=unitsDeficit(m,attack,beforeUnits.concat(gain));
+   if(after>=before)continue;
+   typed=attack.cost.some(t=>gainTypes.has(t));
+  }else{
+   before=deficit(m,attack);after=deficit(m,attack,c.energyType);if(after>=before)continue;
+   typed=attack.cost.filter(t=>t===c.energyType).length>(m.energyCards||[]).filter(e=>!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.energyType===c.energyType).length;
+  }
   best=Math.max(best,(after===0?120:after===1?85:45)+(a.target==='active'?20:0)+(typed?10:0)-after);
   const damage=Number.parseInt(attack.damage,10);
   if(a.target==='active'&&after===0&&Number.isFinite(damage)&&o?.active&&damage>=hp(o.active))knockout=true;
@@ -170,8 +231,14 @@ function attachmentScore(a,p,o){
  const locks=['ITEM_LOCK','ATTACK_SUPPORTER_LOCK','ATTACK_HAND_ACTION_LOCK','ATTACK_LOCK_UNTIL_SWITCH','RETREAT_LOCK_ATTACK'];
  const bestDamage=Math.max(0,...(m.attacks||[]).map(x=>Number.parseInt(x.damage,10)||0));
  const evolutionInHand=(p.hand||[]).some(x=>x.kind==='pokemon'&&x.evolvesFrom&&(x.evolvesFrom===(m.species||m.name)));
- const abilityType=(m.abilities||[]).some(x=>(x.plan?.type===c.energyType||x.plan?.mechanic==='ADRENA_BRAIN'&&c.energyType==='悪')
-  &&!(m.energyCards||[]).some(e=>e.energyType===c.energyType));
+ const abilityType=(m.abilities||[]).some(x=>{
+  if(special){
+   const covers=t=>gainTypes.has(t)&&!beforeUnits.some(u=>u.includes(t));
+   return (x.plan?.type&&covers(x.plan.type))||(x.plan?.mechanic==='ADRENA_BRAIN'&&covers('悪'));
+  }
+  return (x.plan?.type===c.energyType||x.plan?.mechanic==='ADRENA_BRAIN'&&c.energyType==='悪')
+   &&!(m.energyCards||[]).some(e=>e.energyType===c.energyType);
+ });
  if((m.abilities||[]).some(x=>x.plan?.selfKnockout===true)&&!knockout&&!evolutionInHand)best-=90;
  // Charging a Bench reserve on a turn the Active already takes a
  // knockout is useful preparation, not wall parking.
@@ -876,6 +943,33 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
     for(const candidate of request?.candidates||[]){
      if(truncated)break;
      add({...option.action,selections:{...option.action.selections,target:[idOf(candidate)]}},option.requests);
+    }
+   }
+   // Enumerate every visible target of any remaining single-choice
+   // Ability. The bespoke blocks above cover the families whose
+   // selections need reshaping; every other Ability whose only
+   // request is one public Pokemon choice (a chosen heal target, an
+   // own-Bench switch, a forced switch, ...) previously reached the
+   // AI solely as the gateway's default selection, so the other
+   // targets could never be chosen. The enumeration is derived from
+   // the request shape, not the family: exactly one request, exactly
+   // one pick, nothing hidden until activation, no dependencies or
+   // constraints tying it to another choice, and every candidate a
+   // Pokemon on either field. Every variant still passes canonical
+   // Adapter.accepts via add().
+   if(option.action.type==='use_ability'&&option.requests?.length===1&&
+      !['ADRENA_BRAIN','MASS_ATTACHED_ENERGY_MOVE','ABILITY_EVOLVE_MULTI_COUNTERS'].includes(plan?.mechanic)&&
+      !(plan?.mechanic==='MASS_PLACE_COUNTERS'&&plan.selfKnockout===true)){
+    const request=option.requests[0];
+    const fieldIds=new Set(game.players.flatMap(s=>[s.active,...s.bench]).filter(Boolean).map(c=>idOf(c)));
+    if(request.min===1&&request.max===1&&!request.hiddenUntilActivation&&
+       !request.dependencies?.length&&!request.constraints?.length&&
+       request.candidates?.length>1&&
+       request.candidates.every(c=>fieldIds.has(c?.instanceId||idOf(c)))){
+     for(const candidate of request.candidates){
+      if(truncated)break;
+      add({...option.action,selections:{...option.action.selections,[request.key]:[candidate.instanceId||idOf(candidate)]}},option.requests);
+     }
     }
    }
    continue;
@@ -10583,8 +10677,16 @@ function attachmentPlan(own,action,runtime,plan){
  const route=[plan?.primary,plan?.backup].find(r=>r&&r.targetId===id(c));
  const evolving=own.strategyDeckProfile?.evolutionLines?.[c.species||c.name]>0||
    own.hand.some(h=>h.evolvesFrom&&h.evolvesFrom===(c.species||c.name));
- const ability=cardPlans(c,runtime).some(p=>p.type===e.energyType||p.mechanic==='ADRENA_BRAIN'&&e.energyType==='悪')&&
-   !before.some(u=>u.includes(e.energyType))&&after.some(u=>u.includes(e.energyType));
+ // What the attachment adds on this holder, by type: for a basic
+ // Energy that is its printed type; for a Special Energy it is the
+ // holder-dependent units attachedEnergyGain counts. An Ability gated
+ // on a type the attachment does not actually add here is not
+ // activated by it.
+ const gainUnits=attachedEnergyGain(c,e,runtime);
+ const gainTypes=[...new Set(gainUnits.flat())];
+ const ability=gainTypes.some(t=>cardPlans(c,runtime).some(p=>p.type===t||p.mechanic==='ADRENA_BRAIN'&&t==='悪')
+   &&!before.some(u=>u.includes(t)));
+ const noGain=!!runtime?.energyUnits&&gainUnits.length===0;
  const retreat=active&&retreatCostOf(c,runtime)>before.length&&retreatCostOf(c,runtime)<=after.length&&
    own.bench.some(b=>cardAttacks(b,runtime).some(a=>Array.isArray(a.cost)&&!attackMissing(a.cost,resolvedUnits(b,runtime))&&
    (printedDamageEstimate(a).damage>=80||DISRUPTION_BASE[a.plan?.mechanic])));
@@ -10600,12 +10702,20 @@ function attachmentPlan(own,action,runtime,plan){
  // retreat payable is retreat payment, not attack development: the
  // Pokemon is about to leave, so crediting the Energy to its attack
  // contradicts the retreat that follows. Playtest 2026-12-28.
- const reason=ability?'activate_ability':retreat&&(!best||attackMissing(best.cost,after)>0)?'enable_retreat':best?
+ const reason=noGain?'no_energy_gain':ability?'activate_ability':retreat&&(!best||attackMissing(best.cost,after)>0)?'enable_retreat':best?
    (attackMissing(best.cost,after)?'develop_attack':'complete_attack'):evolving?'develop_evolution':
    moves.length?'reserve_for_typed_cost':excess?'excess':'other_effect';
- return {target:c.species||c.name,slot:action.target,energy:e.energyType,role,reason,
+ return {target:c.species||c.name,slot:action.target,energy:e.energyType||(gainTypes.length?gainTypes.join('/'):e.energyType),role,reason,
    ...(best?{attack:best.name,cost:best.cost,missingBefore:attackMissing(best.cost,before),missingAfter:attackMissing(best.cost,after)}:{})};
 }
+// Command classes that only shape the Energy supply itself (extra
+// units, a guard state, a damage/HP/retreat modifier, a self-recycle).
+// A Special Energy whose plan carries anything beyond these pays off
+// in a way unit accounting cannot see (drawing or searching when
+// attached from hand, a coin effect, ...), so the reason filter below
+// is not applied to it.
+const SPECIAL_SUPPLY_COMMANDS=['ATTACH_ENERGY','DISCARD','ADD_STATE','MODIFY_DAMAGE','MODIFY_MAX_HP',
+ 'STATUS_CONDITION','PREVENT_DAMAGE','MODIFY_RETREAT_COST','RETURN_TO_HAND'];
 function filterAttachments(input,runtime){
  const g=input.observation;
  if(!g?.referenceEffectValidation||!input.legalActions.some(a=>a.type==='end_turn')||
@@ -10613,9 +10723,24 @@ function filterAttachments(input,runtime){
  const own=g.players.find(p=>p.id===g.turnPlayer);
  if(!own?.strategyDeckProfile||!own.active)return input;
  const legalActions=input.legalActions.filter(a=>{
-   if(a.type!=='attach_energy'||own.hand[a.cardIndex]?.isSpecial)return true;
+   if(a.type!=='attach_energy')return true;
+   const energyCard=own.hand[a.cardIndex];
+   if(!energyCard?.isSpecial){
+    const p=attachmentPlan(own,a,runtime);
+    return !p||!['reserve_for_typed_cost','excess'].includes(p.reason);
+   }
+   // A Special Energy attachment is judged by what it adds on this
+   // holder: nothing added (a team Energy off its team) is filtered
+   // outright, and a supply-only Special Energy is held to the same
+   // reserve/excess reasons as a basic Energy. A Special Energy with
+   // a payoff beyond supply keeps the legacy unconditional pass.
+   const target=a.target==='active'?own.active:own.bench[a.target];
+   if(!target)return true;
+   if(!attachedEnergyGain(target,energyCard,runtime).length)return false;
+   const commands=runtime?.record?.(energyCard)?.mainPlan?.commands||[];
+   if(!commands.length||!commands.every(c=>SPECIAL_SUPPLY_COMMANDS.includes(c)))return true;
    const p=attachmentPlan(own,a,runtime);
-   return !p||!['reserve_for_typed_cost','excess'].includes(p.reason);
+   return !p||!['reserve_for_typed_cost','excess','no_energy_gain'].includes(p.reason);
  });
  return legalActions.length===input.legalActions.length?input:{...input,legalActions};
 }
@@ -10821,8 +10946,14 @@ function rawLineAdjustment(line,own,enemy,a,runtime){
  }
  if(a.type==='attach_energy'){
   const target=a.target==='active'?own.active:own.bench[a.target],energy=own.hand[a.cardIndex];
-  if(!target||!energy?.energyType||energy.isSpecial)return 0;
-  const units=resolvedUnits(target,runtime),after=units.concat([[energy.energyType]]);
+  if(!target||energy?.kind!=='energy')return 0;
+  // The units the attachment adds on this holder: a basic Energy adds
+  // its printed type; a Special Energy adds its holder-dependent
+  // units (none at all off its team/Stage), so a no-gain attachment
+  // earns no line credit either.
+  const gain=attachedEnergyGain(target,energy,runtime);
+  if(!gain.length)return 0;
+  const units=resolvedUnits(target,runtime),after=units.concat(gain);
   if(line.path.includes(speciesOf(target))&&attackMissing(line.cost,after)<attackMissing(line.cost,units))
     return boost;
   if(ready)return line.secondary==='switch'&&line.secondaryPath.includes(speciesOf(target))?16:0;
@@ -11120,6 +11251,25 @@ function missingTyped(cost, units) {
   const colorlessShort = cost.length - typed.length - pool.length;
   for (let i = 0; i < colorlessShort; i++) missing.push('*');
   return missing;
+}
+// The Energy units an attachment itself adds on a given holder: the
+// multiset difference between the holder's resolved units before and
+// after the Energy is attached, counted by the shared runtime exactly
+// as in battle. Holder-conditional Special Energy (a team Energy off
+// its team, a Stage-rainbow Energy off its Stage) therefore reads as
+// the units it really provides there, instead of every Special Energy
+// being treated as an undifferentiated colourless unit — or as
+// nothing at all. Used wherever an attachment is valued by holder.
+function attachedEnergyGain(target, energy, runtime) {
+  if (!target || energy?.kind !== 'energy') return [];
+  const before = resolvedUnits(target, runtime);
+  const after = resolvedUnits({ ...target, energyCards: [...(target.energyCards || []), energy] }, runtime);
+  const gain = after.map(unit => [...unit]);
+  for (const unit of before) {
+    const at = gain.findIndex(u => u.length === unit.length && u.every((t, i) => t === unit[i]));
+    if (at >= 0) gain.splice(at, 1);
+  }
+  return gain;
 }
 const resolvedUnitsCache = new Map();
 function resolvedUnits(card, runtime) {
@@ -11784,6 +11934,79 @@ function effectPlan(own, action, runtime) {
   return runtime.record?.(own.hand.find(card => id(card) === action.cardId))?.mainPlan;
 }
 
+// Whether a this-turn damage boost can apply at all: the attack has
+// not been used, the Active matches the boost's scope (the same scope
+// reading the baseline's supporterEffectiveThisTurn makes), and the
+// Active has an attack it can pay for this turn.
+function supporterDamageBoostApplies(g, own, plan, runtime) {
+  if (g.attackUsed || !own.active) return false;
+  const active = own.active;
+  if (plan.mechanic === 'BOOST_EX_DAMAGE_THIS_TURN' && prizes(active) < 2) return false;
+  if (plan.scope === 'nonRule' && prizes(active) > 1) return false;
+  if (plan.scope === 'mega' && prizes(active) < 3) return false;
+  return cardAttacks(active, runtime).some(a => Array.isArray(a.cost)
+    && attackMissing(a.cost, resolvedUnits(active, runtime)) === 0);
+}
+// Whether a bonus-Prize Supporter can pay this turn: its scope must
+// cover the Active (a Tera Pokemon, or a member of the named team,
+// read from the printed facts the runtime itself keeps), and one of
+// the Active's payable attacks must actually knock out the opposing
+// Active — the bonus is paid only for an attack knockout this turn.
+// An unknown scope keeps the legacy behaviour (treated as usable).
+function supporterPrizeBonusApplies(g, own, opponent, plan, runtime) {
+  if (g.attackUsed || !own.active || !opponent.active) return false;
+  const active = own.active;
+  if (plan.scope === 'tera') {
+    let tera = false;
+    try { tera = runtime?.record?.(active)?.facts?.teraBenchProtection === true; } catch { tera = false; }
+    if (!tera) return false;
+  } else if (plan.scope === 'namedTeam') {
+    const species = active.species || active.name || '';
+    const names = plan.requiredNames || [];
+    if (!names.includes(species) && !(plan.teamPrefix && species.startsWith(plan.teamPrefix))) return false;
+  } else if (plan.scope) return true;
+  const targetHp = hp(opponent.active);
+  return cardAttacks(active, runtime).some(a => Array.isArray(a.cost)
+    && attackMissing(a.cost, resolvedUnits(active, runtime)) === 0
+    && estimateDamageAgainst(g, active, opponent.active, a,
+      boardDamageEstimate(own, opponent, active, a, runtime).damage || 0, runtime) >= targetHp);
+}
+// Main-body counterpart of the baseline's supporterEffectiveThisTurn
+// (pokeca_ai_baseline_policy.cjs, base audit H13): that copy guards
+// only the baseline's type-order fallback, so the preparation scoring
+// needs its own. The classification is the same idea carried to every
+// command class: each class of the plan is checked for a possible
+// effect this turn (a damage boost needs an applicable payable
+// attack, a switch an own Bench Pokemon, a gust an opposing Bench
+// Pokemon, a heal a damaged target), and only a Supporter whose
+// classes all fail is ineffective. A class this judgment does not
+// cover keeps the legacy behaviour (effective), so general
+// draw/search Supporters are untouched, as is an unknown plan.
+function supporterEffectiveThisTurn(g, own, opponent, action, runtime) {
+  const plan = effectPlan(own, action, runtime);
+  if (!plan) return true;
+  if (plan.mechanic === 'TRAINER_ATTACK_PRIZE_BONUS')
+    return supporterPrizeBonusApplies(g, own, opponent, plan, runtime);
+  const commands = [...new Set(plan.commands || [])];
+  if (!commands.length) return true;
+  for (const command of commands) {
+    if (command === 'MODIFY_DAMAGE') {
+      if (supporterDamageBoostApplies(g, own, plan, runtime)) return true;
+    } else if (command === 'SWITCH') {
+      if ((own.bench || []).length) return true;
+    } else if (command === 'FORCE_SWITCH') {
+      if ((opponent.bench || []).length) return true;
+    } else if (command === 'HEAL') {
+      const targets = plan.activeOnly || plan.mechanic === 'HEAL_ACTIVE_DAMAGE'
+        ? [own.active] : field(own);
+      if (targets.some(c => c && (c.damage || 0) > 0)) return true;
+    } else {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Entry abilities (played from hand to the Bench, evolved into, or moved
 // to the Active) are only legal in the action window right after the
 // Pokemon arrives: any other action first lets the window expire and the
@@ -12252,6 +12475,13 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
   const plan = effectPlan(own, action, runtime);
   const repeatedGain = repeatedEnergyMoveGain(own,action,runtime);
   if (repeatedGain !== null) return Math.max(0, Math.min(100,repeatedGain*2));
+  // A Supporter whose whole effect cannot happen this turn is priced
+  // below doing nothing (the Supporter cost, unclamped): without this
+  // judgment its terms all score zero and the clamped total merely
+  // ties with passing, so "this does nothing" was never actually
+  // decided in the main body (base audit H13; the baseline fallback
+  // has had the same judgment since #545).
+  if (action.type === 'play_supporter' && !supporterEffectiveThisTurn(g, own, opponent, action, runtime)) return -18;
   if (plan?.mechanic === 'ENERGY_SWITCH') {
     const energyId = action.selections?.energy?.[0], destinationId = action.selections?.attachTo?.[0];
     const target = field(own).find(card => id(card) === destinationId);
@@ -16031,7 +16261,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
 
 module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
 
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, chooseCounterAllocation };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, chooseCounterAllocation, supporterEffectiveThisTurn, attachedEnergyGain, filterAttachments };
 
 },"pokeca_online_battle":function(require,module,exports){
 'use strict';

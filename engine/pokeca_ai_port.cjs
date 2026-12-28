@@ -267,6 +267,33 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
      add({...option.action,selections:{...option.action.selections,target:[idOf(candidate)]}},option.requests);
     }
    }
+   // Enumerate every visible target of any remaining single-choice
+   // Ability. The bespoke blocks above cover the families whose
+   // selections need reshaping; every other Ability whose only
+   // request is one public Pokemon choice (a chosen heal target, an
+   // own-Bench switch, a forced switch, ...) previously reached the
+   // AI solely as the gateway's default selection, so the other
+   // targets could never be chosen. The enumeration is derived from
+   // the request shape, not the family: exactly one request, exactly
+   // one pick, nothing hidden until activation, no dependencies or
+   // constraints tying it to another choice, and every candidate a
+   // Pokemon on either field. Every variant still passes canonical
+   // Adapter.accepts via add().
+   if(option.action.type==='use_ability'&&option.requests?.length===1&&
+      !['ADRENA_BRAIN','MASS_ATTACHED_ENERGY_MOVE','ABILITY_EVOLVE_MULTI_COUNTERS'].includes(plan?.mechanic)&&
+      !(plan?.mechanic==='MASS_PLACE_COUNTERS'&&plan.selfKnockout===true)){
+    const request=option.requests[0];
+    const fieldIds=new Set(game.players.flatMap(s=>[s.active,...s.bench]).filter(Boolean).map(c=>idOf(c)));
+    if(request.min===1&&request.max===1&&!request.hiddenUntilActivation&&
+       !request.dependencies?.length&&!request.constraints?.length&&
+       request.candidates?.length>1&&
+       request.candidates.every(c=>fieldIds.has(c?.instanceId||idOf(c)))){
+     for(const candidate of request.candidates){
+      if(truncated)break;
+      add({...option.action,selections:{...option.action.selections,[request.key]:[candidate.instanceId||idOf(candidate)]}},option.requests);
+     }
+    }
+   }
    continue;
   }
   if(option.targets)for(const id of option.targets)add({...option.action,targetIds:[id]});
