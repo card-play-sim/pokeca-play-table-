@@ -6717,7 +6717,7 @@ function completeAction(g,actor,option){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
-      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch});
+      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,foes:field(opponent(g,actor))});
     const picked=[];
     while(eligible.length<r.max){
      const remaining=candidates.filter(c=>!picked.includes(c)&&Selection.allows(r.candidates,[...eligible,id(c)],r.constraints));
@@ -6740,7 +6740,7 @@ function completeAction(g,actor,option){
     const strategy=require('./pokeca_ai_strategy');
     const rankWindow=(pool,owner,held,profile)=>{
      const choose=strategy.rankSearchPool(pool,field(owner),held,profile||{},
-       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber});
+       {record,energyUnits,space:owner.bench.length<benchLimit(g,owner),turn:g.turnNumber,foes:field(owner===p?opponent(g,actor):p)});
      const picked=[],values=new Map();
      while(picked.length<pool.length){
       const {best,value}=choose(pool.filter(c=>!picked.includes(c)),picked);
@@ -6792,7 +6792,7 @@ function completeAction(g,actor,option){
   const window=p.deck.slice(0,Math.min(effect.plan.count,p.deck.length));
   const choose=require('./pokeca_ai_strategy').rankSearchPool(window,field(p),
     p.hand.filter(c=>id(c)!==action.cardId),p.strategyDeckProfile||{},
-    {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber});
+    {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,foes:field(opponent(g,actor))});
   const {value}=choose(window,[]);
   if(!(value>25)){action.selections.mode=['bottom'];action.selections.cards=[];}
  }
