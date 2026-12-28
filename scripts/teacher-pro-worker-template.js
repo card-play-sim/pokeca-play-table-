@@ -15,8 +15,19 @@ function proValidateRoot(root,obs){
 // Printed damage through the shared estimate, so variable prints ("70x",
 // "200+") count at their estimated value instead of the parseInt face
 // value. Falls back to the face value when the estimate is unavailable.
-function proDamage(E,attack){
- try{const d=E.printedDamageEstimate(attack).damage;return Number.isFinite(d)?d:0;}
+// When the caller supplies the two live sides and the attacking
+// Pokemon, count-scaled prints are priced with the board's actual
+// counts (audit H6); the Pro root is full information, so the
+// opponent's hand subsets are countable here too.
+function proDamage(E,attack,own,opp,attacker){
+ try{
+  let opts;
+  if(own&&typeof E.boardScaledCounts==='function'){
+   const counts=E.boardScaledCounts(own,opp||null,attacker||null,attack,null,{fullInfo:true});
+   if(counts)opts={counts,selfCounters:counts.selfCounters};
+  }
+  const d=E.printedDamageEstimate(attack,opts).damage;return Number.isFinite(d)?d:0;
+ }
  catch{return parseInt(attack?.damage,10)||0;}
 }
 // A single normal attachment and at most one evolution per line.
@@ -216,7 +227,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
  // resetting it; a target they can save is not a finishing target.
  if(incumbent.type==='attack_turn'&&me.active&&opp.active){
   const myAttack=(me.active.attacks||[])[incumbent.attackIndex];
-  const printed=myAttack?proDamage(E,myAttack):0;
+  const printed=myAttack?proDamage(E,myAttack,me,opp,me.active):0;
   const target=opp.active,remaining=target.hp-(target.damage||0);
   const myRemaining=me.active.hp-(me.active.damage||0);
   if(printed>0&&remaining>0&&myRemaining>0){
@@ -229,7 +240,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
    }
    if(!ko){
     const finisher=menu.find(a=>a.type==='attack_turn'&&a.attackIndex!==incumbent.attackIndex&&
-     proDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining);
+     proDamage(E,(me.active.attacks||[])[a.attackIndex],me,opp,me.active)>=remaining);
     if(finisher&&(me.prizes-(target.prizeCount||1)<=0||!counterKOsMe)&&!expired())
      return decision(finisher,'private_finish');
     const evoSave=next.some(c=>c.evolvesFrom&&c.evolvesFrom===(target.species||target.name)&&
@@ -267,7 +278,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   const myRemaining=me.active.hp-(me.active.damage||0);
   const counterKOsMe=myRemaining>0&&nowProfile.damage>=myRemaining;
   const finisher=menu.find(a=>a.type==='attack_turn'&&
-   proDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining&&
+   proDamage(E,(me.active.attacks||[])[a.attackIndex],me,opp,me.active)>=remaining&&
    (me.prizes-(opp.active.prizeCount||1)<=0||!counterKOsMe));
   if(finisher&&!expired())return decision(finisher,'private_finish');
  }
