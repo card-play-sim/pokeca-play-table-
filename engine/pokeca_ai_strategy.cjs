@@ -462,7 +462,7 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   // (The plan's second-axis label does not rescue a reactive card: the
   // deck analysis names the strongest remaining route, which can be a
   // support print whose real role is its currently dead ability.)
-  const job=evolution>0||main||(r.planAttacker&&!r.reactive)||counter(c)||repeat(c)||control(c)||lock(c)||shield(c)||quick(c)>=50;
+  const job=evolution>0||hand.some(h=>h.kind==='pokemon'&&h.evolvesFrom===name(c))||main||(r.planAttacker&&!r.reactive)||counter(c)||repeat(c)||control(c)||lock(c)||shield(c)||quick(c)>=50;
   if(!job)return -(prize(c)-1)*JOBLESS_BENCH_LIABILITY;
   let s=0;
   if(evolution)s=Math.max(s,n===0?(main?85:64)+(usefulEvolution(c)?12:0):n===1&&evolution>=2?(main?72:48):0);
@@ -1766,7 +1766,11 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     // benched just because a slot is open.
     const reactiveReady = role.reactive && reactiveConditionMet(g, own);
     if (reactiveReady) roleValue = Math.max(roleValue, 30);
-    const hasJob = evolves > 0 || supportRole(card, runtime) || role.entry
+    // An evolution for this Basic already in hand is a job on its own:
+    // developmentBonus treats the same evidence as realized development,
+    // and it keeps the bench gate correct even if a profile source ever
+    // under-registers a line the deck actually contains.
+    const hasJob = evolves > 0 || evolutionInHand || supportRole(card, runtime) || role.entry
       || role.strongLine || (role.planAttacker && !role.reactive) || dv > 0 || reactiveReady;
     const lineValue = (evolves ? (deployed ? (evolutionInHand ? 14 : 4) : 18 + 14 * opening) : 0)
       + Math.min(18, power(card) * 0.12) + (deck === 'evolution' ? Math.min(28, evolves * 6) * opening : 0);
