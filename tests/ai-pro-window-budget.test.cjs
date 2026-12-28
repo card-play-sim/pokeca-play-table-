@@ -46,11 +46,17 @@ function partB(){
     assert.equal(partial.action,pass,'a sub-96 partial gain never overturns the public choice');
   console.log('PASS B partial line comparison',{gain:partial.gain,margin:partial.margin,route:partial.route});
 }
-// Calibrated against compareLines' expired() polling: limits 26-33 all
+// Calibrated against compareLines' expired() polling: limits 35-39 all
 // yield a phase-1 partial verdict (the first line completes, the second
-// line has resolved its first action but nothing deeper). 30 sits in
-// the middle of that stable window.
-const PARTIAL_LIMIT=30;
+// line has resolved its first action but nothing deeper). 37 sits in
+// the middle of that stable window. (Recalibrated for H12: repricing
+// the two hand-reset supporters in this fixture's opening hand — the
+// own-hand reset no longer collects a disruption bonus and the
+// both-player reset is priced from the redraw — widened the line
+// exploration before the second line resolves, moving the window from
+// 26-33 to 35-39. The verdict itself is unchanged: phase 1, partial,
+// same gain.)
+const PARTIAL_LIMIT=37;
 
 /* ---------------- Part A: window deferral in chooseProAction ---------------- */
 async function partA(){

@@ -181,7 +181,7 @@ scene('B4 protection zeroes the estimate', () => {
   const { proProfile, proPrivateChoice } = Function('self', code + ';return {proProfile,proPrivateChoice};')({});
   const strategy = require('../engine/pokeca_ai_strategy.cjs');
   const E = {
-    getReferenceEffectRecord: c => (c && c.rec ? { mainPlan: c.rec } : null),
+    getReferenceEffectRecord: c => (c && c.rec ? { mainPlan: c.rec, text: c.text } : null),
     printedDamageEstimate: strategy.printedDamageEstimate,
   };
   const M = (id, species, o = {}) => ({
@@ -238,7 +238,8 @@ scene('B4 protection zeroes the estimate', () => {
   // read as 200, the knockout was not seen, and nothing happened.
   await scene('T4 strip-reply sees the variable-damage knockout', async () => {
     const big = { cost: ['無色', '無色'], damage: '200＋', plan: { mechanic: 'ATTACK_PRIOR_DAMAGE_BONUS' } };
-    const RED = { id: 'red', kind: 'trainer', rec: { mechanic: 'RED_CARD', commands: ['RETURN_TO_DECK', 'DRAW'] } };
+    const RED = { id: 'red', kind: 'trainer', rec: { mechanic: 'RED_CARD', commands: ['RETURN_TO_DECK', 'DRAW'] },
+      text: 'このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く。' };
     const filler = i => ({ id: 'f' + i, kind: 'trainer', rec: { mechanic: 'VANILLA', commands: [] } });
     const me = { hand: [RED], active: M('ma', 'mine', { hp: 300, attacks: [big] }) };
     const opp = {
