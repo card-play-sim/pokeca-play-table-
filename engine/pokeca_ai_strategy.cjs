@@ -4724,15 +4724,76 @@ function chooseCounterAllocation(input,normal,runtime,expired){
    a.toolAttackId===normal.toolAttackId&&a.evolutionAttackId===normal.evolutionAttackId&&
    a.selections?.allocation&&JSON.stringify(a.targetIds||null)===JSON.stringify(normal.targetIds||null));
  if(variants.length<2)return normal;
- // A counter-transfer holder is ready when its Ability belongs to the
- // transfer family and its required Energy type is attached; the engine's
- // request bound for this family is three counters per use.
- const perUse=3,holders=new Set();
+ // Counter pressure the opponent can answer with before our next turn,
+ // derived from the effect classification of the Pokemon in play —
+ // never from a family or card name (#542's return discount, in the
+ // general form of base audit H10):
+ //  - transfer holders: an opposing Pokemon whose Ability plan moves
+ //    damage counters across to our side (MOVE_DAMAGE_COUNTERS with
+ //    routing that leaves the owner's side; a plan that routes inside
+ //    its owner's side, plan.ownRocket, never reaches us). The per-use
+ //    bound is the maximum the Ability declares, in its plan or in its
+ //    text, falling back to the command family's request bound of
+ //    three. An Energy requirement the Ability declares, in its plan
+ //    or in its text, must be attached for the holder to count.
+ //  - checkup engines: a passive plan on either side that places
+ //    counters on a whole class of Pokemon during Pokemon Checkup
+ //    (PLACE_DAMAGE_COUNTERS with a class target: bothWithAbility or
+ //    opponentBasic). Counters landing on our Pokemon are forecast
+ //    harm; counters landing on a target we just placed on are
+ //    forecast help toward its knockout.
+ const transferBound=(ability,plan)=>{
+  const declared=Number(plan.maxCounters??plan.counterMax);
+  if(Number.isFinite(declared)&&declared>0)return declared;
+  const m=/ダメカンを(\d+)個まで/.exec(ability.text||'');
+  return m?Number(m[1]):3;
+ };
+ const transferGate=(ability,plan)=>{
+  const m=/このポケモンに\[?(.{1,2}?)\]?エネルギーがついているなら/.exec(ability.text||'');
+  if(m)return m[1];
+  const declared=plan.requiresEnergyType||plan.energyType||plan.type;
+  return typeof declared==='string'&&declared?declared:null;
+ };
+ const holders=new Map();
  for(const c of field(enemy)){
-  const plan=(runtime.record(c)?.abilities||[]).find(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&
-    !a.plan.ownRocket&&a.plan.commands?.join(',')==='MOVE_DAMAGE_COUNTERS');
-  if(plan&&runtime.energyUnits(c).some(u=>u.includes('悪')))holders.add(id(c));
+  let bound=0;
+  for(const ability of runtime.record(c)?.abilities||[]){
+   const p=ability.plan;
+   if(!p||p.ownRocket||!(p.commands||[]).includes('MOVE_DAMAGE_COUNTERS'))continue;
+   const gate=transferGate(ability,p);
+   if(gate&&!runtime.energyUnits(c).some(u=>u.includes(gate)))continue;
+   bound+=transferBound(ability,p);
+  }
+  if(bound>0)holders.set(id(c),bound);
  }
+ const engines=[];
+ for(const side of [own,enemy])for(const c of field(side)){
+  for(const ability of runtime.record(c)?.abilities||[]){
+   const p=ability.plan;
+   if(!p||!(p.commands||[]).includes('PLACE_DAMAGE_COUNTERS')||
+     (p.target!=='bothWithAbility'&&p.target!=='opponentBasic')||!(Number(p.amount)>0))continue;
+   if(p.activeOnly&&side.active!==c)continue;
+   engines.push({holder:id(c),ownSide:side===own,plan:p});
+  }
+ }
+ // Checkup counters each Pokemon will take while the engines that
+ // survive this variant (their holder not knocked out by it) run.
+ const incomingFor=down=>{
+  const incoming=new Map();
+  for(const e of engines){
+   if(!e.ownSide&&down.has(e.holder))continue;
+   const affected=e.plan.target==='bothWithAbility'
+     ?[...field(own),...field(enemy)].filter(c=>{
+       const r=runtime.record(c);
+       return (r?.abilities||[]).length>0&&r?.name!==e.plan.exceptName;})
+     :field(e.ownSide?enemy:own).filter(c=>runtime.record(c)?.facts?.basic);
+   for(const c of affected){
+    if(down.has(id(c)))continue;
+    incoming.set(id(c),(incoming.get(id(c))||0)+Number(e.plan.amount));
+   }
+  }
+  return incoming;
+ };
  // Returned counters land where they hurt us most: value one counter on
  // our most exposed Pokemon (prize value times its share of remaining HP).
  const ownCounterValue=Math.max(0,...field(own).map(c=>100*prizes(c)*10/Math.max(1,hp(c))));
@@ -4755,22 +4816,54 @@ function chooseCounterAllocation(input,normal,runtime,expired){
   const activeDown=hit.damage>=hp(enemy.active)?1:0;
   let counterDown=0,score=100*(term.taken||0),setup=0;
   const placed=[],down=new Set(activeDown?[id(enemy.active)]:[]);
+  const placements=[];
   for(const [targetId,count] of Object.entries(variant.selections.allocation)){
    if(!Number.isInteger(count)||count<=0)continue;
    const before=field(enemy).find(c=>id(c)===targetId);
    if(!before)continue;
    if(count*10>=hp(before)){counterDown++;down.add(targetId);continue;}
-   const per=100*prizes(before)*10/Math.max(1,hp(before));
+   placements.push({before,count,per:100*prizes(before)*10/Math.max(1,hp(before))});
+  }
+  if(term.knockouts!==activeDown+counterDown)continue;
+  const incoming=incomingFor(down);
+  const placedIds=new Set();
+  for(const {before,count,per} of placements){
+   const targetId=id(before);placedIds.add(targetId);
+   const extra=incoming.get(targetId)||0,eff=count+extra;
+   if(extra&&eff*10>=hp(before)){
+    // The checkup counters finish this target before the opponent can
+    // answer: credit the prize and keep its counters out of the
+    // transfer pool, since they leave play with it.
+    score+=100*prizes(before);down.add(targetId);continue;
+   }
    for(let k=0;k<count;k++)placed.push(per);
-   score+=per*count;
-   const after=hp(before)-count*10;
+   score+=per*eff;
+   const after=hp(before)-eff*10;
    if(after>0&&[...ownDamage].some(d=>after<=d&&hp(before)>d))setup+=30*prizes(before);
   }
+  // Checkup counters also land on opposing Pokemon we did not place on.
+  for(const c of field(enemy)){
+   const extra=incoming.get(id(c))||0;
+   if(!extra||down.has(id(c))||placedIds.has(id(c)))continue;
+   if(extra*10>=hp(c)){score+=100*prizes(c);down.add(id(c));continue;}
+   score+=100*prizes(c)*10/Math.max(1,hp(c))*extra;
+  }
   score+=Math.min(100,setup);
-  if(term.knockouts!==activeDown+counterDown)continue;
+  // Forecast harm: the checkup counters landing on our own Pokemon.
+  for(const c of field(own)){
+   const extra=incoming.get(id(c))||0;
+   if(extra)score-=Math.min(extra,hp(c)/10)*100*prizes(c)*10/Math.max(1,hp(c));
+  }
   if(holders.size&&placed.length){
-   const alive=[...holders].filter(h=>!down.has(h)).length;
-   const returned=Math.min(placed.length,perUse*alive);
+   let capacity=0;
+   for(const [holderId,bound] of holders){
+    if(down.has(holderId))continue;
+    const holder=field(enemy).find(c=>id(c)===holderId);
+    // A holder the checkup itself knocks out never gets its turn.
+    if(holder&&(incoming.get(holderId)||0)*10>=hp(holder))continue;
+    capacity+=bound;
+   }
+   const returned=Math.min(placed.length,capacity);
    if(returned>0){
     placed.sort((a,b)=>b-a);
     let removed=0;for(let k=0;k<returned;k++)removed+=placed[k];
@@ -6042,4 +6135,4 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
 
 module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
 
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, chooseCounterAllocation };
