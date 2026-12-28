@@ -565,9 +565,14 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
    }
    // Enumerate damage-counter distributions instead of only the gateway
    // default (every counter on the first candidate): concentration on
-   // each visible target, plus a knockout-maximizing distribution that
-   // fills the lowest remaining HP first. Every variant still passes
-   // canonical Adapter.accepts via add().
+   // each visible target, a knockout-maximizing distribution that fills
+   // the lowest remaining HP first, and split distributions built from
+   // each target's meaningful amounts -- the counters that knock it out
+   // exactly, or that leave it within one hit of an attack the player
+   // can use next turn -- combined pairwise (with any remainder placed
+   // on either side) so two targets can be brought into range at once.
+   // Variants are emitted best-first under public arithmetic and capped;
+   // every variant still passes canonical Adapter.accepts via add().
    if(option.action.type==='attack_turn'&&option.requests?.length===1){
     const req=option.requests[0];
     const foes=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
@@ -576,8 +581,12 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
        req.candidates.every(c=>c&&typeof c.id==='string'&&Number.isFinite(c.hp)&&Number.isFinite(c.damage)&&
         foes.some(e=>idOf(e)===c.id))){
      const total=req.min,targets=req.candidates;
-     const emit=allocation=>add({...option.action,selections:{...option.action.selections,allocation}},option.requests);
-     for(const target of targets){if(truncated)break;emit({[target.id]:total});}
+     const variants=new Map();
+     const collect=allocation=>{
+      const key=JSON.stringify(Object.entries(allocation).filter(([,n])=>n>0).sort(([a],[b])=>a<b?-1:1));
+      if(!variants.has(key))variants.set(key,allocation);
+     };
+     for(const target of targets)collect({[target.id]:total});
      const order=[...targets].sort((a,b)=>(a.hp-a.damage)-(b.hp-b.damage));
      const allocation={};let left=total;
      for(const target of order){
@@ -589,7 +598,67 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
       const open=order.find(t=>(t.damage||0)+(allocation[t.id]||0)*10<t.hp)||order[0];
       allocation[open.id]=(allocation[open.id]||0)+left;
      }
-     emit(allocation);
+     collect(allocation);
+     // Meaningful amounts per target, from the player's own attacks.
+     const runtime=require('./pokeca_reference_effect_runtime');
+     let estimateDamage=null;
+     try{estimateDamage=require('./pokeca_ai_strategy').printedDamageEstimate;}catch(_){estimateDamage=null;}
+     const thresholds=new Set();
+     if(estimateDamage)for(const mon of ownField){
+      for(const atk of runtime.record(mon)?.attacks||[]){
+       const d=estimateDamage(atk)?.damage;
+       if(Number.isFinite(d)&&d>0)thresholds.add(d);
+      }
+     }
+     const thresh=[...thresholds].sort((a,b)=>b-a).slice(0,3);
+     const remaining=t=>t.hp-t.damage,needOf=t=>Math.max(1,Math.ceil(remaining(t)/10));
+     const amounts=targets.map(t=>{
+      const set=new Set(),need=needOf(t);
+      if(need<=total)set.add(need);
+      for(const d of thresh){
+       const short=remaining(t)-d;
+       if(short<=0)continue;
+       const n=Math.ceil(short/10);
+       if(n>=1&&n<need&&n<=total)set.add(n);
+      }
+      return [...set].sort((a,b)=>a-b);
+     });
+     targets.forEach((t,i)=>{
+      for(const a of amounts[i]){
+       if(a>=total)continue;
+       targets.forEach((u,j)=>{if(i!==j)collect({[t.id]:a,[u.id]:total-a});});
+      }
+      targets.forEach((u,j)=>{
+       if(i===j)return;
+       for(const a of amounts[i])for(const b of amounts[j]){
+        if(a+b>total)continue;
+        const rest=total-a-b;
+        if(!rest)collect({[t.id]:a,[u.id]:b});
+        else{collect({[t.id]:a,[u.id]:b+rest});collect({[t.id]:a+rest,[u.id]:b});}
+       }
+      });
+     });
+     // Emit best-first under the same public arithmetic the chooser
+     // uses: counter knockouts, then one-hit range setups, then raw
+     // progress toward each target's knockout.
+     const prizeOf=t=>foes.find(e=>idOf(e)===t.id)?.prizeCount??1;
+     const rank=allocation=>{
+      let score=0;
+      for(const t of targets){
+       const placed=allocation[t.id]||0;
+       if(!placed)continue;
+       const leftHp=remaining(t)-placed*10,prize=prizeOf(t);
+       if(leftHp<=0){score+=100*prize;continue;}
+       score+=100*prize*placed/Math.max(1,needOf(t));
+       if(thresh.some(d=>leftHp<=d))score+=30*prize;
+      }
+      return score;
+     };
+     const emit=allocation=>add({...option.action,selections:{...option.action.selections,allocation}},option.requests);
+     for(const variant of [...variants.values()].sort((a,b)=>rank(b)-rank(a)).slice(0,28)){
+      if(truncated)break;
+      emit(variant);
+     }
     }
    }
    if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
@@ -13880,9 +13949,12 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
 // opponents is progress toward their knockout, discounted by what ready
 // counter-transfer holders on the opponent's side can move back onto
 // our field on their next turn (the family's per-use amount times the
-// holders that survive the attack). A variant whose previewed knockout
-// count disagrees with the public arithmetic (guards, recoil, other
-// unmodelled effects) is not trusted.
+// holders that survive the attack). A survivor newly left within one
+// hit of an attack the player can use next turn also earns a setup
+// bonus (a fraction of its prize value, capped at one prize overall):
+// bringing two targets into range at once can beat overkilling one.
+// A variant whose previewed knockout count disagrees with the public
+// arithmetic (guards, recoil, other unmodelled effects) is not trusted.
 function chooseCounterAllocation(input,normal,runtime,expired){
  const g=input.observation,actor=g?.turnPlayer;
  if(expired()||normal?.type!=='attack_turn'||!normal.selections?.allocation||
@@ -13907,9 +13979,16 @@ function chooseCounterAllocation(input,normal,runtime,expired){
  // Returned counters land where they hurt us most: value one counter on
  // our most exposed Pokemon (prize value times its share of remaining HP).
  const ownCounterValue=Math.max(0,...field(own).map(c=>100*prizes(c)*10/Math.max(1,hp(c))));
+ // Damage values of the player's own attacks: a surviving opponent at
+ // or below one of them is one hit from a knockout next turn.
+ const ownDamage=new Set();
+ for(const c of field(own))for(const atk of runtime.record(c)?.attacks||[]){
+  const d=printedDamageEstimate(atk)?.damage;
+  if(Number.isFinite(d)&&d>0)ownDamage.add(d);
+ }
  const ordered=[normal,...variants.filter(a=>a!==normal)];
  let best=normal,bestScore=-Infinity;
- for(const variant of ordered.slice(0,16)){
+ for(const variant of ordered.slice(0,32)){
   if(expired())return normal;
   const term=runtime.previewAITerminal(g,actor,variant);
   if(!term||term.outcome==='loss'||term.outcome==='draw')continue;
@@ -13917,7 +13996,7 @@ function chooseCounterAllocation(input,normal,runtime,expired){
   const hit=runtime.previewAIAttack(g,actor,variant,{evaluateKnockout:true});
   if(!hit?.exact)continue;
   const activeDown=hit.damage>=hp(enemy.active)?1:0;
-  let counterDown=0,score=100*(term.taken||0);
+  let counterDown=0,score=100*(term.taken||0),setup=0;
   const placed=[],down=new Set(activeDown?[id(enemy.active)]:[]);
   for(const [targetId,count] of Object.entries(variant.selections.allocation)){
    if(!Number.isInteger(count)||count<=0)continue;
@@ -13927,7 +14006,10 @@ function chooseCounterAllocation(input,normal,runtime,expired){
    const per=100*prizes(before)*10/Math.max(1,hp(before));
    for(let k=0;k<count;k++)placed.push(per);
    score+=per*count;
+   const after=hp(before)-count*10;
+   if(after>0&&[...ownDamage].some(d=>after<=d&&hp(before)>d))setup+=30*prizes(before);
   }
+  score+=Math.min(100,setup);
   if(term.knockouts!==activeDown+counterDown)continue;
   if(holders.size&&placed.length){
    const alive=[...holders].filter(h=>!down.has(h)).length;
