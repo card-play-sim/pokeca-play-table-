@@ -1,25 +1,48 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_08BA1D3299055FC6:6d83f057fce03f14a014153182820de933a83b29783086a3b33ac57ea3e648fd",
   "taskFingerprint": "6d83f057fce03f14a014153182820de933a83b29783086a3b33ac57ea3e648fd",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "1208eea5-a67f-4a61-bdaa-5642790cc261",
-  "status": "BLOCKED",
+  "executionFingerprint": "bd20d13bfaec428985ad6991b4ba1d52c60dc4a37c2b6f7b7047e2706d0352e6",
+  "attemptId": "b6d90713-5682-4f2e-9f9a-83cac9ab526a",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45155:attack:なめやきファイヤー:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "COIN_POST_SELECTION",
+        "commands": [
+          "COIN_FLIP",
+          "DAMAGE",
+          "DISCARD"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46473:attack:なめやきファイヤー:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "COIN_POST_SELECTION",
+        "commands": [
+          "COIN_FLIP",
+          "DAMAGE",
+          "DISCARD"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "bc2662f1a7d51518d1a76fadb491e603f6f4598181b9a348bf5eab3d7243c420"
+  "checksum": "535c41ecfab1372d53aa83f1287c57bc3bfeaf051981b39e35043a6b89af1ad8"
 }

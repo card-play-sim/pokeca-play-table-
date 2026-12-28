@@ -1,25 +1,90 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_88AC2432B2C071F4:fd6ec1290df6153b761e8235b2b0d5eef08949ebd8c23835067e145160043bbc",
   "taskFingerprint": "fd6ec1290df6153b761e8235b2b0d5eef08949ebd8c23835067e145160043bbc",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "d5e6b63b-fd59-438e-8c5a-d26ceae7002c",
-  "status": "BLOCKED",
+  "executionFingerprint": "bd20d13bfaec428985ad6991b4ba1d52c60dc4a37c2b6f7b7047e2706d0352e6",
+  "attemptId": "c762ae50-73eb-40e0-951c-0ce09173c091",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47317:ability:どたばたジャンプ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ABILITY_BENCH_SELF_TOP",
+        "commands": [
+          "DISCARD",
+          "RETURN_TO_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "exactPrint": "47317",
+          "scenarios": [
+            {
+              "id": "47317",
+              "scenario": "bench-return",
+              "seed": 46,
+              "actions": 6,
+              "restores": 4,
+              "checks": 11,
+              "result": "PASS"
+            },
+            {
+              "id": "47317",
+              "scenario": "active-attack",
+              "seed": 1,
+              "actions": 5,
+              "restores": 2,
+              "checks": 5,
+              "result": "PASS"
+            }
+          ],
+          "counts": {
+            "actions": 11,
+            "parity": 1,
+            "rollbacks": 2,
+            "restores": 6
+          }
+        }
       },
       {
         "slot": "47372:ability:どたばたジャンプ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ABILITY_BENCH_SELF_TOP",
+        "commands": [
+          "DISCARD",
+          "RETURN_TO_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "exactPrint": "47372",
+          "scenarios": [
+            {
+              "id": "47372",
+              "scenario": "bench-return",
+              "seed": 46,
+              "actions": 6,
+              "restores": 4,
+              "checks": 11,
+              "result": "PASS"
+            },
+            {
+              "id": "47372",
+              "scenario": "active-attack",
+              "seed": 1,
+              "actions": 5,
+              "restores": 2,
+              "checks": 5,
+              "result": "PASS"
+            }
+          ],
+          "counts": {
+            "actions": 11,
+            "parity": 1,
+            "rollbacks": 2,
+            "restores": 6
+          }
+        }
       }
     ]
   },
-  "checksum": "41dd4430c65f623f8829af0040e9a76889ff8cf0ff21645fd83a1dc01d41b45b"
+  "checksum": "f031640658606dcca16007ca00f5323f8b3bd6964d03f8016cf0007fdd3b02af"
 }
