@@ -336,6 +336,37 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
 }
 function choosePreparationCandidate(input){return chooseBaseline({...input,preAttackPreparation:true});}
 
+// Boss's Orders target value (2026-12-28 base audit H4). The old rank
+// was remaining HP only (215 - min(130, hp)), which dragged out the
+// cheapest damaged Basic and ignored what the target becomes: a
+// developing evolution line, an Energy-loaded attacker, or a Bench
+// engine Ability is worth removing even at full HP. General form from
+// public print/field data only, never card names: extra Prizes beyond
+// the first, the target's grown attack potential (its own attacks and
+// its publicly revealed evolution, each discounted by the Energy
+// still missing to pay for them), attached Energy, and a Bench engine
+// Ability, discounted by remaining HP. The followup comparison in
+// chooseStandardCandidate is unchanged.
+const BOSS_ENGINE_COMMANDS=['DRAW','SEARCH_DECK','ATTACH_ENERGY','MOVE_DAMAGE_COUNTERS','PLACE_DAMAGE_COUNTERS'];
+function bossTargetRank(o,action){
+ const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
+ if(!target)return 0;
+ const estimate=strategyModule()?.printedDamageEstimate;
+ let grown=0;
+ if(estimate){
+  const potential=(mon,attack)=>{const missing=deficit(mon,attack);const factor=missing<=0?1:missing===1?0.55:0.3;return (estimate(attack).damage||0)*factor;};
+  for(const attack of target.attacks||[])grown=Math.max(grown,potential(target,attack));
+  const species=target.species||target.name,revealed=new Map();
+  for(const card of [...(o.hand||[]),...(o.discard||[]),o.active,...(o.bench||[])].filter(Boolean))
+   if(card.evolvesFrom===species&&!revealed.has(card.name))revealed.set(card.name,card);
+  for(const evo of revealed.values()){
+   const carrier={...evo,energyCards:target.energyCards||[]};
+   for(const attack of evo.attacks||[])grown=Math.max(grown,potential(carrier,attack));
+  }
+ }
+ const engine=(target.abilities||[]).some(a=>(a.plan?.commands||[]).some(c=>BOSS_ENGINE_COMMANDS.includes(c)))?30:0;
+ return 96+((target.prizeCount??1)-1)*48+Math.min(48,grown*0.22)+(target.energyCards||[]).length*8+engine-Math.min(36,hp(target)*0.18);
+}
 // Release candidate. The current standard policy remains the benchmark control.
 function rankPreparation(g,p,o,action,legalActions){
  const planSource=action.type==='use_ability'?[p.active,...p.bench].find(c=>id(c)===action.sourceInstanceId):
@@ -363,10 +394,7 @@ function rankPreparation(g,p,o,action,legalActions){
   plan=action.type==='use_ability'?r?.abilities.find(a=>a.effectId===action.abilityId)?.plan:r?.mainPlan;
  }catch(_){return 0;}
  if(!plan)return 0;
- if(plan.mechanic==='BOSS'){
-  const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
-  return target?215-Math.min(130,hp(target)):0;
- }
+ if(plan.mechanic==='BOSS')return bossTargetRank(o,action);
  // Credit already-visible attachment destinations. A hidden deck result is
  // not evaluated, even when the effect would eventually search that deck.
  if(plan.commands?.includes('ATTACH_ENERGY')&&['discard','hand'].includes(plan.zone)&&action.selections?.energy?.length)return 88;
@@ -10473,6 +10501,10 @@ function rawLineAdjustment(line,own,enemy,a,runtime){
   if(commands.includes('FORCE_SWITCH')){
    const target=enemy.bench.find(c=>id(c)===a.selections?.bench?.[0]);
    if(ready&&target&&hp(target)<=line.damage)return prizes(target)>=line.nextPrize?24:4;
+   // Removing the opponent's developing main threat also serves the
+   // line when this turn's attack cannot finish it: partial credit,
+   // below the knockout case above.
+   if(target&&gustTargetProfile(target,enemy,runtime).grown>=120)return 10;
   }
  }
  if(a.type==='retreat'){
@@ -10577,6 +10609,48 @@ function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
     attackPotentialCache.set(cacheKey, best);
   }
   return best;
+}
+
+// Value of an opposing Bench Pokemon as a gust (FORCE_SWITCH) target.
+// Remaining HP alone cannot price a target: a healthy body can be the
+// opponent's whole future (a developing main line one Energy or one
+// evolution from its real attack, an Energy-loaded attacker, a Bench
+// engine Ability that produces resources every turn), while a nearly
+// dead one-Prize Basic is worth only the Prize it yields. The profile
+// is built from public print/field data only, never from card names:
+//   now   = attack potential with the Energy actually attached;
+//   grown = the same potential once its best attack's cost is fully
+//           paid, or carrying its attached Energy into a publicly
+//           revealed evolution (the opponent's field and discard are
+//           public zones, so an evolution seen there is known to be
+//           in the deck);
+//   value = extra Prizes beyond the first, the grown potential, the
+//           attached Energy lost with it, a Bench engine Ability and
+//           a discounted lock-attack threat.
+const GUST_ENGINE_COMMANDS = ['DRAW', 'SEARCH_DECK', 'ATTACH_ENERGY', 'MOVE_DAMAGE_COUNTERS', 'PLACE_DAMAGE_COUNTERS'];
+function gustTargetProfile(target, opponent, runtime) {
+  if (!target) return { now: 0, grown: 0, value: 0 };
+  const units = resolvedUnits(target, runtime);
+  const now = attackPotential(target, [], {}, units);
+  let grown = now;
+  for (const attack of cardAttacks(target, runtime)) {
+    if (!Array.isArray(attack.cost) || attackMissing(attack.cost, units) === 0) continue;
+    const added = attack.cost.filter(t => !colorless(t));
+    if (added.length) grown = Math.max(grown, attackPotential(target, added, {}, units));
+  }
+  const species = target.species || target.name;
+  for (const revealed of [...field(opponent), ...(opponent.discard || [])]) {
+    if (!revealed || revealed === target || revealed.evolvesFrom !== species) continue;
+    const evo = { ...revealed, energyCards: target.energyCards || [] };
+    grown = Math.max(grown, attackPotential(evo, [], {}, resolvedUnits(evo, runtime)));
+  }
+  const engine = cardPlans(target, runtime).some(p =>
+    (p.commands || []).some(c => GUST_ENGINE_COMMANDS.includes(c)) ||
+    BENCH_SUPPORT_MECHANICS.includes(p.mechanic)) ? 26 : 0;
+  const lock = Math.min(18, disruptionBase(target, runtime) * 0.3);
+  const value = (prizes(target) - 1) * 22 + Math.min(54, grown * 0.3) +
+    (target.energyCards || []).length * 6 + engine + lock;
+  return { now, grown, value };
 }
 
 // Disruption attacks (item/supporter/action locks and retreat locks) deny
@@ -11662,6 +11736,26 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     behind ? 26 : 10+16*finishing : 0;
   const healing = commands.includes('HEAL_DAMAGE') ? Math.min(26, (own.active.damage || 0) * 0.3) : 0;
   const disruption = behind && commands.includes('RETURN_TO_DECK') && opponent.handCount >= 4 ? 20*finishing : 0;
+  // A gust is worth what it removes. The target's Prizes are priced by
+  // the followup attack, so this term prices the target's future: the
+  // grown threat, invested Energy and engine Ability that leave the
+  // board with it. It counts in full only when this turn's attack can
+  // actually knock the target out once dragged in; otherwise the
+  // target may retreat back to the Bench and the removal is partial.
+  // The comparison against attacking now is unchanged: the direct
+  // attack scores and the followup evaluation still decide.
+  let gust = 0;
+  if (commands.includes('FORCE_SWITCH')) {
+    const target = opponent.bench.find(c => id(c) === action.selections?.bench?.[0]);
+    if (target && hp(target) > 0) {
+      const profile = gustTargetProfile(target, opponent, runtime);
+      const payable = own.active ? cardAttacks(own.active, runtime).filter(a =>
+        Array.isArray(a.cost) && attackMissing(a.cost, resolvedUnits(own.active, runtime)) === 0) : [];
+      const bestDamage = Math.max(0, ...payable.map(a =>
+        estimateDamageAgainst(g, own.active, target, a, printedDamageEstimate(a).damage || 0, runtime)));
+      gust = profile.value * (bestDamage >= hp(target) ? 1 : 0.45);
+    }
+  }
   const cost = (action.type === 'play_supporter' ? 18 : 0) +
     (commands.includes('DISCARD') ? (action.selections?.discard?.length || 0) * 7 : 0) +
      (commands.includes('SEARCH_DECK') && commands.includes('DISCARD') ?
@@ -11671,7 +11765,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
        },0):0);
   const sacrifice = selfKnockoutAssessment(g, own, opponent, action, runtime);
   if (sacrifice) return sacrifice.rank;
-  return Math.max(0, draw + search + energy + enabling + pressure + healing + disruption - cost);
+  return Math.max(0, draw + search + energy + enabling + pressure + healing + disruption + gust - cost);
 }
 
 function choosePublicReplacement(g, actor, legalActions, runtime) {

@@ -202,6 +202,37 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
 }
 function choosePreparationCandidate(input){return chooseBaseline({...input,preAttackPreparation:true});}
 
+// Boss's Orders target value (2026-12-28 base audit H4). The old rank
+// was remaining HP only (215 - min(130, hp)), which dragged out the
+// cheapest damaged Basic and ignored what the target becomes: a
+// developing evolution line, an Energy-loaded attacker, or a Bench
+// engine Ability is worth removing even at full HP. General form from
+// public print/field data only, never card names: extra Prizes beyond
+// the first, the target's grown attack potential (its own attacks and
+// its publicly revealed evolution, each discounted by the Energy
+// still missing to pay for them), attached Energy, and a Bench engine
+// Ability, discounted by remaining HP. The followup comparison in
+// chooseStandardCandidate is unchanged.
+const BOSS_ENGINE_COMMANDS=['DRAW','SEARCH_DECK','ATTACH_ENERGY','MOVE_DAMAGE_COUNTERS','PLACE_DAMAGE_COUNTERS'];
+function bossTargetRank(o,action){
+ const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
+ if(!target)return 0;
+ const estimate=strategyModule()?.printedDamageEstimate;
+ let grown=0;
+ if(estimate){
+  const potential=(mon,attack)=>{const missing=deficit(mon,attack);const factor=missing<=0?1:missing===1?0.55:0.3;return (estimate(attack).damage||0)*factor;};
+  for(const attack of target.attacks||[])grown=Math.max(grown,potential(target,attack));
+  const species=target.species||target.name,revealed=new Map();
+  for(const card of [...(o.hand||[]),...(o.discard||[]),o.active,...(o.bench||[])].filter(Boolean))
+   if(card.evolvesFrom===species&&!revealed.has(card.name))revealed.set(card.name,card);
+  for(const evo of revealed.values()){
+   const carrier={...evo,energyCards:target.energyCards||[]};
+   for(const attack of evo.attacks||[])grown=Math.max(grown,potential(carrier,attack));
+  }
+ }
+ const engine=(target.abilities||[]).some(a=>(a.plan?.commands||[]).some(c=>BOSS_ENGINE_COMMANDS.includes(c)))?30:0;
+ return 96+((target.prizeCount??1)-1)*48+Math.min(48,grown*0.22)+(target.energyCards||[]).length*8+engine-Math.min(36,hp(target)*0.18);
+}
 // Release candidate. The current standard policy remains the benchmark control.
 function rankPreparation(g,p,o,action,legalActions){
  const planSource=action.type==='use_ability'?[p.active,...p.bench].find(c=>id(c)===action.sourceInstanceId):
@@ -229,10 +260,7 @@ function rankPreparation(g,p,o,action,legalActions){
   plan=action.type==='use_ability'?r?.abilities.find(a=>a.effectId===action.abilityId)?.plan:r?.mainPlan;
  }catch(_){return 0;}
  if(!plan)return 0;
- if(plan.mechanic==='BOSS'){
-  const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
-  return target?215-Math.min(130,hp(target)):0;
- }
+ if(plan.mechanic==='BOSS')return bossTargetRank(o,action);
  // Credit already-visible attachment destinations. A hidden deck result is
  // not evaluated, even when the effect would eventually search that deck.
  if(plan.commands?.includes('ATTACH_ENERGY')&&['discard','hand'].includes(plan.zone)&&action.selections?.energy?.length)return 88;
