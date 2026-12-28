@@ -979,8 +979,15 @@ function rawLineAdjustment(line,own,enemy,a,runtime){
    if(ready&&target&&hp(target)<=line.damage)return prizes(target)>=line.nextPrize?24:4;
    // Removing the opponent's developing main threat also serves the
    // line when this turn's attack cannot finish it: partial credit,
-   // below the knockout case above.
-   if(target&&gustTargetProfile(target,enemy,runtime).grown>=120)return 10;
+   // below the knockout case above. The credit is withheld when
+   // the line's damage could knock out another opposing Pokemon
+   // instead — gusting the one target it cannot finish forfeits
+   // that certain knockout (playtest 2026-12-29).
+   if(target&&gustTargetProfile(target,enemy,runtime).grown>=120){
+    const knockoutElsewhere=[enemy.active,...enemy.bench].some(c=>
+     c&&c!==target&&hp(c)>0&&hp(c)<=line.damage);
+    if(!knockoutElsewhere)return 10;
+   }
   }
  }
  if(a.type==='retreat'){
@@ -1126,6 +1133,26 @@ function gustTargetProfile(target, opponent, runtime) {
   const value = (prizes(target) - 1) * 22 + Math.min(54, grown * 0.3) +
     (target.energyCards || []).length * 6 + engine + lock;
   return { now, grown, value };
+}
+
+// Best damage the Active's attacks that are payable this turn can
+// deal to one opposing Pokemon, estimated the same way the attack
+// scoring estimates it (the board-scaled printed estimate with
+// weakness/resistance applied). Zero when the Active has no payable
+// attack or every payable attack estimates to no damage against that
+// defender — the state in which an attack-dependent play (a gust, a
+// damage boost) cannot convert this turn at all.
+function payableDamageAgainst(g, own, opponent, defender, runtime) {
+  if (!own.active || !defender) return 0;
+  const units = resolvedUnits(own.active, runtime);
+  let best = 0;
+  for (const attack of cardAttacks(own.active, runtime)) {
+    if (!Array.isArray(attack.cost) || attackMissing(attack.cost, units) !== 0) continue;
+    const damage = estimateDamageAgainst(g, own.active, defender, attack,
+      boardDamageEstimate(own, opponent, own.active, attack, runtime).damage || 0, runtime);
+    if (damage > best) best = damage;
+  }
+  return best;
 }
 
 // Disruption attacks (item/supporter/action locks and retreat locks) deny
@@ -2024,10 +2051,11 @@ function supporterPrizeBonusApplies(g, own, opponent, plan, runtime) {
 // command class: each class of the plan is checked for a possible
 // effect this turn (a damage boost needs an applicable payable
 // attack, a switch an own Bench Pokemon, a gust an opposing Bench
-// Pokemon, a heal a damaged target), and only a Supporter whose
-// classes all fail is ineffective. A class this judgment does not
-// cover keeps the legacy behaviour (effective), so general
-// draw/search Supporters are untouched, as is an unknown plan.
+// Pokemon the followup attack can actually reach for damage, a heal
+// a damaged target), and only a Supporter whose classes all fail is
+// ineffective. A class this judgment does not cover keeps the legacy
+// behaviour (effective), so general draw/search Supporters are
+// untouched, as is an unknown plan.
 function supporterEffectiveThisTurn(g, own, opponent, action, runtime) {
   const plan = effectPlan(own, action, runtime);
   if (!plan) return true;
@@ -2041,7 +2069,18 @@ function supporterEffectiveThisTurn(g, own, opponent, action, runtime) {
     } else if (command === 'SWITCH') {
       if ((own.bench || []).length) return true;
     } else if (command === 'FORCE_SWITCH') {
-      if ((opponent.bench || []).length) return true;
+      // A gust converts only through the attack that follows it.
+      // Dragging a Bench Pokemon in when this turn's attacks cannot
+      // damage it at all — no payable attack, or only attacks that
+      // estimate to zero damage against it — spends the Supporter
+      // for nothing: the target simply retreats back or sits while
+      // the turn ends (playtest 2026-12-29, tournament decks: Boss
+      // fired on three turns whose Active could not attack, plus a
+      // fourth into the only target the attack could not finish).
+      const selected = (opponent.bench || []).find(c => id(c) === action.selections?.bench?.[0]);
+      const targets = selected ? [selected] : (opponent.bench || []);
+      if (targets.some(c => hp(c) > 0 &&
+        payableDamageAgainst(g, own, opponent, c, runtime) > 0)) return true;
     } else if (command === 'HEAL') {
       const targets = plan.activeOnly || plan.mechanic === 'HEAL_ACTIVE_DAMAGE'
         ? [own.active] : field(own);
@@ -2668,24 +2707,39 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       disruption = value;
     }
   }
-  // A gust is worth what it removes. The target's Prizes are priced by
-  // the followup attack, so this term prices the target's future: the
+  // A gust is worth what it removes — but only through the attack
+  // that follows it this turn. When that attack knocks the dragged
+  // target out, the removal is certain: the target's future (the
   // grown threat, invested Energy and engine Ability that leave the
-  // board with it. It counts in full only when this turn's attack can
-  // actually knock the target out once dragged in; otherwise the
-  // target may retreat back to the Bench and the removal is partial.
-  // The comparison against attacking now is unchanged: the direct
-  // attack scores and the followup evaluation still decide.
+  // board with it) counts in full, plus the Prizes the knockout
+  // itself takes now. When the attack connects but cannot finish
+  // the target, the target may retreat back to the Bench and the
+  // removal is only partial — and when another opposing Pokemon
+  // (the Active included) could have been knocked out by the same
+  // attack instead, choosing an unfinishable target also forfeits
+  // that certain knockout, so the partial credit drops further.
+  // When no attack this turn can damage the target at all, the
+  // gust buys nothing this turn and earns no value here;
+  // supporterEffectiveThisTurn prices such a gust as ineffective
+  // outright. The comparison against attacking now is unchanged:
+  // the direct attack scores and the followup evaluation still
+  // decide.
   let gust = 0;
   if (commands.includes('FORCE_SWITCH')) {
     const target = opponent.bench.find(c => id(c) === action.selections?.bench?.[0]);
     if (target && hp(target) > 0) {
       const profile = gustTargetProfile(target, opponent, runtime);
-      const payable = own.active ? cardAttacks(own.active, runtime).filter(a =>
-        Array.isArray(a.cost) && attackMissing(a.cost, resolvedUnits(own.active, runtime)) === 0) : [];
-      const bestDamage = Math.max(0, ...payable.map(a =>
-        estimateDamageAgainst(g, own.active, target, a, boardDamageEstimate(own, opponent, own.active, a, runtime).damage || 0, runtime)));
-      gust = profile.value * (bestDamage >= hp(target) ? 1 : 0.45);
+      const bestDamage = payableDamageAgainst(g, own, opponent, target, runtime);
+      if (bestDamage >= hp(target)) {
+        gust = profile.value + prizes(target) * 22;
+      } else if (bestDamage > 0) {
+        const knockoutElsewhere =
+          (opponent.active && hp(opponent.active) > 0 &&
+            payableDamageAgainst(g, own, opponent, opponent.active, runtime) >= hp(opponent.active)) ||
+          opponent.bench.some(c => c !== target && hp(c) > 0 &&
+            payableDamageAgainst(g, own, opponent, c, runtime) >= hp(c));
+        gust = profile.value * (knockoutElsewhere ? 0.2 : 0.45);
+      }
     }
   }
   const cost = (action.type === 'play_supporter' ? 18 : 0) +

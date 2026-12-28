@@ -220,6 +220,27 @@ function supporterEffectiveThisTurn(g,p,a,attackActions){
  else plan=card.mainPlan;
  if(!plan)return true;
  const commands=plan.commands||[];
+ // A pure gust converts only through the attack that follows it:
+ // with no attack action at all, or none whose printed damage can
+ // reach the dragged target at all, the Supporter is spent for
+ // nothing (2026-12-29 playtest, tournament decks; the main
+ // strategy judges the same axis with exact estimates).
+ const pureGust=commands.length>0&&commands.every(c=>c==='FORCE_SWITCH');
+ if(pureGust){
+  const o=g.players.find(s=>s.id!==p.id);
+  if(!(o?.bench||[]).length)return false;
+  if(!attackActions.length)return false;
+  const estimate=strategyModule()?.printedDamageEstimate;
+  const target=(o.bench||[]).find(c=>id(c)===a.selections?.bench?.[0]);
+  if(estimate&&target&&hp(target)>0){
+   const canDamage=attackActions.some(act=>{
+    const atk=p.active?.attacks?.[act.attackIndex];
+    return atk&&(estimate(atk).damage||0)>0;
+   });
+   if(!canDamage)return false;
+  }
+  return true;
+ }
  const damageBoost=commands.length>0&&commands.every(c=>c==='MODIFY_DAMAGE');
  const prizeBonus=plan.mechanic==='TRAINER_ATTACK_PRIZE_BONUS';
  if(!damageBoost&&!prizeBonus)return true;
@@ -414,11 +435,29 @@ function choosePreparationCandidate(input){return chooseBaseline({...input,preAt
 // still missing to pay for them), attached Energy, and a Bench engine
 // Ability, discounted by remaining HP. The followup comparison in
 // chooseStandardCandidate is unchanged.
+// The rank is gated on the followup attack (2026-12-29 playtest,
+// tournament decks): a gust converts only through this turn's attack,
+// so with no payable attack that can damage anything the rank is 0,
+// a target the attack can knock out earns the knockout itself on
+// top of its removal value, and a target it cannot finish is
+// discounted when another opposing Pokemon could have been knocked
+// out instead. The followup is judged with the printed estimate and
+// the basic-Energy deficit, the same approximations this policy
+// uses elsewhere; the main strategy judges it exactly.
 const BOSS_ENGINE_COMMANDS=['DRAW','SEARCH_DECK','ATTACH_ENERGY','MOVE_DAMAGE_COUNTERS','PLACE_DAMAGE_COUNTERS'];
-function bossTargetRank(o,action){
+function bossTargetRank(p,o,action){
  const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
  if(!target)return 0;
  const estimate=strategyModule()?.printedDamageEstimate;
+ let followup=null;
+ if(estimate&&p?.active){
+  followup=0;
+  for(const attack of p.active.attacks||[]){
+   if(deficit(p.active,attack)>0)continue;
+   followup=Math.max(followup,estimate(attack).damage||0);
+  }
+  if(followup<=0)return 0;
+ }
  let grown=0;
  if(estimate){
   const potential=(mon,attack)=>{const missing=deficit(mon,attack);const factor=missing<=0?1:missing===1?0.55:0.3;return (estimate(attack).damage||0)*factor;};
@@ -432,7 +471,11 @@ function bossTargetRank(o,action){
   }
  }
  const engine=(target.abilities||[]).some(a=>(a.plan?.commands||[]).some(c=>BOSS_ENGINE_COMMANDS.includes(c)))?30:0;
- return 96+((target.prizeCount??1)-1)*48+Math.min(48,grown*0.22)+(target.energyCards||[]).length*8+engine-Math.min(36,hp(target)*0.18);
+ const base=96+((target.prizeCount??1)-1)*48+Math.min(48,grown*0.22)+(target.energyCards||[]).length*8+engine-Math.min(36,hp(target)*0.18);
+ if(followup===null)return base;
+ if(followup>=hp(target))return base+40;
+ const knockoutElsewhere=[o.active,...(o.bench||[])].some(c=>c&&c!==target&&hp(c)>0&&followup>=hp(c));
+ return knockoutElsewhere?base*0.45:base;
 }
 // Release candidate. The current standard policy remains the benchmark control.
 function rankPreparation(g,p,o,action,legalActions){
@@ -461,7 +504,7 @@ function rankPreparation(g,p,o,action,legalActions){
   plan=action.type==='use_ability'?r?.abilities.find(a=>a.effectId===action.abilityId)?.plan:r?.mainPlan;
  }catch(_){return 0;}
  if(!plan)return 0;
- if(plan.mechanic==='BOSS')return bossTargetRank(o,action);
+ if(plan.mechanic==='BOSS')return bossTargetRank(p,o,action);
  // Credit already-visible attachment destinations. A hidden deck result is
  // not evaluated, even when the effect would eventually search that deck.
  if(plan.commands?.includes('ATTACH_ENERGY')&&['discard','hand'].includes(plan.zone)&&action.selections?.energy?.length)return 88;
