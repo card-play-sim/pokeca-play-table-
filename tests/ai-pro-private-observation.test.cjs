@@ -67,7 +67,7 @@ const output=[];const self={postMessage:x=>output.push(x),Math:Object.create(Mat
  const mine=game.players.find(x=>x.id==='ai');
  const filler={kind:'trainer'},energy={kind:'energy',energyType:'水'};
  mine.hand=[{id:'reset'}];
- const record={getReferenceEffectRecord:()=>({mainPlan:{mechanic:'RED_CARD'}})};
+ const record={getReferenceEffectRecord:()=>({mainPlan:{mechanic:'RED_CARD',commands:['RETURN_TO_DECK','DRAW']},text:'このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く。'})};
  rival.active={species:'base',attacks:[{cost:['水'],damage:'60'}]};
  rival.bench=[];rival.hand=[filler,filler,filler];rival.deck=Array(5).fill(filler);
  const select=async()=> (await choose(game,options,attack,performance.now()+1000,1,record))?.action||attack;
