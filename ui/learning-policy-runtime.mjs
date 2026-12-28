@@ -270,5 +270,9 @@ export function proLearningReason(input,action,receipt,engine=globalThis.Pokeca)
  const gap=a&&Number.isInteger(a.missingBefore)&&Number.isInteger(a.missingAfter)?
   [a.missingBefore,a.missingAfter]:null;
  return {phase:s?.phase,plan:s?.plan,line:s?.line,reason,basis,gap,
-  displaced:basis==='unknown'?null:receipt.displaced??null};
+  displaced:basis==='unknown'?null:receipt.displaced??null,
+  // Full-information usage of this decision, for the record's ids block:
+  // 0 = not evaluated, 1 = evaluated but the move stood, 2 = the private
+  // evaluation displaced the public incumbent.
+  priv:receipt.privateEvaluated?(receipt.displaced?2:1):0};
 }

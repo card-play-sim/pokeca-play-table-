@@ -49,6 +49,39 @@ function attachmentScore(a,p,o){
  return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
+function strategyModule(){
+ // The bundle's module loader leaves an empty exports object cached when
+ // a load throws, so a returned module is only trusted when it actually
+ // carries the estimate functions.
+ for(const name of ['./pokeca_ai_strategy.cjs','./pokeca_ai_strategy']){
+  try{const m=require(name);
+   if(m&&typeof m.printedDamageEstimate==='function'&&typeof m.estimateDamageAgainst==='function')return m;
+  }catch(_){}
+ }
+ return null;
+}
+function referenceRuntimeOrNull(){try{return referenceRuntime();}catch(_){return null;}}
+// Shared printed-damage estimate, priced against the opposing Active with
+// the strategy module's weakness/resistance rules — the same exceptions
+// the engine preview applies (skip flags, Fairy Zone style grants,
+// temporary weakness changes, multiplier Abilities). Used whenever the
+// exact preview cannot price an attack; an estimate never proves a
+// knockout. Returns null only when the attack itself is unknown.
+function estimatePreview(g,p,o,a){
+ const attack=p.active.attacks?.[a.attackIndex],target=o.active;
+ if(!attack)return null;
+ let strategy=strategyModule();
+ if(!strategy)return null;
+ const estimate=strategy.printedDamageEstimate(attack);
+ if(estimate.kind==='none')return null;
+ let damage;
+ if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
+ else{
+  damage=strategy.estimateDamageAgainst(g,p.active,target,attack,estimate.damage,referenceRuntimeOrNull());
+  if(target.referenceDamageReduction?.turn===g.turnNumber)damage=Math.max(0,damage-target.referenceDamageReduction.amount);
+ }
+ return {damage,exact:estimate.kind==='fixed'&&!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate};
+}
 function preview(g,p,o,a,{evaluateKnockout=false}={}){
  const unknown={damage:null,ko:false,win:false};
  if(!p.active||!o?.active)return unknown;
@@ -56,21 +89,18 @@ function preview(g,p,o,a,{evaluateKnockout=false}={}){
  if(g.referenceEffectValidation){
   try{evaluated=referenceRuntime().previewAIAttack(g,p.id,a,{evaluateKnockout});({damage,exact}=evaluated);
   }catch(_){return unknown;}
- }else{
-  const attack=p.active.attacks?.[a.attackIndex],target=o.active;
-  if(!attack)return unknown;
-  // Symbol notations use the shared planning estimate; only a plain fixed
-  // print can be exact, so estimated damage never proves a knockout.
-  let estimate;try{estimate=(require('./pokeca_ai_strategy.cjs')).printedDamageEstimate(attack);}catch(_){try{estimate=require('./pokeca_ai_strategy').printedDamageEstimate(attack);}catch(__){return unknown;}}
-  if(estimate.kind==='none')return unknown;
-  damage=estimate.damage;
-  if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
-  else{
-   if(target.weakness?.types?.some(t=>p.active.types?.includes(t))&&target.weakness.value==='×2')damage*=2;
-   if(target.resistance?.types?.some(t=>p.active.types?.includes(t)))damage=Math.max(0,damage+(Number(String(target.resistance.value).replace('－','-'))||0));
-   if(target.referenceDamageReduction?.turn===g.turnNumber)damage=Math.max(0,damage-target.referenceDamageReduction.amount);
+  if(!Number.isFinite(damage)){
+   // The engine preview cannot price this attack (its damage depends on
+   // choices or chance the preview does not resolve). Price it with the
+   // shared estimate instead of letting it fall to a 1-damage swing in
+   // the ranking below; the estimate never proves a knockout.
+   const est=estimatePreview(g,p,o,a);
+   if(est){damage=est.damage;exact=false;}
   }
-  exact=estimate.kind==='fixed'&&!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate;
+ }else{
+  const est=estimatePreview(g,p,o,a);
+  if(!est)return unknown;
+  damage=est.damage;exact=est.exact;
  }
  const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
@@ -105,6 +135,33 @@ function preparationScore(g,p,a,legalActions){
  if(supporter&&(hand>3||amount<3||legalActions.some(x=>x.type==='play_supporter'&&x.cardId!==a.cardId)))return 0;
  return (ability?100:supporter?20:60)+amount;
 }
+// A Supporter whose whole effect only modifies this turn's attacks
+// (a damage boost, or bonus Prizes for an attack knockout this turn)
+// does nothing on a turn when no attack it applies to can be used:
+// playing it just spends the turn's Supporter. The type-order fallback
+// in chooseBaseline is only reached when no available attack knocks
+// out, so a Prize-bonus Supporter never pays there; a damage boost
+// pays only when the Active can attack this turn and matches the
+// boost's scope. General draw/search Supporters are unaffected, and an
+// unknown plan keeps the legacy behaviour.
+function supporterEffectiveThisTurn(g,p,a,attackActions){
+ const card=p.hand?.find(c=>id(c)===a.cardId);
+ if(!card)return true;
+ let plan;
+ if(g.referenceEffectValidation){try{plan=referenceRuntime().record(card)?.mainPlan;}catch(_){plan=null;}}
+ else plan=card.mainPlan;
+ if(!plan)return true;
+ const commands=plan.commands||[];
+ const damageBoost=commands.length>0&&commands.every(c=>c==='MODIFY_DAMAGE');
+ const prizeBonus=plan.mechanic==='TRAINER_ATTACK_PRIZE_BONUS';
+ if(!damageBoost&&!prizeBonus)return true;
+ if(prizeBonus)return false;
+ if(!attackActions.length||!p.active)return false;
+ if(plan.mechanic==='BOOST_EX_DAMAGE_THIS_TURN')return (p.active.prizeCount??1)>=2;
+ if(plan.scope==='nonRule')return (p.active.prizeCount??1)<=1;
+ if(plan.scope==='mega')return (p.active.prizeCount??1)>=3;
+ return true;
+}
 function chooseBaseline({legalActions,observation:g,preAttackPreparation=false}){
  if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
  const actor=g?.pendingPrizeSelection?.playerId||g?.pendingReferenceChoice?.playerId||g?.turnPlayer;
@@ -136,12 +193,46 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
  if(best&&best.damage!==0)return best.a;
  if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
  for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
-  const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60):actions(type);if(candidates.length)return candidates[0];
+  const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60)
+   :type==='play_supporter'?actions(type).filter(a=>supporterEffectiveThisTurn(g,p,a,actions('attack_turn')))
+   :actions(type);
+  if(candidates.length)return candidates[0];
  }
  return best?.a||legalActions[0];
 }
 function choosePreparationCandidate(input){return chooseBaseline({...input,preAttackPreparation:true});}
 
+// Boss's Orders target value (2026-12-28 base audit H4). The old rank
+// was remaining HP only (215 - min(130, hp)), which dragged out the
+// cheapest damaged Basic and ignored what the target becomes: a
+// developing evolution line, an Energy-loaded attacker, or a Bench
+// engine Ability is worth removing even at full HP. General form from
+// public print/field data only, never card names: extra Prizes beyond
+// the first, the target's grown attack potential (its own attacks and
+// its publicly revealed evolution, each discounted by the Energy
+// still missing to pay for them), attached Energy, and a Bench engine
+// Ability, discounted by remaining HP. The followup comparison in
+// chooseStandardCandidate is unchanged.
+const BOSS_ENGINE_COMMANDS=['DRAW','SEARCH_DECK','ATTACH_ENERGY','MOVE_DAMAGE_COUNTERS','PLACE_DAMAGE_COUNTERS'];
+function bossTargetRank(o,action){
+ const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
+ if(!target)return 0;
+ const estimate=strategyModule()?.printedDamageEstimate;
+ let grown=0;
+ if(estimate){
+  const potential=(mon,attack)=>{const missing=deficit(mon,attack);const factor=missing<=0?1:missing===1?0.55:0.3;return (estimate(attack).damage||0)*factor;};
+  for(const attack of target.attacks||[])grown=Math.max(grown,potential(target,attack));
+  const species=target.species||target.name,revealed=new Map();
+  for(const card of [...(o.hand||[]),...(o.discard||[]),o.active,...(o.bench||[])].filter(Boolean))
+   if(card.evolvesFrom===species&&!revealed.has(card.name))revealed.set(card.name,card);
+  for(const evo of revealed.values()){
+   const carrier={...evo,energyCards:target.energyCards||[]};
+   for(const attack of evo.attacks||[])grown=Math.max(grown,potential(carrier,attack));
+  }
+ }
+ const engine=(target.abilities||[]).some(a=>(a.plan?.commands||[]).some(c=>BOSS_ENGINE_COMMANDS.includes(c)))?30:0;
+ return 96+((target.prizeCount??1)-1)*48+Math.min(48,grown*0.22)+(target.energyCards||[]).length*8+engine-Math.min(36,hp(target)*0.18);
+}
 // Release candidate. The current standard policy remains the benchmark control.
 function rankPreparation(g,p,o,action,legalActions){
  const planSource=action.type==='use_ability'?[p.active,...p.bench].find(c=>id(c)===action.sourceInstanceId):
@@ -169,10 +260,7 @@ function rankPreparation(g,p,o,action,legalActions){
   plan=action.type==='use_ability'?r?.abilities.find(a=>a.effectId===action.abilityId)?.plan:r?.mainPlan;
  }catch(_){return 0;}
  if(!plan)return 0;
- if(plan.mechanic==='BOSS'){
-  const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
-  return target?215-Math.min(130,hp(target)):0;
- }
+ if(plan.mechanic==='BOSS')return bossTargetRank(o,action);
  // Credit already-visible attachment destinations. A hidden deck result is
  // not evaluated, even when the effect would eventually search that deck.
  if(plan.commands?.includes('ATTACH_ENERGY')&&['discard','hand'].includes(plan.zone)&&action.selections?.energy?.length)return 88;

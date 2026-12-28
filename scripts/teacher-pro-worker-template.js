@@ -12,9 +12,16 @@ function proValidateRoot(root,obs){
   if(!visible||visible.active?.id!==p.active?.id||JSON.stringify(visible.bench.map(c=>c.id))!==JSON.stringify(p.bench.map(c=>c.id)))throw Error('Private Pro root is stale');
  }
 }
+// Printed damage through the shared estimate, so variable prints ("70x",
+// "200+") count at their estimated value instead of the parseInt face
+// value. Falls back to the face value when the estimate is unavailable.
+function proDamage(E,attack){
+ try{const d=E.printedDamageEstimate(attack).damage;return Number.isFinite(d)?d:0;}
+ catch{return parseInt(attack?.damage,10)||0;}
+}
 // A single normal attachment and at most one evolution per line.
 // Bench damage is potential, not a prediction of a legal switch.
-function proThreat(p,cards){
+function proThreat(E,p,cards){
  let damage=0,evolution=false;
  const energy=cards.filter(c=>c.kind==='energy'&&!c.isSpecial);
  for(const mon of [p.active,...p.bench].filter(Boolean)){
@@ -32,10 +39,63 @@ function proThreat(p,cards){
    }
    const need=missing.length+Math.max(0,neutral-pool.length);
    if(need>1||need===1&&!energy.some(e=>!missing.length||missing[0]===e.energyType))continue;
-   damage=Math.max(damage,parseInt(attack.damage,10)||0);
+   damage=Math.max(damage,proDamage(E,attack));
   }
  }
  return {damage,evolution};
+}
+// Effect-plan classification shared by every private check below. Plans are
+// shared effect classes from the reference catalog, never card names.
+function proPlan(E,card){
+ try{return E.getReferenceEffectRecord(card)?.mainPlan||null;}catch{return null;}
+}
+// Hand-reset disruption, described by who resets and how the new hand is
+// formed. A bottom return keeps the current deck order, so the redraw is
+// exactly the known top cards. A full shuffle redraws from the known pool.
+function proDisruption(E,card){
+ const plan=proPlan(E,card);
+ if(!plan)return null;
+ if(plan.mechanic==='RED_CARD')return {scope:'opponent',model:'bottom',drawOpp:3,drawMe:0};
+ if(plan.mechanic==='JUDGE')return {scope:'both',model:'shuffle',drawOpp:4,drawMe:4};
+ if(plan.mechanic==='UNFAIR')return {scope:'both',model:'shuffle',drawOpp:2,drawMe:5};
+ return null;
+}
+// Damage reads in the private checks use the shared printed-damage
+// estimate (proDamage above), so scaled and text-only damage ("50x",
+// blank) is judged the same way the public strategy judges it, not by
+// raw numeric parsing.
+// What a known set of cards (a hand, or a hypothetical redraw) lets a player
+// do next turn: attack damage and evolution reach from proThreat, plus the
+// reply classes printed damage cannot see — rebuilding (draw/search),
+// gust, switch, healing and a disruption of their own.
+function proProfile(E,p,set){
+ const t=proThreat(E,p,set);
+ let rebuild=0,gust=false,switchOut=false,heal=0,disruption=false;
+ for(const c of set){
+  if(c?.kind!=='trainer')continue;
+  const plan=proPlan(E,c);
+  if(!plan)continue;
+  const cmds=plan.commands||[];
+  if(cmds.includes('DRAW')||cmds.includes('SEARCH_DECK'))rebuild++;
+  if(plan.mechanic==='BOSS')gust=true;
+  if(plan.mechanic==='SWITCH')switchOut=true;
+  if(cmds.includes('HEAL_DAMAGE')&&Number.isFinite(plan.amount))heal=Math.max(heal,plan.amount);
+  if(proDisruption(E,c))disruption=true;
+ }
+ return {damage:t.damage,evolution:t.evolution,rebuild,gust,switchOut,heal,disruption,
+  score:t.damage+rebuild*20};
+}
+// The cards a player will hold after a hand reset of the given shape,
+// as far as they are knowable before it resolves.
+function proRedrawSet(player,draw,model){
+ const top=player.deck.slice(0,draw+1);
+ if(model==='shuffle'&&draw/Math.max(1,player.deck.length+player.hand.length)>=.5){
+  // A large redraw from a small pool likely returns the key cards:
+  // evolutions matching the field and loose Energy stay available.
+  const species=new Set([player.active,...player.bench].filter(Boolean).map(m=>m.species||m.name));
+  for(const c of player.hand)if(c.kind==='energy'||c.evolvesFrom&&species.has(c.evolvesFrom))top.push(c);
+ }
+ return top;
 }
 async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat='ai'){
  const expired=()=>performance.now()>=deadline-8;
@@ -61,7 +121,7 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
  if(incumbent.type==='attach_energy'&&incumbent.target!=='active'){
   const top=me.deck[0],energy=me.hand[incumbent.cardIndex];
   if(!top?.evolvesFrom||energy?.isSpecial||energy?.kind!=='energy')return null;
-  const potential=(m,extra)=>proThreat({active:m,bench:[]},extra).damage;
+  const potential=(m,extra)=>proThreat(E,{active:m,bench:[]},extra).damage;
   const current=me.bench[incumbent.target];
   if(!current||potential(current,[...me.hand])>0||current.species===top.evolvesFrom)return null;
   for(const a of menu){
@@ -80,14 +140,14 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   if(card)return E.getReferenceEffectRecord(card)?.mainPlan?.mechanic;
  };
  const kind=reset(incumbent);
- if(!ending&&!['RED_CARD','JUDGE','BOSS'].includes(kind))return null;
+ if(!ending&&!['RED_CARD','JUDGE','UNFAIR','BOSS'].includes(kind))return null;
  const next=opp.hand.concat(opp.deck.slice(0,1));
  if(kind==='BOSS'){
   // Break ties between equally valuable, equally damaged gust targets.
   const target=a=>opp.bench.find(m=>m.id===a.selections?.bench?.[0]);
   const base=target(incumbent);
   if(!base)return null;
-  const ready=m=>proThreat({active:m,bench:[]},next).damage;
+  const ready=m=>proThreat(E,{active:m,bench:[]},next).damage;
   const baseline=ready(base);
   for(const a of menu){
    if(expired())return null;
@@ -99,27 +159,120 @@ async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat=
   }
   return null;
  }
- const threat=proThreat(opp,next);
- const gain=threat.damage-proThreat(opp,[]).damage;
- // A red card draws the actual top three, followed by the turn draw.
- const replacement=proThreat(opp,opp.deck.slice(0,4));
- const redHelps=replacement.damage>=threat.damage+60||replacement.evolution&&!threat.evolution;
- const prize=opp.prizeCards[0];
- const followUp=prize&&proThreat(opp,next.concat(prize)).damage>=threat.damage+60;
- const danger=gain>=60||threat.evolution&&(opp.hand.length>=4||followUp);
- // Avoid refilling a stalled opponent. Keep our own draw when short.
- if((kind==='RED_CARD'&&redHelps||['RED_CARD','JUDGE'].includes(kind)&&!threat.evolution&&!gain&&opp.hand.length<=2)&&
-    (kind==='RED_CARD'||me.hand.length>=5)){
-  const attack=menu.find(a=>a.type==='attack_turn');
-  if(attack&&!expired())return decision(attack,'private_keep_hand');
+ // The opponent's next turn is played from a known hand plus a known next
+ // draw. The opponent may first take a prize and spend it, so count the
+ // known top prize when it alone unlocks a materially stronger attack.
+ const nowProfile=proProfile(E,opp,next);
+ let threatDamage=nowProfile.damage;
+ if(opp.prizeCards[0]){
+  const withPrize=proProfile(E,opp,next.concat(opp.prizeCards[0]));
+  if(withPrize.damage>=nowProfile.damage+60)threatDamage=withPrize.damage;
+ }
+ const nowScore=nowProfile.score-nowProfile.damage+threatDamage;
+ // Every hand-reset disruption in the legal menu, with the redraw it deals.
+ const disruptions=[];
+ for(const a of menu){
+  if(a.type!=='play_item'&&a.type!=='play_supporter')continue;
+  const card=me.hand.find(c=>c.id===a.cardId),d=card&&proDisruption(E,card);
+  if(d)disruptions.push({action:a,kind:d,after:null,netDamage:0,netScore:0,fire:false});
+ }
+ for(const e of disruptions){
+  e.after=proProfile(E,opp,proRedrawSet(opp,e.kind.drawOpp,e.kind.model));
+  e.netDamage=threatDamage-e.after.damage;
+  e.netScore=nowScore-e.after.score;
+  if(e.kind.scope==='both'){
+   // The card being played leaves my hand: it is not a resource I lose.
+   const spent=me.hand.find(c=>c.id===e.action.cardId);
+   const myHand=spent?me.hand.filter(c=>c!==spent):me.hand;
+   const mine=proProfile(E,me,myHand.concat(me.deck.slice(0,1)));
+   const myAfter=proProfile(E,me,proRedrawSet(me,e.kind.drawMe,'shuffle'));
+   const myLoss=Math.max(0,mine.score-myAfter.score);
+   e.netDamage-=myLoss;e.netScore-=myLoss;
+  }
+  e.fire=opp.deck.length>=e.kind.drawOpp&&
+   (e.netDamage>=60||e.netScore>=80||
+    nowProfile.evolution&&!e.after.evolution&&opp.hand.length>=4&&e.netDamage>=0);
+ }
+ const bestDisruption=disruptions.filter(e=>e.fire)
+  .sort((x,y)=>(y.netDamage+y.netScore)-(x.netDamage+x.netScore))[0];
+ // The public choice is itself a disruption: confirm it from the known
+ // contents, or keep the hand when the redraw would not weaken them.
+ const ownDisruption=disruptions.find(e=>e.action===incumbent);
+ if(ownDisruption){
+  if(ownDisruption.fire&&!expired())return decision(incumbent,'private_disrupt');
+  const keep=menu.find(a=>a.type==='attack_turn')||
+   menu.find(a=>{if(a.type!=='play_item'&&a.type!=='play_supporter')return false;
+    // A kept disruption is replaced by a non-disruption: never by the
+    // disruption itself (its own plan carries DRAW) or another reset.
+    if(disruptions.some(e=>e.action===a))return false;
+    const plan=proPlan(E,me.hand.find(c=>c.id===a.cardId));
+    return plan&&(plan.commands||[]).some(c=>c==='DRAW'||c==='SEARCH_DECK');});
+  if(keep&&!expired())return decision(keep,'private_keep_hand');
+  return null;
  }
  if(!ending||expired())return null;
- if(danger&&opp.hand.length>=3){
-  const red=menu.find(a=>reset(a)==='RED_CARD');
-  const judge=menu.find(a=>reset(a)==='JUDGE');
-  if(red&&!redHelps&&opp.deck.length>=4&&!expired())return decision(red,'private_disrupt');
-  if(judge&&me.hand.length<=4&&opp.hand.length>=5&&!expired())return decision(judge,'private_disrupt');
+ // Reply check: before an attack is committed, read the answers the known
+ // hand actually holds. A counter that needs their hand can be stripped by
+ // resetting it; a target they can save is not a finishing target.
+ if(incumbent.type==='attack_turn'&&me.active&&opp.active){
+  const myAttack=(me.active.attacks||[])[incumbent.attackIndex];
+  const printed=myAttack?proDamage(E,myAttack):0;
+  const target=opp.active,remaining=target.hp-(target.damage||0);
+  const myRemaining=me.active.hp-(me.active.damage||0);
+  if(printed>0&&remaining>0&&myRemaining>0){
+   const ko=printed>=remaining;
+   const takesLast=ko&&me.prizes-(target.prizeCount||1)<=0;
+   const counterKOsMe=nowProfile.damage>=myRemaining;
+   if(ko&&!takesLast&&counterKOsMe&&proThreat(E,opp,[]).damage<myRemaining){
+    const strip=disruptions.find(e=>e.after.damage<myRemaining);
+    if(strip&&!expired())return decision(strip.action,'private_strip_reply');
+   }
+   if(!ko){
+    const finisher=menu.find(a=>a.type==='attack_turn'&&a.attackIndex!==incumbent.attackIndex&&
+     proDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining);
+    if(finisher&&(me.prizes-(target.prizeCount||1)<=0||!counterKOsMe)&&!expired())
+     return decision(finisher,'private_finish');
+    const evoSave=next.some(c=>c.evolvesFrom&&c.evolvesFrom===(target.species||target.name)&&
+     (!Number.isFinite(c.hp)||c.hp-(target.damage||0)-printed>0));
+    const healSave=nowProfile.heal>=printed;
+    if(evoSave||healSave){
+     const strip=disruptions.find(e=>{
+      const afterSet=proRedrawSet(opp,e.kind.drawOpp,e.kind.model);
+      return e.after.heal<printed&&
+       !afterSet.some(c=>c.evolvesFrom&&c.evolvesFrom===(target.species||target.name));});
+     if(strip&&!expired())return decision(strip.action,'private_strip_reply');
+     if(evoSave&&!healSave){
+      const gust=menu.find(a=>reset(a)==='BOSS'&&
+       opp.bench.some(m=>m.id===a.selections?.bench?.[0]&&m.hp-(m.damage||0)<=printed));
+      if(gust&&!expired())return decision(gust,'private_finish');
+     }
+    }
+    // A finishing gust needs no save on the active: when the attack
+    // cannot drop the active but drops a benched target, and the known
+    // hand holds no counter that takes my attacker (or the prize ends
+    // the game), converting the attack into that prize is the finish.
+    const gustFinish=menu.filter(a=>reset(a)==='BOSS')
+     .map(a=>({a,m:opp.bench.find(x=>x.id===a.selections?.bench?.[0])}))
+     .filter(x=>x.m&&x.m.hp-(x.m.damage||0)<=printed&&
+      (me.prizes-(x.m.prizeCount||1)<=0||!counterKOsMe))
+     .sort((x,y)=>(y.m.prizeCount||1)-(x.m.prizeCount||1))[0];
+    if(gustFinish&&!expired())return decision(gustFinish.a,'private_finish');
+   }
+  }
  }
+ // Passing while a known-unanswerable knockout is available wastes the
+ // prepared board: finish when their known hand cannot take my attacker.
+ if(incumbent.type==='end_turn'&&me.active&&opp.active){
+  const remaining=opp.active.hp-(opp.active.damage||0);
+  const myRemaining=me.active.hp-(me.active.damage||0);
+  const counterKOsMe=myRemaining>0&&nowProfile.damage>=myRemaining;
+  const finisher=menu.find(a=>a.type==='attack_turn'&&
+   proDamage(E,(me.active.attacks||[])[a.attackIndex])>=remaining&&
+   (me.prizes-(opp.active.prizeCount||1)<=0||!counterKOsMe));
+  if(finisher&&!expired())return decision(finisher,'private_finish');
+ }
+ if(bestDisruption&&opp.hand.length>=2&&!expired())
+  return decision(bestDisruption.action,'private_disrupt');
  // Only check a passed turn with a single canonical reply. No competing
  // random rollouts. A sampled result cannot by itself override the policy.
  if(incumbent.type==='end_turn'&&performance.now()+120<deadline&&menu.length===1){
@@ -144,7 +297,7 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
    throw Error('Invalid AI Pro observation');
   }
   proValidateRoot(privateRoot,observation);
-  if(!Number.isSafeInteger(requestId)||requestId<1||!Number.isFinite(budgetMs)||budgetMs<=0||budgetMs>3800)throw Error('Invalid AI Pro request');
+  if(!Number.isSafeInteger(requestId)||requestId<1||!Number.isFinite(budgetMs)||budgetMs<=0||budgetMs>15000)throw Error('Invalid AI Pro request');
   const deadline=performance.now()+budgetMs;
   if(!loadedBuild){
    importScripts('./engine.bundle.js?build='+build);
@@ -157,8 +310,12 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
    best={action,receipt:{...receipt,privateEvaluated:false}};
    self.postMessage({requestId,...best});
   };
+  // When the comparison window will run, cap the public search at 40% of
+  // the budget so the race is guaranteed the remaining share. Without a
+  // window the public search keeps its previous, larger share.
+  const raceReserved=compare&&privateRoot.referenceEffectValidation;
   const action=Pokeca.chooseTeacherProCandidate({observation,legalActions,priorStrategy},{
-   expired:()=>performance.now()>=deadline-Math.min(500,budgetMs*.55),
+   expired:()=>performance.now()>=deadline-(raceReserved?budgetMs*.6:Math.min(500,budgetMs*.55)),
    evaluate:(state,id)=>{
     try{return evaluateTeacherBoard(state,id).value;}catch{return 0;}
    },

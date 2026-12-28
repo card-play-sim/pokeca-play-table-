@@ -9,7 +9,17 @@ function run({missingPlan=false, disableBonus=false}={}) {
   const side = id => ({id,active:pokemon(id),bench:[],hand:[],discard:[],prizes:6});
   const own = side('ai');
   own.hand = [pokemon('a'),pokemon('b'),{...pokemon('c'),evolvesFrom:'b'}];
-  own.strategyDeckProfile = {size:60,energy:{},evolutionLines:{},evolutions:0,basics:10,fastBasics:0};
+  // The profile is shaped like deckProfile() output. deckProfile() is the
+  // only profile builder (stored 60-card profile and the visible-cards
+  // fallback alike) and it always registers evolutionLines from the actual
+  // cards, so a profile with empty evolutionLines for a deck holding 'c'
+  // cannot occur in production. Registering b's line here instead would
+  // make localPreparation itself prefer 'b' and destroy this scene's
+  // isolation of developmentBonus, so both Basics carry the deck plan's
+  // attacker job (prebattle primary/second, also a real deckProfile
+  // field), which is score-neutral in bench evaluation: the a->b flip
+  // below is then driven by developmentBonus alone, as intended.
+  own.strategyDeckProfile = {size:60,energy:{},evolutionLines:{},evolutions:0,basics:10,fastBasics:0,prebattle:{primary:'a',second:'b',noAttack:[],moves:{}}};
   const end = {type:'end_turn'};
   const input = {
     observation:{turnPlayer:'ai',turnNumber:5,referenceEffectValidation:true,players:[own,side('you')]},

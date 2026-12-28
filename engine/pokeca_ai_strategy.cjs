@@ -365,6 +365,16 @@ function deckProfile(cards) {
   return profile;
 }
 
+// An ability whose verified text fires when the card is played from
+// hand to the Bench (the runtime's abilityOrigin entry rule) is a
+// hand-entry trigger: it is spent by setup placement and is never a
+// Bench job. Detection reads the ability text and plan signals only.
+function entryAbility(a){
+ return String(a?.text||'').replace(/\s+/g,'').includes('このカードを手札からベンチに出したとき')
+  ||String(a?.plan?.mechanic||'').startsWith('ABILITY_ENTRY')||/_ENTRY$/.test(String(a?.plan?.mechanic||''))
+  ||a?.plan?.fromHand===true||a?.plan?.trigger==='PLAY_FROM_HAND';
+}
+
 // Opening roles are derived from card data and the registered deck profile,
 // never from card names. An ability whose verified text fires when the card
 // is played from hand to the Bench (the runtime's abilityOrigin entry rule)
@@ -373,14 +383,10 @@ function deckProfile(cards) {
 function openingRole(c,profile){
  const name=c.species||c.name;
  const abilities=c.abilities||[];
- const entry=abilities.some(a=>String(a.text||'').replace(/\s+/g,'').includes('このカードを手札からベンチに出したとき')
-  ||String(a.plan?.mechanic||'').startsWith('ABILITY_ENTRY')||/_ENTRY$/.test(String(a.plan?.mechanic||''))
-  ||a.plan?.fromHand===true||a.plan?.trigger==='PLAY_FROM_HAND');
+ const entry=abilities.some(entryAbility);
  const activeEntry=abilities.some(a=>a.plan?.origin==='activeEntry'||a.plan?.origin==='namedActiveEntry');
  const plans=abilities.map(a=>a.plan).filter(Boolean);
- const support=plans.some(p=>p.mechanic==='ADRENA_BRAIN'&&!p.ownRocket)
-  ||plans.some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic))
-  ||plans.some(p=>p.mechanic==='BENCH_NON_RULE_PROTECTION');
+ const support=abilities.some(a=>benchAbilityPlan(a));
  // Best attack damage reachable from this Basic through its evolution line
  // (itself plus up to two evolution steps) in the registered deck.
  const routes=[...(profile.planningRoutes||[]),...(profile.attackRoutes||[])];
@@ -398,7 +404,9 @@ function openingRole(c,profile){
  const evolutions=profile.evolutionLines?.[name]||0;
  const lineScore=lineDamage>=120?18+(deckBest?12*lineDamage/deckBest:0)+2*Math.min(6,evolutions)
   :lineDamage>0?14*lineDamage/120+2*Math.min(6,evolutions):0;
- return {entry,activeEntry,support,lineDamage,lineScore,strongLine:lineDamage>=120,anyLine:lineDamage>0,
+ const reactive=plans.some(reactiveAbilityPlan);
+ const planAttacker=profile.prebattle?.primary===name||profile.prebattle?.second===name;
+ return {entry,activeEntry,support,reactive,planAttacker,lineDamage,lineScore,strongLine:lineDamage>=120,anyLine:lineDamage>0,
   evolutions,prize:c.prizeCount??1};
 }
 
@@ -450,6 +458,18 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   // still be benched from hand on the first turn before the opponent's first
   // attack, so entry Basics are never placed during setup.
   if(r.entry)return -1000;
+  // A Basic earns a placement score only when it has a job in the opening:
+  // an evolution line to develop, the deck plan's attacker, a Bench
+  // ability that works now, or a disruption / quick attack to threaten
+  // with. A reactive ability whose condition cannot be met yet is not a
+  // job. A jobless Basic keeps only the fixed prize liability of being
+  // benched at all, so it stays in hand; the reserve fallback below
+  // still keeps a body when nothing with a job is available.
+  // (The plan's second-axis label does not rescue a reactive card: the
+  // deck analysis names the strongest remaining route, which can be a
+  // support print whose real role is its currently dead ability.)
+  const job=evolution>0||hand.some(h=>h.kind==='pokemon'&&h.evolvesFrom===name(c))||main||(r.planAttacker&&!r.reactive)||counter(c)||repeat(c)||control(c)||lock(c)||shield(c)||quick(c)>=50;
+  if(!job)return -(prize(c)-1)*JOBLESS_BENCH_LIABILITY;
   let s=0;
   if(evolution)s=Math.max(s,n===0?(main?85:64)+(usefulEvolution(c)?12:0):n===1&&evolution>=2?(main?72:48):0);
   if(!evolution&&main)s=Math.max(s,n===0?72:n===1?54:0);
@@ -554,7 +574,11 @@ function attachmentPlan(own,action,runtime,plan){
  const role=ability?'ability':evolving?'evolution':passive?'support':route&&route===plan.primary?'primary':'reserve';
  const excess=attacks.length&&attacks.every(a=>!attackMissing(a.cost,before)&&!a.plan?.costOverride&&
    !conditionalDamageAttack(a)&&!/[+＋×]|エネルギー/.test(String(a.damage)+(a.text||'')));
- const reason=ability?'activate_ability':retreat&&!best?'enable_retreat':best?
+ // An attachment whose attack stays unpayable but which makes the
+ // retreat payable is retreat payment, not attack development: the
+ // Pokemon is about to leave, so crediting the Energy to its attack
+ // contradicts the retreat that follows. Playtest 2026-12-28.
+ const reason=ability?'activate_ability':retreat&&(!best||attackMissing(best.cost,after)>0)?'enable_retreat':best?
    (attackMissing(best.cost,after)?'develop_attack':'complete_attack'):evolving?'develop_evolution':
    moves.length?'reserve_for_typed_cost':excess?'excess':'other_effect';
  return {target:c.species||c.name,slot:action.target,energy:e.energyType,role,reason,
@@ -790,6 +814,10 @@ function rawLineAdjustment(line,own,enemy,a,runtime){
   if(commands.includes('FORCE_SWITCH')){
    const target=enemy.bench.find(c=>id(c)===a.selections?.bench?.[0]);
    if(ready&&target&&hp(target)<=line.damage)return prizes(target)>=line.nextPrize?24:4;
+   // Removing the opponent's developing main threat also serves the
+   // line when this turn's attack cannot finish it: partial credit,
+   // below the knockout case above.
+   if(target&&gustTargetProfile(target,enemy,runtime).grown>=120)return 10;
   }
  }
  if(a.type==='retreat'){
@@ -896,6 +924,47 @@ function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
   return best;
 }
 
+// Value of an opposing Bench Pokemon as a gust (FORCE_SWITCH) target.
+// Remaining HP alone cannot price a target: a healthy body can be the
+// opponent's whole future (a developing main line one Energy or one
+// evolution from its real attack, an Energy-loaded attacker, a Bench
+// engine Ability that produces resources every turn), while a nearly
+// dead one-Prize Basic is worth only the Prize it yields. The profile
+// is built from public print/field data only, never from card names:
+//   now   = attack potential with the Energy actually attached;
+//   grown = the same potential once its best attack's cost is fully
+//           paid, or carrying its attached Energy into a publicly
+//           revealed evolution (the opponent's field and discard are
+//           public zones, so an evolution seen there is known to be
+//           in the deck);
+//   value = extra Prizes beyond the first, the grown potential, the
+//           attached Energy lost with it, a Bench engine Ability and
+//           a discounted lock-attack threat.
+const GUST_ENGINE_COMMANDS = ['DRAW', 'SEARCH_DECK', 'ATTACH_ENERGY', 'MOVE_DAMAGE_COUNTERS', 'PLACE_DAMAGE_COUNTERS'];
+function gustTargetProfile(target, opponent, runtime) {
+  if (!target) return { now: 0, grown: 0, value: 0 };
+  const units = resolvedUnits(target, runtime);
+  const now = attackPotential(target, [], {}, units);
+  let grown = now;
+  for (const attack of cardAttacks(target, runtime)) {
+    if (!Array.isArray(attack.cost) || attackMissing(attack.cost, units) === 0) continue;
+    const added = attack.cost.filter(t => !colorless(t));
+    if (added.length) grown = Math.max(grown, attackPotential(target, added, {}, units));
+  }
+  const species = target.species || target.name;
+  for (const revealed of [...field(opponent), ...(opponent.discard || [])]) {
+    if (!revealed || revealed === target || revealed.evolvesFrom !== species) continue;
+    const evo = { ...revealed, energyCards: target.energyCards || [] };
+    grown = Math.max(grown, attackPotential(evo, [], {}, resolvedUnits(evo, runtime)));
+  }
+  const engine = cardPlans(target, runtime).some(p =>
+    (p.commands || []).some(c => GUST_ENGINE_COMMANDS.includes(c))) || supportRole(target, runtime) ? 26 : 0;
+  const lock = Math.min(18, disruptionBase(target, runtime) * 0.3);
+  const value = (prizes(target) - 1) * 22 + Math.min(54, grown * 0.3) +
+    (target.energyCards || []).length * 6 + engine + lock;
+  return { now, grown, value };
+}
+
 // Disruption attacks (item/supporter/action locks and retreat locks) deny
 // the opponent a class of plays for a turn. Their value is not their printed
 // damage: an early lock can remove several opponent plays, so the value is
@@ -912,7 +981,95 @@ function conditionalDamageAttack(attack) {
     || String(attack?.damage ?? '').includes('×')
     || /数×\d+ダメージ/.test(attack?.text || '');
 }
-const BENCH_SUPPORT_MECHANICS = ['ADRENA_BRAIN', 'RECON', 'DASH', 'HAND_LIMIT_DRAW_ABILITY', 'ABILITY_DRAW_CARDS', 'BENCH_NON_RULE_PROTECTION'];
+// Whether an Ability is a job that functions from the Bench is derived
+// from its verified plan — the commands it executes and the scope flags
+// it carries — never from a fixed list of mechanic names and never from
+// card names. Two shapes do work while the holder sits on the Bench:
+//   - an activated Ability the player can use from the Bench whose
+//     commands produce resources or board effects (draw, search,
+//     attach/move Energy, move/place damage counters, heal, switch,
+//     force a switch, devolve, evolve);
+//   - a passive Ability whose commands keep modifying the game for the
+//     team while the holder is in play: retreat-cost modifiers, Bench
+//     or team damage boosts and damage prevention, team max-HP boosts,
+//     and checkup counter engines (target 'bothWithAbility').
+// Not Bench jobs: hand-entry triggers (they fire once when played),
+// reactive Abilities gated on the opponent's last turn (priced by the
+// reactive path below), Active-spot-only Abilities, evolve- and
+// hand-triggered Abilities, self-knockout Abilities (their dedicated
+// paths price them), on-own-knockout triggers, and purely passive
+// prints whose effect only ever concerns the holder itself.
+const BENCH_WORK_COMMANDS = ['DRAW', 'SEARCH_DECK', 'ATTACH_ENERGY', 'MOVE_ENERGY', 'MOVE_DAMAGE_COUNTERS', 'PLACE_DAMAGE_COUNTERS', 'HEAL', 'SWITCH', 'FORCE_SWITCH', 'DEVOLVE', 'EVOLVE', 'STATUS_CONDITION'];
+function benchAbilityPlan(ability) {
+  const plan = ability?.plan;
+  if (!plan || plan.ownRocket) return false;
+  if (entryAbility(ability)) return false;
+  if (reactiveAbilityPlan(plan)) return false;
+  if (plan.activeOnly === true || plan.selfKnockout === true) return false;
+  if (plan.origin === 'evolve' || plan.origin === 'hand') return false;
+  const mechanic = String(plan.mechanic || '');
+  if (mechanic.startsWith('ACTIVE_') || mechanic.startsWith('PASSIVE_KO_')) return false;
+  const commands = plan.commands || [];
+  if (commands.includes('MODIFY_RETREAT_COST')) return true;
+  if (commands.includes('MODIFY_DAMAGE') && (Object.hasOwn(plan, 'team') || mechanic.includes('TEAM_') || mechanic.includes('BENCH_'))) return true;
+  if (commands.includes('MODIFY_MAX_HP') && mechanic.includes('TEAM_')) return true;
+  if (commands.includes('PREVENT_DAMAGE') && (mechanic.includes('BENCH_') || mechanic.includes('TEAM_'))) return true;
+  if (commands.includes('PLACE_DAMAGE_COUNTERS') && plan.target === 'bothWithAbility') return true;
+  if (mechanic.startsWith('PASSIVE_')) return false;
+  return commands.some(c => BENCH_WORK_COMMANDS.includes(c));
+}
+function cardAbilities(card, runtime) {
+  if (!card) return [];
+  if (card?.abilities?.length) return card.abilities;
+  return runtime?.record?.(card)?.abilities || [];
+}
+// The scene-aware form of the Bench job: the Ability class qualifies,
+// and what it needs is actually present now. An attach-from-hand engine
+// has no job on a turn with none of its Energy in hand; a retreat-cost
+// passive has no job while no Basic in play pays a retreat cost (a
+// second copy is no job once the first has already zeroed them); a
+// draw/search engine has no job with an empty deck.
+function benchJobNow(card, g, own, runtime) {
+  if (!own) return false;
+  const deckLeft = Number.isInteger(own.deckCount) ? own.deckCount : 20;
+  return cardAbilities(card, runtime).some(ability => {
+    if (!benchAbilityPlan(ability)) return false;
+    const plan = ability.plan, commands = plan.commands || [];
+    if (commands.includes('ATTACH_ENERGY') && plan.type) {
+      const zone = plan.zone || 'hand';
+      const hasType = list => (list || []).some(c => c.kind === 'energy' && !c.isSpecial && c.energyType === plan.type);
+      if (zone === 'discard' ? !hasType(own.discard) : zone === 'deck' ? deckLeft <= 0 : !hasType(own.hand)) return false;
+    }
+    if ((commands.includes('DRAW') || commands.includes('SEARCH_DECK')) && deckLeft <= 0) return false;
+    if (commands.includes('MODIFY_RETREAT_COST') && !String(plan.mechanic || '').includes('OPPONENT')
+      && !field(own).some(c => c.basic && retreatCostOf(c, runtime) > 0)) return false;
+    return true;
+  });
+}
+// Reactive abilities are gated on an event from the opponent's previous
+// turn (one of the player's own Pokemon knocked out). Until that
+// condition holds, the ability does nothing from the Bench: the card is
+// not bench support, and benching it is pure prize exposure. The
+// classification reads plan mechanics and condition flags only, never
+// card names.
+const REACTIVE_ABILITY_MECHANICS = ['REVERSAL_DRAW'];
+function reactiveAbilityPlan(plan) {
+  return !!plan && (REACTIVE_ABILITY_MECHANICS.includes(plan.mechanic)
+    || plan.previousKnockout === true || !!plan.previousKnockoutType);
+}
+// The runtime's own gate for reactive abilities: one of the player's
+// Pokemon was knocked out during the opponent's previous turn. Pokemon
+// Checkup knockouts belong to neither player's turn and do not count.
+function reactiveConditionMet(g, own) {
+  if (!Array.isArray(g?.history) || !own?.id) return false;
+  const turn = (g.turnNumber || 0) - 1;
+  return g.history.some(e => e?.turnNumber === turn && e?.type === 'knockout'
+    && e?.details?.targetPlayerId === own.id && e?.details?.knockoutPhase !== 'pokemon_checkup');
+}
+// Fixed prize liability of benching a Pokemon with no job to do. It is
+// subtracted directly, not scaled by the public bench threat, so it
+// does not vanish in the opening while the threat sits at its floor.
+const JOBLESS_BENCH_LIABILITY = 24;
 function attackMissing(cost, units) {
   const typed = cost.filter(type => !colorless(type));
   const assigned = Array(units.length).fill(-1);
@@ -1048,7 +1205,7 @@ function supportRole(card, runtime) {
     const cached = supportRoleCache.get(key);
     if (cached !== undefined) return cached;
   }
-  const value = cardPlans(card, runtime).some(p => BENCH_SUPPORT_MECHANICS.includes(p.mechanic) && !p.ownRocket);
+  const value = cardAbilities(card, runtime).some(a => benchAbilityPlan(a));
   if (key) {
     if (supportRoleCache.size > 512) supportRoleCache.clear();
     supportRoleCache.set(key, value);
@@ -1708,7 +1865,8 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
         roleValue = Math.max(roleValue, findsCard ? 26 + 24 * Math.min(1, deckLeft / 10) : 26);
       }
     }
-    if (supportRole(card, runtime)) roleValue = Math.max(roleValue, 36);
+    const benchJob = benchJobNow(card, g, own, runtime);
+    if (benchJob) roleValue = Math.max(roleValue, 36);
     if (role.strongLine) roleValue = Math.max(roleValue, 22);
     const dv = disruptionValue(card, own, opponent, strategy, runtime);
     if (dv > 0) {
@@ -1717,6 +1875,23 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       const promotion = !own.bench.length || (canRetreat && (supportRole(active, runtime) || activeValue(active, own, opponent, strategy, runtime) < dv + power(card)));
       roleValue = Math.max(roleValue, promotion ? dv * 0.55 : 6);
     }
+    // The benching base value is earned only by a Pokemon with a job
+    // now: an evolution line to develop, a Bench ability that works
+    // now, a hand-entry trigger, the deck plan's attacker, or a
+    // disruption attack worth promoting. A reactive ability counts as
+    // a job only on the turn its condition (an own knockout during the
+    // opponent's last turn) actually holds. Without a job the base
+    // value is zero and the fixed prize liability applies instead,
+    // independent of the public bench threat, so a jobless body is not
+    // benched just because a slot is open.
+    const reactiveReady = role.reactive && reactiveConditionMet(g, own);
+    if (reactiveReady) roleValue = Math.max(roleValue, 30);
+    // An evolution for this Basic already in hand is a job on its own:
+    // developmentBonus treats the same evidence as realized development,
+    // and it keeps the bench gate correct even if a profile source ever
+    // under-registers a line the deck actually contains.
+    const hasJob = evolves > 0 || evolutionInHand || benchJob || role.entry
+      || role.strongLine || (role.planAttacker && !role.reactive) || dv > 0 || reactiveReady;
     const lineValue = (evolves ? (deployed ? (evolutionInHand ? 14 : 4) : 18 + 14 * opening) : 0)
       + Math.min(18, power(card) * 0.12) + (deck === 'evolution' ? Math.min(28, evolves * 6) * opening : 0);
     const threat = benchThreat(opponent, runtime);
@@ -1725,8 +1900,9 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     const redundancy = deployed && !evolutionInHand && own.bench.length >= 2 ? (deployed >= 2 ? 30 : own.bench.length >= 3 ? 22 : 16) : 0;
     const develop=phase==='setup'&&own.deckCount>=10&&own.bench.length<4&&deployed<2&&
       (role.strongLine&&evolves||role.support||evolutionInHand)&&own.prizes>2&&opponent.prizes>2;
-    return (develop?24+redundancy*.75+space*.5:0)+(own.bench.length === 0 ? 95 : 8) + roleValue + lineValue + 10 * opening
+    return (hasJob&&develop?24+redundancy*.75+space*.5:0)+(hasJob ? (own.bench.length === 0 ? 95 : 8) + 10 * opening : 0) + roleValue + lineValue
       - exposure - entryHold - (roleValue >= 40 ? space * 0.4 : space) - redundancy
+      - (hasJob ? 0 : (prizes(card) - 1) * JOBLESS_BENCH_LIABILITY)
       - (own.bench.length ? 30 * finishing : 0);
   }
   if (action.type === 'attach_energy') {
@@ -1809,15 +1985,29 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     if (active && own.bench.length) {
       const unitsAfter = resolvedUnits(prepared, runtime).length;
       const cost = retreatCostOf(target, runtime);
+      // Credit only when a Bench Pokemon can actually use the Active
+      // spot now (a meaningful payable attack or a disruption lock);
+      // otherwise the Energy is parked on a wall/self-KO Active.
+      const readyBench = own.bench.some(c => cardAttacks(c, runtime).some(a => Array.isArray(a.cost)
+        && attackMissing(a.cost, resolvedUnits(c, runtime)) === 0
+        && ((printedDamageEstimate(a).damage || 0) >= 80 || DISRUPTION_BASE[a.plan?.mechanic])));
+      const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost)));
       if (cost > resolvedUnits(target, runtime).length && unitsAfter >= cost) {
-        // Credit only when a Bench Pokemon can actually use the Active
-        // spot now (a meaningful payable attack or a disruption lock);
-        // otherwise the Energy is parked on a wall/self-KO Active.
-        const readyBench = own.bench.some(c => cardAttacks(c, runtime).some(a => Array.isArray(a.cost)
-          && attackMissing(a.cost, resolvedUnits(c, runtime)) === 0
-          && ((printedDamageEstimate(a).damage || 0) >= 80 || DISRUPTION_BASE[a.plan?.mechanic])));
-        const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost)));
-        if (readyBench && best > 0) rank = Math.max(rank, Math.min(80, best * 0.7));
+        if (readyBench && best > 0) {
+          const credit = Math.min(80, best * 0.7);
+          // When the attachment still leaves the Active unable to
+          // attack, its only work this turn is paying the retreat into
+          // the ready Bench attacker: value it as that retreat line
+          // alone, never stacked with attack-development credit for a
+          // Pokemon that is about to leave. Playtest 2026-12-28.
+          rank = payableNow(prepared) ? Math.max(rank, credit) : credit;
+        }
+      } else if (cost <= resolvedUnits(target, runtime).length && readyBench && best > 0 && !payableNow(prepared)) {
+        // The retreat is already payable without this Energy: parking
+        // the turn's attachment on an Active that is about to leave
+        // for the ready Bench attacker buys no attack and strands or
+        // discards the Energy. Playtest 2026-12-28.
+        rank -= 46;
       }
     }
     return rank;
@@ -1923,6 +2113,26 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     behind ? 26 : 10+16*finishing : 0;
   const healing = commands.includes('HEAL_DAMAGE') ? Math.min(26, (own.active.damage || 0) * 0.3) : 0;
   const disruption = behind && commands.includes('RETURN_TO_DECK') && opponent.handCount >= 4 ? 20*finishing : 0;
+  // A gust is worth what it removes. The target's Prizes are priced by
+  // the followup attack, so this term prices the target's future: the
+  // grown threat, invested Energy and engine Ability that leave the
+  // board with it. It counts in full only when this turn's attack can
+  // actually knock the target out once dragged in; otherwise the
+  // target may retreat back to the Bench and the removal is partial.
+  // The comparison against attacking now is unchanged: the direct
+  // attack scores and the followup evaluation still decide.
+  let gust = 0;
+  if (commands.includes('FORCE_SWITCH')) {
+    const target = opponent.bench.find(c => id(c) === action.selections?.bench?.[0]);
+    if (target && hp(target) > 0) {
+      const profile = gustTargetProfile(target, opponent, runtime);
+      const payable = own.active ? cardAttacks(own.active, runtime).filter(a =>
+        Array.isArray(a.cost) && attackMissing(a.cost, resolvedUnits(own.active, runtime)) === 0) : [];
+      const bestDamage = Math.max(0, ...payable.map(a =>
+        estimateDamageAgainst(g, own.active, target, a, printedDamageEstimate(a).damage || 0, runtime)));
+      gust = profile.value * (bestDamage >= hp(target) ? 1 : 0.45);
+    }
+  }
   const cost = (action.type === 'play_supporter' ? 18 : 0) +
     (commands.includes('DISCARD') ? (action.selections?.discard?.length || 0) * 7 : 0) +
      (commands.includes('SEARCH_DECK') && commands.includes('DISCARD') ?
@@ -1932,7 +2142,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
        },0):0);
   const sacrifice = selfKnockoutAssessment(g, own, opponent, action, runtime);
   if (sacrifice) return sacrifice.rank;
-  return Math.max(0, draw + search + energy + enabling + pressure + healing + disruption - cost);
+  return Math.max(0, draw + search + energy + enabling + pressure + healing + disruption + gust - cost);
 }
 
 function choosePublicReplacement(g, actor, legalActions, runtime) {
@@ -1947,15 +2157,23 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     if (!candidate) continue;
     const next = { ...forecast, players: forecast.players.map(side => side.id === actor ?
       { ...side, active: candidate, bench: side.bench.filter(card => card !== candidate).concat(own.active || []) } : side) };
-    let ready = 0;
+    let ready = 0, canAttack = false, previewPriced = false;
     if (opponent?.active) {
       const { moves } = runtime.previewAIOptions(next, actor, { attacks: 3, preparations: 0 });
       for (const move of moves) {
+        canAttack = true;
         const hit = runtime.previewAIAttack(next, actor, move, { evaluateKnockout: true });
+        if (Number.isFinite(hit.damage)) previewPriced = true;
         ready = Math.max(ready, attackReward(hit, opponent.active, own.prizes));
       }
     }
     const power = attackPotential(candidate, [], own.strategyDeckProfile?.energy, runtime.energyUnits(candidate));
+    // Variable-damage attacks (coin combos, per-Energy scaling) preview
+    // with no finite damage, so the reward reads zero even when the
+    // attack is fully paid. When no payable attack could be priced,
+    // fall back to the printed-potential estimate so readiness reflects
+    // the attack the candidate actually has. Playtest 2026-12-28.
+    const attackValue = canAttack && !previewPriced ? Math.max(ready, power * 0.45) : ready;
     let reply = 0;
     if (opponent?.active && ready < 10000) {
       const response = futureTurn(next, opponent.id, 1);
@@ -1983,9 +2201,19 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // outright; otherwise the candidate is scored as a wall, with the
     // small attack as minor credit and the developing line protected.
     // Playtest 2026-12-21.
-    const meaningful = ready >= 45;
+    const meaningful = attackValue >= 45;
     const developing = (own.strategyDeckProfile?.evolutionLines?.[candidate.species || candidate.name] || 0) > 0;
-    const score = meaningful ? ready + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
+    // A completed attacker (no evolution of its own waiting in the
+    // deck) that can attack this turn is promoted for that attack even
+    // when its damage preview is not exact enough to clear the
+    // meaningful bar: scaling or coin-bonus previews discount the
+    // reward (x0.18), which otherwise demotes a ready heavy attacker
+    // to wall scoring, where the Prize term buries it and a support
+    // or a developing basic goes in instead. Developing lines keep
+    // the stricter bar, so a weak ready attack still never feeds a
+    // developing attacker to a reply knockout. Playtest 2026-12-28.
+    const attackFirst = meaningful || (!developing && attackValue >= 20);
+    const score = attackFirst ? attackValue + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
       : lockValue > 0 ? lockValue * 0.8 - 20 * prizes(candidate) - (exposed ? 30 : 0)
       : -60 * prizes(candidate) + 0.18 * hp(candidate) - 14 * invested - 0.12 * power
         + ready * 0.5 - (developing ? 25 : 0)
@@ -4123,9 +4351,12 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
 // opponents is progress toward their knockout, discounted by what ready
 // counter-transfer holders on the opponent's side can move back onto
 // our field on their next turn (the family's per-use amount times the
-// holders that survive the attack). A variant whose previewed knockout
-// count disagrees with the public arithmetic (guards, recoil, other
-// unmodelled effects) is not trusted.
+// holders that survive the attack). A survivor newly left within one
+// hit of an attack the player can use next turn also earns a setup
+// bonus (a fraction of its prize value, capped at one prize overall):
+// bringing two targets into range at once can beat overkilling one.
+// A variant whose previewed knockout count disagrees with the public
+// arithmetic (guards, recoil, other unmodelled effects) is not trusted.
 function chooseCounterAllocation(input,normal,runtime,expired){
  const g=input.observation,actor=g?.turnPlayer;
  if(expired()||normal?.type!=='attack_turn'||!normal.selections?.allocation||
@@ -4150,9 +4381,16 @@ function chooseCounterAllocation(input,normal,runtime,expired){
  // Returned counters land where they hurt us most: value one counter on
  // our most exposed Pokemon (prize value times its share of remaining HP).
  const ownCounterValue=Math.max(0,...field(own).map(c=>100*prizes(c)*10/Math.max(1,hp(c))));
+ // Damage values of the player's own attacks: a surviving opponent at
+ // or below one of them is one hit from a knockout next turn.
+ const ownDamage=new Set();
+ for(const c of field(own))for(const atk of runtime.record(c)?.attacks||[]){
+  const d=printedDamageEstimate(atk)?.damage;
+  if(Number.isFinite(d)&&d>0)ownDamage.add(d);
+ }
  const ordered=[normal,...variants.filter(a=>a!==normal)];
  let best=normal,bestScore=-Infinity;
- for(const variant of ordered.slice(0,16)){
+ for(const variant of ordered.slice(0,32)){
   if(expired())return normal;
   const term=runtime.previewAITerminal(g,actor,variant);
   if(!term||term.outcome==='loss'||term.outcome==='draw')continue;
@@ -4160,7 +4398,7 @@ function chooseCounterAllocation(input,normal,runtime,expired){
   const hit=runtime.previewAIAttack(g,actor,variant,{evaluateKnockout:true});
   if(!hit?.exact)continue;
   const activeDown=hit.damage>=hp(enemy.active)?1:0;
-  let counterDown=0,score=100*(term.taken||0);
+  let counterDown=0,score=100*(term.taken||0),setup=0;
   const placed=[],down=new Set(activeDown?[id(enemy.active)]:[]);
   for(const [targetId,count] of Object.entries(variant.selections.allocation)){
    if(!Number.isInteger(count)||count<=0)continue;
@@ -4170,7 +4408,10 @@ function chooseCounterAllocation(input,normal,runtime,expired){
    const per=100*prizes(before)*10/Math.max(1,hp(before));
    for(let k=0;k<count;k++)placed.push(per);
    score+=per*count;
+   const after=hp(before)-count*10;
+   if(after>0&&[...ownDamage].some(d=>after<=d&&hp(before)>d))setup+=30*prizes(before);
   }
+  score+=Math.min(100,setup);
   if(term.knockouts!==activeDown+counterDown)continue;
   if(holders.size&&placed.length){
    const alive=[...holders].filter(h=>!down.has(h)).length;
@@ -5057,14 +5298,17 @@ function raceValue(v){
 
 // One comparison window per turn, including aborted searches. Wait until
 // an attack or a development decision is available. Reserve 5s for later moves.
+// Per the owner's 2026-12-28 specification the Pro may think 15-20s per turn:
+// the cumulative turn frame is 20s and the window may use up to 14s of it, so
+// a window turn totals roughly 15-20s including the probe and later moves.
 chooseTeacherProCandidate.windowFor=function(g,actions,spent,menuMs,last){
-  const remaining=Math.max(0,10000-spent);
+  const remaining=Math.max(0,20000-spent);
   const eligible=g.referenceEffectValidation&&!g.pendingPrizeSelection&&!g.pendingReferenceChoice&&
     last!==g.turnNumber&&actions.length>1&&menuMs<=600&&
     actions.some(a=>['attack_turn','attach_energy','evolve'].includes(a.type));
-  const cap=Math.min(3300,4100-menuMs,remaining-5000);
+  const cap=Math.min(14000,14800-menuMs,remaining-5000);
   const compare=!!eligible&&cap>=1800;
-  return {compare,ms:Math.max(0,Math.min(remaining,4100-menuMs,compare?cap:950))};
+  return {compare,ms:Math.max(0,Math.min(remaining,14800-menuMs,compare?cap:950))};
 };
 
 // Stable public board instance tag for diagnostics, without logging raw IDs.
@@ -5131,9 +5375,21 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
     game.referenceRngState=(0x41bc67^g.turnNumber)>>>0;
     const steps=[[],[],[]];
     let complete=false;
+    // Snapshot the position at every depth so a line that runs out of
+    // time can still be compared: level 1 = the first action resolved,
+    // 2 = my turn over, 3 = the opponent's turn over, 4 = the final
+    // position of a completed line. Both lines are always read with the
+    // same ruler, at the deepest level they share.
+    const marks=new Map();
+    let lastPhase=0;
+    const snapshot=level=>{
+      const outcome=raceOutcome(game,seat,runtime);
+      marks.set(level,{outcome,value:raceValue(outcome)});
+    };
     for(let i=0;i<27&&!expired();i++){
       const phase=game.turnNumber-g.turnNumber;
       if(phase>2){complete=true;break;}
+      if(phase>lastPhase){snapshot(lastPhase+2);lastPhase=phase;}
       const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
       const q=i===0?menu:teacherMenu(game,actor);
       if(!q.legalActions.length||expired())break;
@@ -5142,15 +5398,22 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
       const action=q.choices.get(JSON.stringify(a))?.action;
       if(!action||!executeCanonicalAction(game,actor,action).ok)break;
       steps[phase].push(a.type);
+      if(i===0)snapshot(1);
       if(game.status==='finished'||game.turnNumber>g.turnNumber+2){complete=true;break;}
     }
-    if(complete){
-      const outcome=raceOutcome(game,seat,runtime);
-      lines.push({first,kind:kind(first),steps,outcome,value:raceValue(outcome)});
-    }
-    if(!lines.length)return;
+    if(complete)snapshot(4);
+    lines.push({first,kind:kind(first),steps,complete,marks});
+    if(!marks.size)return;
   }
-  if(lines.length<2||expired())return;
+  if(lines.length<2)return;
+  const shared=[...lines[0].marks.keys()].filter(level=>lines[1].marks.has(level));
+  if(!shared.length)return;
+  const level=Math.max(...shared);
+  const partial=level<4;
+  for(const line of lines){
+    const mark=line.marks.get(level);
+    line.outcome=mark.outcome;line.value=mark.value;
+  }
   const prior=input.priorStrategy;
   // An action kind alone (e.g. attack) does not identify the same line.
   // Keep the public choice on ties. A live investment raises the cost of
@@ -5160,7 +5423,10 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
     !!prior?.route&&line.kind===prior.route;
   const switching=follows(anchor)&&!follows(alternative);
   const closes=alternative.first.type==='attack_turn'&&anchor.first.type!=='attack_turn';
-  const margin=(alternative.kind==='backup'||closes?64:32)+(switching?32:0);
+  const baseMargin=(alternative.kind==='backup'||closes?64:32)+(switching?32:0);
+  // A partial comparison reads the position before the lines have played
+  // out, so it must clear a higher bar before it may overturn the choice.
+  const margin=partial?Math.max(baseMargin,96):baseMargin;
   const gain=alternative.value-anchor.value;
   const best=gain>=margin?alternative:anchor;
   const rejected=lines.filter(l=>l!==best).map(line=>{
@@ -5170,7 +5436,7 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
   });
   const reason='teacher_race';
   return {action:best.first,reason,privateEvaluated:true,strategy:strategicDecisionSummary(input,best.first,runtime,reason),
-    route:best.kind,gain,margin,retained:follows(best),steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
+    route:best.kind,gain,margin,partial,phase:level,retained:follows(best),steps:best.steps,rejected,opponentPlayed:lines.some(l=>l.steps[1].length>0)};
 };
 
 function chooseTeacherProCandidate(input,options){

@@ -78,11 +78,65 @@ function validComparison(c,legal){
     c.paths.every(pair=>pair===null||Array.isArray(pair)&&pair.length===2&&pair.every(validLine)))&&
   c.alternatives.every(a=>Array.isArray(a)&&legal.includes(a[0])&&[0,1].includes(a[1])&&scores(a.slice(2)));
 }
+// Full-information blocks (2026-12-28 policy): opening carries both deck
+// lists, both prize sets, starting hands and the prebattle analysis; ids
+// identifies the card and target of every kept decision plus its
+// full-information flag; trace carries turn-boundary board snapshots.
+// Unknown keys stay rejected; these keys are shape-checked when present.
+const printValue=n=>int(n,9999999);
+const CLASS_CODES=new Set(['basic_pattern','composite_pattern','board_condition','unparsed_text','unconnected','unknown_pattern','unknown_composite','unregistered']);
+function validOpeningAnalysis(s){
+ if(s===null)return true;
+ if(!keys(s,['axes','noAttack','effects','routes']))return false;
+ if(!Array.isArray(s.axes)||s.axes.length!==2||!s.axes.every(printValue))return false;
+ if(!Array.isArray(s.noAttack)||s.noAttack.length>60||!s.noAttack.every(n=>printValue(n)&&n>0))return false;
+ if(s.effects!==null){
+  if(!Array.isArray(s.effects)||s.effects.length>80)return false;
+  for(const e of s.effects){
+   if(!Array.isArray(e)||e.length!==4||!printValue(e[0])||e[0]<=0||!int(e[1],2))return false;
+   if(!Array.isArray(e[2])||e[2].length>4||!e[2].every(c=>CLASS_CODES.has(c)))return false;
+   if(!Array.isArray(e[3])||e[3].length>8||!e[3].every(c=>typeof c==='string'&&c.length>=1&&c.length<=40))return false;
+  }
+ }
+ if(!Array.isArray(s.routes)||s.routes.length>24)return false;
+ for(const r of s.routes){
+  if(!Array.isArray(r)||r.length!==5||!printValue(r[0])||r[0]<=0||!int(r[1],7)||
+     !Array.isArray(r[2])||r[2].length>5||!r[2].every(t=>typeof t==='string'&&t.length>=1&&t.length<=8)||
+     !int(r[3],9999)||!int(r[4],5))return false;
+ }
+ return true;
+}
+function validOpening(o){
+ if(!keys(o,['decks','prizes','analysis',...(Object.hasOwn(o,'hands')?['hands']:[])]))return false;
+ const deckPairs=d=>Array.isArray(d)&&d.length>=1&&d.length<=60&&d.every(p=>Array.isArray(p)&&p.length===2&&printValue(p[0])&&p[0]>0&&int(p[1],60)&&p[1]>=1)&&d.reduce((n,p)=>n+p[1],0)===60&&new Set(d.map(p=>p[0])).size===d.length;
+ if(!Array.isArray(o.decks)||o.decks.length!==2||!o.decks.every(deckPairs))return false;
+ if(!Array.isArray(o.prizes)||o.prizes.length!==2||!o.prizes.every(s=>Array.isArray(s)&&s.length===6&&s.every(n=>printValue(n)&&n>0)))return false;
+ if(Object.hasOwn(o,'hands')&&(!Array.isArray(o.hands)||o.hands.length!==2||!o.hands.every(s=>Array.isArray(s)&&s.length<=30&&s.every(n=>printValue(n)&&n>0))))return false;
+ if(!Array.isArray(o.analysis)||o.analysis.length!==2||!o.analysis.every(validOpeningAnalysis))return false;
+ return true;
+}
+function validIds(ids,count){
+ if(!keys(ids,['card','target','priv']))return false;
+ if(!Array.isArray(ids.card)||!Array.isArray(ids.target)||!Array.isArray(ids.priv))return false;
+ if(ids.card.length!==count||ids.target.length!==count||ids.priv.length!==count)return false;
+ const target=t=>t===null||Array.isArray(t)&&t.length===3&&int(t[0],1)&&int(t[1],8)&&printValue(t[2]);
+ return ids.card.every(printValue)&&ids.target.every(target)&&ids.priv.every(n=>int(n,2));
+}
+function validTrace(t){
+ if(!Array.isArray(t)||!t.length||t.length>100)return false;
+ const mon=m=>m===null||Array.isArray(m)&&m.length===4&&printValue(m[0])&&m[0]>0&&int(m[1],99)&&int(m[2],999)&&printValue(m[3]);
+ const side=s=>Array.isArray(s)&&s.length>=2&&s.length<=7&&int(s[0],6)&&s.slice(1).every(mon);
+ return t.every(s=>Array.isArray(s)&&s.length===4&&int(s[0],500)&&int(s[1],1)&&side(s[2])&&side(s[3]));
+}
 export function validate(o){
  if(o?.schema===3)return validateOnline(o);
  if(o?.schema===1)return validateV1(o);
  const human=Object.hasOwn(o||{},'humanPublic');
- if(o?.schema!==2||!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions',...(human?['humanPublic']:[])])||!Array.isArray(o.decisions)||o.decisions.length>300||human&&!validHumanPublic(o.humanPublic))return false;
+ const extra=['opening','ids','trace'].filter(k=>Object.hasOwn(o||{},k));
+ if(o?.schema!==2||!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions',...(human?['humanPublic']:[]),...extra])||!Array.isArray(o.decisions)||o.decisions.length>300||human&&!validHumanPublic(o.humanPublic))return false;
+ if(extra.includes('opening')&&!validOpening(o.opening))return false;
+ if(extra.includes('ids')&&!validIds(o.ids,o.decisions.length))return false;
+ if(extra.includes('trace')&&!validTrace(o.trace))return false;
  const base=[];
  for(const x of o.decisions){
   if(!keys(x,['phase','turn','ownPrizes','opponentPrizes','ownBench','opponentBench','legalTypes','chosenType','nextOwnPrizes','nextOpponentPrizes','resultWindow','reasonCode','attachment',...(Object.hasOwn(x||{},'priority')?['priority']:[]),...(Object.hasOwn(x||{},'comparison')?['comparison']:[])])||!reasons.has(x.reasonCode))return false;
@@ -93,6 +147,6 @@ export function validate(o){
   }
   const {reasonCode,attachment,comparison,priority,...d}=x;base.push(d);
  }
- const {humanPublic,...legacy}=o;
+ const {humanPublic,opening,ids,trace,...legacy}=o;
  return validateV1({...legacy,schema:1,decisions:base},!!humanPublic?.actions.length);
 }

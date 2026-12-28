@@ -29,7 +29,9 @@ function take(p,name){
 function field(p,name,energy=0){
  return {...take(p,name),damage:0,energyCards:Array.from({length:energy},()=>take(p,'基本水エネルギー')),enteredTurn:0,tools:[],energies:[],evolutionCards:[]};
 }
-own.active=field(own,'ケロマツ');own.bench=[field(own,'ヨマワル'),field(own,'ユキワラシ',2)];
+// The shared damage estimate now treats the evolution's 50x attack as scaled.
+// Leave Snorunt uncharged so one Water unlocks the attack, not merely a second option.
+own.active=field(own,'ケロマツ');own.bench=[field(own,'ヨマワル'),field(own,'ユキワラシ',0)];
 own.hand=[take(own,'基本水エネルギー')];const top=take(own,'メガユキメノコex');
 opp.active=field(opp,'Nのゼクロム');opp.bench=[field(opp,'Nのゾロア')];
 for(const p of [own,opp]){p.prizeCards=p.deck.splice(-6);p.prizes=6;p.turnLimits={};}
