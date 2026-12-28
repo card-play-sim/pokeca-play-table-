@@ -297,11 +297,144 @@ function supporterEffectiveThisTurn(g,p,a,attackActions){
  if(plan.scope==='mega')return (p.active.prizeCount??1)>=3;
  return true;
 }
+// Prize selection (2026-12-28 base audit H11). Taking prizes used to
+// return the first enumerated slot combination unconditionally, so which
+// cards the AI gained was pure slot order. Prizes are face-down, so this
+// policy may only use public information: the prizes an effect already
+// turned face-up (the observation's faceUpPrizes, carrying only a name
+// and print id, resolved through the player's own deck profile or the
+// reference records), the player's own visible cards, and the registered
+// deck profile. A known prize card is worth what it does for the current
+// position — it unlocks an evolution a field Pokemon is waiting for that
+// the hand cannot already supply, or it pays the last Energy an attack
+// still needs — and a face-down slot is worth the average of that same
+// value over the cards not yet accounted for (profile inventory minus
+// hand / field / discard / face-up prizes). Cards that fill no current
+// need share one floor value, so with nothing needed the choice stays
+// the legacy first combination. Hidden prize identities are never read.
+const PRIZE_FLOOR=0.5;
+function prizeEstimateDamage(attack){
+ const strategy=strategyModule();
+ const est=strategy?strategy.printedDamageEstimate(attack):null;
+ if(est&&Number.isFinite(est.damage))return est.damage;
+ const parsed=Number.parseInt(attack?.damage,10);
+ return Number.isFinite(parsed)?parsed:0;
+}
+function prizeEvolutionBonus(p,evolvesFrom,potential,handCopies){
+ if(!evolvesFrom)return 0;
+ const targets=[p.active,...(p.bench||[])].filter(m=>m&&(m.species||m.name)===evolvesFrom);
+ if(!targets.length||targets.length-handCopies<=0)return 0;
+ const developed=targets.some(m=>m===p.active||(m.energyCards||[]).length>0)?1:0;
+ return 3.5+Math.min(2,Math.max(0,potential)/80)+developed;
+}
+function prizeEnergyBonus(p,energyType){
+ if(!types.has(energyType))return 0;
+ let best=0;
+ for(const mon of [p.active,...(p.bench||[])].filter(Boolean)){
+  for(const attack of mon.attacks||[]){
+   const before=deficit(mon,attack),after=deficit(mon,attack,energyType);
+   if(!Number.isFinite(before)||after>=before)continue;
+   best=Math.max(best,after===0?3.5+Math.min(1.5,prizeEstimateDamage(attack)/100):1.5);
+  }
+ }
+ return best;
+}
+function prizeCardPlan(g,c){
+ if(c?.mainPlan)return c.mainPlan;
+ if(g?.referenceEffectValidation){try{return referenceRuntime().record(c)?.mainPlan||null;}catch(_){return null;}}
+ return null;
+}
+function prizeKnownValue(g,p,c){
+ if(!c?.kind)return PRIZE_FLOOR;
+ let bonus=0;
+ if(c.kind==='pokemon'&&c.evolvesFrom){
+  const handCopies=(p.hand||[]).filter(h=>h.name===c.name).length;
+  const potential=Math.max(0,...(c.attacks||[]).map(prizeEstimateDamage));
+  bonus=prizeEvolutionBonus(p,c.evolvesFrom,potential,handCopies);
+ }else if(c.kind==='energy'&&!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'){
+  bonus=prizeEnergyBonus(p,c.energyType);
+ }else if(c.kind==='pokemon'){
+  const species=c.species||c.name;
+  const onField=[p.active,...(p.bench||[])].some(m=>m&&(m.species||m.name)===species);
+  if(!onField&&(p.strategyDeckProfile?.evolutionLines?.[species]||0)>0)bonus=1.5;
+ }else if(c.kind==='trainer'){
+  const plan=prizeCardPlan(g,c);
+  if((plan?.commands||[]).some(x=>x==='DRAW'||x==='SEARCH_DECK'))
+   bonus=(p.hand||[]).length<=2?2.5:(p.hand||[]).length<=4?1.2:0.3;
+ }
+ return PRIZE_FLOOR+bonus;
+}
+// Face-up prize entries in the observation are only {name, officialCardId}.
+// Resolve them to a card shape from public sources only: the reference
+// record for that print, or the player's own registered deck profile.
+function prizeResolveFaceUp(g,p,entry){
+ if(!entry)return null;
+ if(entry.kind)return entry;
+ try{
+  const rec=referenceRuntime().referenceRecord?.(entry.officialCardId);
+  if(rec)return {kind:rec.category,name:rec.name,species:rec.name,
+   evolvesFrom:rec.facts?.evolvesFrom||null,
+   energyType:rec.energyType||rec.facts?.energyType||rec.mainPlan?.energyType,
+   attacks:rec.attacks||[],mainPlan:rec.mainPlan||null};
+ }catch(_){}
+ const inventory=p.strategyDeckProfile?.inventory;
+ if(Array.isArray(inventory)){
+  const hit=inventory.find(x=>x.print===String(entry.officialCardId))||inventory.find(x=>x.name===entry.name);
+  if(hit)return {kind:hit.kind,name:hit.name,species:hit.name,evolvesFrom:hit.from||null,
+   energyType:hit.energyType,attacks:hit.power?[{damage:String(hit.power)}]:[],mainPlan:null};
+ }
+ return {name:entry.name};
+}
+function prizeUnknownExpectation(g,p){
+ const profile=p.strategyDeckProfile;
+ if(!profile||profile.size!==60||!Array.isArray(profile.inventory))return PRIZE_FLOOR;
+ const keyOf=c=>[c?.kind||'',c?.species||c?.name||'',c?.evolvesFrom||'',c?.energyType||''].join('|');
+ const remaining=new Map();
+ const add=c=>{if(c)remaining.set(keyOf(c),(remaining.get(keyOf(c))||0)+1);};
+ for(const c of p.hand||[])add(c);
+ for(const m of [p.active,...(p.bench||[])].filter(Boolean)){add(m);for(const e of m.energyCards||[])add(e);}
+ for(const c of p.discard||[])add(c);
+ for(const c of p.faceUpPrizes||[])add(prizeResolveFaceUp(g,p,c));
+ let total=0,weighted=0;
+ for(const entry of profile.inventory){
+  const key=keyOf({kind:entry.kind,species:entry.name,name:entry.name,evolvesFrom:entry.from,energyType:entry.energyType});
+  const accounted=remaining.get(key)||0;
+  const unknown=Math.max(0,(entry.count||0)-accounted);
+  remaining.set(key,Math.max(0,accounted-(entry.count||0)));
+  if(!unknown)continue;
+  let value=PRIZE_FLOOR;
+  if(entry.kind==='energy')value=PRIZE_FLOOR+prizeEnergyBonus(p,entry.energyType);
+  else if(entry.kind==='pokemon'&&entry.from){
+   const handCopies=(p.hand||[]).filter(h=>h.name===entry.name).length;
+   value=PRIZE_FLOOR+prizeEvolutionBonus(p,entry.from,entry.power||0,handCopies);
+  }else if(entry.kind==='pokemon'){
+   const onField=[p.active,...(p.bench||[])].some(m=>m&&(m.species||m.name)===entry.name);
+   if(!onField&&(profile.evolutionLines?.[entry.name]||0)>0)value=PRIZE_FLOOR+1.5;
+  }
+  total+=unknown;weighted+=unknown*value;
+ }
+ return total>0?weighted/total:PRIZE_FLOOR;
+}
+function choosePrizeSelection(g,p,legalActions){
+ const actions=legalActions.filter(a=>a.type==='take_prizes');
+ if(!actions.length)return null;
+ const faceUp=Array.isArray(p.faceUpPrizes)?p.faceUpPrizes:[];
+ const expected=prizeUnknownExpectation(g,p);
+ let best=null,bestScore=-Infinity;
+ for(const a of actions){
+  let score=0;
+  for(const slot of a.slots||[])score+=faceUp[slot]?prizeKnownValue(g,p,prizeResolveFaceUp(g,p,faceUp[slot])):expected;
+  if(score>bestScore){bestScore=score;best=a;}
+ }
+ return best;
+}
 function chooseBaseline({legalActions,observation:g,preAttackPreparation=false}){
  if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
  const actor=g?.pendingPrizeSelection?.playerId||g?.pendingReferenceChoice?.playerId||g?.turnPlayer;
  const p=g?.players?.find(x=>x.id===actor),o=g?.players?.find(x=>x.id!==actor);
- if(!p||g.pendingPrizeSelection||g.pendingReferenceChoice)return legalActions[0];
+ if(!p)return legalActions[0];
+ if(g.pendingPrizeSelection)return choosePrizeSelection(g,p,legalActions)||legalActions[0];
+ if(g.pendingReferenceChoice)return legalActions[0];
  const actions=t=>legalActions.filter(a=>a.type===t);
  const ranked=actions('attack_turn').map(a=>({a,...preview(g,p,o,a)})).sort((a,b)=>Number(b.win)-Number(a.win)||Number(b.ko)-Number(a.ko)||((a.ko&&b.ko&&a.revealCountUsed!==undefined&&b.revealCountUsed!==undefined)?a.revealCountUsed-b.revealCountUsed:0)||(b.damage??1)-(a.damage??1));
  const best=ranked[0];if(best?.win)return best.a;

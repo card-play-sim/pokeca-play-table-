@@ -108,21 +108,87 @@ function proRedrawSet(player,draw,model){
  }
  return top;
 }
+// Prize selection (2026-12-28 base audit H11). The private root knows the
+// actual prize cards, but the old scoring priced them by kind alone
+// (evolution +3 / Energy +2 / Pokemon +1.5 / other +1, -0.4 per copy in
+// hand), never by what the position is missing: a surplus third copy of
+// an evolution whose only target the hand could already supply outscored
+// the Energy that completed the Active's attack, and an evolution with no
+// target on the field beat a draw supporter the empty hand needed. Cards
+// are now priced by need, in general form (shared effect classes and
+// field state only, never card names): an evolution a field Pokemon is
+// still waiting for that the hand cannot already supply, the Energy that
+// pays an attack's last missing cost, a Basic that starts a line the rest
+// of the deck can grow, or a draw/search trainer while the hand is thin —
+// with a scarcity bonus when no other copy remains in the deck. Anything
+// that fills no current need shares one floor value, so a position
+// without needs keeps the previous ordering.
+function proPrizeEnergyGain(E,p,energyType){
+ let best=0;
+ for(const mon of [p.active,...p.bench].filter(Boolean)){
+  for(const attack of mon.attacks||[]){
+   if(!Array.isArray(attack.cost))continue;
+   const missing=extra=>{
+    const pool=(mon.energyCards||[]).filter(c=>!c.isSpecial).map(c=>c.energyType);
+    if(extra)pool.push(extra);
+    let typed=0,neutral=0;
+    for(const t of attack.cost){
+     if(['無','無色','C'].includes(t)){neutral++;continue;}
+     const i=pool.indexOf(t);
+     if(i<0)typed++;else pool.splice(i,1);
+    }
+    return typed+Math.max(0,neutral-pool.length);
+   };
+   const before=missing(null),after=missing(energyType);
+   if(!before||after>=before)continue;
+   best=Math.max(best,after===0?3.5+Math.min(1.5,proDamage(E,attack)/100):1.5);
+  }
+ }
+ return best;
+}
+function proPrizeCardValue(E,p,c){
+ const field=[p.active,...p.bench].filter(Boolean);
+ const handCopies=(p.hand||[]).filter(h=>h.name===c.name).length;
+ const deckCopies=(p.deck||[]).filter(d=>d.name===c.name).length;
+ if(c.kind==='pokemon'&&c.evolvesFrom){
+  const targets=field.filter(m=>(m.species||m.name)===c.evolvesFrom);
+  if(!targets.length||targets.length-handCopies<=0)return 0.5;
+  const potential=Math.max(0,...(c.attacks||[]).map(a=>proDamage(E,a)));
+  const developed=targets.some(m=>m===p.active||(m.energyCards||[]).length>0)?1:0;
+  return 0.5+3.5+Math.min(2,potential/80)+developed+(deckCopies===0?1:0);
+ }
+ if(c.kind==='energy'&&!c.isSpecial&&c.energyType){
+  const gain=proPrizeEnergyGain(E,p,c.energyType);
+  if(!gain)return 0.5;
+  const inDeck=(p.deck||[]).some(d=>d.kind==='energy'&&d.energyType===c.energyType);
+  return 0.5+gain+(inDeck?0:0.5);
+ }
+ if(c.kind==='pokemon'){
+  const species=c.species||c.name;
+  if(field.some(m=>(m.species||m.name)===species))return 0.5;
+  const grows=[...(p.deck||[]),...(p.hand||[]),...(p.prizeCards||[])].some(d=>d.evolvesFrom===species);
+  return grows?0.5+1.7:0.5+0.7;
+ }
+ if(c.kind==='trainer'){
+  const plan=proPlan(E,c);
+  if((plan?.commands||[]).some(x=>x==='DRAW'||x==='SEARCH_DECK'))
+   return 0.5+((p.hand||[]).length<=2?2.5:(p.hand||[]).length<=4?1.2:0.3);
+ }
+ return 0.5;
+}
 async function proPrivateChoice(root,menu,incumbent,deadline,seed,E=Pokeca,seat='ai'){
  const expired=()=>performance.now()>=deadline-8;
  if(expired())return null;
  const me=root.players.find(p=>p.id===seat),opp=root.players.find(p=>p.id!==seat);
  const decision=(action,reason,transitions=0)=>({action,reason,depth:1,transitions,privateEvaluated:true});
- // The actual prize slots are known to this opt-in mode. Choose useful Energy
- // and development cards from that known pool, without exposing them in receipts.
+ // The actual prize slots are known to this opt-in mode. Price them by
+ // what the position needs (proPrizeCardValue), without exposing the
+ // prize contents in receipts.
  if(root.pendingPrizeSelection?.playerId===seat){
   const p=me;
   const score=a=>(a.slots||[]).reduce((n,i)=>{
    const id=p.prizeSlots?.[i],c=p.prizeCards.find(c=>c.id===id);
-   if(!c)return n;
-   const duplicates=p.hand.filter(h=>h.name===c.name).length;
-   const upgrade=c.evolvesFrom&&[p.active,...p.bench].some(m=>m&&c.evolvesFrom===(m.species||m.name));
-   return n+(upgrade?3:0)+(c.kind==='energy'?2:c.kind==='pokemon'?1.5:1)-duplicates*.4;
+   return c?n+proPrizeCardValue(E,p,c):n;
   },0);
   const best=menu.reduce((b,a)=>score(a)>score(b)?a:b,incumbent);
   return {action:best,reason:'private_prize_choice',depth:1,transitions:0,privateEvaluated:true};
