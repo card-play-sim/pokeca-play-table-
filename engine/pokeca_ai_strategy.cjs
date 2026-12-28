@@ -365,6 +365,16 @@ function deckProfile(cards) {
   return profile;
 }
 
+// An ability whose verified text fires when the card is played from
+// hand to the Bench (the runtime's abilityOrigin entry rule) is a
+// hand-entry trigger: it is spent by setup placement and is never a
+// Bench job. Detection reads the ability text and plan signals only.
+function entryAbility(a){
+ return String(a?.text||'').replace(/\s+/g,'').includes('このカードを手札からベンチに出したとき')
+  ||String(a?.plan?.mechanic||'').startsWith('ABILITY_ENTRY')||/_ENTRY$/.test(String(a?.plan?.mechanic||''))
+  ||a?.plan?.fromHand===true||a?.plan?.trigger==='PLAY_FROM_HAND';
+}
+
 // Opening roles are derived from card data and the registered deck profile,
 // never from card names. An ability whose verified text fires when the card
 // is played from hand to the Bench (the runtime's abilityOrigin entry rule)
@@ -373,14 +383,10 @@ function deckProfile(cards) {
 function openingRole(c,profile){
  const name=c.species||c.name;
  const abilities=c.abilities||[];
- const entry=abilities.some(a=>String(a.text||'').replace(/\s+/g,'').includes('このカードを手札からベンチに出したとき')
-  ||String(a.plan?.mechanic||'').startsWith('ABILITY_ENTRY')||/_ENTRY$/.test(String(a.plan?.mechanic||''))
-  ||a.plan?.fromHand===true||a.plan?.trigger==='PLAY_FROM_HAND');
+ const entry=abilities.some(entryAbility);
  const activeEntry=abilities.some(a=>a.plan?.origin==='activeEntry'||a.plan?.origin==='namedActiveEntry');
  const plans=abilities.map(a=>a.plan).filter(Boolean);
- const support=plans.some(p=>p.mechanic==='ADRENA_BRAIN'&&!p.ownRocket)
-  ||plans.some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic))
-  ||plans.some(p=>p.mechanic==='BENCH_NON_RULE_PROTECTION');
+ const support=abilities.some(a=>benchAbilityPlan(a));
  // Best attack damage reachable from this Basic through its evolution line
  // (itself plus up to two evolution steps) in the registered deck.
  const routes=[...(profile.planningRoutes||[]),...(profile.attackRoutes||[])];
@@ -952,8 +958,7 @@ function gustTargetProfile(target, opponent, runtime) {
     grown = Math.max(grown, attackPotential(evo, [], {}, resolvedUnits(evo, runtime)));
   }
   const engine = cardPlans(target, runtime).some(p =>
-    (p.commands || []).some(c => GUST_ENGINE_COMMANDS.includes(c)) ||
-    BENCH_SUPPORT_MECHANICS.includes(p.mechanic)) ? 26 : 0;
+    (p.commands || []).some(c => GUST_ENGINE_COMMANDS.includes(c))) || supportRole(target, runtime) ? 26 : 0;
   const lock = Math.min(18, disruptionBase(target, runtime) * 0.3);
   const value = (prizes(target) - 1) * 22 + Math.min(54, grown * 0.3) +
     (target.energyCards || []).length * 6 + engine + lock;
@@ -976,7 +981,71 @@ function conditionalDamageAttack(attack) {
     || String(attack?.damage ?? '').includes('×')
     || /数×\d+ダメージ/.test(attack?.text || '');
 }
-const BENCH_SUPPORT_MECHANICS = ['ADRENA_BRAIN', 'RECON', 'DASH', 'HAND_LIMIT_DRAW_ABILITY', 'ABILITY_DRAW_CARDS', 'BENCH_NON_RULE_PROTECTION'];
+// Whether an Ability is a job that functions from the Bench is derived
+// from its verified plan — the commands it executes and the scope flags
+// it carries — never from a fixed list of mechanic names and never from
+// card names. Two shapes do work while the holder sits on the Bench:
+//   - an activated Ability the player can use from the Bench whose
+//     commands produce resources or board effects (draw, search,
+//     attach/move Energy, move/place damage counters, heal, switch,
+//     force a switch, devolve, evolve);
+//   - a passive Ability whose commands keep modifying the game for the
+//     team while the holder is in play: retreat-cost modifiers, Bench
+//     or team damage boosts and damage prevention, team max-HP boosts,
+//     and checkup counter engines (target 'bothWithAbility').
+// Not Bench jobs: hand-entry triggers (they fire once when played),
+// reactive Abilities gated on the opponent's last turn (priced by the
+// reactive path below), Active-spot-only Abilities, evolve- and
+// hand-triggered Abilities, self-knockout Abilities (their dedicated
+// paths price them), on-own-knockout triggers, and purely passive
+// prints whose effect only ever concerns the holder itself.
+const BENCH_WORK_COMMANDS = ['DRAW', 'SEARCH_DECK', 'ATTACH_ENERGY', 'MOVE_ENERGY', 'MOVE_DAMAGE_COUNTERS', 'PLACE_DAMAGE_COUNTERS', 'HEAL', 'SWITCH', 'FORCE_SWITCH', 'DEVOLVE', 'EVOLVE', 'STATUS_CONDITION'];
+function benchAbilityPlan(ability) {
+  const plan = ability?.plan;
+  if (!plan || plan.ownRocket) return false;
+  if (entryAbility(ability)) return false;
+  if (reactiveAbilityPlan(plan)) return false;
+  if (plan.activeOnly === true || plan.selfKnockout === true) return false;
+  if (plan.origin === 'evolve' || plan.origin === 'hand') return false;
+  const mechanic = String(plan.mechanic || '');
+  if (mechanic.startsWith('ACTIVE_') || mechanic.startsWith('PASSIVE_KO_')) return false;
+  const commands = plan.commands || [];
+  if (commands.includes('MODIFY_RETREAT_COST')) return true;
+  if (commands.includes('MODIFY_DAMAGE') && (Object.hasOwn(plan, 'team') || mechanic.includes('TEAM_') || mechanic.includes('BENCH_'))) return true;
+  if (commands.includes('MODIFY_MAX_HP') && mechanic.includes('TEAM_')) return true;
+  if (commands.includes('PREVENT_DAMAGE') && (mechanic.includes('BENCH_') || mechanic.includes('TEAM_'))) return true;
+  if (commands.includes('PLACE_DAMAGE_COUNTERS') && plan.target === 'bothWithAbility') return true;
+  if (mechanic.startsWith('PASSIVE_')) return false;
+  return commands.some(c => BENCH_WORK_COMMANDS.includes(c));
+}
+function cardAbilities(card, runtime) {
+  if (!card) return [];
+  if (card?.abilities?.length) return card.abilities;
+  return runtime?.record?.(card)?.abilities || [];
+}
+// The scene-aware form of the Bench job: the Ability class qualifies,
+// and what it needs is actually present now. An attach-from-hand engine
+// has no job on a turn with none of its Energy in hand; a retreat-cost
+// passive has no job while no Basic in play pays a retreat cost (a
+// second copy is no job once the first has already zeroed them); a
+// draw/search engine has no job with an empty deck.
+function benchJobNow(card, g, own, runtime) {
+  if (!own) return false;
+  const deckLeft = Number.isInteger(own.deckCount) ? own.deckCount : 20;
+  return cardAbilities(card, runtime).some(ability => {
+    if (!benchAbilityPlan(ability)) return false;
+    const plan = ability.plan, commands = plan.commands || [];
+    if (commands.includes('ATTACH_ENERGY') && plan.type) {
+      const zone = plan.zone || 'hand';
+      const hasType = list => (list || []).some(c => c.kind === 'energy' && !c.isSpecial && c.energyType === plan.type);
+      if (zone === 'discard' ? !hasType(own.discard) : zone === 'deck' ? deckLeft <= 0 : !hasType(own.hand)) return false;
+    }
+    if ((commands.includes('DRAW') || commands.includes('SEARCH_DECK')) && deckLeft <= 0) return false;
+    if (commands.includes('MODIFY_RETREAT_COST') && !String(plan.mechanic || '').includes('OPPONENT')
+      && !field(own).some(c => c.basic && retreatCostOf(c, runtime) > 0)) return false;
+    return true;
+  });
+}
 // Reactive abilities are gated on an event from the opponent's previous
 // turn (one of the player's own Pokemon knocked out). Until that
 // condition holds, the ability does nothing from the Bench: the card is
@@ -1136,7 +1205,7 @@ function supportRole(card, runtime) {
     const cached = supportRoleCache.get(key);
     if (cached !== undefined) return cached;
   }
-  const value = cardPlans(card, runtime).some(p => BENCH_SUPPORT_MECHANICS.includes(p.mechanic) && !p.ownRocket);
+  const value = cardAbilities(card, runtime).some(a => benchAbilityPlan(a));
   if (key) {
     if (supportRoleCache.size > 512) supportRoleCache.clear();
     supportRoleCache.set(key, value);
@@ -1796,7 +1865,8 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
         roleValue = Math.max(roleValue, findsCard ? 26 + 24 * Math.min(1, deckLeft / 10) : 26);
       }
     }
-    if (supportRole(card, runtime)) roleValue = Math.max(roleValue, 36);
+    const benchJob = benchJobNow(card, g, own, runtime);
+    if (benchJob) roleValue = Math.max(roleValue, 36);
     if (role.strongLine) roleValue = Math.max(roleValue, 22);
     const dv = disruptionValue(card, own, opponent, strategy, runtime);
     if (dv > 0) {
@@ -1820,7 +1890,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     // developmentBonus treats the same evidence as realized development,
     // and it keeps the bench gate correct even if a profile source ever
     // under-registers a line the deck actually contains.
-    const hasJob = evolves > 0 || evolutionInHand || supportRole(card, runtime) || role.entry
+    const hasJob = evolves > 0 || evolutionInHand || benchJob || role.entry
       || role.strongLine || (role.planAttacker && !role.reactive) || dv > 0 || reactiveReady;
     const lineValue = (evolves ? (deployed ? (evolutionInHand ? 14 : 4) : 18 + 14 * opening) : 0)
       + Math.min(18, power(card) * 0.12) + (deck === 'evolution' ? Math.min(28, evolves * 6) * opening : 0);
