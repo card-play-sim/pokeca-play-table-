@@ -328,6 +328,19 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
  if(options.length>1&&options.every(x=>x.a.type==='attach_energy')){
   const first=options[0].a,energy=p.hand?.[first.cardIndex];
   if(energy?.kind==='energy'&&!energy.isSpecial&&options.every(x=>x.a.target===first.target&&p.hand?.[x.a.cardIndex]?.kind==='energy'&&!p.hand[x.a.cardIndex].isSpecial&&p.hand[x.a.cardIndex].energyType===energy.energyType))return result(first,'equivalent_basic_energy');
+  // When public destinations are not equivalent, do not substitute an
+  // arbitrary target. In the unapproved trial, let the existing common
+  // ranker order only basic-energy actions that reduce typed cost. The
+  // chosen hand must still pass held-out branch validation before adoption.
+  const progress=options.filter(x=>{
+   const e=p.hand?.[x.a.cardIndex];
+   return e?.kind==='energy'&&!e.isSpecial&&describeMove(o,{...x.a,type:'noop'},null,E)[4]>describeMove(o,x.a,null,E)[4];
+  }).map(x=>x.a);
+  if(progress.length){
+   const ranked=E.chooseStrategicCandidate({observation:o,legalActions:progress},false);
+   if(progress.includes(ranked))return result(ranked,'ranked_typed_energy_destination');
+  }
+
  }
  return result(base,options.length?'ambiguous_destination':'no_legal_destination');
 }
