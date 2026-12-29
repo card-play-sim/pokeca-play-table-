@@ -89,3 +89,101 @@ four newer games, 21 attachment decisions gave no additional change
 Two new bad-move hypotheses (search→draw, search→attachment) were tested on
 other tournament pairs: 146 decisions, zero changes/illegal actions/timeouts
 (two complete and two partial). The qualification gate remains unsatisfied.
+
+## 2026-12-30: shared approval path (Dot)
+
+The existing D1 record formats (2/3), database, table layout, password gate,
+32,768-byte limit, and Standard anchor gate are unchanged. The **approved
+model JSON** adds schema 6, a strictly validated, data-only purpose model.
+The browser and password-gated server reject extra fields, card IDs, raw
+roots, hidden cards and malformed rules. The local-only proof format is
+still not a server model. Existing models 1/4/5 remain readable.
+
+The trusted management runner's default quick path now compares EACH actual
+changed Pro choice against the actual incumbent choice at the same engine
+root, using two common artificial random continuations through the opponent
+reply and the next own turn. The timed choice is separate from the
+post-game comparison. It saves per-change reasons and metric differences,
+not just W/L or number of changed moves. It accepts improvement only with
+consistent relative benefit on at least two distinct learner deck lists,
+no known regression or unresolved changed move, and the existing legality
+and timing floors. Equal moves are reported, not counted as improvement.
+The whole-game result is reported, **not a Pro adoption gate**.
+Old safety reports remain interpretable; a new purpose policy cannot be
+installed by presenting an old safety verdict.
+
+A broad feature preference cannot silently change the operation without
+explicit from/to operation evidence. Shared preferences use the public
+strategic route guard, including preserving a legal deck-to-bench search
+before ordinary hand benching (unless there is a hand-entry effect).
+The analyzer extracts operation-specific hypotheses from recorded direct
+comparisons. A one-record hypothesis is NOT proof; its minimum rank weight
+is not represented as a support count. The management runner additionally
+refines actual improved decisions into the shared purpose model, keeping
+the action/effect/role/context rather than merely an operation number.
+It independently tests the refined model on the other tournament deck pair
+and fresh seeds before it may be installed. Known contradictory observations
+veto the purpose rule. An already approved purpose model is not replaced
+with a less descriptive legacy model. If a bundle fails, separately
+proven rules are rechecked together on fresh seeds before partial adoption.
+
+Each completed verification game is checkpointed outside the repository,
+bound to candidate, incumbent, evaluator code, engine, gate and seeds.
+Resume continues from the next game; the store still recomputes the
+judgment before approval. New DB records do not invalidate an otherwise
+identical, still-supported candidate and incumbent.
+
+### Actual measurements (synthetic engine games using genuine tournament lists)
+
+- Archived shared training inputs: 4 records, 196 comparisons, 40 better
+  alternatives, 16 broad feature rules.
+- First four diagnostic games before the shared strategy guard: 9 changed
+  moves, 1 improved, 2 regressed, 4 equal, 2 unresolved, zero illegal.
+- Ten paired games with the first shared strategy guard, seeds 98200–98204:
+  5 wins/5 losses, 763 total actions, 21 changed moves, 2 improved (two
+  different learner deck lists), 2 regressed, 9 equal, 8 unresolved.
+  Zero illegal actions and timeouts; decision p95 395.033 ms (incumbent
+  341.260 ms), with-menu p95 611.443 ms (incumbent 601.745 ms).
+  The model fails the new decision-quality assessment.
+- One actual regression was reproduced at seed 98201 turn 14 (deck-to-bench
+  search replaced by manual benching); a second was a cross-operation
+  bench-to-tool substitution based on unrelated feature votes. The generic
+  guard and the explicit operation evidence requirement address these,
+  rather than card-name exceptions. The first regression has a fixed
+  exact synthetic root test. Two earlier good moves on different deck
+  lists (seed 98200 both seats) were recovered as exact purpose hypotheses;
+  the browser policy picks both on their original roots, and the same-board
+  comparison confirms relative improvement. This is training evidence, not
+  new held-out proof or a live approval.
+- Explicit operation-only refinement, two new seeds (98310–98311, both
+  seats) on the other genuine pair: four complete games, 276 total moves,
+  two changes, both unresolved, zero illegal/timeouts. The source effect
+  differs (e.g. draw vs search), so operation-only rules are not sufficient.
+  The shared purpose schema preserves that distinction.
+- Purpose schema 6, the same four independent games: 289 legal actions,
+  0 changed decisions, 0 illegal actions/0 timeouts. The two known good
+  roots still reproduce; transfer to those new situations is not proven.
+  No model adoption was claimed. To avoid a no-match dead end, the
+  runner now samples up to two distinct natural unchanged decisions per
+  verification game for off-clock comparison against a common-ranker
+  alternative. Exact positive findings form new hypotheses, not approval;
+  one additional refinement can validate them in the opposite deck pair.
+  An additional real engine game (seed 98312, 80 legal actions) sampled
+  four unchanged decisions, compared two challengers: one regressed
+  (ending rather than developing the bench) and one equal. Neither was
+  a better alternative. The verified good incumbent is now also retained
+  as a reversed, concrete hypothesis even though that game was lost.
+  This is learning material, not an approved model.
+
+### Verification and rollout boundary
+
+Controlled tests use an isolated SQLite adapter standing in for D1, the
+actual password gate, the actual approved manifest loader, and the same
+browser policy runtime: an approved purpose model is fetched and affects
+only the next match; an already-started match retains its pin. Invalid
+extra fields and old safety-only approval evidence are rejected. These
+controlled results are verification of the route, not a proof of AI strength.
+Actual D1 credentials are not available to Dot; the existing signed-in
+Cloudflare management runner must receive the verified code before a real
+database trial. No new database, credentials, API charges, production
+settings, merge, or live approval were made.

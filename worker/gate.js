@@ -348,10 +348,22 @@ const purpose=receipt=>PURPOSE.has(receipt?.attachment?.reason)?receipt.attachme
 const exactKeys=(o,ks)=>o&&typeof o==='object'&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const featureOK=f=>exactKeys(f,['role','position','energyCount'])&&ROLES.has(f.role)&&POS.has(f.position)&&Number.isInteger(f.energyCount)&&f.energyCount>=0&&f.energyCount<=3;
 const prep=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+// Shared data-only purpose policy. Same strict shape as the browser's
+// bounded purpose rules; no card identifiers, private state, or raw logs.
+const purposeOps=new Set([...prep,'attack_turn','end_turn']);
+const purposeGoals=new Set(['energy','evolution','board','pass','attack','counters','acceleration','search','draw','disrupt','switch','other']);
+const purposeMove=m=>Array.isArray(m)&&m.length===6&&purposeOps.has(m[0])&&purposeGoals.has(m[1])&&
+ Number.isInteger(m[2])&&m[2]>=0&&m[2]<=4&&['active','bench','none'].includes(m[3])&&['ready','one','more'].includes(m[4])&&
+ typeof m[5]==='string'&&/^(none|pressure|spread|ko[0-6]w?|printed_ko|damage|utility|unknown)$/.test(m[5]);
+const purposeRule=r=>r&&exactKeys(r,['from','to','context',...(r.generalize?['generalize']:[])])&&
+ purposeMove(r.from)&&purposeMove(r.to)&&Array.isArray(r.context)&&r.context.length===3&&
+ ['ahead','behind','even'].includes(r.context[0])&&[0,1].includes(r.context[1])&&[0,1,2].includes(r.context[2])&&
+ (!r.generalize||['energy_deficit','typed_main_route'].includes(r.generalize)&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy')&&
+ (r.generalize==='typed_main_route'||JSON.stringify(r.from)!==JSON.stringify(r.to));
 function validProModel(m,c){
- return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5].includes(m.schema)&&m.approved===false&&
+ return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5,6].includes(m.schema)&&m.approved===false&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
-  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===5?
+  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===6?purposeRule(r):m.schema===5?
    exactKeys(r,['axis','from','to','context','when','weight'])&&
    [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
    r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
@@ -360,7 +372,7 @@ function validProModel(m,c){
    prep.has(r.from)&&prep.has(r.to)&&r.from!==r.to);
 }
 function validModel(model,compatibility){
- if([4,5].includes(model?.schema))return validProModel(model,compatibility);
+ if([4,5,6].includes(model?.schema))return validProModel(model,compatibility);
  return exactKeys(model,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&model.schema===1&&model.approved===false&&
   model.regulation===compatibility.regulation&&model.engineVersion===compatibility.engineVersion&&model.basePolicy===compatibility.basePolicy&&
   validSha(model.engineVersion)&&validSha(model.basePolicy)&&Array.isArray(model.rules)&&model.rules.length<=32&&

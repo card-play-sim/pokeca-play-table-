@@ -6,7 +6,7 @@ import {validate} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
-import {proBoard,validProModel,contrastFeatureVotes as contrast,featurePreferences as preferences} from '../../ui/learning-policy-runtime.mjs';
+import {proBoard,validProModel,validMoveProfile,validPurposePair,purposeRuleKey,contrastFeatureVotes as contrast,featurePreferences as preferences} from '../../ui/learning-policy-runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // Human highlight material: human-highlights-*.json files kept next to
@@ -88,7 +88,7 @@ export function verdict(chosen,other){
    (v[5]===1||v[5]!==-1&&v[1]>=y[i][1]&&v[2]<=y[i][2]));
  return better(chosen,other)?1:better(other,chosen)?-1:0;
 }
-export function analyze(rows,compat,activeVersion,previous=null){
+export function analyze(rows,compat,activeVersion,previous=null,{purposeBound=false}={}){
  const votesByFeature=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map(),cooccur=new Map();
  const breakdown=new Map();
@@ -653,7 +653,18 @@ export function analyze(rows,compat,activeVersion,previous=null){
  const learned=preferences(votesByFeature);
  audit.contrasts=votesByFeature.size;
  audit.repeated=learned.length;
- const featureRules=learned.slice(0,16);
+ // A different operation needs its own evidence, not just a role or
+ // Energy-cost vote. Keep one-match contrasts only as hypotheses for the
+ // new exact runner. Weight 2 is the minimum model rank, NOT a claim of
+ // two supporting matches. Actual support stays explicit in the audit.
+ const operationHypotheses=[...votesByFeature.values()].filter(({rule,matches})=>
+  rule.axis===0&&rule.context===10&&rule.from!==4&&rule.from>=1&&rule.from<=8&&rule.to>=1&&rule.to<=8&&matches.size>=1&&
+  !votesByFeature.has(JSON.stringify({...rule,from:rule.to,to:rule.from})))
+  .map(({rule,matches})=>({rule:{...rule,weight:Math.max(2,Math.min(48,matches.size))},matches:matches.size}))
+  .sort((a,b)=>b.matches-a.matches||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule))).slice(0,8);
+ audit.operationHypotheses=operationHypotheses;
+ const explicit=purposeBound?operationHypotheses.map(x=>x.rule):[];
+ const featureRules=[...explicit,...learned.filter(r=>!explicit.some(x=>x.axis===r.axis&&x.from===r.from&&x.to===r.to&&x.context===r.context&&x.when===r.when))].slice(0,16);
  let candidate=null;
  // A support-backed board rule is the one place human evidence —
  // including the user-approved highlight weights — is meant to steer
@@ -668,7 +679,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
  }else if(audit.pro>=3&&featureRules.length){
   if(previous?.schema!==5||JSON.stringify(previous.rules)!==JSON.stringify(featureRules))
    candidate={...model,schema:5,rules:featureRules};
- }else if(audit.pro>=3&&previous?.schema!==5&&model.rules.length){
+ }else if(audit.pro>=3&&previous?.schema!==5&&previous?.schema!==6&&model.rules.length){
   candidate={...model,rules:[...model.rules,...old.filter(r=>!model.rules.some(x=>key(x)===key(r)))].slice(0,16)};
  }
  audit.byPurpose=[...breakdown.values()].map(({outcomes,...entry})=>{
@@ -677,4 +688,40 @@ export function analyze(rows,compat,activeVersion,previous=null){
    bothSeats:votes.filter(x=>x===null).length};
  });
  return {audit,ranked:merged.slice(0,16),candidate};
+}
+
+
+// Learn a new purpose hypothesis from independently replayed actual
+// changes, not from the winner or from whichever feature happened to fire.
+// Store only bounded public action/effect/role/context descriptions. The resulting model
+// has NOT passed its independent tests; the cycle must verify it separately.
+export function refineOperations(games,compat,previous=null){
+ const positive=new Map(),veto=new Set();
+ for(const g of games??[])for(const t of [...(g.quality?.trials??[]),...(g.discoveries??[])]){
+  const observed=t.purposePair;
+  if(!validPurposePair(observed))continue;
+  const k=purposeRuleKey(observed);
+  if(t.status==='unknown'){veto.add(k);continue;}
+  // A challenger losing to the actual incumbent also teaches something:
+  // preserve the incumbent's good purpose in a future analogous position,
+  // even when the match itself was lost. Reverse only a concrete contrast,
+  // never a one-direction typed-route generalization.
+  let r=observed;
+  if(t.status==='regressed'){
+   veto.add(k);
+   r={from:observed.to,to:observed.from,context:observed.context};
+   if(JSON.stringify(r.from)===JSON.stringify(r.to))continue;
+  }else if(t.status!=='improved')continue;
+  const key=purposeRuleKey(r),rec=positive.get(key)??{rule:r,matches:new Set()};
+  rec.matches.add(g.seed+':'+g.seat);positive.set(key,rec);
+ }
+ const rows=[...positive.values()].filter(x=>!veto.has(purposeRuleKey(x.rule))&&
+  !positive.has(purposeRuleKey({...x.rule,from:x.rule.to,to:x.rule.from})))
+  .sort((a,b)=>b.matches.size-a.matches.size||purposeRuleKey(a.rule).localeCompare(purposeRuleKey(b.rule))).slice(0,8);
+ if(!rows.length)return null;
+ const old=previous?.schema===6?previous.rules:[];
+ const rules=rows.map(({rule:r})=>({from:r.from,to:r.to,context:r.context,...(r.generalize?{generalize:r.generalize}:{})}));
+ const all=[...rules,...old.filter(r=>!rules.some(x=>purposeRuleKey(x)===purposeRuleKey(r)))].slice(0,16);
+ const model={schema:6,...compat,approved:false,rules:all};
+ return validProModel(model,compat)?{model,support:rows.map(x=>({rule:x.rule,verifiedMatches:x.matches.size}))}:null;
 }

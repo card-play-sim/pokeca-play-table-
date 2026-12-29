@@ -207,21 +207,43 @@ function featureChoice(input,base,receipt,model,engine){
  const source=profile(base);
  const applicable=model.rules.filter(r=>source[r.axis]===r.from&&source[r.context]===r.when);
  if(!applicable.length)return base;
- let best=base,max=0,tie=false;
+ let best=base,max=0,ties=[];
+ const deadline=performance.now()+60;
  for(const a of menu){
+  if(performance.now()>=deadline)return base;
   if(a===base||!changeable(a))continue;
   const v=profile(a);
+  // A role, attack-cost, or destination vote only ranks choices within the
+  // same operation. Changing the operation itself requires direct evidence
+  // for that from->to operation, not a coincidental similar feature.
+  if(a.type!==base.type&&!applicable.some(r=>r.axis===0&&v[0]===r.to))continue;
   let score=0;
   for(const r of applicable)if(v[r.axis]===r.to)score+=r.weight;
-  if(score>max){best=a;max=score;tie=false;}
-  else if(score===max)tie=true;
+  if(score<=0)continue;
+  // The DB profile is only a preference. Use the same strategic route
+  // protection as device learning before ranking competing destinations.
+  // Earlier schema-5 profiles were blind to the main line's typed route.
+  if(o.players.find(p=>p.id===o.turnPlayer)?.strategyDeckProfile&&
+    !strategicLearningGuard(input,base,a,receipt,engine).allow)continue;
+  if(score>max){best=a;max=score;ties=[a];}
+  else if(score===max)ties.push(a);
  }
- return tie?base:best;
+ if(performance.now()>=deadline)return base;
+ if(ties.length<=1)return best;
+ // Explicit operation evidence says which kind of action to prefer;
+ // the existing common strategic ranker can resolve a small destination
+ // tie within that operation. A generic feature tie alone still abstains.
+ if(ties.length<=8&&ties.every(a=>a.type===ties[0].type&&a.type!==base.type)&&
+   applicable.some(r=>r.axis===0&&profile(ties[0])[0]===r.to)&&typeof engine?.chooseStrategicCandidate==='function'){
+  const pick=engine.chooseStrategicCandidate({...input,legalActions:ties},false);
+  if(ties.includes(pick)&&performance.now()<deadline)return pick;
+ }
+ return base;
 }
 export function validProModel(m,c){
- return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5].includes(m.schema)&&m.approved===false&&
+ return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5,6].includes(m.schema)&&m.approved===false&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
-  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===5?
+  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===6?boundedRule(r):m.schema===5?
    exactKeys(r,['axis','from','to','context','when','weight'])&&
    [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
    r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
@@ -232,8 +254,8 @@ export function validProModel(m,c){
 export function proBoard(own,other,bench){
  return {race:own===other?'even':own<other?'ahead':'behind',space:bench<3?'open':'crowded'};
 }
-// Local research-only purpose profiles. Not a server schema or approved
-// policy: no IDs, names, hidden selections, raw root or match identifiers.
+// Data-only purpose descriptions used by local research and proof-checked
+// shared schema-6 profiles. No IDs, names, hidden selections, raw roots or match identifiers.
 const localOps=new Set([...prep,'attack_turn','end_turn']);
 const effectPurpose=plan=>{
  const c=plan?.commands||[];
@@ -404,6 +426,24 @@ export function publicLearningIntent(input,action,receipt,E=globalThis.Pokeca){
 export function strategicLearningGuard(input,base,alternative,receipt,E=globalThis.Pokeca){
  const result=(allow,reason,from=null,to=null)=>({allow,reason,from,to});
  if(base===alternative)return result(true,'unchanged');
+ // A direct deck-to-bench effect establishes board resources without
+ // consuming the hand's Basic or unnecessarily filling a slot first.
+ // Protect that order from feature votes which only favour a low-cost
+ // Pokémon. A hand-entry trigger is a distinct purpose, so do not veto
+ // it merely because both actions would add a Pokémon to the bench.
+ if(alternative?.type==='bench_basic'&&['play_item','play_supporter','play_stadium','use_ability'].includes(base?.type)){
+  const o=input.observation,p=o?.players?.find(p=>p.id===o.turnPlayer);
+  const source=base.type==='use_ability'?[p?.active,...(p?.bench||[])].find(c=>cardId(c)===base.sourceInstanceId):
+   p?.hand?.find(c=>cardId(c)===base.cardId)??p?.hand?.[base.cardIndex];
+  const entering=p?.hand?.find(c=>cardId(c)===alternative.cardId);
+  let src,entry;try{src=E?.getReferenceEffectRecord?.(source);entry=E?.getReferenceEffectRecord?.(entering);}catch{}
+  const plan=base.type==='use_ability'?src?.abilities?.find(a=>a.effectId===base.abilityId)?.plan:src?.mainPlan;
+  const commands=plan?.commands||[];
+  const immediate=(entry?.abilities??entering?.abilities??[]).some(a=>String(a.text||'').replace(/\s+/g,'').includes('このカードを手札からベンチに出したとき')||
+   a.plan?.origin==='entry'||a.plan?.fromHand===true||a.plan?.trigger==='PLAY_FROM_HAND'||/^ABILITY_ENTRY|_ENTRY$/.test(a.plan?.mechanic||''));
+  if(commands.includes('SEARCH_DECK')&&commands.includes('BENCH_FROM_ZONE')&&!immediate)
+   return result(false,'deck_bench_search_order');
+ }
  if(!['attach_energy','evolve','attack_turn'].includes(base?.type)&&!['attach_energy','evolve','attack_turn'].includes(alternative?.type))return result(true,'other_purpose');
  const a=publicLearningIntent(input,base,receipt,E),b=publicLearningIntent(input,alternative,receipt,E);
  if(!a||!b)return result(false,'strategic_evidence_unavailable',a,b);
@@ -451,7 +491,7 @@ export function strategicLearningGuard(input,base,alternative,receipt,E=globalTh
  return result(true,'strategic_screen_passed',a,b);
 }
 export function screenLocalExperience(input,base,receipt,model,E=globalThis.Pokeca){
- const budgetEnd=performance.now()+(model?.schema==='device-purpose-v1'?60:1000);
+ const budgetEnd=performance.now()+(['device-purpose-v1',6].includes(model?.schema)?60:1000);
  const result=(after,reason)=>{
   if(after!==base){if(performance.now()>=budgetEnd)return {after:base,reason:'learning_budget'};const guard=strategicLearningGuard(input,base,after,receipt,E);if(!guard.allow)return {after:base,reason:guard.reason,strategic:guard,blockedProposal:after};return {after,reason,strategic:guard};}
   return {after,reason};
@@ -518,8 +558,9 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
  return result(base,options.length?'ambiguous_destination':'no_legal_destination');
 }
 export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
- // Research candidate is deliberately excluded from validProModel/DB registration.
- if(model?.schema==='local-purpose-v1'||model?.schema==='device-purpose-v1')return screenLocalExperience(input,base,receipt,model,engine).after;
+ // Only schema 6 is a server purpose policy. Local research/device models
+ // remain deliberately excluded from validProModel/DB registration.
+ if(model?.schema==='local-purpose-v1'||model?.schema==='device-purpose-v1'||model?.schema===6)return screenLocalExperience(input,base,receipt,model,engine).after;
  const {observation:o,legalActions:menu}=input;
  if(!model||!(model.schema===5?changeable(base):model.schema===4&&prep.has(base?.type))||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
     receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
@@ -533,7 +574,8 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
  for(const r of model.rules){
   if(r.from!==base.type||r.race!==race||r.space!==space)continue;
   const alternatives=menu.filter(a=>a.type===r.to);
-  if(alternatives.length===1)return alternatives[0];
+  if(alternatives.length===1&&(!me.strategyDeckProfile||
+    strategicLearningGuard(input,base,alternatives[0],receipt,engine).allow))return alternatives[0];
  }
  return base;
 }
@@ -543,7 +585,8 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
 // server approval. A pinned profile is immutable for the duration of a match.
 export const purposeRuleKey=r=>JSON.stringify([r.from,r.to,r.context,r.generalize??null]);
 const boundedRule=r=>validPurposePair(r)&&exactKeys(r,['from','to','context',...(r.generalize?['generalize']:[])])&&
- (!r.generalize||['energy_deficit','typed_main_route'].includes(r.generalize)&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy');
+ (!r.generalize||['energy_deficit','typed_main_route'].includes(r.generalize)&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy')&&
+ (r.generalize==='typed_main_route'||!samePurpose(r.from,r.to));
 export function validDevicePurpose(m,c){
  return exactKeys(m,['schema','engineVersion','strategyVersion','rules','proof'])&&m.schema==='device-purpose-v1'&&
  m.engineVersion===c.engineVersion&&m.strategyVersion===STRATEGIC_LEARNING_VERSION&&Array.isArray(m.rules)&&m.rules.length===1&&boundedRule(m.rules[0])&&
