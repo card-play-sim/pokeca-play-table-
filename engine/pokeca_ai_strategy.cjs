@@ -4991,8 +4991,19 @@ function chooseCounterAllocation(input,normal,runtime,expired){
  //    its owner's side, plan.ownRocket, never reaches us). The per-use
  //    bound is the maximum the Ability declares, in its plan or in its
  //    text, falling back to the command family's request bound of
- //    three. An Energy requirement the Ability declares, in its plan
- //    or in its text, must be attached for the holder to count.
+ //    three. A holder already in play counts whether or not its
+ //    declared Energy gate is attached yet: the reply this function
+ //    prices is the opponent's next turn, and one ordinary hand
+ //    attachment readies the holder for it. A Basic holder in the
+ //    opponent's discard pile (public information) can likewise be
+ //    recovered, benched and readied in one ordinary turn, so it
+ //    counts toward the same capacity — but only in the concrete
+ //    shape where the revived holder's bound alone could finish one
+ //    of our Pokemon; below that, the conversion is progress damage
+ //    and parking counters keeps its value (2026-12-29 match B4: four
+ //    counters parked on a surviving ex were moved onto a 30-HP Bench
+ //    Pokemon by a holder recovered from the discard pile on the
+ //    reply turn, for the first prize of a four-prize comeback).
  //  - checkup engines: a passive plan on either side that places
  //    counters on a whole class of Pokemon during Pokemon Checkup
  //    (PLACE_DAMAGE_COUNTERS with a class target: bothWithAbility or
@@ -5005,23 +5016,35 @@ function chooseCounterAllocation(input,normal,runtime,expired){
   const m=/ダメカンを(\d+)個まで/.exec(ability.text||'');
   return m?Number(m[1]):3;
  };
- const transferGate=(ability,plan)=>{
-  const m=/このポケモンに\[?(.{1,2}?)\]?エネルギーがついているなら/.exec(ability.text||'');
-  if(m)return m[1];
-  const declared=plan.requiresEnergyType||plan.energyType||plan.type;
-  return typeof declared==='string'&&declared?declared:null;
+ const transferBoundOf=card=>{
+  let bound=0;
+  for(const ability of runtime.record(card)?.abilities||[]){
+   const p=ability.plan;
+   if(!p||p.ownRocket||!(p.commands||[]).includes('MOVE_DAMAGE_COUNTERS'))continue;
+   bound+=transferBound(ability,p);
+  }
+  return bound;
  };
  const holders=new Map();
  for(const c of field(enemy)){
-  let bound=0;
-  for(const ability of runtime.record(c)?.abilities||[]){
-   const p=ability.plan;
-   if(!p||p.ownRocket||!(p.commands||[]).includes('MOVE_DAMAGE_COUNTERS'))continue;
-   const gate=transferGate(ability,p);
-   if(gate&&!runtime.energyUnits(c).some(u=>u.includes(gate)))continue;
-   bound+=transferBound(ability,p);
-  }
+  const bound=transferBoundOf(c);
   if(bound>0)holders.set(id(c),bound);
+ }
+ // Counter-transfer capacity waiting in the opponent's discard pile:
+ // Basic holders only (an Evolution holder cannot be readied the turn
+ // it is recovered), one per free Bench slot, and only when the bound
+ // could finish one of our Pokemon outright.
+ let trashCapacity=0;
+ {
+  const room=Math.max(0,6-field(enemy).length);
+  let counted=0;
+  for(const c of enemy.discard||[]){
+   if(counted>=room)break;
+   if(!runtime.record(c)?.facts?.basic)continue;
+   const bound=transferBoundOf(c);
+   if(bound>0){trashCapacity+=bound;counted++;}
+  }
+  if(trashCapacity>0&&!field(own).some(c=>hp(c)<=trashCapacity*10))trashCapacity=0;
  }
  const engines=[];
  for(const side of [own,enemy])for(const c of field(side)){
@@ -5111,8 +5134,8 @@ function chooseCounterAllocation(input,normal,runtime,expired){
    const extra=incoming.get(id(c))||0;
    if(extra)score-=Math.min(extra,hp(c)/10)*100*prizes(c)*10/Math.max(1,hp(c));
   }
-  if(holders.size&&placed.length){
-   let capacity=0;
+  if((holders.size||trashCapacity>0)&&placed.length){
+   let capacity=trashCapacity;
    for(const [holderId,bound] of holders){
     if(down.has(holderId))continue;
     const holder=field(enemy).find(c=>id(c)===holderId);
