@@ -12450,6 +12450,32 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
   return score;
 }
 
+// Value of an attachment that completes the Active's retreat cost,
+// shared by the attachment override and localPreparation so both
+// paths price the release with the same ruler. Two contents are
+// priced and the better one is taken: the plain promotion price
+// (retreatRankValue, charged only the shortage this attachment
+// actually covers — the Energy already attached is on the field,
+// not spent again) and the attack the retreat unlocks, measured by
+// the board estimate of a Bench Pokemon that can attack the moment
+// it is promoted. Both are discounted because the retreat itself
+// still has to be spent this turn. When no Bench Pokemon can
+// attack, only the small promotion price remains: the release is
+// never a flat bonus for feeding a stranded Active.
+function retreatReleaseValue(own, opponent, strategy, runtime, active, state) {
+  const shortage = Math.max(0, retreatCostOf(active, runtime) - runtime.energyUnits(active).length);
+  let best = 0;
+  for (const c of own.bench) {
+    best = Math.max(best, retreatRankValue(own, opponent, strategy, runtime, c, shortage, state));
+    for (const a of cardAttacks(c, runtime)) {
+      if (!Array.isArray(a.cost) || attackMissing(a.cost, resolvedUnits(c, runtime)) !== 0) continue;
+      const damage = boardDamageEstimate(own, opponent, c, a, runtime).damage || 0;
+      if (damage > 0) best = Math.max(best, damage);
+    }
+  }
+  return best * 0.7;
+}
+
 function preparationRank(g, own, opponent, action, strategy, runtime) {
   const base=localPreparation(g,own,opponent,action,strategy,runtime);
   if(!strategy.line||base<=0)return base;
@@ -12646,7 +12672,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost, g)));
       if (cost > resolvedUnits(target, runtime).length && unitsAfter >= cost) {
         if (readyBench && best > 0) {
-          const credit = Math.min(80, best * 0.7);
+          const credit = retreatReleaseValue(own, opponent, strategy, runtime, target, g);
           // When the attachment still leaves the Active unable to
           // attack, its only work this turn is paying the retreat into
           // the ready Bench attacker: value it as that retreat line
@@ -15027,10 +15053,16 @@ function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
  const board=field(own);
  const engine=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility'));
  const transfer=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket));
- if(energy.energyType==='悪'&&target!==own.active&&counterDevelopment(own,target,runtime)&&!runtime.energyUnits(target).some(u=>u.includes('悪'))&&runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}).some(u=>u.includes('悪'))&&hp(target)>30&&!earlyCounterExposure(g,own,enemy,target,runtime,expired))return 95;
- if(!engine||!transfer)return 0;
  const before=runtime.energyUnits(target);
  const after=runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]});
+ // Verified prospects are priced first: a counter transfer that
+ // becomes usable right after this attachment, or after the
+ // turn-end checkup and the public reply, keeps its full price
+ // regardless of any stockpiling value the same attachment has.
+ // (The stockpile branch used to return before these were ever
+ // evaluated, so a prospect and a prospect-less stock were priced
+ // identically.)
+ if(engine&&transfer){
  if(target===own.active&&hp(target)<=30&&abilities(target).some(x=>x.plan?.mechanic==='BENCH_NON_RULE_PROTECTION')){
    const next=runtime.previewAITransition(g,own.id,a,{tactical:true});
    if(next&&!expired()){
@@ -15063,6 +15095,21 @@ function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
  // has no attached energy. Do not award the bonus for redundant attachments.
  if(before.length===0&&after.length===1&&runtime.energyUnits(enemy.active).length===0&&
     runtime.record(target)?.attacks?.some(m=>m.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&m.cost?.length===1&&after[0].includes(m.cost[0])))return 65;
+ }
+ // Stockpiling fuel for a counter-transfer holder, priced by
+ // whether the fuel can ever be spent rather than by an open stock
+ // slot: it keeps only a banking-level price, and only when
+ // counters to move already exist on our field or a checkup holder
+ // will create them by next turn. A second holder earns nothing
+ // while the first fueled holder has never reached a usable state:
+ // the stock is counted by usability, not by open slots.
+ if(energy.energyType==='悪'&&target!==own.active&&counterDevelopment(own,target,runtime)&&!before.some(u=>u.includes('悪'))&&after.some(u=>u.includes('悪'))&&hp(target)>30&&!earlyCounterExposure(g,own,enemy,target,runtime,expired)){
+   const fueled=board.filter(c=>c!==target&&abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket)&&runtime.energyUnits(c).some(u=>u.includes('悪')));
+   if(fueled.some(c=>typeof runtime.publicCounterTransferReady!=='function'||!runtime.publicCounterTransferReady(g,own.id,id(c))))return 0;
+   const source=board.some(c=>(c.damage||0)>0)||[...board,...field(enemy)].some(c=>abilities(c).some(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility'));
+   if(!source)return 0;
+   return 15;
+ }
  return 0;
 }
 
@@ -15180,8 +15227,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     const selfKnockout=runtime.record(target)?.abilities?.some(x=>x.plan?.selfKnockout===true);
     if(selfKnockout&&!own.hand.some(c=>c.kind==='pokemon'&&c.evolvesFrom===(target.species||target.name))
        &&Math.max(0,...(target.attacks||[]).map(x=>boardDamageEstimate(own,enemy,target,x,runtime).damage||0))<80){
-      const retreatPayable=energy&&target===own.active&&(target.retreatCost||0)>runtime.energyUnits(target).length
-        &&runtime.energyUnits(target).length+1>=(target.retreatCost||0)
+      const retreatPayable=energy&&target===own.active&&retreatCostOf(target,runtime)>runtime.energyUnits(target).length
+        &&runtime.energyUnits(target).length+1>=retreatCostOf(target,runtime)
         &&own.bench.some(c=>(c.attacks||[]).some(a=>Array.isArray(a.cost)
           &&attackMissing(a.cost,resolvedUnits(c,runtime))===0
           &&((boardDamageEstimate(own,enemy,c,a,runtime).damage||0)>=80||DISRUPTION_BASE[a.plan?.mechanic])));
@@ -15251,16 +15298,15 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
       }
     }
     const role=roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired);
-    // An attachment that lets a stranded Active retreat earns the value of
-    // the best promotion it unlocks (a free disruption attack, a ready main
-    // attacker), discounted because the retreat itself is a later action.
+    // An attachment that lets a stranded Active retreat earns the
+    // shared release value: the better of the promotion it unlocks
+    // and the attack that promotion can immediately make, discounted
+    // because the retreat itself is a later action.
     if(energy&&target===own.active){
-      const cost=target.retreatCost||0,units=runtime.energyUnits(target).length;
+      const cost=retreatCostOf(target,runtime),units=runtime.energyUnits(target).length;
       if(cost>0&&units<cost&&units+1>=cost){
         const strat=strategyFor(g,own,enemy,runtime);
-        let bestRetreat=0;
-        for(const c of own.bench)bestRetreat=Math.max(bestRetreat,retreatRankValue(own,enemy,strat,runtime,c,cost,g));
-        best=Math.max(best,bestRetreat*0.7);
+        best=Math.max(best,retreatReleaseValue(own,enemy,strat,runtime,target,g));
       }
     }
     const value=Math.max(best,role);
@@ -16859,7 +16905,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  };
 }
 
-module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, discardOpportunityCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, handResetProfile, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, discardOpportunityCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, handResetProfile, retreatRankValue, retreatReleaseValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
 
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, chooseCounterAllocation, supporterEffectiveThisTurn, attachedEnergyGain, filterAttachments };
 
