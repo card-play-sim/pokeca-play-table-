@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {validate} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
+import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
 import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
@@ -192,6 +193,18 @@ export function analyze(rows,compat,activeVersion,previous=null){
  // an operator escape hatch); it is read per analyze() call.
  const AI_GOOD_WEIGHT=0.5,AI_GOOD_CAP=2,AI_GOOD_MIN_MATCHES=2;
  const aiGoodMap=new Map();
+ // Human-difference votes (pro-humandiff.mjs): a SEPARATE map with
+ // provenance flag humanDiff, under exactly the AI good-play
+ // channel's discipline — only record-verified work votes
+ // (verified_better at strength 1, signed by whether the human won
+ // the match), weight HUMAN_DIFF_WEIGHT (<= a human support vote),
+ // per-key cap, and inert below HUMAN_DIFF_MIN_MATCHES distinct
+ // matches, so rule derivation needs multi-match corroboration just
+ // like every other channel. POKECA_HUMAN_DIFF=off disables the
+ // whole channel and restores the previous behaviour exactly.
+ const humanDiffMap=new Map();
+ const hd={records:0,ineligible:0,errors:0,differences:0,byVerdict:{verified_better:0,verified_worse:0,held:0},
+  heldReasons:{},replayHeld:0,voting:0,perRecord:[]};
  const ag={byVerification:{confirmed:0,supported:0,weakened:0,unverifiable:0},voting:0,enabling:0};
  const matchedHighlightFiles=new Set();
  const model={schema:4,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules:[]};
@@ -318,6 +331,31 @@ export function analyze(rows,compat,activeVersion,previous=null){
     }
    }
   }catch{mr.errors++;}
+  // Human-difference channel: per record (the per-game intake unit),
+  // never batched. A failure here is counted, never fatal.
+  if(humanDiffEnabled()){
+   try{
+    const dr=diffRecord(p);
+    if(dr){
+     if(!dr.eligible){hd.ineligible++;}
+     else{
+      hd.records++;hd.differences+=dr.summary.differences;hd.replayHeld+=dr.summary.replayHeld;
+      for(const v of Object.keys(hd.byVerdict))hd.byVerdict[v]+=dr.summary.byVerdict[v]||0;
+      for(const [r,n] of Object.entries(dr.summary.heldReasons))hd.heldReasons[r]=(hd.heldReasons[r]||0)+n;
+      hd.perRecord.push({matchId:p.matchId,ending:p.ending,...dr.summary});
+      for(const diff of dr.differences){
+       if(diff.verdict!=='verified_better')continue;
+       const key=JSON.stringify(diff.contextKey);
+       const m=humanDiffMap.get(key)||new Map();
+       const strength=diff.confidence==='high'?1:0.5;
+       const cur=m.get(p.matchId);
+       if(!cur||strength>cur.strength)m.set(p.matchId,{strength,won:diff.humanWon});
+       humanDiffMap.set(key,m);hd.voting++;
+      }
+     }
+    }
+   }catch{hd.errors++;}
+  }
   for(const d of p.decisions){
    const known=d.reasonCode!=='unknown';
    record('pro',d.chosenType,known?d.reasonCode:purpose(d.chosenType),known?'reported':'inferred',p.ending==='win',p.matchId,
@@ -486,18 +524,29 @@ export function analyze(rows,compat,activeVersion,previous=null){
   for(const e of m.values())s+=e.strength*(e.won?1:-1);
   return {matches:m.size,net:Math.max(-AI_GOOD_CAP,Math.min(AI_GOOD_CAP,AI_GOOD_WEIGHT*s))};
  };
+ // Human-difference side of one support key: same discipline as
+ // the AI good-play side (inert below the corroboration floor,
+ // half-weighted, capped), kept as its own provenance fields.
+ const hdNetFor=key=>{
+  const m=humanDiffMap.get(key);
+  if(!m||m.size<HUMAN_DIFF_MIN_MATCHES)return {matches:m?m.size:0,net:0};
+  let s=0;
+  for(const e of m.values())s+=e.strength*(e.won?1:-1);
+  return {matches:m.size,net:Math.max(-HUMAN_DIFF_CAP,Math.min(HUMAN_DIFF_CAP,HUMAN_DIFF_WEIGHT*s))};
+ };
  const supportStats=key=>{
   const stat=human.get(key);
   const ded=deductionFor(key);
   const ai=aiNetFor(key);
-  if(!stat)return (ded.weight||ai.net||aiGoodMap.has(key))?
-   {W:0,L:0,matches:ai.matches,net:ai.net-ded.weight,deductionMatches:ded.matches,deductionWeight:ded.weight,
-    aiMatches:ai.matches,aiNet:ai.net,humanMatches:0,humanNet:-ded.weight}:null;
+  const hdiff=hdNetFor(key);
+  if(!stat)return (ded.weight||ai.net||hdiff.net||aiGoodMap.has(key)||humanDiffMap.has(key))?
+   {W:0,L:0,matches:Math.max(ai.matches,hdiff.matches),net:ai.net+hdiff.net-ded.weight,deductionMatches:ded.matches,deductionWeight:ded.weight,
+    aiMatches:ai.matches,aiNet:ai.net,humanMatches:0,humanNet:-ded.weight,hdMatches:hdiff.matches,hdNet:hdiff.net}:null;
   let W=0,L=0;const real=new Set();
   for(const [id,v] of stat){if(v===null)continue;real.add(String(id).split('#')[0]);if(v)W++;else L++;}
-  const all=new Set([...real,...(aiGoodMap.get(key)?.keys()||[])]);
-  return {W,L,matches:all.size,net:W-L-ded.weight+ai.net,deductionMatches:ded.matches,deductionWeight:ded.weight,
-   aiMatches:ai.matches,aiNet:ai.net,humanMatches:real.size,humanNet:W-L-ded.weight};
+  const all=new Set([...real,...(aiGoodMap.get(key)?.keys()||[]),...(humanDiffMap.get(key)?.keys()||[])]);
+  return {W,L,matches:all.size,net:W-L-ded.weight+ai.net+hdiff.net,deductionMatches:ded.matches,deductionWeight:ded.weight,
+   aiMatches:ai.matches,aiNet:ai.net,humanMatches:real.size,humanNet:W-L-ded.weight,hdMatches:hdiff.matches,hdNet:hdiff.net};
  };
  const prepTypes=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
  const ranked=[];
@@ -517,7 +566,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   // Human support now moves the score by its counted margin instead of
   // a flat +1, so heavier (highlight-weighted) support ranks higher.
   const score=losses.size+wins.size+(st?st.net:0)-(reverse?.wins.size||0)-(reverse?.losses.size||0);
-  if(score>0&&!reverse&&new Set([...wins,...losses]).size>=2)ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport,aiGoodSupport,aiGoodNet:st?st.aiNet:0});
+  if(score>0&&!reverse&&new Set([...wins,...losses]).size>=2)ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport,aiGoodSupport,aiGoodNet:st?st.aiNet:0,humanDiffSupport:!!st&&(st.hdNet||0)>0,humanDiffNet:st?st.hdNet||0:0});
  }
  // Board rules derived from the support map alone. The pair path above
  // is empty whenever recorded comparisons carry feature profiles —
@@ -529,7 +578,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
  // chose in the same board context while this type was legal, seen at
  // least twice. General form only — no match or card is named.
  const derived=[];
- for(const k of new Set([...human.keys(),...aiGoodMap.keys()])){
+ for(const k of new Set([...human.keys(),...aiGoodMap.keys(),...humanDiffMap.keys()])){
   let ctxKey;try{ctxKey=JSON.parse(k);}catch{continue;}
   const {race,space,to}=ctxKey;
   if(!prepTypes.has(to))continue;
@@ -546,7 +595,8 @@ export function analyze(rows,compat,activeVersion,previous=null){
   if(!validProModel({...model,rules:[rule]},compat))continue;
   const humanBacked=st.humanMatches>=2&&st.humanNet>0;
   derived.push({rule,score:st.net+st.matches,losses:0,wins:0,humanSupport:humanBacked,
-   aiGoodSupport:!humanBacked,aiGoodNet:st.aiNet||0,aiGoodOnly:st.humanMatches===0&&st.aiNet>0,
+   aiGoodSupport:!humanBacked&&(st.aiNet||0)>0,aiGoodNet:st.aiNet||0,aiGoodOnly:st.humanMatches===0&&st.aiNet>0,
+   humanDiffSupport:(st.hdNet||0)>0,humanDiffNet:st.hdNet||0,humanDiffMatches:st.hdMatches||0,
    supportDerived:true,supportMatches:st.matches,supportNet:st.net});
  }
  // Merge: a derived rule that duplicates a pair rule adds its support
@@ -558,6 +608,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   const existing=byRule.get(key);
   if(existing){existing.score+=d.score;existing.humanSupport=existing.humanSupport||d.humanSupport;
    if(d.aiGoodSupport)existing.aiGoodSupport=true;
+   if(d.humanDiffSupport)existing.humanDiffSupport=true;
    existing.supportDerived=true;existing.supportMatches=d.supportMatches;existing.supportNet=d.supportNet;continue;}
   const reverse=byRule.get(rev);
   if(reverse&&reverse.score>=d.score)continue;
@@ -586,6 +637,15 @@ export function analyze(rows,compat,activeVersion,previous=null){
   keys:aiGoodMap.size,appliedKeys:aiApplied,
   totalWeight:aiApplied.reduce((s,x)=>s+x.net,0)};
  audit.support={keys:human.size,derived:derived.length,backed:selectedSupport.length};
+ // Human-difference summary: differences, verdict split, held
+ // reasons and the vote keys that actually move (net nonzero after
+ // corroboration, weighting and cap) — a silent channel would be
+ // invisible here, which is the point of recording it.
+ const hdApplied=[...humanDiffMap.keys()].map(k=>({key:k,...hdNetFor(k)})).filter(x=>x.net!==0);
+ audit.humandiff={enabled:humanDiffEnabled(),records:hd.records,ineligible:hd.ineligible,errors:hd.errors,
+  differences:hd.differences,byVerdict:hd.byVerdict,heldReasons:hd.heldReasons,
+  replay:{held:hd.replayHeld},voting:hd.voting,keys:humanDiffMap.size,appliedKeys:hdApplied,
+  totalWeight:hdApplied.reduce((s,x)=>s+x.net,0),perRecord:hd.perRecord};
  // Detector summary for the audit (and, through it, the evidence
  // file and the self-check's flag intake). flags is the per-match
  // pattern summary learning-selfcheck.mjs anomaly 4 consumes;
