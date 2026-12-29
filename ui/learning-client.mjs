@@ -319,7 +319,9 @@ function buildOpening(log,engine){
 function boardSide(p){
  const mon=c=>c?[printId(c),Math.min(99,(c.energyCards||[]).length),Math.min(999,Math.max(0,Math.round((c.damage||0)/10))),(c.tools||[]).length?printId(c.tools[0]):0]:null;
  const prizes=p.prizeCount??p.prizes;
- return [int(prizes,6)?prizes:0,mon(p.active),...(p.bench||[]).slice(0,5).map(mon)];
+ // Bench can hold up to 8 under the Zero Area stadium (engine benchLimit):
+ // the trace must keep all of them, matching ui/learning-online.mjs.
+ return [int(prizes,6)?prizes:0,mon(p.active),...(p.bench||[]).slice(0,8).map(mon)];
 }
 function boardSnapshot(state,turn,turnSide){
  if(!state||!Array.isArray(state.players))return null;
@@ -342,7 +344,7 @@ function buildTrace(log){
 // Built once at finish() from the research log and attached to the raw
 // record, so the archive and the continuation worker reproduce the same
 // payload. Any failure leaves the record in its previous shape.
-function buildFullInfo(log,engine){
+export function buildFullInfo(log,engine){
  try{
   const opening=buildOpening(log,engine),trace=buildTrace(log);
   if(!opening&&!trace)return null;

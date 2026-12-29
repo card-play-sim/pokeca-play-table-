@@ -275,7 +275,7 @@ function validIds(ids,count){
 function validTrace(t){
  if(!Array.isArray(t)||!t.length||t.length>100)return false;
  const mon=m=>m===null||Array.isArray(m)&&m.length===4&&printValue(m[0])&&m[0]>0&&int(m[1],99)&&int(m[2],999)&&printValue(m[3]);
- const side=s=>Array.isArray(s)&&s.length>=2&&s.length<=7&&int(s[0],6)&&s.slice(1).every(mon);
+ const side=s=>Array.isArray(s)&&s.length>=2&&s.length<=10&&int(s[0],6)&&s.slice(1).every(mon);
  return t.every(s=>Array.isArray(s)&&s.length===4&&int(s[0],500)&&int(s[1],1)&&side(s[2])&&side(s[3]));
 }
 function validate(o){
