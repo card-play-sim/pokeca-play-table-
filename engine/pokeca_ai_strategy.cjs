@@ -1139,6 +1139,35 @@ function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
 //           attached Energy lost with it, a Bench engine Ability and
 //           a discounted lock-attack threat.
 const GUST_ENGINE_COMMANDS = ['DRAW', 'SEARCH_DECK', 'ATTACH_ENERGY', 'MOVE_DAMAGE_COUNTERS', 'PLACE_DAMAGE_COUNTERS'];
+// Public field only. Removing a role matters most when no replacement
+// can provide the same service on the reply turn.
+function opponentRoles(side,runtime,g,own){
+  const rows=field(side).map(card=>{
+    const units=resolvedUnits(card,runtime);
+    const ready=payableDamageAgainst(g,{...side,active:card,bench:field(side).filter(c=>c!==card)},own,own.active,runtime);
+    let next=ready;
+    for(const a of cardAttacks(card,runtime)){
+      if(Array.isArray(a.cost)&&attackMissing(a.cost,units)===1)
+        next=Math.max(next,printedDamageEstimate(a).damage||0);
+    }
+    const plans=cardPlans(card,runtime);
+    const draw=plans.some(p=>p.commands?.includes('DRAW'));
+    const counter=plans.some(p=>!p.ownRocket&&p.commands?.includes('MOVE_DAMAGE_COUNTERS')||
+      p.commands?.includes('PLACE_DAMAGE_COUNTERS')&&!p.target?.startsWith?.('own'));
+    return {card,ready,next,draw,counter,lock:disruptionBase(card,runtime)>0,
+      power:Math.max(ready,next*0.55)};
+  }).sort((a,b)=>b.power-a.power);
+  for(const r of rows){
+    r.primary=r.power>0&&r.power===rows[0].power;
+    r.backup=!r.primary&&r.power>0;
+    const rest=rows.filter(x=>x!==r);
+    const unique=k=>r[k]&&!rest.some(x=>x[k]);
+    const lethal=r.ready>=hp(own.active)&&!rest.some(x=>x.ready>=hp(own.active));
+    r.denial=(lethal?76:0)+Math.min(18,Math.max(0,r.power-(rest[0]?.power||0))*0.15)
+      +(unique('draw')?12:0)+(unique('lock')?16:0)+(unique('counter')?24:0);
+  }
+  return rows;
+}
 function gustTargetProfile(target, opponent, runtime) {
   if (!target) return { now: 0, grown: 0, value: 0 };
   const units = resolvedUnits(target, runtime);
@@ -2850,7 +2879,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       const profile = gustTargetProfile(target, opponent, runtime);
       const bestDamage = payableDamageAgainst(g, own, opponent, target, runtime);
       if (bestDamage >= hp(target)) {
-        gust = profile.value + prizes(target) * 22;
+        gust = profile.value + prizes(target) * 22 + (own.prizes>1?opponentRoles(opponent,runtime,g,own).find(r=>r.card===target).denial:0);
       } else if (bestDamage > 0) {
         const knockoutElsewhere =
           (opponent.active && hp(opponent.active) > 0 &&
