@@ -6717,7 +6717,18 @@ function completeAction(g,actor,option){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
-      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,foes:field(opponent(g,actor))});
+      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,foes:field(opponent(g,actor)),
+       // Whether a Supporter fetched by this search could still
+       // be played this turn: not when the search itself is the
+       // turn's Supporter play, not when the slot is already
+       // spent, not when the search is an attack (the turn ends
+       // with the attack), and never for deck-top placements
+       // (those cards are future draws). deckCount is the deck
+       // size once the fetched card leaves it (deck-top
+       // placements keep the card in the deck, so nothing
+       // leaves).
+       supporterPlayableThisTurn:!deckTopSearch&&action.type!=='play_supporter'&&action.type!=='attack_turn'&&!p.turnLimits?.supporterUsed,
+       deckCount:p.deck.length-(deckTopSearch?0:1)});
     const picked=[];
     while(eligible.length<r.max){
      const remaining=candidates.filter(c=>!picked.includes(c)&&Selection.allows(r.candidates,[...eligible,id(c)],r.constraints));
