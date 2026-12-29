@@ -69,7 +69,7 @@ export async function replayHuman(observations,compat,{seeds=[730011,737930,7458
     const me=input.observation.players.find(p=>p.id==='ai'),op=input.observation.players.find(p=>p.id==='you');
     const pool=usable.filter(o=>eq(o.context,[me.prizes,op.prizes,me.bench.length,op.bench.length]));
     for(const item of pool){
-     const key=item.matchId+':'+item.facts.seq;if(seen.has(key)||!findHumanAction(input,item))continue;
+     const key=item.matchId+':'+item.facts.seq+':'+seed;if(seen.has(key)||!findHumanAction(input,item))continue;
      seen.add(key);report.attempted++;
      const result=compareHumanPosition(E,input,item);
      if(result.status!=='compared'){report.held[result.reason]=(report.held[result.reason]||0)+1;continue;}
