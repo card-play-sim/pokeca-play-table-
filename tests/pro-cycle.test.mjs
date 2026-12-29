@@ -7,6 +7,11 @@ import vm from 'node:vm';
 import {storage} from '../research/shared-learning/pro-store.mjs';
 import {proposal} from '../research/shared-learning/pro-cycle.mjs';
 import {assess} from '../research/shared-learning/pro-evidence.mjs';
+import {assessRule} from '../research/shared-learning/pro-evidence.mjs';
+import {ruleKey} from '../research/shared-learning/learning-rules.mjs';
+import {attributeRuleChanges} from '../research/shared-learning/pro-match.mjs';
+import {standardStorage,standardCompat} from '../research/shared-learning/standard-store.mjs';
+import {assessStandardCheck} from '../research/shared-learning/standard-evidence.mjs';
 import {analyze} from '../research/shared-learning/pro-analysis.mjs';
 import {compat,hash,onlineKey} from '../research/shared-learning/pro-match.mjs';
 import {createApprovedRuntime,approvedProfileLoader,proCompatibility,verifyApprovedProfile} from '../ui/learning-policy-runtime.mjs';
@@ -59,7 +64,10 @@ for(let i=0;i<4;i++){
 }
 delete globalThis.Pokeca;
 const rows=await adapter.recent(compat.basePolicy);
-assert.equal(rows.length,3);
+// recent() now reads across generations and AI lineages; analyze() is
+// responsible for excluding the standard record by lineage (audit.pro=3
+// is asserted below), so all 4 stored records come back here.
+assert.equal(rows.length,4);
 for(const {payload} of rows){
  assert(!payload.includes('SENSITIVE')&&!payload.includes('referenceRngState'));
  assert.equal(JSON.parse(payload).decisions.length,1);
@@ -73,11 +81,15 @@ assert.equal(analysis.audit.pro,3);assert.equal(analysis.audit.human,1);
 assert.equal(analysis.audit.humanResults.benchGrowth,1);
 assert.equal(analysis.audit.reported.private_disrupt,3);
 assert.equal(analyze([...rows,...rows],compat,compat.basePolicy).audit.pro,3);
-assert.equal(analyze(rows,compat,hash('standard:'+engine)).candidate,null);
+// Pro records are accepted by lineage (aiVersion derived from their own
+// engine generation), not by equality with the active policy version, so a
+// foreign activeVersion no longer suppresses the candidate.
+assert.deepEqual(analyze(rows,compat,hash('standard:'+engine)).candidate,analysis.candidate);
 assert.equal(analysis.audit.compared,3);
 for(const values of [null,[0,0,0,0,0],[40,0,2,0,9],[40,-1,0,0,9]]){
  const changed=rows.map(({payload})=>{
   const r=JSON.parse(payload),d=r.decisions[0];
+  if(!d.comparison)return r; // the standard record carries no comparison and is lineage-excluded anyway
   if(!values)delete d.comparison;
   else for(const path of d.comparison.paths[1])path.splice(0,4,...values.slice(0,4));
   return r;
@@ -92,7 +104,9 @@ const mistakes=analyze(wins,compat,compat.basePolicy);
 assert.equal(mistakes.audit.judgments.win.bad,3);
 assert.deepEqual(mistakes.candidate,analysis.candidate);
 const losses=wins.map(r=>{
- const d=r.decisions[0];d.comparison.paths.reverse();d.comparison.profiles.reverse();
+ const d=r.decisions[0];
+ if(!d.comparison)return r;
+ d.comparison.paths.reverse();d.comparison.profiles.reverse();
  d.chosenType='bench_basic';d.comparison.alternatives[0][0]='play_item';
  return {...r,ending:'loss'};
 });
@@ -117,6 +131,32 @@ assert(!check(games.map(g=>({...g,ms:[951]}))));
 assert(!check(games.map(g=>({...g,totalMs:[2001]}))));
 assert(check(games.map(g=>({...g,totalMs:[2000]}))));
 assert(!check(games.map(g=>({...g,result:g.seat==='ai'?'W':'L'}))));
+// Quick gate (stage 'quick'): 10 pro games against the incumbent, and
+// reflection only on a 10-0 clean sweep — a single loss or draw, an
+// illegal action, a latency breach or a candidate that changes nothing
+// all keep the candidate out. 10 games confirms; it does not reflect.
+const quickGames=[];
+for(let i=0;i<5;i++)for(const seat of ['ai','you']){
+ quickGames.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
+  illegal:0,changes:1,ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
+}
+const quickCheck=rows=>assess(rows,[hash('d'),hash('e')],0,'quick').adopt;
+assert(quickCheck(quickGames));
+assert(!quickCheck(quickGames.slice(1)));
+for(const bad of [{result:'L'},{result:'D'},{illegal:1},{ms:[3001]},{seed:5},{mode:'standard'}]){
+ const copy=structuredClone(quickGames);Object.assign(copy[0],bad);assert(!quickCheck(copy));
+}
+assert(!quickCheck(quickGames.map(g=>({...g,changes:0}))));
+// A quick-gate sweep installs through the same store path (install
+// re-judges under the recorded stage); a 9-1 record is rejected even
+// with decision.adopt set, because install re-assesses the games.
+const db2=new DatabaseSync(':memory:');
+db2.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const adapter2=storage(async(sql,params)=>db2.prepare(sql).all(...params),compat,onlineKey);
+const quickEvidence=(candidate,rows)=>({analysis:{candidate},start:0,games:rows,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'quick'}});
+assert.equal(await adapter2.install(model,compat.basePolicy,quickEvidence(model,quickGames)),hash(JSON.stringify(model)));
+const nineOne=structuredClone(quickGames);nineOne[0].result='L';
+await assert.rejects(()=>adapter2.install(model,compat.basePolicy,quickEvidence(model,nineOne)),/benchmark rejected/);
 const evidence=candidate=>({analysis:{candidate},start:0,games,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true}});
 await assert.rejects(()=>adapter.install(model,compat.basePolicy,{...evidence(model),games:games.slice(1)}),/benchmark rejected/);
 await assert.rejects(()=>adapter.install(model,compat.basePolicy,evidence(null)),/benchmark rejected/);
@@ -172,3 +212,198 @@ assert.equal((await adapter.current()).version,v5);
 assert.equal((await loadManifest(teacher)).status,200);
 assert.equal((await loadManifest({...compat,engineVersion:engine})).status,204);
 console.log('PASS isolated feature policy round trip and invalid profile rejection');
+
+// Dual delivery (2026-12-28): the pro side installs on safety floors
+// alone — a 9-1 record with clean floors adopts under stage 'safety'
+// (the same record is still rejected under the legacy 'quick' sweep),
+// while an illegal action, a latency breach or a no-change candidate
+// still blocks it.
+const safetyCheck=rows=>assess(rows,[hash('d'),hash('e')],0,'safety').adopt;
+const nineOnePro=structuredClone(quickGames);nineOnePro[0].result='L';
+assert(safetyCheck(nineOnePro));
+assert(safetyCheck(quickGames.map(g=>({...g,result:'L'}))));
+for(const bad of [{illegal:1},{ms:[3001]},{totalMs:[5001]},{seed:5},{mode:'standard'}]){
+ const copy=structuredClone(quickGames);Object.assign(copy[0],bad);assert(!safetyCheck(copy));
+}
+assert(!safetyCheck(quickGames.map(g=>({...g,changes:0}))));
+assert(!safetyCheck(quickGames.slice(1)));
+// Time floors relaxed (ホタさん, 2026-12-28): games sitting exactly
+// on the new ceilings pass the safety check — per-decision p95 of
+// 3000ms, with-menu p95 of 5000ms, and a timeout excess of exactly
+// the +10 slack (1 per game over 10 games) over the incumbent's 0.
+assert(safetyCheck(quickGames.map(g=>({...g,ms:[3000]}))));
+assert(safetyCheck(quickGames.map(g=>({...g,totalMs:[5000]}))));
+assert(safetyCheck(quickGames.map(g=>({...g,timeouts:1}))));
+const db3=new DatabaseSync(':memory:');
+db3.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const q3=async(sql,params)=>db3.prepare(sql).all(...params);
+const adapter3=storage(q3,compat,onlineKey);
+const safetyEvidence=(candidate,rows)=>({analysis:{candidate},start:0,games:rows,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'safety'}});
+assert.equal(await adapter3.install(model,compat.basePolicy,safetyEvidence(model,nineOnePro)),hash(JSON.stringify(model)));
+const illegalPro=structuredClone(quickGames);illegalPro[0].illegal=1;
+await assert.rejects(()=>adapter3.install(model,compat.basePolicy,safetyEvidence(model,illegalPro)),/benchmark rejected/);
+console.log('PASS dual-delivery pro safety install (no win/loss gate, floors intact)');
+
+// Standard side: its own compat (bundle-hash engine version, tactical
+// base policy), its own store, and the anchor gate — install only on
+// a 10-0 sweep of standard-mode check games. Both sides coexist in
+// one database under different engine-version keys.
+const stdCompat=standardCompat();
+assert.equal(stdCompat.engineVersion,engine);
+assert.equal(stdCompat.basePolicy,hash(JSON.stringify({engineVersion:engine,policy:'chooseTacticalCandidate'})));
+const stdModel={schema:1,regulation:'H/I/J',engineVersion:stdCompat.engineVersion,basePolicy:stdCompat.basePolicy,approved:false,
+ rules:[{phase:'setup',purpose:'develop_attack',from:{role:'primary',position:'bench',energyCount:0},to:{role:'primary',position:'bench',energyCount:1}}]};
+const stdGames=[];
+for(let i=0;i<5;i++)for(const seat of ['ai','you']){
+ stdGames.push({mode:'standard',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
+  illegal:0,changes:1,ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
+}
+const anchorCheck=rows=>assessStandardCheck(rows,[hash('d'),hash('e')],0).adopt;
+assert(anchorCheck(stdGames));
+assert(!anchorCheck(stdGames.slice(1)));
+for(const bad of [{result:'L'},{result:'D'},{illegal:1},{mode:'pro'},{seed:5}]){
+ const copy=structuredClone(stdGames);Object.assign(copy[0],bad);assert(!anchorCheck(copy));
+}
+assert(!anchorCheck(stdGames.map(g=>({...g,changes:0}))));
+const stdStore=standardStorage(q3);
+const stdEvidence=(candidate,rows)=>({analysis:{candidate},start:0,games:rows,trainingIds:[hash('d'),hash('e')],incumbent:stdCompat.basePolicy,decision:{adopt:true,stage:'anchor'}});
+const stdVersion=await stdStore.install(stdModel,stdCompat.basePolicy,stdEvidence(stdModel,stdGames));
+assert.equal(stdVersion,hash(JSON.stringify(stdModel)));
+assert.equal((await stdStore.current()).version,stdVersion);
+const stdNineOne=structuredClone(stdGames);stdNineOne[0].result='L';
+await assert.rejects(()=>stdStore.install(stdModel,stdCompat.basePolicy,stdEvidence(stdModel,stdNineOne)),/anchor benchmark rejected/);
+// The pro profile installed above is untouched by the standard install.
+assert.equal((await adapter3.current()).version,hash(JSON.stringify(model)));
+console.log('PASS standard-side anchor-gated delivery coexists with the pro profile');
+
+// Partial adoption (2026-12-28): per-rule attribution in the harness,
+// per-rule safety verdicts, and a partial install that keeps only the
+// rules whose own checks passed — a bundle failure no longer throws
+// the good parts away with the bad.
+const ruleA={race:'even',space:'crowded',from:'attach_energy',to:'use_ability'};
+const ruleB={race:'even',space:'open',from:'play_item',to:'bench_basic'};
+const keyA=ruleKey(ruleA),keyB=ruleKey(ruleB);
+const fakeBase={type:'attach_energy'},fakeAlt={type:'use_ability'};
+const fakeCandidate={schema:4,rules:[ruleA,ruleB]};
+const stubPick=model=>(model.rules||[]).includes(ruleA)?fakeAlt:fakeBase;
+const attr1=attributeRuleChanges(stubPick,fakeBase,fakeAlt,fakeBase,fakeCandidate,false);
+assert.deepEqual(attr1.get(keyA),{fired:1,changed:1,firedTimeouts:0});
+assert(!attr1.has(keyB));
+const attr2=attributeRuleChanges(stubPick,fakeBase,fakeAlt,fakeAlt,fakeCandidate,false);
+assert.deepEqual(attr2.get(keyA),{fired:1,changed:0,firedTimeouts:0});
+const attr3=attributeRuleChanges(stubPick,fakeBase,fakeAlt,fakeBase,fakeCandidate,true);
+assert.deepEqual(attr3.get(keyA),{fired:1,changed:0,firedTimeouts:1});
+const attrJoint=attributeRuleChanges(()=>fakeBase,fakeBase,fakeAlt,fakeBase,fakeCandidate,false);
+assert.deepEqual(attrJoint.get('joint'),{fired:1,changed:1,firedTimeouts:0});
+assert.equal(attributeRuleChanges(stubPick,fakeBase,fakeBase,fakeBase,fakeCandidate,false).size,0);
+const ruleGames=stats=>{
+ const rows=[];
+ for(let i=0;i<5;i++)for(const seat of ['ai','you']){
+  rows.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
+   illegal:0,changes:1,ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0,
+   ...(stats?{ruleStats:{[keyA]:stats}}:{})});
+ }
+ return rows;
+};
+const ruleCheck=(rows,key=keyA)=>assessRule(rows,[hash('d'),hash('e')],0,key);
+const firedGames=ruleGames({fired:1,changed:1,firedTimeouts:0});
+assert(ruleCheck(firedGames).adopt);
+assert.equal(ruleCheck(firedGames).ruleStats.fired,10);
+assert(!ruleCheck(ruleGames(null)).adopt);
+assert(!ruleCheck(ruleGames({fired:0,changed:0,firedTimeouts:0})).adopt);
+for(const bad of [{illegal:1},{ms:[3001]},{totalMs:[5001]}]){
+ const copy=structuredClone(firedGames);Object.assign(copy[0],bad);assert(!ruleCheck(copy).adopt);
+}
+const slowGames=ruleGames({fired:1,changed:1,firedTimeouts:1});
+for(const g of slowGames)Object.assign(g,{ms:[10,10,10],totalMs:[12,12,12],steps:4,timeouts:3});
+assert(!ruleCheck(slowGames).adopt);
+assert.equal(ruleCheck(slowGames).ruleStats.firedTimeouts,10);
+const db4=new DatabaseSync(':memory:');
+db4.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const adapter4=storage(async(sql,params)=>db4.prepare(sql).all(...params),compat,onlineKey);
+const origModel={schema:4,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules:[ruleA,ruleB]};
+const composedModel={...origModel,rules:[ruleA]};
+const partialReport={analysis:{candidate:origModel},start:0,bases:[0],games:quickGames,trainingIds:[hash('d'),hash('e')],
+ incumbent:compat.basePolicy,decision:{adopt:false,stage:'safety',failures:['pro: safety or latency']},
+ partial:{keptKeys:[keyA],dropped:[{key:keyB,failures:['pro: rule never fired']}],
+  ruleDecisions:{[keyA]:{adopt:true,stage:'rule-safety',rule:keyA}},
+  variants:{[keyA]:firedGames}}};
+assert.equal(await adapter4.install(composedModel,compat.basePolicy,partialReport),hash(JSON.stringify(composedModel)));
+assert.equal((await adapter4.current()).version,hash(JSON.stringify(composedModel)));
+await assert.rejects(()=>adapter4.install(origModel,compat.basePolicy,partialReport),/benchmark rejected/);
+const tamperedReport=structuredClone(partialReport);
+tamperedReport.partial.variants[keyA][0].illegal=1;
+await assert.rejects(()=>adapter4.install(composedModel,compat.basePolicy,tamperedReport),/benchmark rejected/);
+const missingReport=structuredClone(partialReport);
+delete missingReport.partial.variants[keyA];
+await assert.rejects(()=>adapter4.install(composedModel,compat.basePolicy,missingReport),/benchmark rejected/);
+console.log('PASS partial adoption (attribution, per-rule safety, partial install)');
+
+// AI good-play votes (2026-12-29): the per-match reader's verified
+// good plays enter the support map as half-weight, capped,
+// corroboration-gated votes in a separate map — the channel the
+// reader's judgments were missing (fix-goodmove-channel-report.md).
+// Synthetic full-information records with known good plays planted.
+const gvDec=(turn,chosenType,extra={})=>({phase:'exchange',turn,ownPrizes:6,opponentPrizes:6,ownBench:1,opponentBench:1,
+ legalTypes:[chosenType],chosenType,nextOwnPrizes:6,nextOpponentPrizes:6,resultWindow:'unknown',reasonCode:'unknown',attachment:null,...extra});
+const gvRecord=(matchId,spec,{ending='win',humanPublic=null}={})=>({schema:2,consent:true,completed:true,matchId,
+ regulation:compat.regulation,engineVersion:compat.engineVersion,aiVersion:compat.basePolicy,ending,
+ decisions:spec.map(s=>gvDec(s.turn,s.type,s.dec||{})),
+ opening:{decks:[[[1,60]],[[1,60]]],prizes:[[1,1,1,1,1,1],[1,1,1,1,1,1]],hands:[[],[]],
+  analysis:[null,{axes:[9003,0],noAttack:[],effects:[[9001,0,['basic_pattern'],['ドロー']],[9003,0,['basic_pattern'],['ダメージ']]],routes:[[9003,0,['無色'],120,0]]}]},
+ ids:{card:spec.map(s=>s.card||0),target:spec.map(s=>s.target||null),priv:spec.map(()=>0)},
+ ...(humanPublic?{humanPublic}:{})});
+const koSpec=[{turn:1,type:'attack_turn',card:9003,target:[0,0,8001],dec:{nextOwnPrizes:5}}];
+const attackKey=JSON.stringify({race:'even',space:'open',to:'attack_turn'});
+const appliedMap=a=>new Map(a.audit.aiGoodVotes.appliedKeys.map(x=>[x.key,x.net]));
+// One match alone: the vote is cast but corroboration keeps it inert.
+const one=analyze([gvRecord('gvote-a-00000001',koSpec)],compat,compat.basePolicy);
+assert.equal(one.audit.aiGoodVotes.voting,1);
+assert.equal(one.audit.aiGoodVotes.appliedKeys.length,0);
+// Two won matches, same context: net = 0.5 * (1 + 1) = 1.
+const two=analyze([gvRecord('gvote-a-00000001',koSpec),gvRecord('gvote-a-00000002',koSpec)],compat,compat.basePolicy);
+assert.equal(appliedMap(two).get(attackKey),1);
+// The channel off: no votes at all, and the rest of the analysis is untouched.
+process.env.POKECA_AI_GOOD_VOTES='off';
+const off=analyze([gvRecord('gvote-a-00000001',koSpec),gvRecord('gvote-a-00000002',koSpec)],compat,compat.basePolicy);
+assert.equal(off.audit.aiGoodVotes.enabled,false);
+assert.equal(off.audit.aiGoodVotes.keys,0);
+assert.equal(off.audit.aiGoodVotes.appliedKeys.length,0);
+delete process.env.POKECA_AI_GOOD_VOTES;
+// Verified good plays inside lost matches count negative.
+const lost=analyze([gvRecord('gvote-a-00000001',koSpec,{ending:'loss'}),gvRecord('gvote-a-00000002',koSpec,{ending:'loss'})],compat,compat.basePolicy);
+assert.equal(appliedMap(lost).get(attackKey),-1);
+// The per-key cap: six won matches would sum to 3, capped at 2.
+const six=analyze([1,2,3,4,5,6].map(i=>gvRecord('gvote-a-0000000'+i,koSpec)),compat,compat.basePolicy);
+assert.equal(appliedMap(six).get(attackKey),2);
+// Evolve-and-attack also votes for the enabling evolve decision.
+const evoSpec=[{turn:1,type:'evolve',card:9003},{turn:1,type:'attack_turn',card:9003,target:[0,0,8001],dec:{nextOwnPrizes:5}}];
+const evo=analyze([gvRecord('gvote-e-00000001',evoSpec),gvRecord('gvote-e-00000002',evoSpec)],compat,compat.basePolicy);
+assert.equal(evo.audit.aiGoodVotes.enabling,2);
+assert.equal(appliedMap(evo).get(JSON.stringify({race:'even',space:'open',to:'evolve'})),1);
+// Disruption: 'supported' votes at half strength; 'weakened' never votes.
+const quiet={totalActions:1,actions:[{seq:1,turn:2,type:'end_turn',card:0,move:null,targets:[],effectCount:0,effects:[]}]};
+const loud={totalActions:1,actions:[{seq:1,turn:2,type:'attack_turn',card:8001,move:0,targets:[[1,0,9003]],effectCount:2,
+ effects:[['DAMAGE',null,[1,0,9003],100,0],['knockout',null,[1,0,9003],0,0]]}]};
+const disSpec=[{turn:1,type:'play_item',dec:{legalTypes:['play_item','play_supporter']}},
+ {turn:1,type:'play_supporter',card:9001,dec:{reasonCode:'disrupt'}},{turn:1,type:'end_turn'}];
+const dis=analyze([gvRecord('gvote-d-00000001',disSpec,{humanPublic:quiet}),gvRecord('gvote-d-00000002',disSpec,{humanPublic:quiet})],compat,compat.basePolicy);
+assert.equal(appliedMap(dis).get(JSON.stringify({race:'even',space:'open',to:'play_supporter'})),0.5);
+const disWeak=analyze([gvRecord('gvote-d-00000001',disSpec,{humanPublic:loud}),gvRecord('gvote-d-00000002',disSpec,{humanPublic:loud})],compat,compat.basePolicy);
+assert.equal(disWeak.audit.aiGoodVotes.voting,0);
+// Decisive effect: human support for {even, open, play_supporter} is
+// split 1-1 (net 0), so no rule derives on human votes alone; the AI
+// disruption votes above tip the same key to net 0.5 and the rule
+// appears, flagged as AI-backed rather than human-backed.
+const hSpec=[{turn:1,type:'end_turn'}];
+const hPub={totalActions:1,actions:[{seq:1,turn:2,type:'play_supporter',card:8001,move:null,targets:[],effectCount:0,effects:[]}]};
+const mixed=[gvRecord('gvote-d-00000001',disSpec,{humanPublic:quiet}),gvRecord('gvote-d-00000002',disSpec,{humanPublic:quiet}),
+ gvRecord('gvote-h-00000001',hSpec,{ending:'loss',humanPublic:hPub}),gvRecord('gvote-h-00000002',hSpec,{ending:'win',humanPublic:hPub})];
+const tipped=analyze(mixed,compat,compat.basePolicy);
+const tippedRule=tipped.ranked.find(e=>e.rule.to==='play_supporter'&&e.rule.from==='play_item');
+assert(tippedRule);assert.equal(tippedRule.aiGoodNet,0.5);assert.equal(tippedRule.humanSupport,false);assert.equal(tippedRule.aiGoodSupport,true);
+process.env.POKECA_AI_GOOD_VOTES='off';
+const untipped=analyze(mixed,compat,compat.basePolicy);
+assert(!untipped.ranked.find(e=>e.rule.to==='play_supporter'&&e.rule.from==='play_item'));
+delete process.env.POKECA_AI_GOOD_VOTES;
+console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve attribution, decisive tip)');

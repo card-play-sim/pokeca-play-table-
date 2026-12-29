@@ -1,9 +1,20 @@
 // Run from the repository root. No remote data or player snapshots are required.
+//
+// learning-fix overlay (2026-12-28): this copy is identical to the
+// repository's research/shared-learning/pro-match.mjs except for the
+// per-rule attribution below (attributeRuleChanges + the ruleStats
+// field on returned games). The live runner overlays it over the
+// synced checkout so verification games record, per candidate rule,
+// how often the rule fired, how many decisions it changed and how
+// many of its firing decisions timed out — the evidence the partial
+// adoption split (learning-rules.mjs, pro partialAdoption) reads.
+// Keep the rest of this file in step with the repository original.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {summarize} from '../../ui/learning-client.mjs';
 import * as policy from '../../ui/learning-policy-runtime.mjs';
+import {ruleKey} from './learning-rules.mjs';
 import board from '../teacher-ai/teacher-board-value.cjs';
 const read=p=>fs.readFileSync(p,'utf8');
 export const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -29,6 +40,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
  assert(port.loadGame(game).ok);
  const spent=new Map(),plans=new Map(),decisions=[],ms=[],otherMs=[],totalMs=[],otherTotal=[];
+ const ruleStats={};
  let steps=0,changes=0,timeouts=0,otherTimeouts=0;
  while(game.status==='active'){
   assert(++steps<=600,'turn loop');
@@ -63,6 +75,11 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
     const old=pick(previous),choice=trial?pick(candidate):old;
     timedOut=performance.now()-t>=budget;
     if(!timedOut&&choice!==old)changes++;
+    if(trial&&candidate&&choice!==action)
+     for(const [k,v] of attributeRuleChanges(pick,action,choice,old,candidate,timedOut)){
+      const cur=ruleStats[k]||(ruleStats[k]={fired:0,changed:0,firedTimeouts:0});
+      cur.fired+=v.fired;cur.changed+=v.changed;cur.firedTimeouts+=v.firedTimeouts;
+     }
     if(!timedOut&&choice!==action)receipt={reason:'validated_experience',displaced:action.type};
     action=timedOut?latest:choice;
    }else if(mode==='pro'&&menu.length>1)timedOut=true;
@@ -84,7 +101,36 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  assert.equal(game.status,'finished');
  if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
  return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
-  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0};
+  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats};
+}
+// Per-rule attribution for one decision where the candidate model
+// displaced the public incumbent action (fullPick !== base). A rule
+// is credited with firing when the candidate reduced to that single
+// rule reproduces the candidate's pick on its own; if no single rule
+// does, the change is credited to the 'joint' pseudo-key rather than
+// guessed at. 'changed' follows play()'s own accounting (the pick
+// survived the decision budget and differs from the incumbent
+// model's pick); a firing decision that timed out is counted under
+// firedTimeouts instead, since its pick was discarded. `pick` is
+// play()'s bound proChoice caller, injected so this stays testable
+// without a live engine.
+export function attributeRuleChanges(pick,base,fullPick,prevPick,candidate,timedOut){
+ const out=new Map();
+ if(!candidate||!Array.isArray(candidate.rules)||fullPick===base)return out;
+ const changed=!timedOut&&fullPick!==prevPick;
+ const credit=k=>{
+  const v=out.get(k)||{fired:0,changed:0,firedTimeouts:0};
+  v.fired++;if(changed)v.changed++;if(timedOut)v.firedTimeouts++;
+  out.set(k,v);
+ };
+ let credited=false;
+ for(const rule of candidate.rules){
+  let single=null;
+  try{single=pick({...candidate,rules:[rule]});}catch{continue;}
+  if(single===fullPick){credit(ruleKey(rule));credited=true;}
+ }
+ if(!credited)credit('joint');
+ return out;
 }
 export const trainingIds=train.map(fingerprint);
 export const onlineKey=hash('online:'+E.onlineBattle.ENGINE_CONTRACT+':'+E.onlineBattle.catalogDigest());

@@ -1,5 +1,6 @@
 // Only the offline operator has this adapter. No administrator route in the game.
-import {assess} from './pro-evidence.mjs';
+import {assess, assessRule} from './pro-evidence.mjs';
+import {ruleKey} from './learning-rules.mjs';
 import {createHash} from 'node:crypto';
 import {validProModel,verifyApprovedProfile} from '../../ui/learning-policy-runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -13,19 +14,53 @@ export function storage(query,compat,onlineKey){
   if(!active)throw Error('incompatible current profile');
   return {version:r.policy_version,model:active.model,aiVersion:sha('pro:'+engineVersion+':'+r.policy_version)};
  }
- async function recent(aiVersion){
+ async function recent(){
+  // Read across engine generations: records stay usable as analysis input
+  // after the app moves on, because analyze() re-validates every payload
+  // against the current validator and checks pro lineage per record.
+  // Filtering by the runner's own engine/ai version here froze the input
+  // at one generation and orphaned every newer record. The online read
+  // stays keyed by the online contract, which is not an engine generation.
   // Independent bounded reads keep a high-volume source from starving the other.
   const rows=[];
-  for(const [engine,version] of [[engineVersion,aiVersion],[onlineKey,sha('human-online-v1')]]){
-   const data=await query('SELECT payload FROM learning_matches WHERE regulation=? AND engine_version=? AND ai_version=? ORDER BY rowid DESC LIMIT 48',[regulation,engine,version]);
-   rows.push(...data);
-  }
+  rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? ORDER BY rowid DESC LIMIT 96',[regulation]));
+  rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? AND engine_version=? AND ai_version=? ORDER BY rowid DESC LIMIT 48',[regulation,onlineKey,sha('human-online-v1')]));
   return rows;
  }
  async function install(candidate,expected,report){
-  if(!report||report.incumbent!==expected||!report.decision?.adopt||
-    JSON.stringify(report.analysis?.candidate)!==JSON.stringify(candidate)||
-    !assess(report.games,report.trainingIds,report.start).adopt)throw Error('benchmark rejected');
+  // Partial adoption (learning-rules.mjs): the bundle failed its
+  // safety check, but a subset of its new rules passed their own
+  // per-rule checks. The installed model must then be exactly the
+  // recorded candidate minus the recorded dropped rules, and every
+  // kept rule's recorded variant games are re-judged here — the
+  // store trusts no verdict it cannot recompute.
+  const partial=report?.partial&&!report?.decision?.adopt?report.partial:null;
+  if(partial){
+   const orig=report.analysis?.candidate;
+   const kept=partial.keptKeys,dropped=partial.dropped;
+   if(!orig||!Array.isArray(kept)||!kept.length||!Array.isArray(dropped)||!partial.variants||
+     report.incumbent!==expected)throw Error('benchmark rejected');
+   const origKeys=new Set((orig.rules||[]).map(ruleKey));
+   const droppedKeys=new Set(dropped.map(d=>d?.key));
+   const recomposed={...orig,rules:(orig.rules||[]).filter(r=>!droppedKeys.has(ruleKey(r)))};
+   if(JSON.stringify(recomposed)!==JSON.stringify(candidate)||
+     kept.some(k=>!origKeys.has(k)||droppedKeys.has(k)))throw Error('benchmark rejected');
+   for(const key of kept){
+    const games=partial.variants[key];
+    if(!games||!assessRule(games,report.trainingIds,report.bases??[report.start],key).adopt)
+     throw Error('benchmark rejected');
+   }
+  }else{
+   // Re-judge the evidence under the same gate that produced it: a
+   // safety report (dual-delivery pro install: floors only, no
+   // win/loss condition) is re-assessed as 'safety', a legacy quick
+   // report (10 games, clean sweep) as 'quick', anything else under
+   // the staged 'final' rules, as before.
+   const stage=report?.decision?.stage==='safety'?'safety':report?.decision?.stage==='quick'?'quick':'final';
+   if(!report||report.incumbent!==expected||!report.decision?.adopt||
+     JSON.stringify(report.analysis?.candidate)!==JSON.stringify(candidate)||
+     !assess(report.games,report.trainingIds,report.bases??[report.start],stage).adopt)throw Error('benchmark rejected');
+  }
   const evidenceSha=sha(JSON.stringify(report));
   if(!validProModel(candidate,compat)||!/^[a-f0-9]{64}$/.test(evidenceSha))throw Error('invalid profile');
   const json=JSON.stringify(candidate),version=sha(json);
@@ -43,7 +78,10 @@ export function storage(query,compat,onlineKey){
   if((await current()).version!==version)throw Error('approval changed concurrently');
   return version;
  }
- return {current,recent,install};
+ // `query` is exposed so the standard side's store (standard-store.mjs)
+ // can share the same guarded D1 channel; it writes only to the same
+ // two policy tables, under the standard side's own engine-version key.
+ return {current,recent,install,query};
 }
 
 // Explicitly enabled private computer only. Never use a production token in a PR job.
