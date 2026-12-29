@@ -7,6 +7,8 @@ function load(file){
  return ctx.window.Pokeca;
 }
 const engine=load('ui/engine.bundle.js'),base=load(process.argv[2]);
+const mode=process.argv[3]||'standard';
+const privateChoice=mode==='full-pro'?Function('self',fs.readFileSync('ui/teacher-pro-worker.js','utf8')+';return proPrivateChoice;')({}):null;
 function buildGame(aiDeck,oppDeck,setup, { turnNumber = 11, ownPrizes = 6, oppPrizes = 6 } = {}) {
   let n = 424243;
   const rng = () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; };
@@ -57,10 +59,21 @@ async function play(root,policy,forced){
  const actions=[];
  for(let n=0;n<80&&g.status==='active'&&g.turnNumber<=12;n++){
   const actor=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
-  const res=await engine.chooseAndDispatch(port,actor,q=>{
+  const res=await engine.chooseAndDispatch(port,actor,async q=>{
    const t=performance.now();
    const e=first?base:policy;
-   const a=process.argv[3]==='pro'&&q.legalActions.length>1?e.chooseTeacherProCandidate(q,{expired:()=>performance.now()-t>1500,onProgress:()=>{}}):e.chooseTacticalCandidate(q);
+   let a;
+   if(mode==='full-pro'&&q.legalActions.length>1){
+    let latest=q.legalActions.find(x=>x.type==='attack_turn')||q.legalActions.find(x=>x.type==='end_turn')||q.legalActions[0],receipt={};
+    a=e.chooseTeacherProCandidate(q,{expired:()=>performance.now()-t>450,onProgress:(x,d)=>{if(performance.now()-t<950&&q.legalActions.includes(x)){latest=x;receipt=d;}}});
+    if(!q.legalActions.includes(a))a=latest;
+    if(!['public_terminal_win','public_next_turn_loss_avoidance'].includes(receipt.reason)){
+     const root=structuredClone(g);delete root.referenceRngState;
+     const privateResult=await privateChoice(root,q.legalActions,a,t+950,n+1,e,actor);
+     if(privateResult)a=privateResult.action;
+    }
+    if(performance.now()-t>=950)a=latest;
+   }else a=mode==='pro'&&q.legalActions.length>1?e.chooseTeacherProCandidate(q,{expired:()=>performance.now()-t>1500,onProgress:()=>{}}):e.chooseTacticalCandidate(q);
    let choice=a;
    if(!first){
     ms=performance.now()-t;
