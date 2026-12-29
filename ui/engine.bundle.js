@@ -547,7 +547,20 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
  const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&(g.referenceEffectValidation?(followup(a)?.damage??0)>0:readiness(target)===0),cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
  if(retreats.length&&!best?.ko&&(!best||best.damage===0)&&retreats[0].cost<=2)return retreats[0].a;
  if(best&&best.damage!==0)return best.a;
- if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
+ if(best){const effect=p.active?.attacks?.[best.a.attackIndex];
+  if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE'){
+   // A non-vanilla plan is not automatically worth the turn: price the
+   // effect on this board with the same ruler the main strategy uses
+   // (attackPlanBonus). An effect that does nothing here — a hand
+   // refresh that gains no cards, a heal with nothing damaged, a
+   // status the target already has — must not pre-empt the fallback
+   // order below; the attack stays reachable through the final return
+   // when it is the only legal action. When the ruler cannot price
+   // the effect at all, keep the legacy early return.
+   let priced=null;const strategy=strategyModule();
+   if(strategy){try{priced=strategy.attackPlanBonus(g,actor,best.a,referenceRuntime());}catch(_){priced=null;}}
+   if(priced===null||priced>0)return best.a;
+  }}
  for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
   const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60)
    :type==='play_supporter'?actions(type).filter(a=>supporterEffectiveThisTurn(g,p,a,actions('attack_turn')))
@@ -13212,8 +13225,41 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
     if (expiring) return expiring;
     const evolveFirst = evolveActiveBeforeAttack(g, own, opponent, legalActions, runtime);
     if (evolveFirst) return evolveFirst;
+    // An attack is hollow when the exact preview prices its damage at
+    // precisely zero and the shared effect ruler prices everything it
+    // does at zero on this board: no lock, no counters, no heal, no
+    // net draw, no status, no Energy movement. An attack the preview
+    // cannot price is unknown, not hollow, and a proven win is never
+    // hollow. A hollow attack must not spend the turn while a
+    // meaningful alternative exists (see the guard at the end of this
+    // function): the exchange comparison can still rank it near zero
+    // through next-turn recovery, which every alternative shares, and
+    // it never charges costs the preview does not model, such as
+    // discarding the whole hand for no net gain.
+    const hollowAttack = action => {
+      if (!action || action.type !== 'attack_turn') return false;
+      const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
+      if (!hit || hit.win) return false;
+      let damage = hit.damage;
+      if (!Number.isFinite(damage)) {
+        // The exact preview cannot price this attack (its resolution
+        // depends on choices the preview does not make). Fall back to
+        // the printed estimate with board counts, exactly as the
+        // baseline preview does: a printed zero still proves the
+        // damage is zero, while an attack with no estimate at all
+        // stays unknown, not hollow.
+        const attack = own.active?.attacks?.[action.attackIndex];
+        if (!attack) return false;
+        const counts = boardScaledCounts(own, opponent, own.active, attack, runtime);
+        const estimate = printedDamageEstimate(attack, counts ? { counts, selfCounters: counts.selfCounters } : {});
+        if (estimate.kind === 'none' || !Number.isFinite(estimate.damage)) return false;
+        damage = estimateDamageAgainst(g, own.active, opponent.active, attack, estimate.damage, runtime);
+      }
+      if (damage !== 0) return false;
+      return attackPlanBonus(g, actor, action, runtime) <= 0;
+    };
     const immediate = baseline.chooseStandardCandidate(input);
-    if (immediate !== normal) return immediate;
+    if (immediate !== normal && !hollowAttack(immediate)) return immediate;
     const strategy = strategyFor(g,own,opponent,runtime,input.priorStrategy);
     const midgame = tactical && strategy.phase === 'exchange'
       ? midgameEvaluator(own,opponent,strategy,runtime) : null;
@@ -13251,6 +13297,7 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
       return { action, score };
     });
     let best = (tactical && attackScores.find(row => row.action === normal)) || { action: normal, score: 24 };
+    let bestPreparation = null;
     for (const row of attackScores) if (row.score > best.score) best = row;
     for (const { action, preparation } of preparations) {
       if (expired()) return best.action;
@@ -13330,6 +13377,7 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
       const margin = 8+7*strategy.objective.priorities.finish;
       if (midgame && state && score > -500 && score < 500)
         score += midgame(state.players.find(p=>p.id===actor));
+      if (!bestPreparation || score > bestPreparation.score) bestPreparation = { action, score };
       const comparable = midgame && best.prepared && action.type === best.action.type;
       if (comparable ? preferMidgame(score,best.score,0) : score > best.score + margin)
         best = { action, score, prepared:true };
@@ -13359,6 +13407,20 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
           effectPlan(own,a,runtime)?.mechanic==='SUPPORTER_SEARCH_BY_STAGE');
         if(alternative)selected=alternative;
       }
+    }
+    // Hollow-attack guard (see hollowAttack above): replace a hollow
+    // selection with the best real attack, else the best preparation
+    // the comparison evaluated above zero, else simply ending the
+    // turn, which preserves every resource the hollow attack would
+    // have spent. When none of those exists the attack is the only
+    // legal action and is kept.
+    if (hollowAttack(selected)) {
+      let replacement = null, replacementScore = -Infinity;
+      for (const row of attackScores)
+        if (!hollowAttack(row.action) && row.score > replacementScore) { replacement = row.action; replacementScore = row.score; }
+      if (!replacement && bestPreparation && bestPreparation.score > 0) replacement = bestPreparation.action;
+      if (!replacement) replacement = legalActions.find(action => action.type === 'end_turn');
+      if (replacement && replacement !== selected) selected = replacement;
     }
     return tactical ? reserveBeforeAttack(g, actor, selected, preparations, runtime) : selected;
   } catch {
