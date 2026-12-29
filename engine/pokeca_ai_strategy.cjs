@@ -4929,13 +4929,13 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
   const jam=runtime.record(g.stadium)?.mainPlan?.mechanic==='JAMMING';
   const discount=tools=>jam?0:(tools||[]).reduce((n,t)=>{const p=runtime.record(t)?.mainPlan;return n+(p?.mechanic==='TOOL_TERA_ANY_COST_DISCOUNT'?p.amount:0)},0);
   function missing(cost,units){
-    const typed=cost.filter(t=>!colorless(t));let best=cost.length;
+    const typed=cost.filter(t=>!colorless(t));let best=cost.length,maxMatched=0;
     function visit(i,pool,matched){
-      if(i===typed.length){best=Math.min(best,typed.length-matched+Math.max(0,cost.length-typed.length-pool.length));return}
+      if(i===typed.length){best=Math.min(best,typed.length-matched+Math.max(0,cost.length-typed.length-pool.length));maxMatched=Math.max(maxMatched,matched);return}
       visit(i+1,pool,matched);
       pool.forEach((unit,j)=>{if(unit.includes(typed[i]))visit(i+1,pool.filter((_,k)=>j!==k),matched+1)});
     }
-    visit(0,units,0);return best;
+    visit(0,units,0);return {total:best,typed:typed.length-maxMatched};
   }
   function distance(target,r){
     if(r.name===name(target))return 0;
@@ -4973,7 +4973,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         if(!move.cost.every(t=>colorless(t)||['草','炎','水','雷','超','闘','悪','鋼'].includes(t)))continue;
         const d=r.tera?discount(target.tools):0;
         const nd=r.tera?discount(tool?[...(target.tools||[]),tool]:target.tools):0;
-        const old=Math.max(0,missing(move.cost,before)-d),next=Math.max(0,missing(move.cost,after)-nd);
+        const beforeMissing=missing(move.cost,before),afterMissing=missing(move.cost,after);
+        const old=Math.max(0,beforeMissing.total-d),next=Math.max(0,afterMissing.total-nd);
         if(next>=old)continue;
         // Readiness is measured in turns until the attack can be used:
         // one evolution step and one manual attachment can be prepared in
@@ -4983,7 +4984,15 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         // An attachment that only banks Energy behind an evolution
         // bottleneck (the wait is unchanged) keeps a small fraction.
         const turnsBefore=Math.max(steps,old),turnsAfter=Math.max(steps,next);
-        let gain=turnsAfter<turnsBefore?
+        // An attachment that fills only a colorless slot while the
+        // attack's typed requirements stand exactly as unmet as before
+        // has not shortened the real wait: the typed Energy is the
+        // bottleneck (a specific type, in limited copies), and any
+        // later attachment could have filled the colorless slot just
+        // as well. It earns the banking fraction, not a turn of
+        // progress, however large the total-cost reduction looks.
+        const typedStalled=afterMissing.typed>=beforeMissing.typed&&afterMissing.typed>0;
+        let gain=!typedStalled&&turnsAfter<turnsBefore?
           Math.min(300,move.damage)*(turnsBefore-turnsAfter)/(turnsBefore+1):
           Math.min(300,move.damage)*0.05;
         if(steps>0){
@@ -4995,6 +5004,16 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
           const finalHeld=held.some(c=>name(c)===r.name&&c.evolvesFrom===r.from);
           const intermediate=steps===1||held.some(c=>name(c)===r.from&&c.evolvesFrom===name(target));
           if(finalHeld&&intermediate&&hp(target)>30)gain*=1.15;
+          // Without the remaining stages in hand (or a stage-skipping
+          // card that reaches the final stage directly), the route's
+          // evolution steps cannot be scheduled: they wait on future
+          // draws, so readiness progress on the route is speculative.
+          // It keeps only the banking fraction instead of a full turn
+          // of progress, however ready the Energy side looks.
+          const skipHeld=steps===2&&own.hand.some(c=>{const p=runtime.record(c)?.mainPlan;
+            return p?.mechanic==='TRAINER_STAGE_CHANGE'&&p?.mode==='skip'});
+          if(!finalHeld||!intermediate&&!skipHeld)
+            gain=Math.min(gain,Math.min(300,move.damage)*0.05);
         }
         // Connect the pre-battle plan: developing the primary route is
         // worth more than the same progress on a reserve route, and a
