@@ -122,7 +122,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   x.outcomes.set(id,x.outcomes.has(id)&&x.outcomes.get(id)!==won?null:won);
   breakdown.set(key,x);
  }
- const audit={judgments:{win:{good:0,bad:0,unclear:0},loss:{good:0,bad:0,unclear:0}},compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,excluded:{},generations:{},humanPublic:{matches:0,wonMatches:0,actions:0,actionsInWonMatches:0,knockoutActionsInWonMatches:0,supportEntries:0},highlights:{files:0,loadNotes:[],matchedMatches:0,weightedActions:0,extraVotes:0,applied:[],unmatched:[]},reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved',detector:null};
+ const audit={judgments:{win:{good:0,bad:0,unclear:0},loss:{good:0,bad:0,unclear:0}},compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,excluded:{},generations:{},humanPublic:{matches:0,wonMatches:0,actions:0,actionsInWonMatches:0,knockoutActionsInWonMatches:0,supportEntries:0,contextSource:{trace:0,approx:0,none:0}},highlights:{files:0,loadNotes:[],matchedMatches:0,weightedActions:0,extraVotes:0,applied:[],unmatched:[]},reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved',detector:null};
  const excluded=reason=>{audit.ignored++;bump(audit.excluded,reason);};
  // Misplay detector (design-log-driven-learning-20261228.md §5):
  // runs over every accepted pro record carrying the PR #547
@@ -377,10 +377,16 @@ export function analyze(rows,compat,activeVersion,previous=null){
   // Human public actions (schema 2 humanPublic, added by PR #540) are
   // candidate material, not ground truth: they feed the same human support
   // map the online records use, so a move the human actually won with can
-  // support — never dictate — a rule. The board context is approximated
-  // from the AI's last decision of its previous turn (prize and bench
-  // counts as the human's turn began); proBoard buckets are coarse, and
-  // the approximation is recorded here rather than hidden.
+  // support — never dictate — a rule. The board context is restored
+  // from the trace snapshot taken at the start of that human turn
+  // (U3 fix, 2026-12-29): trace snapshots are [turn, turnSide, youSide,
+  // aiSide] with side = [prizes, active, ...bench], and the human is
+  // side 0, so the snapshot keyed turn+':0' is the human's own board
+  // as their turn began. When the trace is missing or was thinned so
+  // that snapshot is gone, the previous approximation is kept as a
+  // fallback: the AI's last decision of its previous turn. Which
+  // source each vote used is counted in
+  // audit.humanPublic.contextSource, never hidden.
   if(p.humanPublic?.actions?.length){
    const humanWon=p.ending==='loss'; // schema 2 endings are AI-perspective
    audit.humanPublic.matches++;
@@ -391,6 +397,12 @@ export function analyze(rows,compat,activeVersion,previous=null){
    const lastByTurn=new Map();
    for(const d of p.decisions)lastByTurn.set(d.turn,d);
    const aiTurns=[...lastByTurn.keys()].sort((a,b)=>a-b);
+   const traceStart=new Map();
+   if(Array.isArray(p.trace))for(const snap of p.trace){
+    if(!Array.isArray(snap)||snap[1]!==0)continue;
+    const key=String(snap[0]);
+    if(!traceStart.has(key))traceStart.set(key,snap);
+   }
    const supportTypes=new Set(['attach_energy','attach_tool','attack_turn','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat']);
    for(const a of p.humanPublic.actions){
     audit.humanPublic.actions++;
@@ -402,10 +414,21 @@ export function analyze(rows,compat,activeVersion,previous=null){
     const hlAction=hlEntry?(hlEntry.actions.get(a.seq+'|'+a.turn+'|'+a.type)||hlEntry.actions.get(a.seq+'|'+a.turn+'|'+t)):null;
     if(hlAction)hlSeen.add(hlAction);
     if(!supportTypes.has(t)){if(hlAction)audit.highlights.unmatched.push({file:hlEntry.file,playId:hlAction.playId,rank:hlAction.rank,seq:a.seq,turn:a.turn,type:a.type,reason:'not-a-support-type'});continue;}
-    let ctx=null;
-    for(const turn of aiTurns){if(turn<a.turn)ctx=lastByTurn.get(turn);else break;}
-    if(!ctx){if(hlAction)audit.highlights.unmatched.push({file:hlEntry.file,playId:hlAction.playId,rank:hlAction.rank,seq:a.seq,turn:a.turn,type:a.type,reason:'no-board-context'});continue;}
-    const k=JSON.stringify({...proBoard(ctx.opponentPrizes,ctx.ownPrizes,ctx.opponentBench),to:t});
+    let board=null,source='none';
+    const snap=traceStart.get(String(a.turn));
+    if(snap&&Array.isArray(snap[2])&&Array.isArray(snap[3])&&
+       Number.isFinite(snap[2][0])&&Number.isFinite(snap[3][0])){
+     board=proBoard(snap[2][0],snap[3][0],Math.max(0,snap[2].length-2));
+     source='trace';
+    }else{
+     let ctx=null;
+     for(const turn of aiTurns){if(turn<a.turn)ctx=lastByTurn.get(turn);else break;}
+     if(ctx){board=proBoard(ctx.opponentPrizes,ctx.ownPrizes,ctx.opponentBench);source='approx';}
+    }
+    if(!board){audit.humanPublic.contextSource.none++;
+     if(hlAction)audit.highlights.unmatched.push({file:hlEntry.file,playId:hlAction.playId,rank:hlAction.rank,seq:a.seq,turn:a.turn,type:a.type,reason:'no-board-context'});continue;}
+    audit.humanPublic.contextSource[source]++;
+    const k=JSON.stringify({...board,to:t});
     const stat=human.get(k)||new Map();
     stat.set(p.matchId,stat.has(p.matchId)&&stat.get(p.matchId)!==humanWon?null:humanWon);
     human.set(k,stat);
