@@ -11185,6 +11185,70 @@ function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
 //           attached Energy lost with it, a Bench engine Ability and
 //           a discounted lock-attack threat.
 const GUST_ENGINE_COMMANDS = ['DRAW', 'SEARCH_DECK', 'ATTACH_ENERGY', 'MOVE_DAMAGE_COUNTERS', 'PLACE_DAMAGE_COUNTERS'];
+// Public field only. Removing a role matters most when no replacement
+// can provide the same service on the reply turn.
+// Explicit public projection: never spread an opponent side, since an
+// accidental full-state caller or a concealed getter must not contribute
+// a hand/deck. Public hand COUNT is enough for public scaled estimates.
+function rolePublicSide(side,active=side.active,bench=side.bench||[]){
+  return {id:side.id,active,bench,discard:side.discard||[],prizes:side.prizes,
+    handCount:Number.isInteger(side.handCount)?side.handCount:undefined,
+    deckCount:Number.isInteger(side.deckCount)?side.deckCount:undefined};
+}
+function opponentRoles(side,runtime,g,own){
+  const publicOwn=rolePublicSide(own);
+  const rows=field(side).map(card=>{
+    const units=resolvedUnits(card,runtime);
+    const projected=rolePublicSide(side,card,field(side).filter(c=>c!==card));
+    const ready=payableDamageAgainst(g,projected,publicOwn,own.active,runtime);
+    let next=ready;
+    for(const a of cardAttacks(card,runtime)){
+      if(Array.isArray(a.cost)&&attackMissing(a.cost,units)===1)
+        next=Math.max(next,estimateDamageAgainst(g,card,own.active,a,boardDamageEstimate(projected,publicOwn,card,a,runtime).damage||0,runtime));
+    }
+    // A once-on-entry/evolution/hand ability is not a continuing role.
+    // Its use window has already closed for a Pokémon on the field.
+    const abilities=cardAbilities(card,runtime).filter(a=>a.plan&&!entryAbility(a)&&
+      !['entry','evolve','hand'].includes(a.plan.origin)&&!a.plan.fromHand);
+    const plans=abilities.map(a=>a.plan);
+    const draw=side.deckCount!==0&&plans.some(p=>p.commands?.includes('DRAW')&&
+      (!p.activeOnly||card===side.active));
+    const counterPlans=plans.filter(p=>(p.commands?.includes('MOVE_DAMAGE_COUNTERS')&&!p.ownRocket)||
+      (p.commands?.includes('PLACE_DAMAGE_COUNTERS')&&!p.target?.startsWith?.('own')));
+    // Known required energy and a movable damage counter are public
+    // prerequisites for this verified counter-transfer mechanic. A
+    // dormant ability is a future threat, not an immediate reply threat.
+    const powered=p=>p.mechanic!=='ADRENA_BRAIN'||(units.some(u=>u.includes('悪'))&&field(side).some(c=>(c.damage||0)>=10));
+    const counter=counterPlans.some(powered),latentCounter=!counter&&counterPlans.length>0;
+    return {card,ready,next,draw,counter,latentCounter,lock:disruptionBase(card,runtime)>0,
+      power:Math.max(ready,next*0.55)};
+  }).sort((a,b)=>b.power-a.power);
+  for(const r of rows){
+    r.primary=r.power>0&&r.power===rows[0].power;
+    r.backup=!r.primary&&r.power>0;
+    const rest=rows.filter(x=>x!==r);
+    const unique=k=>r[k]&&!rest.some(x=>x[k]);
+    const lethal=r.ready>=hp(own.active)&&!rest.some(x=>x.ready>=hp(own.active));
+    r.lethal=lethal;
+    r.denial=(lethal?76:0)+Math.min(18,Math.max(0,r.power-(rest[0]?.power||0))*0.15)
+      +(unique('draw')?12:0)+(unique('lock')?16:0)+(unique('counter')?24:0)
+      +(unique('latentCounter')&&!rest.some(x=>x.counter)?5:0);
+  }
+  return rows;
+}
+function opponentDenialAdjustment(g,own,opponent,target,runtime){
+  if(!target||!(own.prizes>1)||prizes(target)>=own.prizes)return 0;
+  const roles=opponentRoles(opponent,runtime,g,own);
+  const row=roles.find(r=>r.card===target);
+  if(!row)return 0;
+  // Nonlethal role denial ranks WHICH knockout target to call. Do not
+  // increase the value of spending the Supporter over a free useful
+  // ability/ordinary attack merely because a role label matches.
+  const other=r=>r.denial-(r.lethal?76:0);
+  const bestOther=Math.max(0,...roles.filter(r=>opponent.bench.includes(r.card)&&hp(r.card)>0&&
+    payableDamageAgainst(g,own,opponent,r.card,runtime)>=hp(r.card)).map(other));
+  return row.denial-bestOther;
+}
 function gustTargetProfile(target, opponent, runtime) {
   if (!target) return { now: 0, grown: 0, value: 0 };
   const units = resolvedUnits(target, runtime);
@@ -12896,7 +12960,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       const profile = gustTargetProfile(target, opponent, runtime);
       const bestDamage = payableDamageAgainst(g, own, opponent, target, runtime);
       if (bestDamage >= hp(target)) {
-        gust = profile.value + prizes(target) * 22;
+        gust = profile.value + prizes(target) * 22 + opponentDenialAdjustment(g,own,opponent,target,runtime);
       } else if (bestDamage > 0) {
         const knockoutElsewhere =
           (opponent.active && hp(opponent.active) > 0 &&
