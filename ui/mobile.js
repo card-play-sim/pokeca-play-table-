@@ -53,7 +53,7 @@ window.PokecaMobileBuild='267';
         if(!learningIdle())return;
         if(teacher?.engineVersion!==teacherKey?.engineVersion){
           teacherKey=teacher;
-          teacherRuntime=teacher?learningModule.createApprovedRuntime({compatibility:teacher,idle:learningIdle,
+          teacherRuntime=teacher?learningModule.createApprovedRuntime({compatibility:teacher,idle:learningIdle,loadLocalReviews:version=>learningClient.completedPurposeReviews(version),
             loadManifest:learningModule.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)}))}):null;
         }
         // Only the authenticated same-origin status response enables shared
@@ -245,7 +245,7 @@ window.PokecaMobileBuild='267';
         if(!cause&&performance.now()<deadline&&picked!==action&&candidates.includes(picked)){
           receipt={reason:'validated_experience',displaced:action.type,learningPolicy:teacherRuntime.version(session)};action=picked;
         }
-        learningClient?.capture(session,input,action,learningModule.proLearningReason(input,action,receipt));
+        learningClient?.capture(session,input,action,learningModule.proLearningReason(input,action,receipt),undefined,receipt);
       }catch(_){/* Observability and profile availability cannot stop a legal move. */}
     }
     const thinkMs=menuMs+performance.now()-started;
@@ -4732,7 +4732,7 @@ window.PokecaMobileBuild='267';
       const baseText=pro?'pro:'+pin.engineVersion:JSON.stringify({engineVersion:pin.engineVersion,policy:'chooseTacticalCandidate'});
       const key={...(pro?{teacher:true}:{}),regulation:'H/I/J',engineVersion:pin.engineVersion,
         basePolicy:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(baseText))),x=>x.toString(16).padStart(2,'0')).join('')};
-      const runtime=module.createApprovedRuntime({compatibility:key,idle:learningIdle,
+      const runtime=module.createApprovedRuntime({compatibility:key,idle:learningIdle,loadLocalReviews:version=>learningClient?.completedPurposeReviews(version)??[],
         loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
         gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
       if(!await runtime.restore(session,pin))throw Error('invalid policy');

@@ -23,3 +23,51 @@ TRAIN_PAIR=0 TRAIN_SEEDS=91231,91232 HOLDOUT_SEEDS=95831,95832 NEXT_SEED=95833 S
 悪化例（seed 95831 2T）は、検索グッズより、主力でないバトル場への悪エネ手張りを優先し、色付き必要コストを減らせなかった。一般条件で拒否するガードを追加し、固定盤面で阻止を確認した。旧戦略版の資格証拠は再利用不可。最新main #571の統合後、既存の固定2改善維持・誤適用阻止、今回の新しい誤適用阻止、学習再開および #571回帰を再検証。旧研究版の対戦数値は最新mainの実測と混同しない。
 
 現時点で自然な好手への変更を正式に証明した候補はない。追加課金・本番反映なし。
+
+## Device decision connection (public-plan-v4)
+
+The original review worker only enumerated human turns; it also evaluated a
+fresh public teacher guess, not the Pro choice actually played. The mobile
+recorder now retains bounded receipt flags **locally**, and the resumed review
+worker includes a deterministic evenly distributed sample of at most 32 normal
+AI decisions per finished match (in addition to human moves). It checks the
+canonical recorded action, observation and exact legal menu before a trial.
+The shared match payload and its 32 KiB limit do not change.
+
+A hypothesis comes from previous completed reviews on other deck fingerprints.
+Freeze its training deck set; compare the actual recorded Pro choice with the
+alternative under common artificial random scenarios and all legal alternatives.
+A full-good alternative and a strictly relative improvement are distinct.
+Relative improvement is eligible only when the complete menu has no known
+strictly better alternative, with all remaining unknowns explained by modeled
+tradeoffs (not lack of coverage, unsupported effects, incomplete continuation,
+or disagreement). A rule may be applied only after at least two independent
+completed matches with improvements on two training-disjoint AI deck
+compositions, no regression, unknown changed action, illegal move or unmatched
+receipt. No rule was approved merely from two good moves in one match.
+
+On the normal mobile next-match refresh, the existing approved runtime can pin
+the verified device-only model if no approved shared server policy is present.
+The standard AI, existing D1 approval process and server model schema remain
+unchanged. The pin can be restored from the same device's existing battle
+save; imported JSON is not a source of the pin. In-battle model changes are
+prohibited. Terminal/private decisions and a bounded decision-time screen
+remain protected. The new proof stays in IndexedDB; it is never sent to D1.
+Existing shared DB profile delivery remains authoritative. Cross-device
+propagation of this new exact local proof is **not** implemented here.
+
+Reproduction: node tests/human-purpose-device-runtime.test.mjs (exact replay
+and separately labeled positive-control runtime pin), node
+tests/human-exact-worker-resume.test.mjs (actual module worker AI/human review).
+The proof in the runtime positive control is injected solely to exercise the
+load/pin/restore contract and is not an actual approved policy.
+
+Measured on the previous exact synthetic tournament captures: seed 55721
+turns 8 and 10 each improve the actual incumbent in both continuation
+scenarios. All 10 and 7 alternatives respectively were compared, with zero
+strictly dominating alternatives; the remaining mixed cases (4 and 1)
+are tradeoffs. Both are relative-good, not universal-best, and are from the
+same match. Seed 20151 turn 18 remains blocked. New natural games
+97141–97144 (four genuine tournament decks, three completed and one partial)
+audited 136 Pro decisions, no changed choices, zero illegal actions or timeouts.
+This does not qualify the rule for independent-deck adoption.

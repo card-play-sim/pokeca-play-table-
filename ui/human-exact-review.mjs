@@ -293,3 +293,40 @@ export async function validateTrial(E,step,trial,{maxSteps=24}={}){
  const status=first!==undefined&&first!==null&&outcomes.every(x=>x.direction===first)?first===1?'improved':first===-1?'regressed':'equal':'unknown';
  return {...trial,status,outcomes};
 }
+
+// Match the actual recorded Pro selection to the exact canonical step.
+// Never substitute the public teacher's new guess for the played AI move.
+export async function historicalProChoice(E,step,decisions){
+ const {q,shown}=replayPolicyPort(E,step.beforeState,step.playerId);
+ if(q.truncated)return null;
+ const pick=await shown(step.action);if(!pick)return null;
+ const hits=decisions.filter(d=>d.actor===step.playerId&&eq(d.observation,q.observation)&&eq(d.selected,pick));
+ if(hits.length!==1||!hits[0].policyReceipt||!Array.isArray(hits[0].legal))return null;
+ const d=hits[0],menu=q.legalActions.filter(a=>d.legal.some(b=>eq(a,b)));
+ if(!menu.includes(pick)||menu.length!==d.legal.length)return null;
+ return {input:{observation:q.observation,legalActions:menu},base:pick,receipt:{...d.policyReceipt,strategy:{plan:d.reason?.plan}}};
+}
+// Run only after the battle, from an isolated clone; the candidate must be
+// legal, relatively better AND good against the full menu. The full-menu
+// comparison cursor is resumable and never supplied to a live decision.
+export async function reviewHistoricalTrial(E,step,decisions,model,previous=null){
+ const actual=await historicalProChoice(E,step,decisions);
+ if(!actual)return {complete:true,changed:false,status:'unmatched'};
+ const q=actual.input,trial=trialChoice(E,q,actual.base,actual.receipt,model);
+ if(!trial.changed)return {complete:true,changed:false,status:'unchanged'};
+ const v=previous?.relative??await validateTrial(E,{...step,liveCoins:true},trial,{maxSteps:36});
+ if(v.status!=='improved')return {complete:true,changed:true,status:v.status};
+ const {resolve}=replayPolicyPort(E,step.beforeState,step.playerId),action=await resolve(trial.after);
+ let state=copy(step.beforeState);
+ const port=E.createUIPort({getGame:()=>state,setGame:g=>{state=g;}});
+ if(!action||!port.loadGame(state).ok||!port.dispatch(step.playerId,copy(action)).ok)return {complete:true,changed:true,status:'illegal'};
+ const r=await reviewPosition(E,{...step,action,afterState:state,liveCoins:true},{maxAlternatives:2,maxSteps:36,previous:previous?.progress??null});
+ // A proven improvement over the played move is useful even if several
+ // other legal moves involve incomparable tradeoffs. Never call it globally
+ // best. Require every legal action compared, no known dominating alternative,
+ // and no incomplete/unsupported/disagreeing simulations.
+ const full=r.complete&&r.compared===r.alternativeCount&&r.compared>0;
+ const relativeSafe=full&&r.status==='unknown'&&r.counts?.worse===0&&Object.keys(r.reasons??{}).every(k=>['consistent_metric_dominance','equal_measured_outcomes','tradeoff_not_dominated'].includes(k));
+ return {complete:r.complete,changed:true,status:r.complete?(full&&r.status==='good'?'fullGood':relativeSafe?'relativeGood':'unknown'):'pending',
+   ...(r.complete?{relativeStatus:v.status,comparison:{status:r.status,counts:r.counts,reasons:r.reasons,compared:r.compared,alternativeCount:r.alternativeCount}}:{relative:{status:v.status},progress:r.progress})};
+}

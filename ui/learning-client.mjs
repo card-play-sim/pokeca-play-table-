@@ -361,13 +361,13 @@ export function packHumanResearch(log){
  }
  return {version:1,initial,steps,missing:null};
 }
-export function* humanResearchSteps(packed){
+export function* humanResearchSteps(packed,includeAI=false){
  if(packed?.version!==1||!packed.initial)return;
  let before=clone(packed.initial),seq=0;
  for(const {delta,...row} of packed.steps){
   if(row.sequence!==++seq)throw Error('research sequence mismatch');
   const after=apply(before,delta);
-  if(row.playerId==='you'&&row.result?.ok&&row.legality==='LEGAL')yield {...row,beforeState:before,afterState:after};
+  if((row.playerId==='you'||includeAI&&row.playerId==='ai')&&row.result?.ok&&row.legality==='LEGAL')yield {...row,beforeState:before,afterState:after};
   before=after;
  }
 }
@@ -459,7 +459,9 @@ export function openLearningStore(indexedDB){
    if((x[overflow]||0)+delta>limit){done(false);return;}
    row.localReview=report;row.review=!report.complete;row.reviewBytes=n;x[overflow]=(x[overflow]||0)+delta;r.put(row);m.put(x);done(true);
   };}),
-  reviewSummaries:()=>tx('readonly',(t,done)=>{const out=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||out.length>=100){done(out);return;}const x=c.value.localReview;if(x)out.push({matchId:x.matchId,engineVersion:x.engineVersion,aiVersion:x.aiVersion,complete:x.complete,missing:x.missing,total:x.total,positions:x.positions.map(p=>({seq:p.seq,status:p.status,reason:p.reason,legalCount:p.legalCount,compared:p.compared,alternativeCount:p.alternativeCount,counts:p.counts,reasons:p.reasons,heldWitness:p.heldWitness??null,featurePairs:p.featurePairs,purposePairs:p.purposePairs,purposeTrial:p.purposeTrial??null,trial:p.trial?{changed:p.trial.changed,status:p.trial.status,reason:p.trial.reason}:null}))});c.continue();};}),
+  completedPurposeReviews:engineVersion=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c){done(rows.sort((a,b)=>b.finishedAt-a.finishedAt).slice(0,20));return;}const x=c.value.localReview;if(x?.complete&&x.aiReviewVersion===1&&x.engineVersion===engineVersion)rows.push(x);c.continue();};}),
+  devicePurposeEvidence:engineVersion=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c){done(rows);return;}const x=c.value.localReview;if(x?.complete&&x.aiReviewVersion===1&&x.engineVersion===engineVersion&&x.purposeValidation){const {aiReviewVersion,complete,missing,engineVersion,strategyVersion,matchId,deckKey,purposeValidation}=x;rows.push({aiReviewVersion,complete,missing,engineVersion,strategyVersion,matchId,deckKey,purposeValidation});}c.continue();};}),
+  reviewSummaries:()=>tx('readonly',(t,done)=>{const out=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||out.length>=100){done(out);return;}const x=c.value.localReview;if(x)out.push({matchId:x.matchId,engineVersion:x.engineVersion,aiVersion:x.aiVersion,complete:x.complete,missing:x.missing,total:x.total,purposeValidation:x.purposeValidation??null,positions:x.positions.map(p=>({seq:p.seq,actor:p.actor??'you',actualPurposeTrial:p.actualPurposeTrial?.complete?{status:p.actualPurposeTrial.status,changed:p.actualPurposeTrial.changed}:null,status:p.status,reason:p.reason,legalCount:p.legalCount,compared:p.compared,alternativeCount:p.alternativeCount,counts:p.counts,reasons:p.reasons,heldWitness:p.heldWitness??null,featurePairs:p.featurePairs,purposePairs:p.purposePairs,purposeTrial:p.purposeTrial??null,trial:p.trial?{changed:p.trial.changed,status:p.trial.status,reason:p.trial.reason}:null}))});c.continue();};}),
   localReview:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.localReview??null);}),
   ack:id=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{if(q.result?.payload){const row=q.result,x=s.result;x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);}done(true);};}),
   stats:()=>tx('readonly',(t,done)=>{const r=t.objectStore('meta').get('total');r.onsuccess=()=>done(r.result);}),
@@ -508,11 +510,11 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   if(!record.decisions.every(d=>d.actor==='ai'&&safeObservation(d.observation,d.actor)&&d.after))return false;
   tentative=null;current=record;return true;
  }
- function capture(session,input,selected,reason,priorStrategy){
+ function capture(session,input,selected,reason,priorStrategy,policyReceipt){
   if(!current||current.matchId!==session||paused())return;
   const o=input.observation,actor=o?.turnPlayer;
   if(actor!=='ai'||!safeObservation(o,actor))return; // pending selections deliberately excluded
-  const entry=clone({actor,observation:o,legal:input.legalActions,selected,reason:reason??null,priorStrategy:priorStrategy??null});
+  const entry=clone({actor,observation:o,legal:input.legalActions,selected,reason:reason??null,priorStrategy:priorStrategy??null,...(policyReceipt?{policyReceipt:{reason:typeof policyReceipt.reason==='string'&&/^[a-z_]{1,64}$/.test(policyReceipt.reason)?policyReceipt.reason:'unknown',privateEvaluated:!!policyReceipt.privateEvaluated,interruptedBy:!!policyReceipt.interruptedBy,fallbackReason:!!policyReceipt.fallbackReason}}:{})});
   const bytes=enc.encode(JSON.stringify(entry)).length;if(current.rawBytes+bytes>MAX_RAW){current.partial=true;return;}
   tentative={entry,bytes,session};
  }
@@ -589,7 +591,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   const blob=await store.archive(row.id);
   if(!blob||!idle()||paused())return null;
   const build=globalThis.PokecaMobileBuild;
-  const prior=mode==='review'?await store.recentReviews?.(row.id,row.engineVersion,row.aiVersion,row.finishedAt)??[]:[];
+  const prior=mode==='review'?(store.completedPurposeReviews?(await store.completedPurposeReviews(row.engineVersion)).filter(x=>x.matchId!==row.id&&x.finishedAt<row.finishedAt):await store.recentReviews?.(row.id,row.engineVersion,row.aiVersion,row.finishedAt)??[]):[];
   return new Promise(resolve=>{
    const worker=new Worker(new URL('./pro-continuation-worker.mjs?build='+build,import.meta.url),{type:'module'});
    let ended=false;
@@ -668,7 +670,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    return {sent,status:'ok'};
   }finally{flushing=false;void reviewPending().catch(()=>{});}
  }
- return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,reviewPending,reviewSummaries:()=>store.reviewSummaries?.()??[],stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopReview?.();stopPrepare?.();current=null;tentative=null;}}});
+ return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,reviewPending,completedPurposeReviews:async engineVersion=>idle()&&!paused()&&localAllowed?await (store.devicePurposeEvidence?.(engineVersion)??store.completedPurposeReviews?.(engineVersion))??[]:[],reviewSummaries:()=>store.reviewSummaries?.()??[],stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopReview?.();stopPrepare?.();current=null;tentative=null;}}});
 }
 
 // Finished Pro matches only. Every branch is rebuilt from the same observation.

@@ -15,6 +15,7 @@ const weights=Object.freeze({
   "human-exact-review.test.mjs": 420, // all 147 alternatives, no sampling
   "human-exact-labelled.test.mjs": 30,
   "human-exact-feature-trial.test.mjs": 120,
+  "human-purpose-device-runtime.test.mjs": 180,
   "battle-board-count-damage-official.test.cjs": 9,
   "reference-effect-cross-family-rejection.test.cjs": 80,
   "battle-energy-acceleration-official.test.cjs": 10,
@@ -73,7 +74,7 @@ for(const file of testFiles){
  console.log('START',file,'shard',shardIndex+'/'+shardCount);
  // These seeded full-match and rejection suites cover thousands of audited state transitions.
  // Keep all seeds and assertions; grant only these suites a bounded workload-specific budget.
- const workloadTimeoutMs=['human-exact-review.test.mjs','human-exact-feature-trial.test.mjs'].includes(file)
+ const workloadTimeoutMs=['human-exact-review.test.mjs','human-exact-feature-trial.test.mjs','human-purpose-device-runtime.test.mjs'].includes(file)
   ? Math.max(timeoutMs,900000) // all alternatives across 20 real-deck roots
   :file==='reference-effect-extended-gameplay.test.cjs'
   ? Math.max(timeoutMs,900000) // 80 seeds and 60 steps unchanged; larger connected catalog.

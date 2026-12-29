@@ -40,13 +40,13 @@ const adapter=`
  await import(${JSON.stringify(new URL('pro-continuation-worker.mjs',path).href)});
  parentPort.on('message',data=>self.onmessage({data}));
 `;
-async function request(previous=null,mode='review'){
+async function request(previous=null,mode='review',archive=blob,archiveKey=key,prior=[]){
  const w=new Worker(new URL('data:text/javascript,'+encodeURIComponent(adapter)));
  try{return await new Promise((resolve,reject)=>{
   const t=setTimeout(()=>reject(Error('actual module worker timeout')),90000);
   w.once('error',e=>{clearTimeout(t);reject(e);});
   w.once('message',x=>{clearTimeout(t);resolve(x);});
-  w.postMessage({mode,id:key,build:'test',blob,prior:[],previous,revision:previous?.revision??0});
+  w.postMessage({mode,id:archiveKey,build:'test',blob:archive,prior,previous,revision:previous?.revision??0});
  });}finally{await w.terminate();}
 }
 const upload=(await request(null,'prepare'))?.payload;assert.equal(upload?.matchId,key);assert(!Object.hasOwn(upload,'humanResearch'));assert(!Object.hasOwn(upload,'localReview'));assert(Buffer.byteLength(JSON.stringify(upload))<=32768);
@@ -59,3 +59,36 @@ let again=(await request())?.localReview;assert.deepEqual(again,first,'same arch
 while(!again.complete)again=(await request(JSON.parse(JSON.stringify(again))))?.localReview;
 assert.deepEqual(again,r,'completed replay must also be reproducible');
 console.log(JSON.stringify({actualWorker:true,uploadBytes:Buffer.byteLength(JSON.stringify(upload)),revisions:r.revision,alternatives:r.positions[0].compared,status:r.positions[0].status,repeatIdentical:true}));
+
+// Actual replayed AI decision, not a generated replacement for its choice.
+// Reuse the legal tournament fixture with the AI taking the attack.
+let aiGame=structuredClone(research.initial);aiGame.turnPlayer='ai';aiGame.pendingPrizeSelection=null;aiGame.pendingReferenceChoice=null;
+const aiPort=E.createUIPort({getGame:()=>aiGame,setGame:x=>aiGame=x});assert(aiPort.loadGame(aiGame).ok);
+let actualDecision;
+const dispatched=await E.chooseAndDispatch(aiPort,'ai',input=>{
+ const pick=input.legalActions.find(x=>x.type==='attack_turn');assert(pick);
+ actualDecision={actor:'ai',full:input.observation,legal:input.legalActions,selected:pick,policyReceipt:{reason:'public_terminal_win',privateEvaluated:false},reason:{basis:'win_now',reason:'close_win'}};
+ return pick;
+});
+assert(dispatched.ok);assert.equal(aiGame.winner,'ai');actualDecision.after={players:aiGame.players.map(p=>({id:p.id,prizes:p.prizes,bench:p.bench.length}))};
+const aiResearch=packHumanResearch(aiPort.getResearchLog());assert.equal(aiResearch.missing,null);
+const aiId='actual-ai-review-test',aiKey=hash('learning:'+aiId+':'+engineVersion);
+const aiRecord={codec:1,header:{...record.header,matchId:aiId,winner:'ai',humanResearch:aiResearch,humanPublic:extractHumanPublic(aiPort.getResearchLog())},steps:[actualDecision]};
+const aiBlob=await new Response(new Blob([JSON.stringify(aiRecord)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+let aiReport=null;
+do{aiReport=(await request(aiReport,'review',aiBlob,aiKey))?.localReview;assert(aiReport);assert(aiReport.revision<20);}while(!aiReport.complete);
+assert(aiReport.positions.some(p=>p.actor==='ai'&&p.baseComplete));
+assert.equal(aiReport.purposeValidation,null,'no previous independent training: never approve');
+const aiUpload=(await request(null,'prepare',aiBlob,aiKey))?.payload;
+assert(aiUpload&&!Object.hasOwn(aiUpload,'humanResearch')&&!JSON.stringify(aiUpload).includes('policyReceipt'));
+console.log(JSON.stringify({actualAIWorkerReview:true,positions:aiReport.positions.length,revisions:aiReport.revision,sharedPayloadBytes:Buffer.byteLength(JSON.stringify(aiUpload))}));
+
+// Controlled prior observation only, not adoption proof: ensure the real
+// module Worker reaches the held-out validation lane on an actual AI move.
+const priorRule={from:['end_turn','pass',0,'none','ready','none'],to:['attack_turn','attack',1,'active','ready','damage'],context:['even',0,1]};
+const prior=[{matchId:hash('control training'),finishedAt:0,engineVersion,aiReviewVersion:1,strategyVersion:'public-plan-v4',deckKey:hash('other deck'),deckKeys:[hash('other deck'),hash('other opponent')],complete:true,missing:null,positions:[{complete:true,status:'bad',purposePairs:[priorRule]}]}];
+let trialReport=null;
+do{trialReport=(await request(trialReport,'review',aiBlob,aiKey,prior))?.localReview;assert(trialReport);assert(trialReport.revision<20);}while(!trialReport.complete);
+assert(trialReport.purposeValidation?.complete);assert.equal(trialReport.purposeValidation.changed,0);assert.equal(trialReport.purposeValidation.unmatched,0);
+assert(trialReport.positions.some(p=>p.actor==='ai'&&p.actualPurposeTrial?.status==='unchanged'));
+console.log('Actual AI archive -> earlier rule -> independent trial lane; guaranteed win preserved.');

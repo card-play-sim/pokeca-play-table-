@@ -62,7 +62,7 @@ export async function verifyApprovedProfile(manifest,compatibility){
 }
 // Fetch only when not in an active match. Pin an immutable version at match
 // start. Unavailable, incompatible, or unapproved data => existing AI.
-export function createApprovedRuntime({compatibility,loadManifest,idle,gate}){
+export function createApprovedRuntime({compatibility,loadManifest,idle,gate,loadLocalReviews}){
  let available=null,pinned=null,match=null,refreshing=false;
  return Object.freeze({
   async refresh(){
@@ -73,7 +73,12 @@ export function createApprovedRuntime({compatibility,loadManifest,idle,gate}){
     const verified=response?.status===200?await verifyApprovedProfile(await response.json(),compatibility):null;
     if(!idle())return {status:'paused'};
     available=verified;
-    return {status:verified?'approved':'base',policyVersion:verified?.policyVersion??compatibility.basePolicy};
+    if(!available&&compatibility.teacher===true&&typeof loadLocalReviews==='function'){
+     const model=qualifyDevicePurpose(await loadLocalReviews(compatibility.engineVersion),compatibility);
+     if(!idle())return {status:'paused'};
+     if(model){const modelJSON=JSON.stringify(model),policyVersion=await sha(modelJSON);if(!idle())return {status:'paused'};available={model,modelJSON,policyVersion,local:true};}
+    }
+    return {status:available?(available.local?'device_approved':'approved'):'base',policyVersion:available?.policyVersion??compatibility.basePolicy};
    }catch{if(idle())available=null;return {status:'base'};}finally{refreshing=false;}
   },
   clearAvailable(){available=null;},
@@ -81,13 +86,18 @@ export function createApprovedRuntime({compatibility,loadManifest,idle,gate}){
   checkpoint(session){
    if(match!==session)return null;
    const {engineVersion,regulation,basePolicy}=compatibility;
-   return {engineVersion,version:pinned?.policyVersion??basePolicy,manifest:pinned?{
+   return {engineVersion,version:pinned?.policyVersion??basePolicy,manifest:pinned&&!pinned.local?{
     approved:true,regulation,engineVersion,modelJSON:pinned.modelJSON,
-    policyVersion:pinned.policyVersion,evidenceSha:pinned.evidenceSha}:null};
+    policyVersion:pinned.policyVersion,evidenceSha:pinned.evidenceSha}:null,...(pinned?.local?{deviceModel:pinned.model}: {})};
   },
   async restore(session,pin){
    if(!session||pin?.engineVersion!==compatibility.engineVersion)return false;
-   const saved=pin.manifest===null?null:await verifyApprovedProfile(pin.manifest,compatibility);
+   let saved=pin.manifest===null?null:await verifyApprovedProfile(pin.manifest,compatibility);
+   if(pin.deviceModel){
+    if(pin.manifest!==null||compatibility.teacher!==true||!validDevicePurpose(pin.deviceModel,compatibility))return false;
+    const modelJSON=JSON.stringify(pin.deviceModel),policyVersion=await sha(modelJSON);
+    saved={model:pin.deviceModel,modelJSON,policyVersion,local:true};
+   }
    if((pin.manifest!==null&&!saved)||pin.version!==(saved?.policyVersion??compatibility.basePolicy))return false;
    match=session;pinned=saved;return true;
   },
@@ -303,7 +313,7 @@ const matchesPurpose=(a,b)=>samePurpose(purposeKey(a),purposeKey(b));
 // is already permitted); it never requests the opponent's concealed state.
 // Values below are estimates, not guaranteed damage or prize outcomes.
 // Exact engine replay remains required for a learned rule to be qualified.
-export const STRATEGIC_LEARNING_VERSION='public-plan-v3';
+export const STRATEGIC_LEARNING_VERSION='public-plan-v4';
 const neutralCost=t=>['無','無色','C'].includes(t);
 const knownBasic=e=>e?.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&!!e.energyType;
 function publicCostGap(cost,cards){
@@ -430,8 +440,9 @@ export function strategicLearningGuard(input,base,alternative,receipt,E=globalTh
  return result(true,'strategic_screen_passed',a,b);
 }
 export function screenLocalExperience(input,base,receipt,model,E=globalThis.Pokeca){
+ const budgetEnd=performance.now()+(model?.schema==='device-purpose-v1'?60:1000);
  const result=(after,reason)=>{
-  if(after!==base){const guard=strategicLearningGuard(input,base,after,receipt,E);if(!guard.allow)return {after:base,reason:guard.reason,strategic:guard,blockedProposal:after};return {after,reason,strategic:guard};}
+  if(after!==base){if(performance.now()>=budgetEnd)return {after:base,reason:'learning_budget'};const guard=strategicLearningGuard(input,base,after,receipt,E);if(!guard.allow)return {after:base,reason:guard.reason,strategic:guard,blockedProposal:after};return {after,reason,strategic:guard};}
   return {after,reason};
  };
  const {observation:o,legalActions:menu}=input;
@@ -440,8 +451,9 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
   ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return result(base,'receipt_or_observation_guard');
  const p=o.players.find(x=>x.id===o.turnPlayer),opp=o.players.find(x=>x!==p);
  if(p.prizes<=2||opp.prizes<=2||p.deckCount<=5)return result(base,'prize_or_resource_guard');
- const gate=E.publicTerminalSafety(o,o.turnPlayer,menu,{expired:()=>false});
- if(gate.win||!gate.actions.includes(base))return result(base,'terminal_guard');
+ let expired=false;const cutoff=budgetEnd;
+ const gate=E.publicTerminalSafety(o,o.turnPlayer,menu,{expired:()=>expired=performance.now()>=cutoff});
+ if(expired||performance.now()>=cutoff||gate.win||!gate.actions.includes(base))return result(base,'terminal_guard');
  const source=describeExperience(o,base,E);if(!source)return result(base,'unsupported_source');
  // A measured *hypothesis* about shorter energy routes may be tested
  // across Pokémon roles while both players still have >2 prizes. Preserve
@@ -457,6 +469,12 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
  // Do not use a learned tie breaker to select a hidden target or ambiguous
  // public allocation. Only a unique actionable destination is considered.
  if(options.length===1)return result(options[0].a,'unique_purpose_match');
+ // A rejected first-ranked destination is not the end of the search.
+ // Screen every matching destination before ranking so the learned intent
+ // can find another legal target without overriding the strategic guard.
+ const screened=options.filter(x=>strategicLearningGuard(input,base,x.a,receipt,E).allow);
+ if(screened.length===1)return result(screened[0].a,'only_strategically_safe_destination');
+ if(screened.length>0&&screened.length<options.length)options.splice(0,options.length,...screened);
  // Multiple identical basic energy copies on the same visible destination
  // are interchangeable; no arbitrary target or effect tie breaking.
  if(options.length>1&&options.every(x=>x.a.type==='attach_energy')){
@@ -470,7 +488,7 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
    const e=p.hand?.[x.a.cardIndex];
    return e?.kind==='energy'&&!e.isSpecial&&describeMove(o,{...x.a,type:'noop'},null,E)[4]>describeMove(o,x.a,null,E)[4];
   }).map(x=>x.a);
-  if(progress.length){
+  if(progress.length&&performance.now()<budgetEnd){
    const ranked=E.chooseStrategicCandidate({observation:o,legalActions:progress},false);
    if(progress.includes(ranked))return result(ranked,'ranked_typed_energy_destination');
   }
@@ -480,7 +498,7 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
 }
 export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
  // Research candidate is deliberately excluded from validProModel/DB registration.
- if(model?.schema==='local-purpose-v1')return screenLocalExperience(input,base,receipt,model,engine).after;
+ if(model?.schema==='local-purpose-v1'||model?.schema==='device-purpose-v1')return screenLocalExperience(input,base,receipt,model,engine).after;
  const {observation:o,legalActions:menu}=input;
  if(!model||!(model.schema===5?changeable(base):model.schema===4&&prep.has(base?.type))||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
     receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
@@ -497,6 +515,39 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
   if(alternatives.length===1)return alternatives[0];
  }
  return base;
+}
+// A device may reuse a rule only after the same frozen rule corrected actual
+// Pro choices on two distinct, non-training deck fingerprints. No D1 writes,
+// no synthetic victory labels, no attempt to convert local evidence to shared
+// server approval. A pinned profile is immutable for the duration of a match.
+export const purposeRuleKey=r=>JSON.stringify([r.from,r.to,r.context,r.generalize??null]);
+const boundedRule=r=>validPurposePair(r)&&exactKeys(r,['from','to','context',...(r.generalize?['generalize']:[])])&&
+ (!r.generalize||r.generalize==='energy_deficit'&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy');
+export function validDevicePurpose(m,c){
+ return exactKeys(m,['schema','engineVersion','strategyVersion','rules','proof'])&&m.schema==='device-purpose-v1'&&
+ m.engineVersion===c.engineVersion&&m.strategyVersion===STRATEGIC_LEARNING_VERSION&&Array.isArray(m.rules)&&m.rules.length===1&&boundedRule(m.rules[0])&&
+ exactKeys(m.proof,['matches','decks','changed','fullGood','relativeGood'])&&Number.isInteger(m.proof.matches)&&m.proof.matches>=2&&
+ Number.isInteger(m.proof.decks)&&m.proof.decks>=2&&m.proof.matches>=m.proof.decks&&Number.isInteger(m.proof.changed)&&m.proof.changed>=m.proof.matches&&[m.proof.fullGood,m.proof.relativeGood].every(n=>Number.isInteger(n)&&n>=0)&&m.proof.fullGood+m.proof.relativeGood===m.proof.changed;
+}
+export function qualifyDevicePurpose(reports,c){
+ const groups=new Map();
+ for(const r of reports??[]){
+  if(r?.aiReviewVersion!==1||!r.complete||r.missing||r.engineVersion!==c.engineVersion||
+     r.strategyVersion!==STRATEGIC_LEARNING_VERSION||!validSha(r.deckKey)||!validSha(r.matchId))continue;
+  const t=r.purposeValidation;
+  if(!t||!boundedRule(t.rule)||!Array.isArray(t.trainingDecks)||!t.trainingDecks.length||t.trainingDecks.some(x=>!validSha(x))||
+     t.trainingDecks.includes(r.deckKey))continue;
+  const key=purposeRuleKey(t.rule),v=groups.get(key)??{rule:t.rule,matches:new Set(),decks:new Set(),changed:0,fullGood:0,relativeGood:0,unsafe:false,trainingDecks:new Set()};
+  groups.set(key,v);for(const d of t.trainingDecks)v.trainingDecks.add(d);
+  if(!t.complete||t.unmatched!==0||t.unknown!==0||t.regressed!==0||t.equal!==0||t.illegal!==0||![t.changed,t.fullGood,t.relativeGood,t.improved].every(n=>Number.isInteger(n)&&n>=0)||t.changed!==t.fullGood+t.relativeGood||t.changed!==t.improved){v.unsafe=true;continue;}
+  if(t.changed>0&&!v.matches.has(r.matchId)){v.matches.add(r.matchId);v.decks.add(r.deckKey);v.changed+=t.changed;v.fullGood+=t.fullGood;v.relativeGood+=t.relativeGood;}
+ }
+ // Do not count a deck used to build this rule as independent evidence.
+ const eligible=[...groups.values()].filter(v=>!v.unsafe&&v.matches.size>=2&&v.decks.size>=2&&[...v.decks].every(d=>!v.trainingDecks.has(d)));
+ eligible.sort((a,b)=>b.changed-a.changed||purposeRuleKey(a.rule).localeCompare(purposeRuleKey(b.rule)));
+ const v=eligible[0];if(!v)return null;
+ const model={schema:'device-purpose-v1',engineVersion:c.engineVersion,strategyVersion:STRATEGIC_LEARNING_VERSION,rules:[v.rule],proof:{matches:v.matches.size,decks:v.decks.size,changed:v.changed,fullGood:v.fullGood,relativeGood:v.relativeGood}};
+ return validDevicePurpose(model,c)?model:null;
 }
 export async function proCompatibility(engine,worker){
  if(!validSha(engine)||!validSha(worker))return null;
