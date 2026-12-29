@@ -17,7 +17,9 @@ if(!Array.isArray(received)||received.length>1000)throw Error('bounded sanitized
 const queue=priorities(received.map(r=>r.payload??r),{regulation,engineVersion,aiVersion});
 fs.mkdirSync(outDir,{recursive:true});
 const human=humanExperiencePriorities(received.map(r=>r.payload??r),{regulation,engineVersion,aiVersion});
-const supported=[...queue.queue.filter(r=>r.chosenType==='attach_energy'&&r.alternativeType==='attach_energy'),...human.queue.filter(r=>r.supportedForLearning).map(h=>({phase:null,reasonCode:'unknown',detail:null,human:h}))];
+// Human observations alone cannot reconstruct the recorded action-time state.
+// Review the device's exact local archive instead of matching unrelated games.
+const supported=queue.queue.filter(r=>r.chosenType==='attach_energy'&&r.alternativeType==='attach_energy');
 let rows=[],runs=[];
 if(supported.length){
  const script=fileURLToPath(new URL('collect-paired-replay.cjs',import.meta.url));

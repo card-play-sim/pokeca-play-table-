@@ -35,6 +35,8 @@ export function storage(query,compat,onlineKey){
   // kept rule's recorded variant games are re-judged here — the
   // store trusts no verdict it cannot recompute.
   const partial=report?.partial&&!report?.decision?.adopt?report.partial:null;
+  const qualityGate=report?.gate==='quick-v3-decision-quality'||report?.decision?.stage==='decision-quality';
+  if(qualityGate&&report.decision?.stage!=='decision-quality'||candidate?.schema===6&&!qualityGate)throw Error('benchmark rejected');
   if(partial){
    const orig=report.analysis?.candidate;
    const kept=partial.keptKeys,dropped=partial.dropped;
@@ -47,16 +49,19 @@ export function storage(query,compat,onlineKey){
      kept.some(k=>!origKeys.has(k)||droppedKeys.has(k)))throw Error('benchmark rejected');
    for(const key of kept){
     const games=partial.variants[key];
-    if(!games||!assessRule(games,report.trainingIds,report.bases??[report.start],key).adopt)
+    if(!games||!assessRule(games,report.trainingIds,report.bases??[report.start],key,qualityGate).adopt)
      throw Error('benchmark rejected');
    }
+   if(qualityGate&&(!partial.composedDecision?.adopt||
+    !Number.isSafeInteger(partial.composedStart)||partial.composedStart!==report.start+100000||
+    !assess(partial.composedGames,report.trainingIds,[partial.composedStart],'decision-quality').adopt))throw Error('benchmark rejected');
   }else{
    // Re-judge the evidence under the same gate that produced it: a
    // safety report (dual-delivery pro install: floors only, no
    // win/loss condition) is re-assessed as 'safety', a legacy quick
    // report (10 games, clean sweep) as 'quick', anything else under
    // the staged 'final' rules, as before.
-   const stage=report?.decision?.stage==='safety'?'safety':report?.decision?.stage==='quick'?'quick':'final';
+   const stage=qualityGate?'decision-quality':report?.decision?.stage==='safety'?'safety':report?.decision?.stage==='quick'?'quick':'final';
    if(!report||report.incumbent!==expected||!report.decision?.adopt||
      JSON.stringify(report.analysis?.candidate)!==JSON.stringify(candidate)||
      !assess(report.games,report.trainingIds,report.bases??[report.start],stage).adopt)throw Error('benchmark rejected');

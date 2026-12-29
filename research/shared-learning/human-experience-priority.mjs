@@ -1,6 +1,7 @@
 // Human observations are not labels. Compare coarse common public context
 // only, then generate independent same-state replay experiments.
 import {validate} from './validate-summary.mjs';
+import {schema2Human} from './human-public-analysis.mjs';
 const allowed=new Set(['attach_energy','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat','end_turn','attack_turn']);
 const actionType=t=>['attack','effect_attack'].includes(t)?'attack_turn':t;
 const context=(a,b)=>[a[0],b[0],a.length-2,b.length-2];
@@ -23,7 +24,14 @@ export function humanExperiencePriorities(payloads,{regulation,engineVersion,aiV
     const t=d.selection[1],position=type==='attach_energy'&&t?.[0]===seat?(t[1]===0?'active':'bench'):null;
     add(human,context(d.before[seat],d.before[1-seat]),type,position,p.matchId,p.winner===d.actor);
    }
-  }else if(p.engineVersion===engineVersion&&p.aiVersion===aiVersion&&['win','loss'].includes(p.ending)){
+  }else {
+   if(p.schema===2&&p.humanPublic&&['win','loss'].includes(p.ending)){
+    humanMatches++;
+    for(const {facts,context} of schema2Human(p)){
+     if(context&&allowed.has(facts.action))add(human,context,facts.action,facts.targetPosition,p.matchId,p.ending==='loss');
+    }
+   }
+   if(p.engineVersion!==engineVersion||p.aiVersion!==aiVersion||!['win','loss'].includes(p.ending))continue;
    aiMatches++;
    for(const d of p.decisions){
     if(!allowed.has(d.chosenType))continue;

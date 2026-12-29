@@ -38,7 +38,7 @@ for(let i=0;i<400&&game.status==='active';i++){
 }
 assert.equal(game.status,'finished');idle=true;await client.finish(session,game,()=>port.getResearchLog());assert.equal(posts,0);
 assert.equal(rows.size,1,JSON.stringify(await client.stats()));const row=[...rows.values()][0],packed=JSON.parse(gunzipSync(Buffer.from(await row.blob.arrayBuffer())));
-assert(packed.steps.length>0);assert.equal(row.payload.schema,2);assert(row.payload.decisions.every(d=>typeof d.reasonCode==='string'));
+assert(packed.steps.length>0);assert(packed.header.humanResearch?.steps.length>0);assert(!Object.hasOwn(row.payload,'humanResearch'));assert.equal(row.payload.schema,2);assert(row.payload.decisions.every(d=>typeof d.reasonCode==='string'));
 assert(!JSON.stringify(row.payload).includes('strategyDeckProfile')&&!JSON.stringify(row.payload).includes('referenceRngState')&&!JSON.stringify(row.payload).includes('cardId'));
 const human=row.payload.humanPublic,all=extractHumanPublic(port.getResearchLog());
 assert(human.actions.length>0&&human.totalActions===all.totalActions);

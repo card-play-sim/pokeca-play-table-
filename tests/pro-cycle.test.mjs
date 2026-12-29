@@ -5,7 +5,10 @@ import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {storage} from '../research/shared-learning/pro-store.mjs';
-import {proposal} from '../research/shared-learning/pro-cycle.mjs';
+import {proposal,runQualityGames} from '../research/shared-learning/pro-cycle.mjs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {gunzipSync} from 'node:zlib';
 import {assess} from '../research/shared-learning/pro-evidence.mjs';
 import {assessRule} from '../research/shared-learning/pro-evidence.mjs';
 import {ruleKey} from '../research/shared-learning/learning-rules.mjs';
@@ -14,7 +17,7 @@ import {standardStorage,standardCompat} from '../research/shared-learning/standa
 import {assessStandardCheck} from '../research/shared-learning/standard-evidence.mjs';
 import {analyze} from '../research/shared-learning/pro-analysis.mjs';
 import {compat,hash,onlineKey} from '../research/shared-learning/pro-match.mjs';
-import {createApprovedRuntime,approvedProfileLoader,proCompatibility,verifyApprovedProfile} from '../ui/learning-policy-runtime.mjs';
+import {createApprovedRuntime,approvedProfileLoader,proCompatibility,verifyApprovedProfile,experiencePair,validProModel} from '../ui/learning-policy-runtime.mjs';
 import {createLearningClient} from '../ui/learning-client.mjs';
 const db=new DatabaseSync(':memory:');
 db.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
@@ -206,7 +209,10 @@ malformed.decisions.find(d=>d.comparison?.profiles).comparison.profiles[0][0]='p
 assert.equal((await upload(malformed)).status,400);
 for(const row of records)assert.equal((await upload(row)).status,201);
 db.prepare('DELETE FROM approved_learning_policy').run();
-assert.deepEqual((await proposal(adapter)).analysis.candidate,profile);
+assert.deepEqual(analyze(records,compat,compat.basePolicy).candidate,profile);
+const purposeProposal=(await proposal(adapter)).analysis;
+assert(purposeProposal.audit.operationHypotheses.length>0);
+assert(purposeProposal.candidate.rules.some(r=>r.axis===0),'actual logged operation contrasts must reach the shared candidate');
 const v5=await adapter.install(profile,compat.basePolicy,evidence(profile));
 assert.equal((await adapter.current()).version,v5);
 assert.equal((await loadManifest(teacher)).status,200);
@@ -243,6 +249,86 @@ assert.equal(await adapter3.install(model,compat.basePolicy,safetyEvidence(model
 const illegalPro=structuredClone(quickGames);illegalPro[0].illegal=1;
 await assert.rejects(()=>adapter3.install(model,compat.basePolicy,safetyEvidence(model,illegalPro)),/benchmark rejected/);
 console.log('PASS dual-delivery pro safety install (no win/loss gate, floors intact)');
+
+// The new quick runner must not equate a changed decision with a better
+// decision. These synthetic counts exercise only the contract, not AI quality.
+const qualityGames=nineOnePro.map(g=>({...g,quality:{version:1,deck:g.decks[g.seat==='you'?(g.seed>>1)&1:1-((g.seed>>1)&1)],improved:1,regressed:0,equal:0,unknown:0,trials:[{turn:1,from:'play_item',to:'bench_basic',status:'improved',outcomes:[{direction:1,reasons:['test']},{direction:1,reasons:['test']}]}]}}));
+const qualityCheck=rows=>assess(rows,[hash('d'),hash('e')],0,'decision-quality');
+assert(qualityCheck(qualityGames).adopt);
+assert(qualityCheck(qualityGames.map(g=>({...g,result:'L'}))).adopt,'game outcome cannot invert move quality');
+assert(!qualityCheck(quickGames).adopt);
+for(const bad of [{improved:0,regressed:1},{improved:0,unknown:1},{improved:0,equal:1,deck:hash('not-the-actor-deck')},{improved:2}]){
+ const copy=structuredClone(qualityGames);Object.assign(copy[0].quality,bad);assert(!qualityCheck(copy).adopt);
+}
+assert(!qualityCheck(qualityGames.map(g=>({...g,quality:{...g.quality,improved:Number(g.quality.deck===hash('a')),equal:Number(g.quality.deck!==hash('a')),trials:g.quality.deck===hash('a')?g.quality.trials:[{turn:1,from:'play_item',to:'bench_basic',status:'equal',outcomes:[{direction:0,reasons:['test']},{direction:0,reasons:['test']}]}]}}))).adopt);
+const qualityDb=new DatabaseSync(':memory:');qualityDb.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const qualityAdapter=storage(async(sql,params)=>qualityDb.prepare(sql).all(...params),compat,onlineKey);
+const qualityReport={...safetyEvidence(model,qualityGames),gate:'quick-v3-decision-quality',decision:{adopt:true,stage:'decision-quality'}};
+await assert.rejects(()=>qualityAdapter.install(model,compat.basePolicy,{...qualityReport,games:quickGames}),/benchmark rejected/);
+await assert.rejects(()=>qualityAdapter.install(model,compat.basePolicy,{...qualityReport,decision:{adopt:true,stage:'safety'}}),/benchmark rejected/);
+assert.equal(await qualityAdapter.install(model,compat.basePolicy,qualityReport),hash(JSON.stringify(model)));
+
+// Controlled in-memory D1 through the real password-gated policy endpoint
+// and the same runtime used by mobile. The quality decision takes effect
+// only at the next match; no actual D1 access or real AI strength claim.
+const qualityEnv={...env,LEARNING_DB:{prepare(s){const q=qualityDb.prepare(s);return {bind:(...p)=>({first:async()=>q.get(...p),run:async()=>({meta:q.run(...p)})})};}}};
+const qualityFetch=(u,o)=>gate.fetch(new Request(u,{...o,headers:{...o.headers,Cookie:cookie,Origin:origin}}),qualityEnv);
+const qr=createApprovedRuntime({compatibility:teacher,loadManifest:approvedProfileLoader({origin},qualityFetch),idle:()=>idle});
+qr.begin('already-started');assert.equal(qr.choose('already-started',input,base,{}),base);
+assert.equal((await qr.refresh()).status,'approved');assert.equal(qr.choose('already-started',input,base,{}),base);
+qr.finish('already-started');qr.begin('next');assert.equal(qr.choose('next',input,base,{}),alt);
+
+console.log('PASS shared decision-quality proof, per-deck evidence, reject forged or missing counts, no victory gate');
+
+// A refined purpose policy is a new data-only model shape in the EXISTING
+// tables, not a new record schema. Exercise both server and browser
+// validators with the same input, and the real next-match runtime.
+const pf6=JSON.parse(gunzipSync(fs.readFileSync('tests/fixtures/shared-purpose-operation-positive.json.gz')));
+const e6=Function('window',fs.readFileSync('ui/engine.bundle.js','utf8')+';return window.Pokeca;')({});
+const rules6=pf6.rows.map(r=>{const q=e6.getAIPolicyOptions(r.root,r.actor);return experiencePair(q.observation,r.before,r.after,e6);});
+const model6={schema:6,...compat,approved:false,rules:rules6};assert(validProModel(model6,compat));
+const db6=new DatabaseSync(':memory:');db6.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const store6=storage(async(sql,params)=>db6.prepare(sql).all(...params),compat,onlineKey);
+const report6={...qualityReport,analysis:{candidate:model6}};
+await assert.rejects(()=>store6.install(model6,compat.basePolicy,{...report6,gate:'quick-v2',decision:{adopt:true,stage:'safety'}}),/benchmark rejected/);
+const version6=await store6.install(model6,compat.basePolicy,report6);
+const env6={...env,LEARNING_DB:{prepare(s){const q=db6.prepare(s);return {bind:(...p)=>({first:async()=>q.get(...p),run:async()=>({meta:q.run(...p)})})};}}};
+const fetch6=(u,o)=>gate.fetch(new Request(u,{...o,headers:{...o.headers,Cookie:cookie,Origin:origin}}),env6);
+const loader6=approvedProfileLoader({origin},fetch6),res6=await loader6(teacher);assert.equal(res6.status,200);
+const manifest6=await res6.json();assert.equal(manifest6.policyVersion,version6);assert(await verifyApprovedProfile(manifest6,teacher));assert.equal(await verifyApprovedProfile(manifest6,{...teacher,teacher:false}),null);
+for(const bad of [{...rules6[0],cardId:'private'},{...rules6[0],from:['play_item','PRIVATE',0,'none','more','none']}]){
+ assert(!validProModel({...model6,rules:[bad]},compat));
+ const json=JSON.stringify({...model6,rules:[bad]}),badVersion=hash(json);
+ db6.prepare('INSERT INTO learning_policy_profiles(policy_version,regulation,engine_version,base_policy,model_json) VALUES(?,?,?,?,?)').run(badVersion,compat.regulation,compat.engineVersion,compat.basePolicy,json);
+ db6.prepare('UPDATE approved_learning_policy SET policy_version=?').run(badVersion);
+ assert.equal((await loader6(teacher)).status,204);
+}
+db6.prepare('UPDATE approved_learning_policy SET policy_version=?').run(version6);
+globalThis.Pokeca=e6;
+try{
+ const rt6=createApprovedRuntime({compatibility:teacher,loadManifest:loader6,idle:()=>true,gate:()=>null});
+ rt6.begin('old');assert.equal((await rt6.refresh()).status,'approved');
+ const r=pf6.rows[0],q=e6.getAIPolicyOptions(r.root,r.actor),b=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(r.before)),a=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(r.after));
+ assert(b&&a);assert.equal(rt6.choose('old',q,b,r.receipt),b);rt6.finish('old');rt6.begin('new');
+ assert.equal(rt6.choose('new',q,b,r.receipt),a);
+}finally{delete globalThis.Pokeca;}
+console.log('PASS shared purpose schema-6 in existing D1 tables and next-match runtime, hidden-field rejection');
+
+
+const checkpointDir=fs.mkdtempSync(join(tmpdir(),'pokeca-quality-'));
+try{
+ const file=join(checkpointDir,'checkpoint.json');let calls=0,stop=false;
+ const run=async(seed,seat)=>{calls++;if(calls===3)stop=true;return qualityGames.find(g=>g.seed===seed&&g.seat===seat);};
+ const opts={base:0,expected:10,identity:'test-quality-identity',file,paused:()=>stop,run};
+ assert.equal(await runQualityGames(opts),null);assert.equal(calls,3);
+ assert.equal(JSON.parse(fs.readFileSync(file,'utf8')).games.length,3);
+ stop=false;const resumed=await runQualityGames(opts);assert.equal(calls,10);assert.deepEqual(resumed,qualityGames);
+ assert(qualityCheck(resumed).adopt);
+ await assert.rejects(()=>runQualityGames({...opts,identity:'changed-candidate'}),/incompatible quality checkpoint/);
+}finally{fs.rmSync(checkpointDir,{recursive:true,force:true});}
+console.log('PASS shared quality cycle resumes at next completed game without duplicated work');
+
+
 
 // Standard side: its own compat (bundle-hash engine version, tactical
 // base policy), its own store, and the anchor gate — install only on
@@ -338,6 +424,20 @@ const missingReport=structuredClone(partialReport);
 delete missingReport.partial.variants[keyA];
 await assert.rejects(()=>adapter4.install(composedModel,compat.basePolicy,missingReport),/benchmark rejected/);
 console.log('PASS partial adoption (attribution, per-rule safety, partial install)');
+
+const qPartialDb=new DatabaseSync(':memory:');qPartialDb.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const qPartialStore=storage(async(sql,params)=>qPartialDb.prepare(sql).all(...params),compat,onlineKey);
+const qVariant=qualityGames.map(g=>({...g,ruleStats:{[keyA]:{fired:1,changed:1,firedTimeouts:0}}}));
+const qComposed=qualityGames.map(g=>({...g,seed:g.seed+100000}));
+const qPartial={...partialReport,gate:'quick-v3-decision-quality',decision:{adopt:false,stage:'decision-quality'},
+ partial:{...partialReport.partial,variants:{[keyA]:qVariant},composedStart:100000,composedGames:qComposed,
+ composedDecision:{adopt:true,stage:'decision-quality'}}};
+await assert.rejects(()=>qPartialStore.install(composedModel,compat.basePolicy,{...qPartial,partial:{...qPartial.partial,composedGames:[]}}),/benchmark rejected/);
+const unsafeComposition=structuredClone(qPartial);unsafeComposition.partial.composedGames[0].quality.regressed=1;
+await assert.rejects(()=>qPartialStore.install(composedModel,compat.basePolicy,unsafeComposition),/benchmark rejected/);
+assert.equal(await qPartialStore.install(composedModel,compat.basePolicy,qPartial),hash(JSON.stringify(composedModel)));
+console.log('PASS new quality gate does not approve an untested combination of individually verified rules');
+
 
 // AI good-play votes (2026-12-29): the per-match reader's verified
 // good plays enter the support map as half-weight, capped,

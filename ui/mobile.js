@@ -53,7 +53,7 @@ window.PokecaMobileBuild='267';
         if(!learningIdle())return;
         if(teacher?.engineVersion!==teacherKey?.engineVersion){
           teacherKey=teacher;
-          teacherRuntime=teacher?learningModule.createApprovedRuntime({compatibility:teacher,idle:learningIdle,
+          teacherRuntime=teacher?learningModule.createApprovedRuntime({compatibility:teacher,idle:learningIdle,loadLocalReviews:version=>learningClient.completedPurposeReviews(version),
             loadManifest:learningModule.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)}))}):null;
         }
         // Only the authenticated same-origin status response enables shared
@@ -162,12 +162,16 @@ window.PokecaMobileBuild='267';
     const runWorker=async(budgetMs,withCompare)=>{
       const stageDeadline=performance.now()+budgetMs;
       deadline=stageDeadline;
-      if(performance.now()>=stageDeadline||candidates.length<=1)return;
+      // Reserve the bounded learned-choice screen inside the existing action
+      // budget instead of spending the entire window in the Pro worker.
+      const reserve=teacherRuntime?.hasDevicePolicy(session)?Math.min(70,budgetMs*.12):0;
+      const workerDeadline=stageDeadline-reserve;
+      if(performance.now()>=workerDeadline||candidates.length<=1)return;
       cause='worker_start';
       try{
         proWorker??=new Worker('ui/teacher-pro-worker.js?build='+window.PokecaMobileBuild);
         const worker=proWorker,requestId=++proRequestId;
-        if(performance.now()>=stageDeadline){cause='startup_timeout';stopProWorker();}
+        if(performance.now()>=workerDeadline){cause='startup_timeout';stopProWorker();}
         else await new Promise(resolve=>{
           let settled=false,timer;
           const finish=(failure=null)=>{
@@ -199,10 +203,10 @@ window.PokecaMobileBuild='267';
             if(data.done)finish(candidate?null:'invalid_worker_choice');
           };
           worker.onerror=()=>finish('worker_error');
-          const remaining=stageDeadline-performance.now();
+          const remaining=workerDeadline-performance.now();
           if(remaining<=0){finish('startup_timeout');return;}
           timer=setTimeout(()=>finish('worker_timeout'),remaining);
-          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(prior?{priorStrategy:prior}:{}),...(withCompare?{compare:true}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,stageDeadline-performance.now())});}
+          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(prior?{priorStrategy:prior}:{}),...(withCompare?{compare:true}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,workerDeadline-performance.now())});}
           catch{finish('post_message_failed');}
         });
       }catch{cause='worker_start';stopProWorker();}
@@ -245,7 +249,7 @@ window.PokecaMobileBuild='267';
         if(!cause&&performance.now()<deadline&&picked!==action&&candidates.includes(picked)){
           receipt={reason:'validated_experience',displaced:action.type,learningPolicy:teacherRuntime.version(session)};action=picked;
         }
-        learningClient?.capture(session,input,action,learningModule.proLearningReason(input,action,receipt));
+        learningClient?.capture(session,input,action,learningModule.proLearningReason(input,action,receipt),undefined,receipt);
       }catch(_){/* Observability and profile availability cannot stop a legal move. */}
     }
     const thinkMs=menuMs+performance.now()-started;
@@ -1234,6 +1238,7 @@ window.PokecaMobileBuild='267';
     try{lastFinishedLog=matchLogFile();}catch(error){toast('ログを保持できません：'+error.message);}
   }
   async function clearFinishedBattleData(){
+    if(!onlineSession&&learningClient)await learningClient.finish(port.getSessionId(),view(),()=>port.getResearchLog());
     if(onlineSession?.pkg?.stage==='finished'&&learningClient){await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);}
     if(rtc?.channel)try{rtc.channel.close();}catch{}
     if(rtc?.pc)try{rtc.pc.close();}catch{}
@@ -3379,6 +3384,7 @@ window.PokecaMobileBuild='267';
         openSheet('AI学習記録','<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p><p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
         const menu=$('shared-learning-menu');
         if(stats.unsaved)menu.append(button('未保存記録を書き出す',()=>{const blob=learningClient.exportUnsaved();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-learning-unsaved.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}));
+        menu.append(button('端末内の学習検証結果（JSON）',async()=>downloadJSON(await learningClient.reviewSummaries(),'pokeca-local-learning-review.json')));
         const paused=localStorage.getItem('pokeca-learning-paused')==='yes';
         menu.append(button(paused?'学習記録を再開':'学習記録を停止',()=>{learningClient.pause(!paused);closeSheet();toast(paused?'次の対戦から学習記録を再開します':'学習記録を停止しました');}));
       }catch(e){toast('学習記録を確認できません：'+e.message);}
@@ -4730,7 +4736,7 @@ window.PokecaMobileBuild='267';
       const baseText=pro?'pro:'+pin.engineVersion:JSON.stringify({engineVersion:pin.engineVersion,policy:'chooseTacticalCandidate'});
       const key={...(pro?{teacher:true}:{}),regulation:'H/I/J',engineVersion:pin.engineVersion,
         basePolicy:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(baseText))),x=>x.toString(16).padStart(2,'0')).join('')};
-      const runtime=module.createApprovedRuntime({compatibility:key,idle:learningIdle,
+      const runtime=module.createApprovedRuntime({compatibility:key,idle:learningIdle,loadLocalReviews:version=>learningClient?.completedPurposeReviews(version)??[],
         loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
         gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
       if(!await runtime.restore(session,pin))throw Error('invalid policy');

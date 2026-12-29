@@ -1,11 +1,12 @@
 import {createHash} from 'node:crypto';
 import {readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {schema2Human} from './human-public-analysis.mjs';
 import {validate} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
-import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
+import {proBoard,validProModel,validMoveProfile,validPurposePair,purposeRuleKey,contrastFeatureVotes as contrast,featurePreferences as preferences} from '../../ui/learning-policy-runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // Human highlight material: human-highlights-*.json files kept next to
@@ -87,31 +88,7 @@ export function verdict(chosen,other){
    (v[5]===1||v[5]!==-1&&v[1]>=y[i][1]&&v[2]<=y[i][2]));
  return better(chosen,other)?1:better(other,chosen)?-1:0;
 }
-// Contrast preferred and rejected features in the same public context.
-// Count each match once per contrast; an inverse observation vetoes it.
-function contrast(votes,source,target,id){
- if(!source[0]||!target[0]||source[0]===4||target[0]===10||
-    source[0]===9&&source[3]||target[0]===9&&target[3])return;
- for(let axis=0;axis<8;axis++){
-  const from=source[axis],to=target[axis];
-  if(from===to||([0,2].includes(axis)&&[from,to].some(v=>v===9||v===10)))continue;
-  for(let context=8;context<=11;context++){
-   const rule={axis,from,to,context,when:source[context]};
-   const key=JSON.stringify(rule);
-   if(!votes.has(key))votes.set(key,{rule,matches:new Set()});
-   votes.get(key).matches.add(id);
-  }
- }
-}
-function preferences(votes){
- const result=[];
- for(const {rule,matches} of votes.values()){
-  if(matches.size<2||votes.has(JSON.stringify({...rule,from:rule.to,to:rule.from})))continue;
-  result.push({...rule,weight:Math.min(48,matches.size)});
- }
- return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
-}
-export function analyze(rows,compat,activeVersion,previous=null){
+export function analyze(rows,compat,activeVersion,previous=null,{purposeBound=false}={}){
  const votesByFeature=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map(),cooccur=new Map();
  const breakdown=new Map();
@@ -123,7 +100,8 @@ export function analyze(rows,compat,activeVersion,previous=null){
   x.outcomes.set(id,x.outcomes.has(id)&&x.outcomes.get(id)!==won?null:won);
   breakdown.set(key,x);
  }
- const audit={judgments:{win:{good:0,bad:0,unclear:0},loss:{good:0,bad:0,unclear:0}},compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,excluded:{},generations:{},humanPublic:{matches:0,wonMatches:0,actions:0,actionsInWonMatches:0,knockoutActionsInWonMatches:0,supportEntries:0,contextSource:{trace:0,approx:0,none:0}},highlights:{files:0,loadNotes:[],matchedMatches:0,weightedActions:0,extraVotes:0,applied:[],unmatched:[]},reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved',detector:null};
+ const diagnosed=new Set();
+ const audit={judgments:{win:{good:0,bad:0,unclear:0},loss:{good:0,bad:0,unclear:0}},compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,excluded:{},generations:{},historical:0,humanPublic:{observations:[],missing:{},held:0,byAction:{},matches:0,wonMatches:0,actions:0,actionsInWonMatches:0,knockoutActionsInWonMatches:0,supportEntries:0,contextSource:{trace:0,approx:0,none:0}},highlights:{files:0,loadNotes:[],matchedMatches:0,weightedActions:0,extraVotes:0,applied:[],unmatched:[]},reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved',detector:null};
  const excluded=reason=>{audit.ignored++;bump(audit.excluded,reason);};
  // Misplay detector (design-log-driven-learning-20261228.md §5):
  // runs over every accepted pro record carrying the PR #547
@@ -235,6 +213,14 @@ export function analyze(rows,compat,activeVersion,previous=null){
     human.set(k,stat);
    }
    continue;
+  }
+  if(p.schema===2&&p.humanPublic&&!diagnosed.has(p.matchId)){
+   diagnosed.add(p.matchId);audit.humanPublic.matches++;audit.humanPublic.actions+=p.humanPublic.actions.length;if(p.engineVersion!==compat.engineVersion||p.aiVersion!==activeVersion)audit.historical++;
+   for(const item of schema2Human(p)){
+    audit.humanPublic.held++;bump(audit.humanPublic.byAction,item.facts.action);
+    for(const reason of item.missing)bump(audit.humanPublic.missing,reason);
+    if(audit.humanPublic.observations.length<300)audit.humanPublic.observations.push(item);
+   }
   }
   if(p.schema!==2){excluded('schema');continue;}
   // Accept pro records from any engine generation, not only the runner's
@@ -427,7 +413,6 @@ export function analyze(rows,compat,activeVersion,previous=null){
   // audit.humanPublic.contextSource, never hidden.
   if(p.humanPublic?.actions?.length){
    const humanWon=p.ending==='loss'; // schema 2 endings are AI-perspective
-   audit.humanPublic.matches++;
    if(humanWon)audit.humanPublic.wonMatches++;
    const hlEntry=loadHighlights().byMatch.get(p.matchId)||null;
    const hlSeen=new Set();
@@ -443,7 +428,6 @@ export function analyze(rows,compat,activeVersion,previous=null){
    }
    const supportTypes=new Set(['attach_energy','attach_tool','attack_turn','bench_basic','evolve','play_item','play_supporter','play_stadium','use_ability','retreat']);
    for(const a of p.humanPublic.actions){
-    audit.humanPublic.actions++;
     if(humanWon)audit.humanPublic.actionsInWonMatches++;
     const t=['attack','effect_attack'].includes(a.type)?'attack_turn':a.type;
     const knockouts=(a.effects||[]).filter(e=>e[0]==='knockout').length;
@@ -669,7 +653,18 @@ export function analyze(rows,compat,activeVersion,previous=null){
  const learned=preferences(votesByFeature);
  audit.contrasts=votesByFeature.size;
  audit.repeated=learned.length;
- const featureRules=learned.slice(0,16);
+ // A different operation needs its own evidence, not just a role or
+ // Energy-cost vote. Keep one-match contrasts only as hypotheses for the
+ // new exact runner. Weight 2 is the minimum model rank, NOT a claim of
+ // two supporting matches. Actual support stays explicit in the audit.
+ const operationHypotheses=[...votesByFeature.values()].filter(({rule,matches})=>
+  rule.axis===0&&rule.context===10&&rule.from!==4&&rule.from>=1&&rule.from<=8&&rule.to>=1&&rule.to<=8&&matches.size>=1&&
+  !votesByFeature.has(JSON.stringify({...rule,from:rule.to,to:rule.from})))
+  .map(({rule,matches})=>({rule:{...rule,weight:Math.max(2,Math.min(48,matches.size))},matches:matches.size}))
+  .sort((a,b)=>b.matches-a.matches||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule))).slice(0,8);
+ audit.operationHypotheses=operationHypotheses;
+ const explicit=purposeBound?operationHypotheses.map(x=>x.rule):[];
+ const featureRules=[...explicit,...learned.filter(r=>!explicit.some(x=>x.axis===r.axis&&x.from===r.from&&x.to===r.to&&x.context===r.context&&x.when===r.when))].slice(0,16);
  let candidate=null;
  // A support-backed board rule is the one place human evidence —
  // including the user-approved highlight weights — is meant to steer
@@ -684,7 +679,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
  }else if(audit.pro>=3&&featureRules.length){
   if(previous?.schema!==5||JSON.stringify(previous.rules)!==JSON.stringify(featureRules))
    candidate={...model,schema:5,rules:featureRules};
- }else if(audit.pro>=3&&previous?.schema!==5&&model.rules.length){
+ }else if(audit.pro>=3&&previous?.schema!==5&&previous?.schema!==6&&model.rules.length){
   candidate={...model,rules:[...model.rules,...old.filter(r=>!model.rules.some(x=>key(x)===key(r)))].slice(0,16)};
  }
  audit.byPurpose=[...breakdown.values()].map(({outcomes,...entry})=>{
@@ -693,4 +688,40 @@ export function analyze(rows,compat,activeVersion,previous=null){
    bothSeats:votes.filter(x=>x===null).length};
  });
  return {audit,ranked:merged.slice(0,16),candidate};
+}
+
+
+// Learn a new purpose hypothesis from independently replayed actual
+// changes, not from the winner or from whichever feature happened to fire.
+// Store only bounded public action/effect/role/context descriptions. The resulting model
+// has NOT passed its independent tests; the cycle must verify it separately.
+export function refineOperations(games,compat,previous=null){
+ const positive=new Map(),veto=new Set();
+ for(const g of games??[])for(const t of [...(g.quality?.trials??[]),...(g.discoveries??[])]){
+  const observed=t.purposePair;
+  if(!validPurposePair(observed))continue;
+  const k=purposeRuleKey(observed);
+  if(t.status==='unknown'){veto.add(k);continue;}
+  // A challenger losing to the actual incumbent also teaches something:
+  // preserve the incumbent's good purpose in a future analogous position,
+  // even when the match itself was lost. Reverse only a concrete contrast,
+  // never a one-direction typed-route generalization.
+  let r=observed;
+  if(t.status==='regressed'){
+   veto.add(k);
+   r={from:observed.to,to:observed.from,context:observed.context};
+   if(JSON.stringify(r.from)===JSON.stringify(r.to))continue;
+  }else if(t.status!=='improved')continue;
+  const key=purposeRuleKey(r),rec=positive.get(key)??{rule:r,matches:new Set()};
+  rec.matches.add(g.seed+':'+g.seat);positive.set(key,rec);
+ }
+ const rows=[...positive.values()].filter(x=>!veto.has(purposeRuleKey(x.rule))&&
+  !positive.has(purposeRuleKey({...x.rule,from:x.rule.to,to:x.rule.from})))
+  .sort((a,b)=>b.matches.size-a.matches.size||purposeRuleKey(a.rule).localeCompare(purposeRuleKey(b.rule))).slice(0,8);
+ if(!rows.length)return null;
+ const old=previous?.schema===6?previous.rules:[];
+ const rules=rows.map(({rule:r})=>({from:r.from,to:r.to,context:r.context,...(r.generalize?{generalize:r.generalize}:{})}));
+ const all=[...rules,...old.filter(r=>!rules.some(x=>purposeRuleKey(x)===purposeRuleKey(r)))].slice(0,16);
+ const model={schema:6,...compat,approved:false,rules:all};
+ return validProModel(model,compat)?{model,support:rows.map(x=>({rule:x.rule,verifiedMatches:x.matches.size}))}:null;
 }

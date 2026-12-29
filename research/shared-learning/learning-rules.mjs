@@ -18,8 +18,8 @@
 //     since ホタさん's dual-delivery decision (2026-12-28 13:03 JST,
 //     "候補はプロへ門なし・標準へは10戦全勝で反映") — a pro learning
 //     candidate is installed as soon as it is schema-valid and passes
-//     the structural safety floors (zero illegal actions, no latency
-//     degradation, actually changes a decision). No win/loss
+//     the structural safety floors and verified same-board decision
+//     improvement. No win/loss
 //     condition is applied to the pro side.
 //     Partial adoption (ホタさん, decided 2026-12-24 and re-stated
 //     through 2026-12-28: "全体が落ちても良い部分は捨てない") is part
@@ -65,7 +65,7 @@
 // only; the standard side's anchor gate has no staged variant. Any
 // other value, including unset, follows the rules below.
 export const LEARNING_RULES = Object.freeze({
-  version: '2026-12-28',
+  version: '2026-12-30',
   pro: Object.freeze({
     improvements: 'always-reflect',
     candidateGateApplies: false,
@@ -77,7 +77,7 @@ export const LEARNING_RULES = Object.freeze({
     // record is not judged.
     candidateInstall: Object.freeze({
       winLossGate: false,
-      requires: Object.freeze(['schema-valid', 'safety-floors']),
+      requires: Object.freeze(['schema-valid', 'safety-floors', 'same-board-decision-improvement']),
       safetyCheck: Object.freeze({
         games: 10,
         hardFloors: Object.freeze({
@@ -202,6 +202,8 @@ export function gateMode(env = process.env) {
 // These labels are stable: do not rename them without accepting that
 // every live candidate will be re-verified under the new id.
 //
+// 'quick-v3-decision-quality' (2026-12-30): exact changed-move proof
+// and independent-deck coverage, no victory gate.
 // 'quick-v2' (2026-12-28, dual-delivery decision): the quick label's
 // meaning changed — under v1 the pro candidate itself had to sweep
 // 10-0; under v2 the pro side is judged on safety floors only and
@@ -209,7 +211,7 @@ export function gateMode(env = process.env) {
 // deliberate: candidates short-circuited as 'already-checked' under
 // v1 must be reconsidered under the rules ホタさん actually set.
 export function gateVersion(mode) {
-  return mode === 'staged' ? 'staged-v2' : 'quick-v2';
+  return mode === 'staged' ? 'staged-v2' : 'quick-v3-decision-quality';
 }
 
 // The standard side's candidate ids fingerprint their own gate label
