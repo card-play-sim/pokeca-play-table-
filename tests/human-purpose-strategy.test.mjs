@@ -9,7 +9,11 @@ const E=Function('window',fs.readFileSync('ui/engine.bundle.js','utf8')+';return
 // Captured from real Pro decisions in *synthetic* tournament games, not from
 // a user's private record. Exact roots prevent time-budget replay drift.
 const f=JSON.parse(gunzipSync(fs.readFileSync('tests/fixtures/human-purpose-strategic-regression.json.gz')));
-assert.equal(f.source,'synthetic_tournament_replay');assert.equal(f.engineVersion,compat.engineVersion);
+assert.equal(f.source,'synthetic_tournament_replay');assert(/^[a-f0-9]{64}$/.test(f.engineVersion));
+// Preserve the original source engine identity. Every root below is
+// re-dispatched and re-compared on the CURRENT engine; do not relabel
+// archived evidence when main changes.
+console.log(JSON.stringify({sourceEngine:f.engineVersion,verificationEngine:compat.engineVersion}));
 assert.deepEqual(f.rows.map(r=>[r.seed,r.root.turnNumber]),[[20151,18],[55721,8],[55721,10]]);
 const model={schema:'local-purpose-v1',rules:[{from:['attach_energy','energy',3,'bench','more','none'],to:['attach_energy','energy',3,'bench','one','none'],context:['even',0,0],support:1,generalize:'energy_deficit'}]};
 assert(!validProModel(model,{}));

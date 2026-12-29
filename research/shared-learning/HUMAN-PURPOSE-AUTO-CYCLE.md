@@ -187,3 +187,14 @@ Actual D1 credentials are not available to Dot; the existing signed-in
 Cloudflare management runner must receive the verified code before a real
 database trial. No new database, credentials, API charges, production
 settings, merge, or live approval were made.
+
+A fresh paired check of the new reversed good-incumbent hypothesis
+(seed 98330, other genuine pair) completed 116 legal actions, no changed
+decisions, no illegal actions/timeouts. Two further alternative comparisons
+were equal. This rule remains a hypothesis rather than an approved profile.
+
+Synced the research branch with main #572/#573 (508d0a4). Historical
+synthetic roots keep their original engine identity: the current engine
+re-runs each exact legal comparison rather than rewriting the archived
+engine label. The new main's attach/release, gust-fetch and search-value
+regressions plus the shared approval/profile tests passed locally.
