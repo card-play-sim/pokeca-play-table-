@@ -187,14 +187,22 @@ const pick = (pool, field, held, foes, prof = profile, turn = 5) =>
   console.log('PASS F remaining-deck check');
 }
 
-// G (integration, real cards): the audit's example scene. The
-// entry search of Meowth ex can fetch any Supporter. The opponent's
-// Bench holds a Meowth ex — two Prizes, 170 HP — that our developing
-// Dragapult ex route (200 damage) can knock out once ready, so the
-// gust Supporter is the finisher to secure now. The assertion reads
-// the search selection itself, before anything is played: before
-// the fix the flat Trainer value fetched the draw Supporter
-// (60 points) over the gust card (20 points). The own Active carries
+// G (integration, real cards): the audit's example scene, with its
+// expectation revised by the 2026-12-29 readiness fix. The entry
+// search of Meowth ex can fetch any Supporter. The opponent's Bench
+// holds a Meowth ex — two Prizes, 170 HP — that our Dragapult ex
+// route (200 damage) can knock out ON PAPER, but the route is two
+// evolution steps away with neither evolution card in hand and the
+// Psychic Energy missing: no attacker of the line can attack by
+// the turn a fetched gust Supporter could first be played. The
+// original #555 expectation (secure the finisher now) rested on
+// exactly that paper-damage premise, which the playtest diagnosis
+// of 2026-12-29 identified as the defect behind the finisher being
+// fetched in almost every search and then going unplayed. The
+// search now develops the hand instead: the draw Supporter is
+// fetched. (Unit-level scenes for the readiness rule, including
+// the completed-attacker preservation case, live in
+// tests/ai-lambda-boss-fetch.test.cjs.) The own Active carries
 // an Energy so it is not stranded — otherwise the stranded-switch
 // bonus would incidentally reward the gust card through its
 // FORCE_SWITCH command substring and mask the flat value.
@@ -279,9 +287,9 @@ const pick = (pool, field, held, foes, prof = profile, turn = 5) =>
     }
     assert(fetched, 'G: entry search became available');
     assert.equal(fetched.length, 1, 'G: exactly one card fetched');
-    assert.equal(fetched[0], 'ボスの指令',
-      'G: entry search secures the finisher for the waiting target');
-    console.log('PASS G entry search secures the finisher');
+    assert.equal(fetched[0], 'リーリエの決心',
+      'G: entry search develops the unprepared line instead of fetching the finisher on paper damage');
+    console.log('PASS G entry search develops the unprepared line');
     console.log('PASS ai-search-value');
   })().catch(error => { console.error(error); process.exit(1); });
 }

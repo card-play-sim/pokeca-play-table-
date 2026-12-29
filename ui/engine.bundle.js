@@ -16758,12 +16758,62 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  const holdsGust=held.some(c=>(record(c)?.mainPlan?.commands||[]).includes('FORCE_SWITCH'));
  let gustFetch=0;
  if(foeBench.length&&!holdsGust){
-  const routeDamage=Math.max(0,...routes.filter(line=>field.some(mon=>follows(line,name(mon))))
-   .flatMap(line=>line.attacks||[]).map(a=>a.damage||0));
+  // The damage a pre-fetched gust can convert is not the line's
+  // top print. It is the damage of a route that can actually
+  // attack by the first turn the fetched card can be played (a
+  // searched Supporter is playable next turn at the earliest).
+  // A route counts only when a Pokemon of its line stands on the
+  // field and is ready now, or can be ready by then from hand and
+  // field resources alone: at most one evolution step away with
+  // that evolution card in hand, and at most one Energy short of
+  // the attack's cost (one hand attachment covers one more unit).
+  // A Basic that merely starts the line earns nothing here:
+  // pricing the finisher by paper damage ranked it first in
+  // almost every search while the attacker was nowhere near
+  // ready, and the fetched card usually went unplayed
+  // (playtest diagnosis, 2026-12-29).
+  const heldEnergy=held.filter(c=>c.kind==='energy').map(c=>[c.energyType]);
+  const stageChain=(fromSpecies,toSpecies)=>{
+   if(fromSpecies===toSpecies)return [];
+   const chain=[];let cur=toSpecies;const seen=new Set();
+   while(cur&&cur!==fromSpecies&&!seen.has(cur)){
+    seen.add(cur);
+    const link=routes.find(r=>r.name===cur);
+    if(!link?.from)return null;
+    chain.unshift(link.name);cur=link.from;
+   }
+   return cur===fromSpecies?chain:null;
+  };
+  const readyDamage=Math.max(0,...field.flatMap(mon=>{
+   const units=energyUnits(mon);
+   return routes.filter(line=>follows(line,name(mon)))
+    .flatMap(line=>(line.attacks||[]).map(attack=>{
+     const chain=stageChain(name(mon),line.name);
+     if(!chain||chain.length>1)return 0;
+     if(chain.length===1&&!held.some(h=>name(h)===chain[0]&&
+       ((record(h)?.facts||h).evolvesFrom===name(mon))))return 0;
+     const available=units.concat(heldEnergy);
+     let missing=0;
+     for(const t of attack.cost||[]){
+      if(t==='無')continue;
+      const i=available.findIndex(u=>u.includes(t));
+      if(i<0)missing++;else available.splice(i,1);
+     }
+     const shortBy=Math.max(missing,(attack.cost||[]).length-(units.length+heldEnergy.length));
+     return shortBy<=1?(printedDamageEstimate(attack).damage||0):0;
+    }));
+  }));
+  const foeSide={active:foes[0],bench:foeBench,discard:[]};
   for(const target of foeBench){
    const targetPrizes=prizes(target),targetHp=hp(target);
-   if(targetHp>0&&routeDamage>=targetHp)
-    gustFetch=Math.max(gustFetch,30+14*(targetPrizes-1)+Math.min(14,routeDamage*0.05));
+   // The target must also be worth the finisher on the same
+   // ruler the gust choice itself uses (#552): below the value
+   // of a bare two-Prize body or an engine role on that ruler, a
+   // low-HP Pokemon with no job is not a concrete target,
+   // however easy it is to knock out.
+   if(targetHp>0&&readyDamage>=targetHp&&
+      gustTargetProfile(target,foeSide,{record,energyUnits}).value>=20)
+    gustFetch=Math.max(gustFetch,30+14*(targetPrizes-1)+Math.min(14,readyDamage*0.05));
    const grown=Math.max(0,...(record(target)?.attacks||target.attacks||[])
     .map(a=>printedDamageEstimate(a).damage||0));
    if(targetPrizes>=2&&grown>=120)
