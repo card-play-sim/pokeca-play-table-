@@ -26,7 +26,7 @@ self.onmessage=async ({data})=>{
    if(processed>=2){complete=false;continue;}
    const E=globalThis.Pokeca,p=await reviewPosition(E,{...step,liveCoins:true},{maxSteps:24,maxAlternatives:2,previous:old?.progress??null});
    let trial=null;
-   if(model&&p.complete){const q=E.getAIPolicyOptions(step.beforeState,step.playerId),base=E.chooseTacticalCandidate(q);trial=await validateTrial(E,{...step,liveCoins:true},trialChoice(E,q,base,E.getStrategicDecisionReceipt(base),model));}
+   if(model&&p.complete){const q=E.getAIPolicyOptions(step.beforeState,step.playerId),base=E.chooseStrategicCandidate(q,false);trial=await validateTrial(E,{...step,liveCoins:true},trialChoice(E,q,base,{},model));}
    const done=p.complete!==false;
    if(!done)complete=false;
    const row={seq:p.seq,done,progress:done?null:{nextOffset:p.nextOffset,rows:p.rows},status:p.status,reason:p.reason,compared:p.compared??0,legalCount:p.legalCount??0,selected:p.selected??step.action,baseline:p.baseline??null,legal:p.legal??[],plannedCommands:step.plannedEffectCommands||[],actualEffects:step.effectCommands||[],featurePair:p.featurePair??null,judgments:p.judgments??[],trial,

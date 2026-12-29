@@ -137,7 +137,9 @@ export function makeTrialModel(reports,compat){
  return validProModel(model,compat)?model:null;
 }
 export function trialChoice(E,input,base,receipt,model){
- const chosen=proChoice(input,base,receipt,model,E);return {before:base,after:chosen,changed:chosen!==base,reason:chosen===base?'unchanged_or_safety_guard':'verified_feature_trial'};
+ const gate=E.publicTerminalSafety(input.observation,input.observation.turnPlayer,input.legalActions,{expired:()=>false});
+ if(gate.win||!gate.actions.includes(base))return {before:base,after:base,changed:false,reason:'terminal_safety_guard'};
+ const chosen=proChoice({...input,legalActions:gate.actions},base,receipt,model,E);return {before:base,after:chosen,changed:chosen!==base,reason:chosen===base?'unchanged_or_safety_guard':'verified_feature_trial'};
 }
 
 // Test-only before/after application. Same root and same random scenarios.
