@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {play,compat} from './pro-match.mjs';
 import {qualifiedPurposeModel,modelDigest} from './human-purpose-qualification.mjs';
 import {makePurposeModel,validateTrial,reviewPosition,replayPolicyOptions} from '../../ui/human-exact-review.mjs';
-import {validProModel} from '../../ui/learning-policy-runtime.mjs';
+import {validProModel,STRATEGIC_LEARNING_VERSION} from '../../ui/learning-policy-runtime.mjs';
 const E=Function('window',fs.readFileSync('ui/engine.bundle.js','utf8')+';return window.Pokeca;')({});
 const decks=[JSON.parse(fs.readFileSync('research/prebattle-input.json')).decks,JSON.parse(fs.readFileSync('tests/fixtures/pro-private-tournament-decks.json'))];
 const trainIndex=Number(process.env.TRAIN_INDEX??0),file=process.argv[2];
@@ -53,7 +53,7 @@ for(const seed of seeds){
   }
   console.log('CHANGE',JSON.stringify({seed,turn:a.root.turnNumber,before:a.before.type,after:a.after.type,outcome:v.status,reasons:v.outcomes}));
  }});
- qualification.push({digest:modelDigest(model),engineVersion:compat.engineVersion,heldout:true,completed:r.result!=='partial',match:String(seed),deck:r.decks[(seed>>1)&1],...Object.fromEntries(Object.entries(start).map(([k,v])=>[k,({changed,improved,fullGood,regressed,unknown,illegal,timeout})[k]-v]))});
+ qualification.push({digest:modelDigest(model),engineVersion:compat.engineVersion,strategyVersion:STRATEGIC_LEARNING_VERSION,heldout:true,completed:r.result!=='partial',match:String(seed),deck:r.decks[(seed>>1)&1],...Object.fromEntries(Object.entries(start).map(([k,v])=>[k,({changed,improved,fullGood,regressed,unknown,illegal,timeout})[k]-v]))});
  console.log('MATCH',JSON.stringify({seed,result:r.result,steps:r.steps,audited:r.audited,actualChanges:r.changes,timeouts:r.timeouts,illegal:r.illegal}));
 }
 const pinned=qualifiedPurposeModel(model,qualification,compat.engineVersion);

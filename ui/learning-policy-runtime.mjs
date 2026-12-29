@@ -298,8 +298,133 @@ export function purposeKey(move){
  return [type,goal,role,position,need,impact];
 }
 const matchesPurpose=(a,b)=>samePurpose(purposeKey(a),purposeKey(b));
+// The deck plan, not the shortest printed attack, is the objective. This
+// adapter consumes only the normal public AI observation (own deck analysis
+// is already permitted); it never requests the opponent's concealed state.
+// Values below are estimates, not guaranteed damage or prize outcomes.
+// Exact engine replay remains required for a learned rule to be qualified.
+export const STRATEGIC_LEARNING_VERSION='public-plan-v2';
+const neutralCost=t=>['無','無色','C'].includes(t);
+const knownBasic=e=>e?.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&!!e.energyType;
+function publicCostGap(cost,cards){
+ if(!Array.isArray(cost)||cards.some(e=>!knownBasic(e)))return null;
+ const pool=cards.map(e=>e.energyType);let typed=0,neutral=0;
+ for(const t of cost){if(neutralCost(t)){neutral++;continue;}const i=pool.indexOf(t);if(i<0)typed++;else pool.splice(i,1);}
+ return {typed,total:typed+Math.max(0,neutral-pool.length)};
+}
+const holderName=c=>c?.species||c?.name;
+function deckRolePath(profile,name){
+ if(!name)return new Map();
+ const known=new Map([[name,0]]),routes=profile?.planningRoutes||[];
+ for(let n=0;n<3;n++)for(const r of routes)if(known.has(r.name)&&r.from&&!known.has(r.from))known.set(r.from,known.get(r.name)+1);
+ return known;
+}
+const roleRank={primary:3,backup:2,auxiliary:1,unknown:0};
+const learningTarget=(p,a)=>a.type==='attack_turn'?p.active:a.type==='bench_basic'?p.hand?.find(c=>cardId(c)===a.cardId):
+ a.target==='active'?p.active:Number.isInteger(a.target)?p.bench[a.target]:
+ [p.active,...p.bench].find(c=>cardId(c)===(a.targetInstanceId??a.sourceInstanceId??a.benchInstanceId));
+function printRoutes(c,E){
+ let attacks;try{attacks=E?.getReferenceEffectRecord?.(c)?.attacks;}catch{}
+ return (attacks?.length?attacks:c?.attacks||[]).map((h,index)=>{
+  let estimate;try{estimate=E?.printedDamageEstimate?.(h);}catch{}
+  return {index,cost:h.cost,damage:estimate?.damage??(Number(h.damage)||0),kind:estimate?.kind??'unknown',plan:h.plan};
+ }).filter(h=>Array.isArray(h.cost)&&Number.isFinite(h.damage));
+}
+// A public threat forecast is intentionally limited: a ready printed attack
+// and known bench-pressure mechanics are evidence, not a hidden-hand guess.
+function publicReply(enemy,E){
+ const cards=enemy.active?.energyCards||[],ready=printRoutes(enemy.active,E).filter(h=>publicCostGap(h.cost,cards)?.total===0);
+ const unknown=cards.some(e=>!knownBasic(e))||ready.some(h=>!['fixed','null-fixed'].includes(h.kind));
+ const damage=Math.max(0,...ready.map(h=>h.damage));
+ const benchPressure=ready.some(h=>h.plan?.commands?.some(x=>x==='PLACE_DAMAGE_COUNTERS'||x==='MOVE_DAMAGE_COUNTERS')||
+  /SPLASH|BENCH|ANY_DAMAGE/.test(h.plan?.mechanic||''));
+ return {damage,benchPressure,unknown};
+}
+export function publicLearningIntent(input,action,receipt,E=globalThis.Pokeca){
+ const o=input.observation;if(!safeObservation(o,o?.turnPlayer)||!input.legalActions.includes(action))return null;
+ const p=o.players.find(x=>x.id===o.turnPlayer),enemy=o.players.find(x=>x!==p),target=learningTarget(p,action);
+ const profile=p.strategyDeckProfile,pre=profile?.prebattle,plan=receipt?.strategy?.plan;
+ const evolution=action.type==='evolve'?p.hand?.find(c=>cardId(c)===action.cardId)??p.hand?.[action.cardIndex]:null;
+ const mon=evolution||target,name=holderName(mon),original=holderName(target);
+ if(!mon)return {role:'unknown',position:'none',route:null,prize:null,reply:null};
+ const primary=deckRolePath(profile,pre?.primary),backup=deckRolePath(profile,pre?.second);
+ const matches=path=>path.has(name)||(!evolution&&path.has(original));
+ // Only a still-present deck axis is the primary/secondary; a dynamic
+ // plan's "backup" may itself be an ability/support card. Don't mistake
+ // the ranker's shortest available route for a declared deck axis.
+ let role=matches(primary)?'primary':matches(backup)?'backup':pre?'auxiliary':'unknown';
+ if(!pre&&plan?.primary?.species===original)role='primary';
+ else if(!pre&&plan?.backup?.species===original)role='backup';
+ const destination=role==='primary'?pre?.primary:role==='backup'?pre?.second:null;
+ const evolutionSteps=role==='primary'?(primary.get(name)??primary.get(original)??0):role==='backup'?(backup.get(name)??backup.get(original)??0):0;
+ const declared=(profile?.planningRoutes||[]).filter(r=>r.name===destination).flatMap(r=>r.attacks||[]).map(h=>({...h,kind:h.damageKind??'unknown'}));
+ const attacks=action.type==='attack_turn'?printRoutes(target,E).filter(h=>h.index===(action.attackIndex??0)):
+  declared.length?declared:printRoutes(mon,E);
+ const current=target?.energyCards||[],energy=action.type==='attach_energy'?p.hand?.[action.cardIndex]:null;
+ const paid=energy?[...current,energy]:current;
+ // Compare the intended attacking route first, then its typed gap. A cheap
+ // utility attack cannot hide a main route's unfilled coloured requirement.
+ const rows=attacks.filter(h=>h.damage>0).map(h=>({damage:h.damage,kind:h.kind,plan:h.plan,
+  before:publicCostGap(h.cost,current),after:publicCostGap(h.cost,paid)}))
+  .sort((a,b)=>b.damage-a.damage||(a.after?.total??99)-(b.after?.total??99));
+ const best=rows[0]??null,remain=Math.max(1,(enemy.active?.hp||0)-(enemy.active?.damage||0));
+ const threats=publicReply(enemy,E),hp=Math.max(0,(mon.hp||0)-(target?.damage||0));
+ const projectedPosition=target===p.active?'active':'bench';
+ const foes=[enemy.active,...enemy.bench].filter(Boolean);
+ const explicitTargets=action.type==='attack_turn'&&Array.isArray(action.targetIds)?action.targetIds:null;
+ const scope=explicitTargets?.length?foes.filter(c=>explicitTargets.includes(cardId(c))):best?.plan?.mechanic==='ANY_DAMAGE'?foes:[enemy.active].filter(Boolean);
+ const prize=best?{activeHits:Math.ceil(remain/best.damage),potential:Math.max(0,...scope.filter(c=>best.damage>=(c.hp||0)-(c.damage||0)).map(c=>c.prizeCount??1)),
+  ready:best.after?.total===0&&evolutionSteps===0,estimate:best.kind}:null;
+ return {role,position:projectedPosition,route:best?{damage:best.damage,gap:best.after?.total??null,typedGap:best.after?.typed??null,evolutionSteps,
+  progress:best.before&&best.after?best.before.total-best.after.total:null,typedProgress:best.before&&best.after?best.before.typed-best.after.typed:null}:null,
+  prize,reply:{remainingHP:hp,promotedExposed:threats.damage>=hp,benchPressure:threats.benchPressure,unknown:threats.unknown,
+   prizeAtRisk:(threats.damage>=hp)?(mon.prizeCount??1):0}};
+}
+export function strategicLearningGuard(input,base,alternative,receipt,E=globalThis.Pokeca){
+ const result=(allow,reason,from=null,to=null)=>({allow,reason,from,to});
+ if(base===alternative)return result(true,'unchanged');
+ if(!['attach_energy','evolve','attack_turn'].includes(base?.type)&&!['attach_energy','evolve','attack_turn'].includes(alternative?.type))return result(true,'other_purpose');
+ const a=publicLearningIntent(input,base,receipt,E),b=publicLearningIntent(input,alternative,receipt,E);
+ if(!a||!b)return result(false,'strategic_evidence_unavailable',a,b);
+ const p=input.observation.players.find(x=>x.id===input.observation.turnPlayer);
+ const same=learningTarget(p,base)&&learningTarget(p,base)===learningTarget(p,alternative);
+ const stop=why=>result(false,why,a,b);
+ if((!same||base.type==='evolve'||alternative.type==='evolve')&&roleRank[a.role]>=2&&roleRank[b.role]<roleRank[a.role])return stop('strategic_route_displaced');
+ if(base.type==='attack_turn'&&alternative.type!=='attack_turn'){
+  const attackGoal=describeExperience(input.observation,base,E)?.move[1];
+  const advancesAxis=roleRank[b.role]>=2&&((alternative.type==='attach_energy'&&b.route?.progress===1)||alternative.type==='evolve'||alternative.type==='bench_basic');
+  if(!advancesAxis||!a.prize||a.prize.potential>0||['disrupt','counters'].includes(attackGoal))return stop('attack_order_unproven');
+ }
+ if(alternative.type==='attack_turn'&&['evolve','attach_energy'].includes(base.type)&&roleRank[a.role]>=2&&
+    (!b.prize||b.prize.potential===0||b.prize.potential<=(a.prize?.potential??0)))return stop('preparation_before_attack_unproven');
+ if(base.type==='evolve'&&alternative.type!=='evolve'&&roleRank[a.role]>=2&&!same)return stop('evolution_route_displaced');
+ if(base.type==='attach_energy'&&alternative.type==='attach_energy'){
+  if(!b.route||b.route.progress!==1)return stop('typed_route_progress_unproven');
+  if(same){
+   // Known typed progress on a retained deck axis may challenge a special
+   // Energy in a research trial, but not manufacture a win claim.
+   if(a.route?.typedProgress!=null&&b.route.typedProgress<a.route.typedProgress)return stop('typed_route_regression');
+   if(a.route?.gap==null&&roleRank[b.role]<2)return stop('unsupported_energy_tradeoff');
+  }else{
+   // The incumbent may itself be a supporting attacker. Redirecting its
+   // resource to another support just because a cheaper attack gets closer
+   // cannot be proof of a better prize plan.
+   if(!a.route||!a.prize||!b.prize)return stop('prize_route_unmeasured');
+   if(roleRank[b.role]<=roleRank[a.role]&&(b.route.damage<a.route.damage||b.prize.activeHits>a.prize.activeHits))return stop('prize_route_weakened');
+   if(roleRank[b.role]<2&&roleRank[a.role]<2&&b.route.damage<=a.route.damage)return stop('auxiliary_route_tradeoff');
+  }
+ }
+ if(!same&&a.reply&&b.reply&&(b.reply.prizeAtRisk>a.reply.prizeAtRisk||
+  b.reply.benchPressure&&b.reply.remainingHP<a.reply.remainingHP&&roleRank[b.role]<=roleRank[a.role]))return stop('reply_exposure_increased');
+ if(base.type==='attack_turn'&&alternative.type==='attack_turn'&&(!a.prize||!b.prize||
+  b.prize.potential<a.prize.potential||b.prize.activeHits>a.prize.activeHits))return stop('attack_prize_route_weakened');
+ return result(true,'strategic_screen_passed',a,b);
+}
 export function screenLocalExperience(input,base,receipt,model,E=globalThis.Pokeca){
- const result=(after,reason)=>({after,reason});
+ const result=(after,reason)=>{
+  if(after!==base){const guard=strategicLearningGuard(input,base,after,receipt,E);if(!guard.allow)return {after:base,reason:guard.reason,strategic:guard,blockedProposal:after};return {after,reason,strategic:guard};}
+  return {after,reason};
+ };
  const {observation:o,legalActions:menu}=input;
  if(!safeObservation(o,o?.turnPlayer)||!menu.includes(base)||menu.length>128||!Array.isArray(model.rules)||model.rules.length>32||
   receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||

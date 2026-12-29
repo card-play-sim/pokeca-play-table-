@@ -84,7 +84,11 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
       cur.fired+=v.fired;cur.changed+=v.changed;cur.firedTimeouts+=v.firedTimeouts;
      }
     if(!timedOut&&choice!==action)receipt={reason:'validated_experience',displaced:action.type};
-    if(decisionAudit&&trial)audit={before:old,proposed:choice,after:timedOut?latest:choice,timedOut,receipt:originalReceipt,root:port.getSnapshot(),actor,screen:candidate?.schema==='local-purpose-v1'?policy.screenLocalExperience(q,old,originalReceipt,candidate,E).reason:null};
+    if(decisionAudit&&trial){
+     const screened=candidate?.schema==='local-purpose-v1'?policy.screenLocalExperience(q,old,originalReceipt,candidate,E):null;
+     audit={before:old,proposed:choice,after:timedOut?latest:choice,timedOut,receipt:originalReceipt,root:port.getSnapshot(),actor,
+      screen:screened?.reason??null,blockedProposal:screened?.blockedProposal??null,strategic:screened?.strategic??null};
+    }
     action=timedOut?latest:choice;
    }else if(mode==='pro'&&menu.length>1)timedOut=true;
    const end=performance.now(),total=end-start+input.menuMs;

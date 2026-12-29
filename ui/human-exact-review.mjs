@@ -28,13 +28,15 @@ function rolePreparation(p){
  const routes=profile.planningRoutes||[];
  const get=(name)=>{
   if(!name)return null;
-  const lineage=new Set([name]);
-  for(let i=0;i<3;i++)for(const r of routes)if(lineage.has(r.name)&&r.from)lineage.add(r.from);
+  const lineage=new Map([[name,0]]);
+  for(let i=0;i<3;i++)for(const r of routes)if(lineage.has(r.name)&&r.from&&!lineage.has(r.from))lineage.set(r.from,lineage.get(r.name)+1);
   const route=routes.filter(r=>r.name===name).flatMap(r=>r.attacks||[]);
   if(!route.length)return null;
   const targets=field(p).filter(c=>lineage.has(c.species||c.name));
   if(targets.some(c=>(c.energyCards||[]).some(e=>e.isSpecial||e.cardType==='SPECIAL_ENERGY'||!e.energyType)))return null;
-  return Math.max(0,...targets.map(c=>typed({...c,attacks:route})));
+  // Evolution and Energy can progress in parallel, but neither a cheap
+  // pre-evolution attack nor a missing evolution counts as a ready axis.
+  return Math.max(0,...targets.map(c=>6-Math.max(lineage.get(c.species||c.name),4-typed({...c,attacks:route}))));
  };
  return {primary:get(plan.primary),backup:get(plan.second)};
 }
@@ -97,8 +99,11 @@ function contrast(a,b){
  }
  const strategy=strategicEvidence(a,b,changes);
  if(missing)return {direction:null,reasons:['unsupported_energy_cost'],changes,strategy};
- if(!changes.length)return {direction:0,reasons:['equal_measured_outcomes'],changes,strategy};
+ const roleBenefit=strategy.benefits.some(x=>['main_attacker','backup_attacker'].includes(x.goal));
+ const roleCost=strategy.costs.some(x=>['main_attacker','backup_attacker'].includes(x.goal));
+ if(!changes.length)return {direction:roleBenefit||roleCost?null:0,reasons:roleBenefit||roleCost?['role_outcome_unresolved']:['equal_measured_outcomes'],changes,strategy};
  const plus=changes.some(x=>x.delta>0),minus=changes.some(x=>x.delta<0);
+ if((plus&&!minus&&roleCost)||(minus&&!plus&&roleBenefit))return {direction:null,reasons:['strategic_role_tradeoff'],changes,strategy};
  return {direction:plus&&minus?null:plus?1:-1,reasons:plus&&minus?['tradeoff_not_dominated']:['consistent_metric_dominance'],changes,strategy};
 }
 // Local-only adapter: capture the actual canonical dispatch representative
@@ -140,6 +145,9 @@ export async function replayPolicyOptions(E,root,id){
 // Exposed for regression. Actual selected action may extend a generated
 // menu (e.g. explicit choice order); dispatchability is checked independently.
 export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previous=null}={}){
+ // The role/evolution comparator changed; a partially aggregated v2
+ // analysis must restart from its exact local root, not mix old/new labels.
+ if(previous?.version===2&&previous.evaluationVersion!==3)previous=null;
  const root=step.beforeState,id=step.playerId,selected=step.action;
  const hold=(reason,extra={})=>({seq:step.sequence,status:'unknown',reason,complete:true,...extra});
  if(!root||!step.afterState||!step.result?.ok||step.legality!=='LEGAL')return hold('missing_or_rejected_record');
@@ -209,7 +217,7 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
  if(counts.held&&!heldWitness)heldWitness={evidence:[{error:'legacy_checkpoint_missing_tradeoff_evidence'}]};
  const nextOffset=offset+menu.length,complete=nextOffset===ordered.length;
  const status=!complete?'pending':counts.worse?'bad':counts.held?'unknown':counts.better?'good':'equal';
- const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness,heldWitness,candidateDiagnostics,purposes};
+ const progress={version:2,evaluationVersion:3,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness,heldWitness,candidateDiagnostics,purposes};
  return {seq:step.sequence,status,reason:!complete?'comparison_pending':status==='unknown'?'mixed_or_unmodeled':'same_root_engine_comparison',
   legalCount:raw.actions.length,coverage:raw.coverage,alternativeCount:ordered.length,compared:nextOffset,complete,progress:complete?null:progress,
   counts,reasons,witness,heldWitness,candidateDiagnostics,actionType:selected.type,purposePairs:complete&&status==='bad'?purposes.worse:complete&&status==='good'?purposes.better:[],featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};

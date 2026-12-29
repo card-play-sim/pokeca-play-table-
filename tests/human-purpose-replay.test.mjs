@@ -17,7 +17,7 @@ for(let n=0;n<160&&g.status==='active'&&count<10;n++){
  if(actor==='you')count++;
 }
 const rows=port.getResearchLog().steps,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-let matched=0,ranked=0;
+let matched=0,ranked=0,strategicVeto=0;
 for(const seq of [14,15,16]){
  const step=rows[seq-1];assert.equal(step.sequence,seq);
  const r=await replayPolicyOptions(E,step.beforeState,step.playerId);
@@ -38,9 +38,19 @@ for(const seq of [14,15,16]){
  const model=makePurposeModel([{matchId:'controlled',positions:[{complete:true,status:'bad',purposePairs:[pair]}]}]);
  assert(!validProModel(model,{}));
  const v=screenLocalExperience(q,original,{reason:'public_strategy'},model,E);
- assert(q.legalActions.includes(v.after));assert.equal(v.after.type,'attach_energy');assert.notEqual(v.after,original);
- assert(['ranked_typed_energy_destination','unique_purpose_match','equivalent_basic_energy'].includes(v.reason));ranked++;
+ assert(q.legalActions.includes(v.after));
+ if(seq===14){
+  // Former controlled hypothesis displaced a legal main-axis evolution
+  // with a weaker bench attachment. Preserve the projected candidate,
+  // but now require the new shared safety screen to reject the override.
+  assert.equal(v.after,original);assert.equal(v.reason,'strategic_route_displaced');
+  assert.equal(v.blockedProposal.type,'attach_energy');assert.equal(v.strategic.from.role,'primary');
+  assert(v.strategic.from.prize.potential>v.strategic.to.prize.potential);strategicVeto++;
+ }else{
+  assert.equal(v.after.type,'attach_energy');assert.notEqual(v.after,original);
+  assert(['ranked_typed_energy_destination','unique_purpose_match','equivalent_basic_energy'].includes(v.reason));ranked++;
+ }
  assert.equal(screenLocalExperience(q,original,{privateEvaluated:true},model,E).after,original);
 }
-assert.equal(matched,2);assert.equal(ranked,2);
-console.log(JSON.stringify({projectedConcealedActions:matched,typedRankedControlled:ranked,privateGuard:true,approved:false}));
+assert.equal(matched,2);assert.equal(ranked,1);assert.equal(strategicVeto,1);
+console.log(JSON.stringify({projectedConcealedActions:matched,typedRankedControlled:ranked,strategicVeto,privateGuard:true,approved:false}));
