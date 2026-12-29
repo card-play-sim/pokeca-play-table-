@@ -37,8 +37,12 @@
 //  (3) transfer ready (#542 preservation): a cross-side counter
 //      transfer holder with its declared Energy attached discounts
 //      the split, so the clean Bench knockout (all six) wins.
-//  (4) transfer gate (#542 preservation): the same holder without its
-//      Energy cannot move counters, so the split stands.
+//  (4) transfer gate (judgment revised 2026-12-29, match B4): the same
+//      holder without its Energy attached yet. #542/#558 read this as
+//      "cannot move counters, so the split stands", but the reply this
+//      function prices is the opponent's next turn, and one ordinary
+//      hand attachment readies the holder for it — so the discount now
+//      applies and the clean knockout wins, exactly as in scene (3).
 //  (5) own-side routing: a counter mover whose plan routes counters
 //      inside its owner's own side never reaches our Pokemon, so it
 //      triggers no discount and the split stands.
@@ -194,13 +198,14 @@ const chooseAllocation = async (oppBenchSpecs, ownBenchSpecs, normalSpec) => {
   assert.deepEqual(ready, { 'ドロンチ': 6 },
     'transfer ready: expected the clean knockout, got ' + JSON.stringify(ready));
 
-  // (4) Transfer gate: no Energy attached, no discount, split stands.
+  // (4) Transfer gate pending: one attachment away on the reply turn,
+  // so the discount applies and the clean knockout wins (see header).
   const gated = await chooseAllocation([
     { deckName: 'マシマシラ', damage: 0 },
     { deckName: 'ドロンチ', damage: 40 },
   ], [], { 'ドロンチ': 6 });
-  assert.deepEqual(gated, { 'ドロンチ': 5, 'マシマシラ': 1 },
-    'transfer gate: expected the split, got ' + JSON.stringify(gated));
+  assert.deepEqual(gated, { 'ドロンチ': 6 },
+    'transfer gate: expected the clean knockout, got ' + JSON.stringify(gated));
 
   // (5) Own-side routing never reaches our Pokemon: split stands.
   const ownSide = await chooseAllocation([
