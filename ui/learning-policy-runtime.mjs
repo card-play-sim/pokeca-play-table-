@@ -161,6 +161,33 @@ export function describeMove(o,a,plan,engine=globalThis.Pokeca){
   Math.min(3,Math.floor(remaining/100)),Number(!!threatened),Number(p.bench.length>=3),
   Number(p.prizes<enemy.prizes)+2*Number(p.prizes>enemy.prizes),Number((p.active?.energyCards?.length||0)>0)];
 }
+// The schema-5 feature voting contract is shared by the #569 DB analyzer
+// and device-only exact replay. Accept bounded numeric features only.
+export const validMoveProfile=v=>Array.isArray(v)&&v.length===12&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[10,4,15,3,5,2,3,3,1,1,2,1][i]);
+// Contrast preferred and rejected features in the same public context.
+// Count each match once per contrast; an inverse observation vetoes it.
+export function contrastFeatureVotes(votes,source,target,id){
+ if(!validMoveProfile(source)||!validMoveProfile(target)||!source[0]||!target[0]||source[0]===4||target[0]===10||
+    source[0]===9&&source[3]||target[0]===9&&target[3])return;
+ for(let axis=0;axis<8;axis++){
+  const from=source[axis],to=target[axis];
+  if(from===to||([0,2].includes(axis)&&[from,to].some(v=>v===9||v===10)))continue;
+  for(let context=8;context<=11;context++){
+   const rule={axis,from,to,context,when:source[context]};
+   const key=JSON.stringify(rule);
+   if(!votes.has(key))votes.set(key,{rule,matches:new Set()});
+   votes.get(key).matches.add(id);
+  }
+ }
+}
+export function featurePreferences(votes){
+ const result=[];
+ for(const {rule,matches} of votes.values()){
+  if(matches.size<2||votes.has(JSON.stringify({...rule,from:rule.to,to:rule.from})))continue;
+  result.push({...rule,weight:Math.min(48,matches.size)});
+ }
+ return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
 const changeable=a=>prep.has(a?.type);
 function featureChoice(input,base,receipt,model,engine){
  const o=input.observation,menu=input.legalActions;

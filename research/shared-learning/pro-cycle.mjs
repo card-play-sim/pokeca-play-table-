@@ -5,21 +5,70 @@ import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {analyze} from './pro-analysis.mjs';
-import {assess} from './pro-evidence.mjs';
+import {assess, assessRule} from './pro-evidence.mjs';
+import {LEARNING_RULES, gateMode, gateVersion, ruleKey} from './learning-rules.mjs';
 import {compat,hash,onlineKey,play,trainingIds} from './pro-match.mjs';
 import {storage,d1Query} from './pro-store.mjs';
 import {validProModel} from '../../ui/learning-policy-runtime.mjs';
 
+// Gate semantics are versioned into the candidate id: changing the gate
+// re-verifies existing candidates instead of trusting an old verdict.
+//
+// Gate mode (2026-12-28, ホタさん's decision): the staged verification
+// (96 games + a second 96 on fresh seeds, ~2h measured) is suspended as
+// a temporary measure. The loop now runs short: verify over 10 games,
+// reflect only what passes, then verify the next candidate the same way.
+// Set POKECA_GATE_MODE=staged to restore the staged gate ('staged-v2')
+// exactly as it was; any other value, including unset, selects quick.
+// The rule itself lives in learning-rules.mjs (single source of
+// truth); gateMode()/gateVersion() there resolve the mode and the
+// candidate-id gate label from it.
+//
+// Dual delivery (2026-12-28 13:03 JST, ホタさん: "候補はプロへ門なし・
+// 標準へは10戦全勝で反映"): in quick mode the PRO candidate is no
+// longer judged on wins at all. Its 10 games against the incumbent
+// are a safety check (stage 'safety' in pro-evidence.mjs): schema
+// validity plus the structural floors — zero illegal actions, no
+// latency degradation, at least one changed decision — and then it
+// installs. The 10-0 sweep requirement moved to the standard side,
+// whose delivery (standard-cycle.mjs) runs as part of every cycle()
+// below and installs only on a clean sweep against the frozen
+// anchor. The staged mode is unchanged and remains a pro-only
+// escape hatch.
+//
+// Partial adoption (ホタさん, 2026-12-24 / 2026-12-28: "全体が落ちて
+// も良い部分は捨てない"): when the bundle fails its safety check,
+// the cycle does not stop at 'rejected'. Each NEW rule of the
+// candidate (one the incumbent does not already carry, same schema)
+// is re-checked on its own — the same safety games played with a
+// variant carrying only that new rule, judged by assessRule — and
+// the rules that pass are installed as the candidate minus the
+// dropped ones. Generation in pro-analysis still bundles the
+// top-supported rules; what changed is that the bundle is no longer
+// the unit of adoption. Candidate ids are untouched (baseline,
+// candidate, input, gate): already-checked candidates keep their
+// meaning, and per-game input changes re-enter a rejected candidate
+// under this path on the next recorded match.
+const GATE_MODE=gateMode(process.env);
+const GATE=gateVersion(GATE_MODE);
 export async function proposal(db){
  const baseline=await db.current();
- const rows=await db.recent(baseline.aiVersion);
+ const rows=await db.recent();
  const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model);
  analysis.humanReplay={status:'local_exact_archive_required',reason:'shared rows do not contain canonical pre-action states'};
  const {candidate}=analysis;
  if(!candidate)return {state:'insufficient',analysis};
  if(!validProModel(candidate,compat))throw Error('incompatible candidate');
- const id=hash(JSON.stringify({baseline:baseline.version,candidate}));
- return {state:'candidate',baseline,analysis,id};
+ // The id fingerprints the input record set as well as the candidate, so
+ // new records re-verify even a previously rejected candidate. The old id
+ // depended only on (baseline, candidate); with the input frozen by the
+ // generation filter it never changed and every run short-circuited to
+ // 'already-checked'.
+ const input=hash(rows.map(r=>{
+  try{const p=typeof r==='string'?JSON.parse(r):JSON.parse(r?.payload??'{}');return p.matchId||'';}catch{return '';}
+ }).sort().join(','));
+ const id=hash(JSON.stringify({baseline:baseline.version,candidate,input,gate:GATE}));
+ return {state:'candidate',baseline,analysis,id,input};
 }
 function regressions(){
  for(const args of [['scripts/build-pwa-release.cjs','--check'],['scripts/build-teacher-browser.cjs','--check'],
@@ -32,37 +81,133 @@ function save(file,data){
  writeFileSync(file+'.tmp',JSON.stringify(data,null,2)+'\n',{mode:0o600});
  renameSync(file+'.tmp',file);
 }
-export async function cycle(db,dir,activate=false){
+async function proCycle(db,dir,activate=false){
  const p=await proposal(db);
  if(p.state!=='candidate')return p;
  const {baseline,id,analysis}=p;
  mkdirSync(dir,{recursive:true,mode:0o700});
  const target=join(dir,id+(activate?'.live':'.dry')+'.json');
  if(existsSync(target))return {state:'already-checked',id};
- // One trial per candidate and incumbent. Never retry rejected weights with
- // fresh seeds. Do not accept a cached benchmark file as authority to approve.
- const start=1000000+parseInt(id.slice(0,7),16),games=[];
+ // One trial per (candidate, input set): the id fingerprints the records
+ // the candidate was built from, so a rejected candidate is retried only
+ // when the input actually changed. Do not accept a cached benchmark file
+ // as authority to approve.
+ const start=1000000+parseInt(id.slice(0,7),16);
  const candidate=analysis.candidate;
  regressions();
- for(const mode of ['pro','standard'])for(let i=0;i<24;i++)for(const seat of ['ai','you']){
-  if(existsSync(join(dir,'PAUSE')))return {state:'paused'};
-  games.push(await play({mode,seat,seed:start+i,matchup:i%2,
-   candidate:mode==='pro'?candidate:null,previous:mode==='pro'?baseline.model:null}));
+ const play96=async base=>{
+  const out=[];
+  for(const mode of ['pro','standard'])for(let i=0;i<24;i++)for(const seat of ['ai','you']){
+   if(existsSync(join(dir,'PAUSE')))return null;
+   out.push(await play({mode,seat,seed:base+i,matchup:i%2,
+    candidate:mode==='pro'?candidate:null,previous:mode==='pro'?baseline.model:null}));
+  }
+  return out;
+ };
+ // Safety verification (dual delivery): the rules' game count of pro
+ // games (seed pairs x 2 seats) against the incumbent on the standard
+ // matchups. One stage only; assessSafety judges the structural
+ // floors alone — the win/loss record is recorded, never judged, so
+ // a schema-valid candidate that plays legally and changes decisions
+ // installs without a sweep. The count comes from learning-rules.mjs
+ // (pro.candidateInstall.safetyCheck).
+ const playQuick=async(base,cand=candidate)=>{
+  const out=[];
+  const pairs=LEARNING_RULES.pro.candidateInstall.safetyCheck.games/2;
+  for(let i=0;i<pairs;i++)for(const seat of ['ai','you']){
+   if(existsSync(join(dir,'PAUSE')))return null;
+   out.push(await play({mode:'pro',seat,seed:base+i,matchup:i%2,
+    candidate:cand,previous:baseline.model}));
+  }
+  return out;
+ };
+ // Partial adoption: split a bundle that failed its safety check
+ // into its new rules and judge each one alone. Returns
+ // {record, composed} — the evidence record for the report and the
+ // model to install (the candidate minus the dropped rules) — or
+ // null when no new rule passes, or 'paused'.
+ const verifyPartial=async start=>{
+  if(!LEARNING_RULES.pro.partialAdoption?.enabled)return null;
+  const baseRules=baseline.model&&baseline.model.schema===candidate.schema?baseline.model.rules:[];
+  const baseKeys=new Set(baseRules.map(ruleKey));
+  const delta=candidate.rules.filter(r=>!baseKeys.has(ruleKey(r)));
+  if(!delta.length)return null;
+  const deltaKeys=new Set(delta.map(ruleKey));
+  const keptKeys=[],dropped=[],variants={},ruleDecisions={};
+  for(const rule of delta){
+   const key=ruleKey(rule);
+   const variant={...candidate,rules:candidate.rules.filter(r=>ruleKey(r)===key||!deltaKeys.has(ruleKey(r)))};
+   const games=await playQuick(start,variant);
+   if(!games)return 'paused';
+   const d=assessRule(games,trainingIds,[start],key);
+   variants[key]=games;ruleDecisions[key]=d;
+   if(d.adopt)keptKeys.push(key);else dropped.push({key,failures:d.failures});
+  }
+  if(!keptKeys.length)return null;
+  const droppedKeys=new Set(dropped.map(d=>d.key));
+  const composed={...candidate,rules:candidate.rules.filter(r=>!droppedKeys.has(ruleKey(r)))};
+  if(!composed.rules.length||!validProModel(composed,compat))return null;
+  return {record:{keptKeys,dropped,ruleDecisions,variants},composed};
+ };
+ let report,installModel=candidate;
+ if(GATE_MODE==='quick'){
+  const games=await playQuick(start);
+  if(!games)return {state:'paused'};
+  const decision=assess(games,trainingIds,[start],'safety');
+  report={id,start,bases:[start],gate:GATE,analysis,incumbent:baseline.version,trainingIds,games,decision};
+  if(!decision.adopt){
+   const partial=await verifyPartial(start);
+   if(partial==='paused')return {state:'paused'};
+   if(partial){report.partial=partial.record;installModel=partial.composed;}
+  }
+ }else{
+  // Staged verification: 96 games screen out clear regressions, then a
+  // second 96 on fresh seeds decides adoption on the combined record.
+  const first=await play96(start);
+  if(!first)return {state:'paused'};
+  const screen=assess(first,trainingIds,[start],'screen');
+  let games=first,decision=screen,start2=null;
+  if(screen.adopt){
+   start2=start+500000;
+   const second=await play96(start2);
+   if(!second)return {state:'paused'};
+   games=[...first,...second];
+   decision=assess(games,trainingIds,[start,start2],'final');
+  }
+  report={id,start,start2,bases:start2?[start,start2]:[start],gate:GATE,analysis,incumbent:baseline.version,trainingIds,games,decision,screen};
  }
- const decision=assess(games,trainingIds,start);
- const report={id,start,analysis,incumbent:baseline.version,trainingIds,games,decision};
  const evidence=hash(JSON.stringify(report));
  save(target+'.evidence',report);
  let installed=null;
- if(activate&&decision.adopt){
+ if(activate&&(report.decision.adopt||report.partial)){
   regressions();
   const latest=await proposal(db);
   if(latest.id!==id||existsSync(join(dir,'PAUSE')))return {state:'stale'};
-  installed=await db.install(candidate,baseline.version,report);
+  installed=await db.install(installModel,baseline.version,report);
  }
- const result={id,evidence,decision,installed,state:installed?'installed':decision.adopt?'eligible':'rejected'};
+ const result={id,evidence,decision:report.decision,installed,
+  partial:report.partial?{kept:report.partial.keptKeys,dropped:report.partial.dropped.map(d=>d.key)}:null,
+  state:installed?'installed':(report.decision.adopt||report.partial)?'eligible':'rejected'};
  save(target,result);
  return result;
+}
+// One cycle is both deliveries (ホタさん's dual-delivery decision):
+// the pro candidate above, then the standard side's route
+// (standard-cycle.mjs), which has its own candidate source, its own
+// anchor gate and its own store. A failure inside the standard route
+// is reported in the result, never allowed to kill the pro result —
+// and never swallowed silently either: the runner prints it and the
+// evidence directory keeps its files.
+export async function cycle(db,dir,activate=false){
+ const result=await proCycle(db,dir,activate);
+ let standard=null;
+ try{
+  const {standardCycle}=await import('./standard-cycle.mjs');
+  standard=await standardCycle(db,dir,activate);
+ }catch(e){
+  standard={side:'standard',state:'error',error:String(e?.message||e).split('\n')[0]};
+ }
+ return {...result,standard};
 }
 async function main(){
  const env=process.env,dir=env.POKECA_EVIDENCE_DIR;

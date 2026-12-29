@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'ui/mobile.js'
+      - 'ui/learning-client.mjs'
+      - 'ui/human-exact-review.mjs'
+      - 'ui/pro-continuation-worker.mjs'
+      - 'tests/test_human_exact_resume_browser.py'
       - 'tests/shared-operation-origins.test.cjs'
       - 'tests/test_shared_operation_browser.py'
       - 'data/effect-extensions/**'
@@ -153,6 +157,7 @@ jobs:
                 ;;
               7)
                 python tests/test_reference_match_browser.py
+                python tests/test_human_exact_resume_browser.py
                 POKECA_TEST_URL=http://127.0.0.1:8765/ python tests/test_published_pwa_browser.py
                 POKECA_TEST_URL=http://127.0.0.1:8765/ python tests/test_release_delivery_browser.py
                 ;;

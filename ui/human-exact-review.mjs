@@ -1,7 +1,7 @@
 // LOCAL ONLY: the recorded canonical state is the root, never a similar board.
 // Subsequent decisions use the public policy port, not either player's hidden
 // information. No root, menu, instance ID or report belongs in the D1 payload.
-import {describeMove,proChoice,validProModel} from './learning-policy-runtime.mjs';
+import {describeMove,proChoice,validProModel,contrastFeatureVotes,featurePreferences,safeObservation,validMoveProfile} from './learning-policy-runtime.mjs';
 const copy=x=>JSON.parse(JSON.stringify(x));
 // JSON object key order is not game state; array order (deck, selections,
 // history) is significant. Compare every value without treating key insertion
@@ -76,70 +76,96 @@ function contrast(a,b){
 // menu (e.g. explicit choice order); dispatchability is checked independently.
 export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previous=null}={}){
  const root=step.beforeState,id=step.playerId,selected=step.action;
- const hold=(reason,extra={})=>({seq:step.sequence,status:'unknown',reason,...extra});
+ const hold=(reason,extra={})=>({seq:step.sequence,status:'unknown',reason,complete:true,...extra});
  if(!root||!step.afterState||!step.result?.ok||step.legality!=='LEGAL')return hold('missing_or_rejected_record');
  if(!root.referenceEffectValidation||root.status!=='active'||actorOf(root)!==id)return hold('unsupported_state');
- // For recorded deterministic roots, verify the original transition before
- // trusting counterfactuals. Live unrecorded randomness uses common scenarios.
- if(root.referenceRngState!==undefined){
+ if(!previous&&root.referenceRngState!==undefined){
   let verify=copy(root);const port=E.createUIPort({getGame:()=>verify,setGame:g=>{verify=g;}});
   if(!port.loadGame(verify).ok||!port.dispatch(id,copy(selected)).ok||!eq(verify,step.afterState))return hold(step.liveCoins?'historical_transition_or_live_coin_mismatch':'historical_transition_mismatch');
  }
  const q=E.getAIPolicyOptions(root,id);if(q.truncated)return hold('legal_menu_truncated');
  const raw=E.getLegalActions(root,id);if(raw.truncated)return hold('legal_menu_truncated');
  if(!raw.actions.length)return hold('empty_legal_menu');
- // Pending choices are compared using raw legal menu, not a guessed board.
- const baseline=E.chooseStrategicCandidate(q,false);
- const baselineRaw=raw.actions.find(a=>eq(a,baseline));
+ const baseline=E.chooseStrategicCandidate(q,false),baselineRaw=raw.actions.find(a=>eq(a,baseline));
  const candidates=raw.actions.filter(a=>!eq(a,selected));
  const ordered=[...(baselineRaw&&!eq(baselineRaw,selected)?[baselineRaw]:[]),...candidates.filter(a=>!eq(a,baselineRaw))];
  if(!ordered.length)return hold('only_one_legal_action');
+ const menuHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical(ordered))))),x=>x.toString(16).padStart(2,'0')).join('');
  const offset=previous?.nextOffset??0,menu=ordered.slice(offset,offset+maxAlternatives),seeds=step.liveCoins||root.referenceRngState===undefined?[173,941]:[root.referenceRngState];
- const rows=previous?.rows?.slice()??[];let featurePair=null;
- for(const seed of seeds){
-  const chosen=await branch(E,root,id,selected,seed,maxSteps);if(chosen.error)return hold(chosen.error);
-  for(const action of menu){
-   const alternative=await branch(E,root,id,action,seed,maxSteps);
-   if(alternative.error){rows.push({action,seed,error:alternative.error});continue;}
-   rows.push({action,seed,chosen,alternative,evaluation:contrast(chosen,alternative)});
+ // Only the immutable chosen branch and compact aggregate need survive a
+ // chunk. The exact menu is regenerated from the same archived root.
+ if(previous&&(previous.version!==2||previous.total!==ordered.length||previous.menuHash!==menuHash||!eq(previous.seeds,seeds)||offset>ordered.length))return hold('checkpoint_incompatible');
+ const chosenBranches=previous?.chosenBranches??[];
+ if(!previous)for(const seed of seeds){const x=await branch(E,root,id,selected,seed,maxSteps);if(x.error)return hold(x.error,{legalCount:raw.actions.length});chosenBranches.push(x);}
+ const counts={better:0,worse:0,equal:0,held:0,...previous?.counts},reasons={...previous?.reasons},rows=[];
+ const pairs=previous?.pairs??{better:[],worse:[]};
+ let witness=previous?.witness??null;
+ const s=q.legalActions.find(a=>eq(a,selected));
+ for(const action of menu){
+  const evidence=[];
+  for(const [i,seed] of seeds.entries()){
+   const chosen=chosenBranches[i],alternative=await branch(E,root,id,action,seed,maxSteps);
+   const row=alternative.error?{seed,error:alternative.error}:{seed,chosen,alternative,evaluation:contrast(chosen,alternative)};
+   evidence.push(row);rows.push(row);
+  }
+  const v=evidence.map(r=>r.evaluation?.direction),direction=v.every(x=>x===v[0])&&v[0]!==undefined?v[0]:null;
+  counts[direction===1?'better':direction===-1?'worse':direction===0?'equal':'held']++;
+  for(const reason of new Set(evidence.flatMap(r=>r.error?[r.error]:r.evaluation.reasons)))reasons[reason]=(reasons[reason]||0)+1;
+  if(direction===null&&v.some(x=>x!==v[0]))reasons.scenario_disagreement=(reasons.scenario_disagreement||0)+1;
+  // Preserve one concrete reasoned witness. Prefer the actual AI baseline
+  // alternative; do not export raw actions, roots or hypothetical cards.
+  if(direction===-1||direction===1){
+   const alternative=q.legalActions.find(a=>eq(a,action));
+   if(!witness||eq(action,baselineRaw))witness={direction,evidence:evidence.map(r=>r.evaluation)};
+   if(s&&alternative&&safeObservation(q.observation,id)){
+    const plan=E.getStrategicDecisionReceipt(baseline)?.plan;
+    const x=describeMove(q.observation,s,plan,E),y=describeMove(q.observation,alternative,plan,E);
+    const pair=direction===1?{from:y,to:x}:{from:x,to:y};
+    if(pair.from[0]>=1&&pair.from[0]<=8&&pair.from[0]!==4&&pair.to[0]>=1&&pair.to[0]<=8){
+     const list=pairs[direction===1?'better':'worse'];
+     if(!list.some(x=>eq(x,pair)))list.push(pair);
+    }
+   }
   }
  }
- const nextOffset=offset+menu.length,all=ordered.slice(0,nextOffset);
- const groups=all.map(a=>rows.filter(r=>eq(r.action,a)));
- const judgments=groups.map(rs=>{const v=rs.map(r=>r.evaluation?.direction);return v.length===seeds.length&&v.every(x=>x===v[0])&&v[0]!==undefined?v[0]:null;});
- const bad=judgments.includes(-1),complete=nextOffset===ordered.length;
- const status=bad?'bad':complete&&judgments.every(x=>x===0||x===1)?judgments.includes(1)?'good':'equal':'unknown';
- // Only proven pairwise dominance may become a test rule; no attack or
- // safety override. Existing runtime approval remains mandatory.
- const idx=judgments.findIndex(x=>x===-1||x===1);
- if(idx>=0&&q.legalActions.some(a=>eq(a,selected))&&q.legalActions.some(a=>eq(a,all[idx]))&&q.observation.turnPlayer===id){
-  const s=q.legalActions.find(a=>eq(a,selected)),a=q.legalActions.find(a=>eq(a,all[idx]));
-  const plan=E.getStrategicDecisionReceipt(baseline)?.plan;
-  const x=describeMove(q.observation,s,plan,E),y=describeMove(q.observation,a,plan,E);
-  featurePair=judgments[idx]===1?{from:y,to:x}:{from:x,to:y};
- }
- return {seq:step.sequence,status,reason:status==='unknown'?(complete?'mixed_or_unmodeled':'alternatives_budget'):'same_root_engine_comparison',
-  selected,baseline,scenarioBasis:step.liveCoins?'common_simulated_live_coin_stream':'recorded_rng_when_available',baselineAvailable:!!baselineRaw,legalCount:raw.actions.length,legal:raw.actions,coverage:raw.coverage,plannedCommands:step.plannedEffectCommands||[],actualEffects:step.effectCommands||[],
-  compared:all.length,complete,nextOffset,rows,judgments,featurePair};
+ const nextOffset=offset+menu.length,complete=nextOffset===ordered.length;
+ const status=!complete?'pending':counts.worse?'bad':counts.held?'unknown':counts.better?'good':'equal';
+ const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness};
+ return {seq:step.sequence,status,reason:!complete?'comparison_pending':status==='unknown'?'mixed_or_unmodeled':'same_root_engine_comparison',
+  legalCount:raw.actions.length,coverage:raw.coverage,alternativeCount:ordered.length,compared:nextOffset,complete,progress:complete?null:progress,
+  counts,reasons,witness,featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};
 }
-export function makeTrialModel(reports,compat){
- const votes=new Map();
+
+// #569's model remains schema 5. The local shadow trial also pins the
+// whole numeric pair, so a broad single-axis rule cannot accidentally
+// transfer a correct attachment to an unrelated operation or board.
+export function makeTrialEvidence(reports,compat){
+ const votes=new Map(),pairVotes=new Map();
  for(const {matchId,positions} of reports)for(const p of positions){
-  if(!p.featurePair)continue;const {from,to}=p.featurePair;
-  for(let axis=0;axis<8;axis++)for(let context=8;context<12;context++){
-   if(!from[0]||!to[0]||from[axis]===to[axis]||from[context]!==to[context])continue;
-   const rule={axis,from:from[axis],to:to[axis],context,when:from[context]},k=JSON.stringify(rule);
-   const v=votes.get(k)||{rule,matches:new Set()};v.matches.add(matchId);votes.set(k,v);
+  if(!p.complete||!['good','bad'].includes(p.status))continue;
+  for(const pair of p.featurePairs??[]){
+   if(!validMoveProfile(pair.from)||!validMoveProfile(pair.to)||eq(pair.from,pair.to))continue;
+   contrastFeatureVotes(votes,pair.from,pair.to,matchId);
+   const key=JSON.stringify([pair.from,pair.to]),v=pairVotes.get(key)||{pair,matches:new Set()};
+   v.matches.add(matchId);pairVotes.set(key,v);
   }
  }
- const rules=[...votes.values()].filter(v=>v.matches.size>=2&&!votes.has(JSON.stringify({...v.rule,from:v.rule.to,to:v.rule.from}))).slice(0,16).map(v=>({...v.rule,weight:Math.min(48,v.matches.size)}));
+ const rules=featurePreferences(votes).slice(0,16);
  const model={schema:5,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules};
- return validProModel(model,compat)?model:null;
+ const pairs=[...pairVotes.values()].filter(v=>v.matches.size>=2&&!pairVotes.has(JSON.stringify([v.pair.to,v.pair.from]))).map(v=>v.pair);
+ return {model:validProModel(model,compat)?model:null,pairs};
 }
-export function trialChoice(E,input,base,receipt,model){
+export function makeTrialModel(reports,compat){return makeTrialEvidence(reports,compat).model;}
+export function trialChoice(E,input,base,receipt,model,verifiedPairs=null){
+ if(!safeObservation(input.observation,input.observation?.turnPlayer))return {before:base,after:base,changed:false,reason:'private_or_pending_observation'};
  const gate=E.publicTerminalSafety(input.observation,input.observation.turnPlayer,input.legalActions,{expired:()=>false});
  if(gate.win||!gate.actions.includes(base))return {before:base,after:base,changed:false,reason:'terminal_safety_guard'};
- const chosen=proChoice({...input,legalActions:gate.actions},base,receipt,model,E);return {before:base,after:chosen,changed:chosen!==base,reason:chosen===base?'unchanged_or_safety_guard':'verified_feature_trial'};
+ const chosen=proChoice({...input,legalActions:gate.actions},base,receipt,model,E);
+ if(chosen!==base&&verifiedPairs!==null){
+  const from=describeMove(input.observation,base,receipt?.strategy?.plan,E),to=describeMove(input.observation,chosen,receipt?.strategy?.plan,E);
+  if(!verifiedPairs.some(p=>eq(p.from,from)&&eq(p.to,to)))return {before:base,after:base,changed:false,reason:'unverified_full_feature_context'};
+ }
+ return {before:base,after:chosen,changed:chosen!==base,reason:chosen===base?'unchanged_or_safety_guard':'verified_feature_trial'};
 }
 
 // Test-only before/after application. Same root and same random scenarios.
