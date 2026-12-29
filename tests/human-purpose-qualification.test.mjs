@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {qualifiedPurposeModel,modelDigest} from '../research/shared-learning/human-purpose-qualification.mjs';
+import {validProModel} from '../ui/learning-policy-runtime.mjs';
+const model={schema:'local-purpose-v1',rules:[{from:['attach_energy','energy',1,'bench','more','none'],to:['attach_energy','energy',2,'bench','one','none'],context:['even',0,0],support:2,generalize:'energy_deficit'}]};
+const evidence={digest:modelDigest(model),engineVersion:'test-version',heldout:true,completed:true,illegal:0,timeout:0,regressed:0,unknown:0,fullGood:1,changed:1,improved:1,match:'a',deck:'a'};
+const next={...evidence,match:'b',deck:'b'};
+assert.equal(qualifiedPurposeModel(model,[evidence],evidence.engineVersion),null);
+assert.equal(qualifiedPurposeModel(model,[evidence,{...next,deck:'a'}],evidence.engineVersion),null);
+for(const bad of [{heldout:false},{completed:false},{regressed:1},{unknown:1},{illegal:1},{timeout:1},{fullGood:0},{digest:'wrong'},{engineVersion:'old'}])assert.equal(qualifiedPurposeModel(model,[evidence,{...next,...bad}],evidence.engineVersion),null);
+const approved=qualifiedPurposeModel(model,[evidence,next],evidence.engineVersion);
+assert.deepEqual(approved,model);assert.notEqual(approved,model);
+assert(!validProModel(approved,{}),'research qualification must not bypass production approval');
+model.rules[0].support=99;assert.equal(approved.rules[0].support,2);
+console.log('offline qualification gates passed; no production approval');

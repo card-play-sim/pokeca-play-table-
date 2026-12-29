@@ -24,6 +24,7 @@ for(const [i,pair] of [decks,other].entries()){
  for(const s of restored){const original=log.steps[s.sequence-1];assert.deepEqual(s.beforeState,original.beforeState);assert.deepEqual(s.afterState,original.afterState);assert.deepEqual(s.action,original.action);}
  const report={matchId:'fixture-'+i,positions:[]};
  for(const step of restored){
+  if(process.env.EXACT_SEQUENCE!==undefined&&step.sequence!==Number(process.env.EXACT_SEQUENCE))continue;
   if(process.env.EXACT_BAD_ONLY&&!(i===0?[14,15,16,17,20]:[12]).includes(step.sequence))continue;
   let first,previous=null,valid=0;
   do {
@@ -32,6 +33,8 @@ for(const [i,pair] of [decks,other].entries()){
    if(!first.complete){assert.equal(first.status,'pending');assert(first.progress.nextOffset>(previous?.nextOffset??0));previous=JSON.parse(JSON.stringify(first.progress));checkpoints++;}
   }while(!first.complete);
   assert.notEqual(first.status,'pending');
+  if(first.counts?.held){assert(first.heldWitness?.evidence.length,'held comparison must retain reasoned evidence across chunks');
+   for(const e of first.heldWitness.evidence)if(e.reasons?.includes('tradeoff_not_dominated')){assert(e.strategy.benefits.length);assert(e.strategy.costs.length);assert.equal(e.direction,null);}}
   if(first.alternativeCount!==undefined)assert.equal(first.compared,first.alternativeCount);
   console.log(JSON.stringify({fixture:i,seq:step.sequence,status:first.status,reason:first.reason,compared:first.compared,alternativeCount:first.alternativeCount,counts:first.counts,reasons:first.reasons,candidateDiagnostics:first.candidateDiagnostics,actionType:first.actionType,purposePairs:first.purposePairs,featurePairs:first.featurePairs}));
   stats[first.status]++;if(first.reason)missing[first.reason]=(missing[first.reason]||0)+1;
@@ -40,7 +43,7 @@ for(const [i,pair] of [decks,other].entries()){
  }
  reports.push(report);
 }
-assert.equal(positions.length,process.env.EXACT_BAD_ONLY?(process.env.EXACT_FIXTURE===undefined?6:Number(process.env.EXACT_FIXTURE)===0?5:1):process.env.EXACT_FIXTURE===undefined?20:10);
+assert.equal(positions.length,process.env.EXACT_SEQUENCE!==undefined?1:process.env.EXACT_BAD_ONLY?(process.env.EXACT_FIXTURE===undefined?6:Number(process.env.EXACT_FIXTURE)===0?5:1):process.env.EXACT_FIXTURE===undefined?20:10);
 if(process.env.EXACT_BAD_ONLY)for(const {first} of positions){assert.equal(first.status,'bad');assert(first.purposePairs?.length>0,'natural bad action must reach purpose candidate generation');}
 if(process.env.EXACT_OUTPUT)fs.writeFileSync(process.env.EXACT_OUTPUT,JSON.stringify({reports,positions}));
 const model=makeTrialModel(reports,compat);

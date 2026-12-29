@@ -20,9 +20,27 @@ const typed=c=>{
   return Math.max(0,4-missing-Math.max(0,neutral-pool.length));
  });return Math.max(0,...routes);
 };
+// Role-specific diagnostics use only the actor's deck analysis and field.
+ // They are evidence, not bonus points that can cancel a known loss.
+function rolePreparation(p){
+ const profile=p.strategyDeckProfile,plan=profile?.prebattle;
+ if(!plan)return null;
+ const routes=profile.planningRoutes||[];
+ const get=(name)=>{
+  if(!name)return null;
+  const lineage=new Set([name]);
+  for(let i=0;i<3;i++)for(const r of routes)if(lineage.has(r.name)&&r.from)lineage.add(r.from);
+  const route=routes.filter(r=>r.name===name).flatMap(r=>r.attacks||[]);
+  if(!route.length)return null;
+  const targets=field(p).filter(c=>lineage.has(c.species||c.name));
+  if(targets.some(c=>(c.energyCards||[]).some(e=>e.isSpecial||e.cardType==='SPECIAL_ENERGY'||!e.energyType)))return null;
+  return Math.max(0,...targets.map(c=>typed({...c,attacks:route})));
+ };
+ return {primary:get(plan.primary),backup:get(plan.second)};
+}
 function metrics(g,id){
  const p=side(g,id),o=g.players.find(p=>p.id!==id),f=field(p),e=field(o),readiness=f.map(typed),threat=e.map(typed);
- return {terminal:g.status==='finished'?(g.winner===id?1:g.winner==null?0:-1):0,
+ return {strategy:rolePreparation(p),terminal:g.status==='finished'?(g.winner===id?1:g.winner==null?0:-1):0,
   prizes:o.prizes-p.prizes,ownPrizes:p.prizes,enemyPrizes:o.prizes,
   readiness:readiness.includes(null)?null:readiness.reduce((n,x)=>n+x,0),
   enemyReadiness:threat.includes(null)?null:threat.reduce((n,x)=>n+x,0),
@@ -54,6 +72,16 @@ async function branch(E,root,id,action,seed,maxSteps){
  return {first:firstState,reply:reply||next,next,replySeen,steps:count};
 }
 const axes=['prizes','readiness','evolution','material','damage','board','lock'];
+const strategicGoal={prizes:'prize_route',readiness:'attack_preparation',evolution:'evolution',material:'resource_preservation',damage:'damage_pressure',board:'board_development',lock:'disruption',enemy_readiness:'opponent_reply',reply_prize_risk:'opponent_reply'};
+function strategicEvidence(a,b,changes){
+ const goals=changes.map(c=>({...c,goal:strategicGoal[c.axis]})),unmeasured=[];
+ for(const phase of ['reply','next'])for(const role of ['primary','backup']){
+  const x=a[phase].strategy?.[role],y=b[phase].strategy?.[role];
+  if(x==null||y==null){unmeasured.push({phase,role});continue;}
+  if(x!==y)goals.push({axis:role+'_route_preparation',goal:role==='primary'?'main_attacker':'backup_attacker',phase,delta:x-y});
+ }
+ return {benefits:goals.filter(c=>c.delta>0),costs:goals.filter(c=>c.delta<0),unmeasured,verdict:'evidence_only'};
+}
 function contrast(a,b){
  if(a.next.terminal!==b.next.terminal)return {direction:Math.sign(a.next.terminal-b.next.terminal),reasons:['terminal_outcome']};
  const changes=[];let missing=false;
@@ -67,10 +95,11 @@ function contrast(a,b){
   // Opponent prize gain cannot be hidden by our own prize gains.
   const risk=a[phase].enemyPrizes-b[phase].enemyPrizes;if(risk)changes.push({axis:'reply_prize_risk',phase,delta:risk});
  }
- if(missing)return {direction:null,reasons:['unsupported_energy_cost'],changes};
- if(!changes.length)return {direction:0,reasons:['equal_measured_outcomes'],changes};
+ const strategy=strategicEvidence(a,b,changes);
+ if(missing)return {direction:null,reasons:['unsupported_energy_cost'],changes,strategy};
+ if(!changes.length)return {direction:0,reasons:['equal_measured_outcomes'],changes,strategy};
  const plus=changes.some(x=>x.delta>0),minus=changes.some(x=>x.delta<0);
- return {direction:plus&&minus?null:plus?1:-1,reasons:plus&&minus?['tradeoff_not_dominated']:['consistent_metric_dominance'],changes};
+ return {direction:plus&&minus?null:plus?1:-1,reasons:plus&&minus?['tradeoff_not_dominated']:['consistent_metric_dominance'],changes,strategy};
 }
 // Local-only adapter: capture the actual canonical dispatch representative
 // using the production chooseAndDispatch boundary. The AI callback receives
@@ -135,7 +164,7 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
  if(!previous)for(const seed of seeds){const x=await branch(E,root,id,selected,seed,maxSteps);if(x.error)return hold(x.error,{legalCount:raw.actions.length});chosenBranches.push(x);}
  const counts={better:0,worse:0,equal:0,held:0,...previous?.counts},reasons={...previous?.reasons},rows=[];
  const pairs=previous?.pairs??{better:[],worse:[]};
- let witness=previous?.witness??null;
+ let witness=previous?.witness??null,heldWitness=previous?.heldWitness??null;
  const candidateDiagnostics={...previous?.candidateDiagnostics};
  const bump=k=>candidateDiagnostics[k]=(candidateDiagnostics[k]||0)+1;
  const s=await shown(selected);
@@ -151,6 +180,7 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
   counts[direction===1?'better':direction===-1?'worse':direction===0?'equal':'held']++;
   for(const reason of new Set(evidence.flatMap(r=>r.error?[r.error]:r.evaluation.reasons)))reasons[reason]=(reasons[reason]||0)+1;
   if(direction===null&&v.some(x=>x!==v[0]))reasons.scenario_disagreement=(reasons.scenario_disagreement||0)+1;
+  if(direction===null&&(!heldWitness||heldWitness.evidence?.[0]?.error==='legacy_checkpoint_missing_tradeoff_evidence'||eq(action,baselineRaw)))heldWitness={evidence:evidence.map(r=>r.error?{error:r.error}:r.evaluation)};
   // Preserve one concrete reasoned witness. Prefer the actual AI baseline
   // alternative; do not export raw actions, roots or hypothetical cards.
   if(direction===-1||direction===1){
@@ -176,12 +206,13 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
    }
   }
  }
+ if(counts.held&&!heldWitness)heldWitness={evidence:[{error:'legacy_checkpoint_missing_tradeoff_evidence'}]};
  const nextOffset=offset+menu.length,complete=nextOffset===ordered.length;
  const status=!complete?'pending':counts.worse?'bad':counts.held?'unknown':counts.better?'good':'equal';
- const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness,candidateDiagnostics,purposes};
+ const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness,heldWitness,candidateDiagnostics,purposes};
  return {seq:step.sequence,status,reason:!complete?'comparison_pending':status==='unknown'?'mixed_or_unmodeled':'same_root_engine_comparison',
   legalCount:raw.actions.length,coverage:raw.coverage,alternativeCount:ordered.length,compared:nextOffset,complete,progress:complete?null:progress,
-  counts,reasons,witness,candidateDiagnostics,actionType:selected.type,purposePairs:complete&&status==='bad'?purposes.worse:complete&&status==='good'?purposes.better:[],featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};
+  counts,reasons,witness,heldWitness,candidateDiagnostics,actionType:selected.type,purposePairs:complete&&status==='bad'?purposes.worse:complete&&status==='good'?purposes.better:[],featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};
 }
 
 // #569's model remains schema 5. The local shadow trial also pins the
