@@ -1,0 +1,837 @@
+{
+  "source": "synthetic_tournament_replay",
+  "engine": "1b23320252e7db65ce787104abb2b02eaf63c014cd8b301315ee95b36495d0fb",
+  "captures": [
+    {
+      "seed": 98400,
+      "seat": "you",
+      "engine": "1b23320252e7db65ce787104abb2b02eaf63c014cd8b301315ee95b36495d0fb",
+      "steps": 49,
+      "decisions": 17,
+      "illegal": 0,
+      "timeouts": 0,
+      "result": "L"
+    },
+    {
+      "seed": 98401,
+      "seat": "ai",
+      "engine": "1b23320252e7db65ce787104abb2b02eaf63c014cd8b301315ee95b36495d0fb",
+      "steps": 54,
+      "decisions": 32,
+      "illegal": 0,
+      "timeouts": 0,
+      "result": "partial"
+    },
+    {
+      "seed": 98402,
+      "seat": "you",
+      "engine": "1b23320252e7db65ce787104abb2b02eaf63c014cd8b301315ee95b36495d0fb",
+      "steps": 56,
+      "decisions": 32,
+      "illegal": 0,
+      "timeouts": 0,
+      "result": "partial"
+    },
+    {
+      "seed": 98403,
+      "seat": "ai",
+      "engine": "1b23320252e7db65ce787104abb2b02eaf63c014cd8b301315ee95b36495d0fb",
+      "steps": 62,
+      "decisions": 15,
+      "illegal": 0,
+      "timeouts": 0,
+      "result": "W"
+    }
+  ],
+  "actualAdjacent": {
+    "positions": 40,
+    "counts": {
+      "recorded_better": 1,
+      "equal": 21,
+      "dependency": 17,
+      "held": 1
+    },
+    "evidence": [
+      {
+        "source": "actual_adjacent",
+        "kind": "relative_order",
+        "preferred": [
+          {
+            "action": "play_item",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "play_item",
+            "goal": "search",
+            "flow": "search_to_bench",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          1,
+          0
+        ],
+        "reason": "consistent_order_benefit",
+        "directions": [
+          1,
+          1
+        ],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "play_item",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 2,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "bench_basic",
+            "goal": "board",
+            "flow": "hand_to_bench",
+            "role": 3,
+            "position": "bench",
+            "readiness": "one",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "play_supporter",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": true
+          },
+          {
+            "action": "bench_basic",
+            "goal": "board",
+            "flow": "hand_to_bench",
+            "role": 1,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "bench_basic",
+            "goal": "board",
+            "flow": "hand_to_bench",
+            "role": 1,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "retreat",
+            "goal": "switch",
+            "flow": "retreat",
+            "role": 3,
+            "position": "bench",
+            "readiness": "ready",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "retreat",
+            "goal": "switch",
+            "flow": "retreat",
+            "role": 1,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "use_ability",
+            "goal": "draw",
+            "flow": "draw",
+            "role": 1,
+            "position": "active",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          1
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "use_ability",
+            "goal": "draw",
+            "flow": "draw",
+            "role": 1,
+            "position": "active",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "play_stadium",
+            "goal": "other",
+            "flow": "other",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "play_supporter",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": true
+          },
+          {
+            "action": "bench_basic",
+            "goal": "board",
+            "flow": "hand_to_bench",
+            "role": 2,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "bench_basic",
+            "goal": "board",
+            "flow": "hand_to_bench",
+            "role": 2,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "use_ability",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 2,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "bench_basic",
+            "goal": "board",
+            "flow": "hand_to_bench",
+            "role": 2,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "use_ability",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 2,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "behind",
+          0,
+          1
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "use_ability",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 2,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "play_supporter",
+            "goal": "acceleration",
+            "flow": "accelerate+search_to_hand",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": true
+          }
+        ],
+        "context": [
+          "behind",
+          0,
+          1
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "play_stadium",
+            "goal": "other",
+            "flow": "other",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "play_supporter",
+            "goal": "draw",
+            "flow": "draw",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": true
+          }
+        ],
+        "context": [
+          "even",
+          1,
+          1
+        ],
+        "reason": "reverse_order_loses_first_action",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "play_supporter",
+            "goal": "draw",
+            "flow": "draw",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": true
+          },
+          {
+            "action": "evolve",
+            "goal": "evolution",
+            "flow": "evolve",
+            "role": 2,
+            "position": "active",
+            "readiness": "ready",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          1,
+          1
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "play_item",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 2,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "evolve",
+            "goal": "evolution",
+            "flow": "evolve",
+            "role": 2,
+            "position": "bench",
+            "readiness": "one",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          1
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "bench_basic",
+            "goal": "board",
+            "flow": "hand_to_bench",
+            "role": 2,
+            "position": "bench",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "attach_energy",
+            "goal": "energy",
+            "flow": "manual_attach",
+            "role": 2,
+            "position": "bench",
+            "readiness": "one",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "ahead",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "attach_energy",
+            "goal": "energy",
+            "flow": "manual_attach",
+            "role": 2,
+            "position": "active",
+            "readiness": "ready",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "retreat",
+            "goal": "switch",
+            "flow": "retreat",
+            "role": 2,
+            "position": "bench",
+            "readiness": "ready",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 2,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "ahead",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "play_supporter",
+            "goal": "search",
+            "flow": "search_to_hand",
+            "role": 0,
+            "position": "none",
+            "readiness": "more",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": true
+          },
+          {
+            "action": "evolve",
+            "goal": "evolution",
+            "flow": "evolve",
+            "role": 1,
+            "position": "bench",
+            "readiness": "one",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "source": "actual_adjacent",
+        "kind": "legal_dependency",
+        "preferred": [
+          {
+            "action": "attach_energy",
+            "goal": "energy",
+            "flow": "manual_attach",
+            "role": 4,
+            "position": "active",
+            "readiness": "ready",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 0,
+            "supporterSlot": false
+          },
+          {
+            "action": "retreat",
+            "goal": "switch",
+            "flow": "retreat",
+            "role": 1,
+            "position": "bench",
+            "readiness": "ready",
+            "impact": "none",
+            "discardCost": 0,
+            "retreatCost": 1,
+            "supporterSlot": false
+          }
+        ],
+        "context": [
+          "even",
+          0,
+          0
+        ],
+        "reason": "second_action_requires_prior_state",
+        "directions": [],
+        "independentMatches": 1,
+        "approved": false
+      }
+    ],
+    "dependencyFamilies": [
+      {
+        "before": "manual_attach",
+        "after": "retreat",
+        "condition": "second_action_requires_prior_state",
+        "observations": 2,
+        "independentMatches": 2,
+        "approved": false
+      },
+      {
+        "before": "search_to_hand",
+        "after": "evolve",
+        "condition": "second_action_requires_prior_state",
+        "observations": 2,
+        "independentMatches": 2,
+        "approved": false
+      },
+      {
+        "before": "search_to_hand",
+        "after": "hand_to_bench",
+        "condition": "second_action_requires_prior_state",
+        "observations": 3,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "hand_to_bench",
+        "after": "search_to_hand",
+        "condition": "second_action_requires_prior_state",
+        "observations": 2,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "draw",
+        "after": "other",
+        "condition": "second_action_requires_prior_state",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "draw",
+        "after": "evolve",
+        "condition": "second_action_requires_prior_state",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "hand_to_bench",
+        "after": "retreat",
+        "condition": "second_action_requires_prior_state",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "hand_to_bench",
+        "after": "manual_attach",
+        "condition": "second_action_requires_prior_state",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "other",
+        "after": "draw",
+        "condition": "reverse_order_loses_first_action",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "retreat",
+        "after": "draw",
+        "condition": "second_action_requires_prior_state",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "search_to_hand",
+        "after": "search_to_hand",
+        "condition": "second_action_requires_prior_state",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      },
+      {
+        "before": "search_to_hand",
+        "after": "accelerate+search_to_hand",
+        "condition": "second_action_requires_prior_state",
+        "observations": 1,
+        "independentMatches": 1,
+        "approved": false
+      }
+    ]
+  },
+  "counterfactual": {
+    "positions": 12,
+    "counts": {
+      "equal": 7,
+      "held": 5
+    },
+    "evidence": []
+  },
+  "approved": false,
+  "opportunities": {
+    "positions": 14,
+    "counts": {
+      "held": 14
+    },
+    "evidence": []
+  }
+}
