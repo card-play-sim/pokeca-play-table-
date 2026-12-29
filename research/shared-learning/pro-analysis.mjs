@@ -1,4 +1,5 @@
 import {validate} from './validate-summary.mjs';
+import {schema2Human} from './human-public-analysis.mjs';
 import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
 
 // Aggregate per match. Human intent is a hypothesis, never a legal menu.
@@ -60,7 +61,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   x.outcomes.set(id,x.outcomes.has(id)&&x.outcomes.get(id)!==won?null:won);
   breakdown.set(key,x);
  }
- const audit={judgments:{win:{good:0,bad:0,unclear:0},loss:{good:0,bad:0,unclear:0}},compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved'};
+ const audit={judgments:{win:{good:0,bad:0,unclear:0},loss:{good:0,bad:0,unclear:0}},compared:0,betterAlternatives:0,qualityDelta:0,pro:0,human:0,ignored:0,reported:{},inferred:{},immediatePrizeGains:0,legalAlternatives:0,humanResults:{prizes:0,benchGrowth:0,energyGrowth:0,damageIncrease:0},humanMenus:'unobserved',humanPublic:{matches:0,actions:0,held:0,byAction:{},missing:{},observations:[]},historical:0};
  const model={schema:4,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules:[]};
  for(const row of rows){
   let p=row.payload??row;
@@ -87,7 +88,17 @@ export function analyze(rows,compat,activeVersion,previous=null){
    }
    continue;
   }
-  if(p.schema!==2||p.engineVersion!==compat.engineVersion||p.aiVersion!==activeVersion){audit.ignored++;continue;}
+  if(p.schema===2&&p.humanPublic){
+   const h=audit.humanPublic;h.matches++;
+   for(const item of schema2Human(p)){
+    h.actions++;h.held++;bump(h.byAction,item.facts.action);
+    for(const reason of item.missing)bump(h.missing,reason);
+    // Bound report size; every observation still contributes to counts.
+    if(h.observations.length<300)h.observations.push(item);
+    record('human',item.facts.action,item.hypothesis.goal,'inferred',p.ending==='loss',p.matchId,0,[]);
+   }
+  }
+  if(p.schema!==2||p.engineVersion!==compat.engineVersion||p.aiVersion!==activeVersion){seen.add(p.matchId);audit.historical++;continue;}
   seen.add(p.matchId);audit.pro++;
   for(const d of p.decisions){
    const known=d.reasonCode!=='unknown';

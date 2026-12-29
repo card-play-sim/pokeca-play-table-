@@ -20,6 +20,9 @@ export function storage(query,compat,onlineKey){
    const data=await query('SELECT payload FROM learning_matches WHERE regulation=? AND engine_version=? AND ai_version=? ORDER BY rowid DESC LIMIT 48',[regulation,engine,version]);
    rows.push(...data);
   }
+  // Older AI versions remain eligible as observations, never as current
+  // counterfactual evidence. Independent bounded read prevents starvation.
+  rows.push(...await query("SELECT payload FROM learning_matches WHERE regulation=? AND NOT(engine_version=? AND ai_version=?) AND json_extract(payload,'$.schema')=2 AND json_type(payload,'$.humanPublic')='object' ORDER BY rowid DESC LIMIT 48",[regulation,engineVersion,aiVersion]));
   return rows;
  }
  async function install(candidate,expected,report){

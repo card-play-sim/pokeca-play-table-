@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {analyze} from './pro-analysis.mjs';
+import {replayHuman} from './human-public-replay.mjs';
 import {assess} from './pro-evidence.mjs';
 import {compat,hash,onlineKey,play,trainingIds} from './pro-match.mjs';
 import {storage,d1Query} from './pro-store.mjs';
@@ -14,6 +15,11 @@ export async function proposal(db){
  const baseline=await db.current();
  const rows=await db.recent(baseline.aiVersion);
  const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model);
+ const replay=await replayHuman(analysis.audit.humanPublic.observations,compat);
+ analysis.humanReplay=replay;
+ // Prefer a distinct human-derived proposal; the unchanged existing gate
+ // still requires independent paired games before any policy installation.
+ if(replay.candidate&&JSON.stringify(replay.candidate.rules)!==JSON.stringify(baseline.model?.rules))analysis.candidate=replay.candidate;
  const {candidate}=analysis;
  if(!candidate)return {state:'insufficient',analysis};
  if(!validProModel(candidate,compat))throw Error('incompatible candidate');
@@ -23,7 +29,7 @@ export async function proposal(db){
 function regressions(){
  for(const args of [['scripts/build-pwa-release.cjs','--check'],['scripts/build-teacher-browser.cjs','--check'],
   ...['ai-pro-private-observation.test.cjs','ai-pro-turn-budget.test.cjs','ai-standard-only.test.cjs',
-   'online-learning.test.mjs','learning-client-integration.test.mjs','pro-cycle.test.mjs'].map(s=>['tests/'+s])]){
+   'online-learning.test.mjs','learning-client-integration.test.mjs','human-public-analysis.test.mjs','pro-cycle.test.mjs'].map(s=>['tests/'+s])]){
   execFileSync(process.execPath,args,{stdio:'pipe',timeout:180000});
  }
 }

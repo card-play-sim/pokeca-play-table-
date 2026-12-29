@@ -137,3 +137,15 @@ assert.deepEqual([...new Set(heavy.ids.priv)],[0,1,2]);
 assert(validate(heavy));
 console.log('PASS B trimming order + priv flags',JSON.stringify({moderate:bytesOf(moderate),heavy:bytesOf(heavy),heavyDecisions:heavy.decisions.length}));
 console.log('PASS learning-record-full: real match blocks, gate/runner validation, duplicates, trimming order');
+
+// New trace accepts every additional bench slot; does not accept a ninth.
+for(const width of [6,7,8]){
+ const expanded=structuredClone(payload);expanded.matchId=createHash('sha256').update('trace-width-'+width).digest('hex');
+ expanded.trace[0][2]=[6,mon,...Array.from({length:width},()=>mon)];
+ assert(validate(expanded));assert.equal((await post(expanded)).status,201);
+ const saved=JSON.parse(db.prepare('SELECT payload FROM learning_matches WHERE match_id=?').get(expanded.matchId).payload);
+ assert.equal(saved.trace[0][2].length,width+2);assert(validate(saved));
+ const rejected=structuredClone(expanded);rejected.trace[0][2]=[6,mon,...Array.from({length:9},()=>mon)];
+ assert(!validate(rejected));assert.equal((await post(rejected)).status,400);
+}
+console.log('PASS 6/7/8 bench persistence and reload, ninth rejected');

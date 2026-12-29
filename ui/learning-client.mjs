@@ -201,7 +201,7 @@ const CLASS_CODES=new Set(['basic_pattern','composite_pattern','board_condition'
 const DAMAGE_KIND={fixed:0,plus:1,minus:2,times:3,none:4,'null-fixed':5};
 // Resolve one kept decision to [chosen print, target [side,pos,print]|null,
 // full-information flag]. Instance IDs never leave; only print IDs do.
-function decisionIds(o,actor,a,reason){
+export function decisionIds(o,actor,a,reason){
  const priv=[0,1,2].includes(reason?.priv)?reason.priv:0;
  try{
   const own=o.players.find(p=>p.id===actor),opp=o.players.find(p=>p.id!==actor);
@@ -316,10 +316,10 @@ function buildOpening(log,engine){
  }
  return {decks,prizes,hands,analysis};
 }
-function boardSide(p){
+export function boardSide(p){
  const mon=c=>c?[printId(c),Math.min(99,(c.energyCards||[]).length),Math.min(999,Math.max(0,Math.round((c.damage||0)/10))),(c.tools||[]).length?printId(c.tools[0]):0]:null;
  const prizes=p.prizeCount??p.prizes;
- return [int(prizes,6)?prizes:0,mon(p.active),...(p.bench||[]).slice(0,5).map(mon)];
+ return [int(prizes,6)?prizes:0,mon(p.active),...(p.bench||[]).slice(0,8).map(mon)];
 }
 function boardSnapshot(state,turn,turnSide){
  if(!state||!Array.isArray(state.players))return null;
