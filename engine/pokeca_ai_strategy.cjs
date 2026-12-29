@@ -2767,7 +2767,48 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
        },0):0);
   const sacrifice = selfKnockoutAssessment(g, own, opponent, action, runtime);
   if (sacrifice) return sacrifice.rank;
-  return Math.max(0, draw + search + energy + enabling + pressure + healing + disruption + gust - cost);
+  return Math.max(0, draw + search + energy + enabling + pressure + healing + disruption + gust - cost) -
+    deckRiskCost(g, own, opponent, action, plan, commands, runtime, { opening, gapBonus, enabling });
+}
+
+// Deck-out awareness (playtest 2026-12-29, tournament decks): a game
+// is lost when the turn draw cannot be made, so the deck is a
+// survival resource, not a free one. The terms in localPreparation
+// price what a draw or search GAINS, but nothing priced what it
+// BURNS: a search Supporter was replayed at eleven cards in hand,
+// and two deck searches were chained at twelve cards in the deck,
+// until the deck ran out under a 3-0 Prize lead. Two general
+// charges, both computed from the deck count and the Prizes still
+// needed (never card names):
+//  - a thin deck (twelve or fewer) no longer pays the generic
+//    "any card helps" search base (11+19*opening, the amount the
+//    search term adds) when the search fills no gap and enables
+//    no attack — only a concrete payoff remains worth burning for;
+//  - an action that would leave the deck unable to cover the turn
+//    draws still needed to close the game (Prizes remaining, plus
+//    a two-turn spare) is charged per card of shortfall, so only a
+//    concrete payoff (a gap filled, an attack enabled) outbids it.
+// Hand resets shuffle the hand back in, and deck-order effects keep
+// their cards in the deck: neither consumes the deck. The charge is
+// subtracted after the zero clamp, like the ineffective-Supporter
+// judgment, so a wasteful burn scores below doing nothing instead
+// of tying with it.
+function deckRiskCost(g, own, opponent, action, plan, commands, runtime, { opening, gapBonus, enabling }) {
+  if (!plan || !Number.isInteger(own.deckCount)) return 0;
+  if (plan.mechanic === 'DECK_ORDER_SELECT') return 0;
+  const played = own.hand.find(c => id(c) === action.cardId);
+  if (handResetProfile(plan, runtime.record?.(played)?.text || played?.text)) return 0;
+  let consumed = 0;
+  if (commands.includes('DRAW')) consumed = Math.max(consumed, plan.amount > 0 ? plan.amount : 3);
+  if (commands.includes('SEARCH_DECK') &&
+      (commands.includes('ADD_TO_HAND') || commands.includes('BENCH_FROM_ZONE')))
+    consumed = Math.max(consumed, plan.amount > 0 ? plan.amount : 1);
+  if (!consumed) return 0;
+  let risk = 0;
+  const shortfall = (own.prizes + 2) - (own.deckCount - consumed);
+  if (shortfall > 0) risk += shortfall * 16;
+  if (own.deckCount <= 12 && gapBonus <= 0 && enabling <= 0) risk += 11 + 19 * opening;
+  return risk;
 }
 
 function choosePublicReplacement(g, actor, legalActions, runtime) {
@@ -6328,6 +6369,21 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  // so a strong card is never fetched merely for being strong
  // (playtest rule, 2026-12-22). Holding a gust card already earns no
  // second copy a pre-fetch value either.
+ // Evolution lines and their top damage, for the line-start
+ // judgment in the Pokemon branch below: a line is the closure of
+ // the stage links (name/from) in the deck's attack routes, and its
+ // top damage is the strongest attack printed anywhere in it.
+ const lineSet = n => { const set = new Set([n]); let grew = true;
+   while (grew) { grew = false;
+     for (const r of routes) {
+       if (r.from && set.has(r.name) && !set.has(r.from)) { set.add(r.from); grew = true; }
+       if (r.from && set.has(r.from) && !set.has(r.name)) { set.add(r.name); grew = true; }
+     } }
+   return set; };
+ const lineTop = n => { const set = lineSet(n);
+   return Math.max(0, ...routes.filter(r => set.has(r.name))
+     .flatMap(r => r.attacks || []).map(a => a.damage || 0)); };
+ const strongestTop = Math.max(0, ...routes.map(r => lineTop(r.name)));
  const foeBench=(foes||[]).slice(1);
  const holdsGust=held.some(c=>(record(c)?.mainPlan?.commands||[]).includes('FORCE_SWITCH'));
  let gustFetch=0;
@@ -6363,12 +6419,31 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
    const targets=field.filter(h=>name(h)===facts.evolvesFrom);
    const strong=routes.some(r=>follows(r,n)&&r.attacks?.length);
    const role=(strong?24:0)+(needDraw&&draw(c)?26:0)+(needControl&&control(c)?18:0);
-   if(targets.length>copies){
+   if(facts.evolvesFrom&&copies>0&&copies>=targets.length&&
+      !held.some(h=>name(h)===facts.evolvesFrom)){
+    // A further copy of an evolution whose pre-evolution stands
+    // neither on the field nor in hand can only sit in the hand:
+    // it starts nothing and evolves nothing, so it is priced below
+    // every usable fetch. (Playtest 2026-12-29: a second copy of
+    // the final stage was fetched while its line had no base on
+    // the field at all, and the line never came online.)
+    score=-50;
+   }else if(targets.length>copies){
     const ready=targets.some(h=>turn>2&&h.enteredTurn<turn&&h.evolvedTurn!==turn);
     score=(ready?66:55)+role+Math.min(16,8*Math.max(...targets.map(h=>energyUnits(h).length)));
    }else if(facts.basic&&space){
     score=35+Math.min(profile.evolutionLines?.[n]||0,4)*3+role+
       (held.some(h=>(record(h)?.facts||h).evolvesFrom===n)?18:0)-present*28-copies*40;
+    // Starting the deck's main line from zero: when no stage of
+    // the strongest evolution line stands on the field, its base
+    // is the lifeline every later stage depends on, and the flat
+    // basic value underprices it next to completing a side line
+    // whose pre-evolution already stands. (Playtest 2026-12-29:
+    // with the main line absent, the search completed a side
+    // evolution instead of starting the main line's base.)
+    const line=lineSet(n);
+    if(line.size>=2&&strongestTop>=100&&lineTop(n)>=strongestTop&&
+       ![...line].some(m=>field.some(h=>name(h)===m)))score+=45;
    }else if(!stadium&&facts.evolvesFrom&&!copies){
     if(held.some(h=>name(h)===facts.evolvesFrom))score=42+role;
     else if(routes.some(r=>r.name===facts.evolvesFrom&&field.some(h=>name(h)===r.from)))score=30+role;
