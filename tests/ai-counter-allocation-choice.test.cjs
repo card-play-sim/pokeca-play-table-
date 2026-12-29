@@ -97,5 +97,27 @@ async function playScene(moverReady, policy, turn = 7) {
     assert.ok((plainAlloc[plain.victimId] || 0) >= 5,
       'expected the knockout distribution, got ' + JSON.stringify(plainAlloc));
   }
+  // Separate controlled learning-path test. Do not count the intentionally
+  // wrong proposal below as a natural AI error.
+  const {experiencePair,describeExperience,proChoice,validProModel}=await import('../ui/learning-policy-runtime.mjs');
+  const {makePurposeModel}=await import('../ui/human-exact-review.mjs');
+  let tested=false;
+  await playScene(true,input=>{
+    const attacks=input.legalActions.filter(a=>a.type==='attack_turn'&&a.selections?.allocation);
+    const good=attacks.find(a=>describeExperience(input.observation,a,engine)?.move[5].startsWith('ko'));
+    const bad=attacks.find(a=>!describeExperience(input.observation,a,engine)?.move[5].startsWith('ko'));
+    assert(good&&bad,'legal allocation features must distinguish taking a prize from pressure');
+    const pair=experiencePair(input.observation,bad,good,engine);assert(pair);
+    const model=makePurposeModel([{matchId:'controlled',positions:[{status:'bad',complete:true,purposePairs:[pair]}]}]);
+    assert.equal(model.rules.length,1);assert(!validProModel(model,{}));
+    // Do not bypass the live terminal or private evaluation guard.
+    const narrow={...input,legalActions:[bad,good]};
+    assert.equal(proChoice(narrow,bad,{},model,engine),good);
+    assert.equal(proChoice(narrow,bad,{privateEvaluated:true},model,engine),bad);
+    assert(!JSON.stringify(model).includes('reference-'));
+    tested=true;
+    return good;
+  });
+  assert(tested);
   console.log('counter allocation choice scenarios passed');
 })().catch(e => { console.error(e); process.exitCode = 1; });

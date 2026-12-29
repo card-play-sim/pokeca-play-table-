@@ -33,7 +33,7 @@ for(const [i,pair] of [decks,other].entries()){
   }while(!first.complete);
   assert.notEqual(first.status,'pending');
   if(first.alternativeCount!==undefined)assert.equal(first.compared,first.alternativeCount);
-  console.log(JSON.stringify({fixture:i,seq:step.sequence,status:first.status,reason:first.reason,compared:first.compared,alternativeCount:first.alternativeCount,counts:first.counts,reasons:first.reasons,candidateDiagnostics:first.candidateDiagnostics,actionType:first.actionType,featurePairs:first.featurePairs}));
+  console.log(JSON.stringify({fixture:i,seq:step.sequence,status:first.status,reason:first.reason,compared:first.compared,alternativeCount:first.alternativeCount,counts:first.counts,reasons:first.reasons,candidateDiagnostics:first.candidateDiagnostics,actionType:first.actionType,purposePairs:first.purposePairs,featurePairs:first.featurePairs}));
   stats[first.status]++;if(first.reason)missing[first.reason]=(missing[first.reason]||0)+1;
   if(valid){compared++;legal+=valid;}totalAlternatives+=first.compared??0;
   report.positions.push(first);positions.push({step,first});
@@ -41,6 +41,7 @@ for(const [i,pair] of [decks,other].entries()){
  reports.push(report);
 }
 assert.equal(positions.length,process.env.EXACT_BAD_ONLY?(process.env.EXACT_FIXTURE===undefined?6:Number(process.env.EXACT_FIXTURE)===0?5:1):process.env.EXACT_FIXTURE===undefined?20:10);
+if(process.env.EXACT_BAD_ONLY)for(const {first} of positions){assert.equal(first.status,'bad');assert(first.purposePairs?.length>0,'natural bad action must reach purpose candidate generation');}
 if(process.env.EXACT_OUTPUT)fs.writeFileSync(process.env.EXACT_OUTPUT,JSON.stringify({reports,positions}));
 const model=makeTrialModel(reports,compat);
 if(model)for(const {step} of positions){const q=E.getAIPolicyOptions(step.beforeState,step.playerId);const base=E.chooseStrategicCandidate(q,false),r=trialChoice(E,q,base,E.getStrategicDecisionReceipt(base),model);assert(q.legalActions.includes(r.after));changed+=Number(r.changed);}

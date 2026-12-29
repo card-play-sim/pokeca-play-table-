@@ -1,7 +1,7 @@
 // Finished device archives only. DB preparation and local human review are
 // separate jobs. Neither local root nor report is ever serialized for upload.
 import {summarize,readLocalArchive,humanResearchSteps} from './learning-client.mjs';
-import {reviewPosition,makeTrialEvidence,trialChoice,validateTrial} from './human-exact-review.mjs';
+import {reviewPosition,makeTrialEvidence,makePurposeModel,trialChoice,validateTrial} from './human-exact-review.mjs';
 globalThis.window=globalThis;
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',s)),x=>x.toString(16).padStart(2,'0')).join('');
 self.onmessage=async ({data})=>{
@@ -22,6 +22,7 @@ self.onmessage=async ({data})=>{
   const compat={regulation:record.regulation,engineVersion:record.engineVersion,basePolicy:await sha(new TextEncoder().encode('pro:'+record.engineVersion))};
   const evidence=previous?{model:previous.model,pairs:previous.pairs??[]}:makeTrialEvidence(data.prior||[],compat);
   const {model,pairs}=evidence;
+  const purposeModel=previous?.purposeModel??makePurposeModel(data.prior||[]);
   if(record.engineVersion!==expected)missing='engine_version_mismatch';
   else if(!record.humanResearch)missing='legacy_missing_exact_root';
   else for(const step of humanResearchSteps(record.humanResearch)){
@@ -34,10 +35,23 @@ self.onmessage=async ({data})=>{
    if(model&&p.complete){const q=E.getAIPolicyOptions(step.beforeState,step.playerId),base=E.chooseStrategicCandidate(q,false);trial=await validateTrial(E,{...step,liveCoins:true},trialChoice(E,q,base,{strategy:E.getStrategicDecisionReceipt(base)},model,pairs),{maxSteps:36});}
    if(!p.complete)complete=false;
    const {rows,...summary}=p;
-   const row={...summary,trial:trial?{changed:trial.changed,status:trial.status,reason:trial.reason,outcomes:trial.outcomes}:null};
+   // Purpose candidates stay shadow-only until independent Pro validation.
+   // Use the teacher's public stage here (not private simulation); the
+   // real teacher/private decision path is measured by the offline trial.
+   let purposeTrial=null;
+   if(p.complete&&purposeModel.rules.length){
+    const q=E.getAIPolicyOptions(step.beforeState,step.playerId);
+    let receipt={};const start=performance.now(),expired=()=>performance.now()-start>300;
+    const base=E.chooseTeacherProCandidate(q,{expired,onProgress:(_a,r)=>{receipt=r;}});
+    if(!expired()&&q.legalActions.includes(base)){
+     const v=await validateTrial(E,{...step,liveCoins:true},trialChoice(E,q,base,receipt,purposeModel),{maxSteps:36});
+     purposeTrial={changed:v.changed,status:v.status,reason:v.reason};
+    }
+   }
+   const row={...summary,trial:trial?{changed:trial.changed,status:trial.status,reason:trial.reason,outcomes:trial.outcomes}:null,purposeTrial};
    if(at<0)positions.push(row);else positions[at]=row;processed++;
   }
-  const localReview={version:2,revision:(data.revision??0)+1,matchId:id,finishedAt:record.finishedAt??0,engineVersion:record.engineVersion,aiVersion:record.aiVersion,total,missing,positions,model,pairs,complete};
+  const localReview={version:2,revision:(data.revision??0)+1,matchId:id,finishedAt:record.finishedAt??0,engineVersion:record.engineVersion,aiVersion:record.aiVersion,total,missing,positions,model,pairs,purposeModel,complete};
   self.postMessage({localReview});
  }catch{self.postMessage(null);}
 };

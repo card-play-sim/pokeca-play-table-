@@ -2356,7 +2356,13 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     const species = card.species || card.name;
     const role = openingRole(card, profile);
     const evolves = profile.evolutionLines[species] || 0;
-    const deployed = field(own).filter(c => (c.species || c.name) === species).length;
+    // Deployed counts the candidate's whole evolution line, not only
+    // stacks whose top species matches exactly: an evolved stack is
+    // registered under its final stage's species, so exact matching
+    // priced a completed line's Basic as an undeployed first body
+    // (full development value, no redundancy discount).
+    const lineSpecies = evolutionLineSet(profile.attackRoutes, species);
+    const deployed = field(own).filter(c => lineSpecies.has(c.species || c.name)).length;
     const evolutionInHand = own.hand.some(c => c.kind === 'pokemon' && c.evolvesFrom === species);
     let roleValue = 0;
     let entryHold = 0;
@@ -6421,6 +6427,20 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   return safe;
 }
 
+// The species set of the evolution line containing n: the closure of
+// the stage links (name/from) in the given routes. A field stack at
+// any stage of the line counts as that line being deployed, so a
+// completed line's Basic is never priced as an undeployed first body.
+function evolutionLineSet(routes, n) {
+ const set = new Set([n]); let grew = true;
+ while (grew) { grew = false;
+  for (const r of routes || []) {
+   if (r.from && set.has(r.name) && !set.has(r.from)) { set.add(r.from); grew = true; }
+   if (r.from && set.has(r.from) && !set.has(r.name)) { set.add(r.name); grew = true; }
+  } }
+ return set;
+}
+
 // Called privately during action completion. Only eligible unordered candidates
 // enter this scorer. Never serialize the pool or its scores into policy input.
 function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, foes}) {
@@ -6464,13 +6484,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  // judgment in the Pokemon branch below: a line is the closure of
  // the stage links (name/from) in the deck's attack routes, and its
  // top damage is the strongest attack printed anywhere in it.
- const lineSet = n => { const set = new Set([n]); let grew = true;
-   while (grew) { grew = false;
-     for (const r of routes) {
-       if (r.from && set.has(r.name) && !set.has(r.from)) { set.add(r.from); grew = true; }
-       if (r.from && set.has(r.from) && !set.has(r.name)) { set.add(r.name); grew = true; }
-     } }
-   return set; };
+ const lineSet = n => evolutionLineSet(routes, n);
  const lineTop = n => { const set = lineSet(n);
    return Math.max(0, ...routes.filter(r => set.has(r.name))
      .flatMap(r => r.attacks || []).map(a => a.damage || 0)); };
@@ -6501,7 +6515,11 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  for(const c of pool){
   const n=name(c),facts=record(c)?.facts||c;
   const copies=held.filter(h=>name(h)===n).length;
-  const present=field.filter(h=>name(h)===n).length;
+  // Deployed means the candidate's whole evolution line: a stack at
+  // any stage of the line (a Stage 1, the completed final stage)
+  // counts, not only a stack whose top species matches exactly.
+  const lineSpecies=lineSet(n);
+  const present=field.filter(h=>lineSpecies.has(name(h))).length;
   const stranded=field[0]&&(field[0].retreatCost??record(field[0])?.facts?.retreatCost??0)>energyUnits(field[0]).length;
   let score=0;
   if(c.kind==='energy'){

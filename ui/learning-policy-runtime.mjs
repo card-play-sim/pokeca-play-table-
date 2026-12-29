@@ -221,7 +221,119 @@ export function validProModel(m,c){
 export function proBoard(own,other,bench){
  return {race:own===other?'even':own<other?'ahead':'behind',space:bench<3?'open':'crowded'};
 }
+// Local research-only purpose profiles. Not a server schema or approved
+// policy: no IDs, names, hidden selections, raw root or match identifiers.
+const localOps=new Set([...prep,'attack_turn','end_turn']);
+const effectPurpose=plan=>{
+ const c=plan?.commands||[];
+ if(c.includes('PLACE_DAMAGE_COUNTERS')||c.includes('MOVE_DAMAGE_COUNTERS'))return 'counters';
+ if(c.includes('ATTACH_ENERGY'))return 'acceleration';
+ if(c.includes('SEARCH_DECK'))return 'search';
+ if(c.includes('DRAW'))return 'draw';
+ if(/LOCK|DISRUPT|DENY/.test(plan?.mechanic||''))return 'disrupt';
+ if(c.includes('SWITCH'))return 'switch';
+ return 'other';
+};
+export function describeExperience(o,a,engine=globalThis.Pokeca){
+ if(!localOps.has(a?.type)||!safeObservation(o,o?.turnPlayer))return null;
+ const p=o.players.find(x=>x.id===o.turnPlayer),enemy=o.players.find(x=>x!==p);
+ const own=[p.active,...p.bench].filter(Boolean),foes=[enemy.active,...enemy.bench].filter(Boolean);
+ const card=p.hand?.find(c=>cardId(c)===a.cardId)??p.hand?.[a.cardIndex];
+ const target=a.type==='attack_turn'?p.active:a.type==='bench_basic'?card:a.target==='active'?p.active:
+  Number.isInteger(a.target)?p.bench[a.target]:own.find(c=>cardId(c)===(a.targetInstanceId??a.sourceInstanceId??a.benchInstanceId??a.selections?.attachTo?.[0]));
+ const mon=a.type==='evolve'?card:target;
+ const profile=describeMove(o,a,null,engine);
+ let rec;try{rec=engine?.getReferenceEffectRecord?.(a.type==='use_ability'||a.type==='attack_turn'?target:card??target);}catch{}
+ const plan=a.type==='attack_turn'?rec?.attacks?.[a.attackIndex??0]?.plan:a.type==='use_ability'?rec?.abilities?.find(x=>x.effectId===a.abilityId)?.plan:rec?.mainPlan;
+ const goal=a.type==='attach_energy'?'energy':a.type==='evolve'?'evolution':a.type==='bench_basic'?'board':a.type==='end_turn'?'pass':a.type==='attack_turn'?(effectPurpose(plan)==='other'?'attack':effectPurpose(plan)):effectPurpose(plan);
+ // Allocation targets are already public and legal. Distinguish counters
+ // that take prizes, threaten the next knockout, or get wasted on overkill.
+ // Do not guess printed damage for effects that cannot be evaluated.
+ let impact='none';
+ const sel=a.selections;
+ const moveTarget=goal==='counters'&&Array.isArray(sel?.target)&&sel.target.length===1&&Number.isInteger(sel.count)?sel.target[0]:null;
+ const allocation=sel?.allocation??(moveTarget&&foes.some(c=>cardId(c)===moveTarget)?{[moveTarget]:sel.count}:null);
+ if(allocation&&typeof allocation==='object'){
+  let prizes=0,near=0,waste=0;
+  for(const [id,n] of Object.entries(allocation)){
+   const c=foes.find(x=>cardId(x)===id);
+   if(!c||!Number.isInteger(n)||n<0||n>30||!Number.isFinite(c.hp))return null;
+   const remain=c.hp-(c.damage||0),damage=10*n;
+   if(damage>=remain){prizes+=c.prizeCount??1;waste+=damage-remain;}
+   else if(remain-damage<=60&&n>0)near++;
+  }
+  impact=prizes?'ko'+Math.min(6,prizes)+(waste>=20?'w':''):near?'pressure':'spread';
+ }else if(a.type==='attack_turn'){
+  const hit=rec?.attacks?.[a.attackIndex??0],d=engine?.printedDamageEstimate?.(hit);
+  impact=d?.kind==='fixed'&&Number.isFinite(d.damage)?d.damage>=(enemy.active?.hp??Infinity)-(enemy.active?.damage||0)?'printed_ko':d.damage>0?'damage':'utility':'unknown';
+ }
+ const power=Math.max(0,...(mon?.attacks||[]).map(h=>parseInt(h.damage,10)||0));
+ const role=a.type==='attack_turn'?power>=100?1:mon?.abilities?.length?2:mon?.basic?3:4:profile[1],position=target===p.active?'active':target?'bench':'none';
+ const need=a.type==='attack_turn'?'ready':profile[4]===0?'ready':profile[4]===1?'one':'more';
+ // Context is deliberately not whole-vector equality: preserve the tactical
+ // race/threat and role/position/energy goal; omit absolute HP/bench count.
+ const race=p.prizes<enemy.prizes?'ahead':p.prizes>enemy.prizes?'behind':'even';
+ const threat=!!profile[8],energies=p.active?.energyCards||[];
+ const attackReady=energies.some(e=>e.isSpecial||!e.energyType)?2:Number((p.active?.attacks||[]).some(h=>{if(!Array.isArray(h.cost))return false;const pool=energies.map(e=>e.energyType);let neutral=0;for(const type of h.cost){if(['無','無色','C'].includes(type)){neutral++;continue;}const i=pool.indexOf(type);if(i<0)return false;pool.splice(i,1);}return pool.length>=neutral;}));
+ return {move:[a.type,goal,role,position,need,impact],context:[race,Number(threat),attackReady]};
+}
+export function experiencePair(o,from,to,engine){
+ const a=describeExperience(o,from,engine),b=describeExperience(o,to,engine);
+ return a&&b&&JSON.stringify(a.move)!==JSON.stringify(b.move)?{from:a.move,to:b.move,context:a.context}:null;
+}
+const samePurpose=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Goal equivalence instead of pinning all descriptive attributes. Retain
+// attack impact/target readiness and explicit board context. Ignore source
+// role for effects with no Pokémon target; do not equate different goals.
+const purposes=new Set(['energy','evolution','board','pass','attack','counters','acceleration','search','draw','disrupt','switch','other']);
+const validExperienceMove=m=>Array.isArray(m)&&m.length===6&&localOps.has(m[0])&&purposes.has(m[1])&&
+ Number.isInteger(m[2])&&m[2]>=0&&m[2]<=4&&['active','bench','none'].includes(m[3])&&['ready','one','more'].includes(m[4])&&
+ typeof m[5]==='string'&&/^(none|pressure|spread|ko[0-6]w?|printed_ko|damage|utility|unknown)$/.test(m[5]);
+export const validPurposePair=p=>p&&validExperienceMove(p.from)&&validExperienceMove(p.to)&&Array.isArray(p.context)&&p.context.length===3&&
+ ['ahead','behind','even'].includes(p.context[0])&&[0,1].includes(p.context[1])&&[0,1,2].includes(p.context[2]);
+export function purposeKey(move){
+ const [type,goal,role,position,need,impact]=move;
+ if(type==='attack_turn'||goal==='counters')return [type,goal,impact];
+ if(['search','draw','disrupt','switch','acceleration'].includes(goal))return [type,goal,position];
+ return [type,goal,role,position,need,impact];
+}
+const matchesPurpose=(a,b)=>samePurpose(purposeKey(a),purposeKey(b));
+export function screenLocalExperience(input,base,receipt,model,E=globalThis.Pokeca){
+ const result=(after,reason)=>({after,reason});
+ const {observation:o,legalActions:menu}=input;
+ if(!safeObservation(o,o?.turnPlayer)||!menu.includes(base)||menu.length>128||!Array.isArray(model.rules)||model.rules.length>32||
+  receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
+  ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return result(base,'receipt_or_observation_guard');
+ const p=o.players.find(x=>x.id===o.turnPlayer),opp=o.players.find(x=>x!==p);
+ if(p.prizes<=2||opp.prizes<=2||p.deckCount<=5)return result(base,'prize_or_resource_guard');
+ const gate=E.publicTerminalSafety(o,o.turnPlayer,menu,{expired:()=>false});
+ if(gate.win||!gate.actions.includes(base))return result(base,'terminal_guard');
+ const source=describeExperience(o,base,E);if(!source)return result(base,'unsupported_source');
+ // A measured *hypothesis* about shorter energy routes may be tested
+ // across Pokémon roles while both players still have >2 prizes. Preserve
+ // threat and active readiness, and require true typed cost progress below.
+ // It is never eligible for shared approval without held-out evidence.
+ const deficitRule=r=>r.generalize==='energy_deficit'&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy'&&r.from[4]==='more'&&['one','ready'].includes(r.to[4]);
+ const energyMatch=(m,expected)=>m[0]==='attach_energy'&&m[1]==='energy'&&m[3]===expected[3]&&m[4]===expected[4];
+ const matches=model.rules.filter(r=>validPurposePair(r)&&(
+  deficitRule(r)?energyMatch(source.move,r.from)&&samePurpose(source.context.slice(1),r.context.slice(1)):
+  matchesPurpose(source.move,r.from)&&samePurpose(source.context,r.context)));
+ if(!matches.length)return result(base,'no_contextual_rule');
+ const options=gate.actions.filter(a=>a!==base).map(a=>({a,p:describeExperience(o,a,E)})).filter(x=>x.p&&matches.some(r=>deficitRule(r)?energyMatch(x.p.move,r.to)&&describeMove(o,{...x.a,type:'noop'},null,E)[4]>describeMove(o,x.a,null,E)[4]:matchesPurpose(x.p.move,r.to)));
+ // Do not use a learned tie breaker to select a hidden target or ambiguous
+ // public allocation. Only a unique actionable destination is considered.
+ if(options.length===1)return result(options[0].a,'unique_purpose_match');
+ // Multiple identical basic energy copies on the same visible destination
+ // are interchangeable; no arbitrary target or effect tie breaking.
+ if(options.length>1&&options.every(x=>x.a.type==='attach_energy')){
+  const first=options[0].a,energy=p.hand?.[first.cardIndex];
+  if(energy?.kind==='energy'&&!energy.isSpecial&&options.every(x=>x.a.target===first.target&&p.hand?.[x.a.cardIndex]?.kind==='energy'&&!p.hand[x.a.cardIndex].isSpecial&&p.hand[x.a.cardIndex].energyType===energy.energyType))return result(first,'equivalent_basic_energy');
+ }
+ return result(base,options.length?'ambiguous_destination':'no_legal_destination');
+}
 export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
+ // Research candidate is deliberately excluded from validProModel/DB registration.
+ if(model?.schema==='local-purpose-v1')return screenLocalExperience(input,base,receipt,model,engine).after;
  const {observation:o,legalActions:menu}=input;
  if(!model||!(model.schema===5?changeable(base):model.schema===4&&prep.has(base?.type))||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
     receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||

@@ -1,7 +1,7 @@
 // LOCAL ONLY: the recorded canonical state is the root, never a similar board.
 // Subsequent decisions use the public policy port, not either player's hidden
 // information. No root, menu, instance ID or report belongs in the D1 payload.
-import {describeMove,proChoice,validProModel,contrastFeatureVotes,featurePreferences,safeObservation,validMoveProfile} from './learning-policy-runtime.mjs';
+import {describeMove,proChoice,validProModel,contrastFeatureVotes,featurePreferences,safeObservation,validMoveProfile,experiencePair,purposeKey,validPurposePair} from './learning-policy-runtime.mjs';
 const copy=x=>JSON.parse(JSON.stringify(x));
 // JSON object key order is not game state; array order (deck, selections,
 // history) is significant. Compare every value without treating key insertion
@@ -72,6 +72,42 @@ function contrast(a,b){
  const plus=changes.some(x=>x.delta>0),minus=changes.some(x=>x.delta<0);
  return {direction:plus&&minus?null:plus?1:-1,reasons:plus&&minus?['tradeoff_not_dominated']:['consistent_metric_dominance'],changes};
 }
+// Local-only adapter: capture the actual canonical dispatch representative
+// using the production chooseAndDispatch boundary. The AI callback receives
+// only its normal public menu; no raw action ever goes into the live policy.
+// The capture port does not execute anything. Real branches below use a
+// normal UI port, legal preflight and dispatch from the same archived root.
+function replayPolicyPort(E,root,id){
+ const q=E.getAIPolicyOptions(root,id),raw=E.getLegalActions(root,id),cache=new Map();
+ // The public port removes keys, not values. Subset matching is just a
+ // cheap shortlist; exact mapped representative equality is still required.
+ const subset=(a,b)=>a&&typeof a==='object'&&!Array.isArray(a)?
+  b&&typeof b==='object'&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&subset(a[k],b[k])):eq(a,b);
+ const resolve=async chosen=>{
+  if(!chosen)return null;
+  const key=JSON.stringify(canonical(chosen));if(cache.has(key))return cache.get(key);
+  let mapped=null;
+  const port={getSnapshot:()=>root,getView:()=>q.observation,dispatch:(actor,action)=>{
+   if(actor===id&&action.type!=='invalid_ai_selection')mapped=action;
+   return {ok:!!mapped};
+  }};
+  const r=await E.chooseAndDispatch(port,id,input=>input.legalActions.find(a=>eq(a,chosen)));
+  const value=r.ok&&mapped?mapped:null;cache.set(key,value);return value;
+ };
+ const shown=async action=>{
+  for(const candidate of q.legalActions)if(subset(candidate,action)&&eq(await resolve(candidate),action))return candidate;
+  return null;
+ };
+ return {q,raw,resolve,shown};
+}
+// Full mapping is used only by offline test instrumentation. Review chunks
+// resolve at most their chosen/witness actions, not the entire menu per chunk.
+export async function replayPolicyOptions(E,root,id){
+ const {q,raw,resolve}=replayPolicyPort(E,root,id),representatives=[];
+ if(q.truncated||raw.truncated)return {...q,rawActions:raw.actions,representatives,truncated:true};
+ for(const chosen of q.legalActions)representatives.push(await resolve(chosen));
+ return {...q,rawActions:raw.actions,representatives};
+}
 // Exposed for regression. Actual selected action may extend a generated
 // menu (e.g. explicit choice order); dispatchability is checked independently.
 export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previous=null}={}){
@@ -83,10 +119,10 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
   let verify=copy(root);const port=E.createUIPort({getGame:()=>verify,setGame:g=>{verify=g;}});
   if(!port.loadGame(verify).ok||!port.dispatch(id,copy(selected)).ok||!eq(verify,step.afterState))return hold(step.liveCoins?'historical_transition_or_live_coin_mismatch':'historical_transition_mismatch');
  }
- const q=E.getAIPolicyOptions(root,id);if(q.truncated)return hold('legal_menu_truncated');
- const raw=E.getLegalActions(root,id);if(raw.truncated)return hold('legal_menu_truncated');
+ const {q,raw,resolve,shown}=replayPolicyPort(E,root,id);
+ if(q.truncated||raw.truncated)return hold('legal_menu_truncated');
  if(!raw.actions.length)return hold('empty_legal_menu');
- const baseline=E.chooseStrategicCandidate(q,false),baselineRaw=raw.actions.find(a=>eq(a,baseline));
+ const baseline=E.chooseStrategicCandidate(q,false),baselineRaw=await resolve(baseline);
  const candidates=raw.actions.filter(a=>!eq(a,selected));
  const ordered=[...(baselineRaw&&!eq(baselineRaw,selected)?[baselineRaw]:[]),...candidates.filter(a=>!eq(a,baselineRaw))];
  if(!ordered.length)return hold('only_one_legal_action');
@@ -102,7 +138,8 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
  let witness=previous?.witness??null;
  const candidateDiagnostics={...previous?.candidateDiagnostics};
  const bump=k=>candidateDiagnostics[k]=(candidateDiagnostics[k]||0)+1;
- const s=q.legalActions.find(a=>eq(a,selected));
+ const s=await shown(selected);
+ const purposes=previous?.purposes??{better:[],worse:[]};
  for(const action of menu){
   const evidence=[];
   for(const [i,seed] of seeds.entries()){
@@ -117,12 +154,14 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
   // Preserve one concrete reasoned witness. Prefer the actual AI baseline
   // alternative; do not export raw actions, roots or hypothetical cards.
   if(direction===-1||direction===1){
-   const alternative=q.legalActions.find(a=>eq(a,action));
+   const alternative=await shown(action);
    if(!witness||eq(action,baselineRaw))witness={direction,evidence:evidence.map(r=>r.evaluation)};
    if(!s)bump('selected_not_in_public_menu:'+selected.type);
    else if(!alternative)bump('alternative_not_in_public_menu:'+action.type);
    else if(!safeObservation(q.observation,id))bump('unsafe_or_pending_observation');
    else {
+    const goal=experiencePair(q.observation,direction===1?alternative:s,direction===1?s:alternative,E);
+    if(goal){const list=purposes[direction===1?'better':'worse'];if(list.length<32&&!list.some(p=>eq(p,goal)))list.push(goal);}
     const plan=E.getStrategicDecisionReceipt(baseline)?.plan;
     const x=describeMove(q.observation,s,plan,E),y=describeMove(q.observation,alternative,plan,E);
     const pair=direction===1?{from:y,to:x}:{from:x,to:y};
@@ -139,10 +178,10 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
  }
  const nextOffset=offset+menu.length,complete=nextOffset===ordered.length;
  const status=!complete?'pending':counts.worse?'bad':counts.held?'unknown':counts.better?'good':'equal';
- const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness,candidateDiagnostics};
+ const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness,candidateDiagnostics,purposes};
  return {seq:step.sequence,status,reason:!complete?'comparison_pending':status==='unknown'?'mixed_or_unmodeled':'same_root_engine_comparison',
   legalCount:raw.actions.length,coverage:raw.coverage,alternativeCount:ordered.length,compared:nextOffset,complete,progress:complete?null:progress,
-  counts,reasons,witness,candidateDiagnostics,actionType:selected.type,featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};
+  counts,reasons,witness,candidateDiagnostics,actionType:selected.type,purposePairs:complete&&status==='bad'?purposes.worse:complete&&status==='good'?purposes.better:[],featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};
 }
 
 // #569's model remains schema 5. The local shadow trial also pins the
@@ -164,6 +203,25 @@ export function makeTrialEvidence(reports,compat){
  const pairs=[...pairVotes.values()].filter(v=>v.matches.size>=2&&!pairVotes.has(JSON.stringify([v.pair.to,v.pair.from]))).map(v=>v.pair);
  return {model:validProModel(model,compat)?model:null,pairs};
 }
+// Candidate generation remains local, independent of the schema-5 votes.
+// One-match observations are hypotheses for held-out validation, never
+// approved rules; contradictory direction is vetoed across all matches.
+export function makePurposeModel(reports){
+ const votes=new Map();
+ const keyFor=p=>JSON.stringify([purposeKey(p.from),purposeKey(p.to),p.context]);
+ for(const {matchId,positions} of reports)for(const p of positions){
+  if(!p.complete||!['good','bad'].includes(p.status))continue;
+  for(const pair of p.purposePairs??[]){
+   if(!validPurposePair(pair))continue;
+   const key=keyFor(pair),v=votes.get(key)??{pair,matches:new Set()};
+   v.matches.add(matchId);votes.set(key,v);
+  }
+ }
+ const rules=[...votes.values()].filter(v=>!votes.has(keyFor({from:v.pair.to,to:v.pair.from,context:v.pair.context})))
+  .sort((a,b)=>b.matches.size-a.matches.size||JSON.stringify(a.pair).localeCompare(JSON.stringify(b.pair)))
+  .slice(0,32).map(v=>({...v.pair,support:v.matches.size,...(v.pair.from[0]==='attach_energy'&&v.pair.to[0]==='attach_energy'&&v.pair.from[4]==='more'&&['one','ready'].includes(v.pair.to[4])?{generalize:'energy_deficit'}:{})}));
+ return {schema:'local-purpose-v1',rules};
+}
 export function makeTrialModel(reports,compat){return makeTrialEvidence(reports,compat).model;}
 export function trialChoice(E,input,base,receipt,model,verifiedPairs=null){
  if(!safeObservation(input.observation,input.observation?.turnPlayer))return {before:base,after:base,changed:false,reason:'private_or_pending_observation'};
@@ -182,8 +240,11 @@ export async function validateTrial(E,step,trial,{maxSteps=24}={}){
  if(!trial.changed)return {...trial,status:'unchanged'};
  const root=step.beforeState,id=step.playerId,seeds=step.liveCoins||root.referenceRngState===undefined?[173,941]:[root.referenceRngState];
  const outcomes=[];
+ const {resolve}=replayPolicyPort(E,root,id);
+ const after=await resolve(trial.after),before=await resolve(trial.before);
+ if(!after||!before)return {...trial,status:'unknown',outcomes:[{error:'unmapped_public_action'}]};
  for(const seed of seeds){
-  const a=await branch(E,root,id,trial.after,seed,maxSteps),b=await branch(E,root,id,trial.before,seed,maxSteps);
+  const a=await branch(E,root,id,after,seed,maxSteps),b=await branch(E,root,id,before,seed,maxSteps);
   outcomes.push(a.error||b.error?{error:a.error||b.error}:contrast(a,b));
  }
  const first=outcomes[0]?.direction;
