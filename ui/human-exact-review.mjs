@@ -331,3 +331,14 @@ export async function reviewHistoricalTrial(E,step,decisions,model,previous=null
  return {complete:r.complete,changed:true,status:r.complete?(full&&r.status==='good'?'fullGood':relativeSafe?'relativeGood':'unknown'):'pending',
    ...(r.complete?{relativeStatus:v.status,comparison:{status:r.status,counts:r.counts,reasons:r.reasons,compared:r.compared,alternativeCount:r.alternativeCount}}:{relative:{status:v.status},progress:r.progress})};
 }
+
+// Research/terminal post-match adapters. Reuse the SAME root mapping,
+// rollout metrics and comparison as ordinary good/bad move learning.
+// No decision-time hook or second approval path.
+export async function resolveReplayAction(E,root,id,action){
+ const {q,raw,resolve}=replayPolicyPort(E,root,id);
+ if(q.truncated||raw.truncated)return null;
+ const shown=q.legalActions.find(a=>eq(a,action));
+ return shown?resolve(shown):null;
+}
+export {branch as evaluateReplayBranch,contrast as compareReplayBranches};
