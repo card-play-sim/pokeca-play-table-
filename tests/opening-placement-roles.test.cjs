@@ -35,12 +35,15 @@ const names = (seven, ids) => ids.map(id => seven.find(c => c.id === id)?.name);
 
 // Reported case: a two-prize hand-entry Basic must not start over the
 // one-prize main-line Basic, and must stay in hand instead of the Bench.
+// The counter-engine Basic also stays in hand (2026-12-29 rule): its
+// Ability moves damage counters, and no damage counters exist at
+// setup, so it has no opening job and is not spent as the reserve.
 for (const goingFirst of [true, false]) {
   const seven = [card('ニャースex'), card('ドラメシヤ'), card('マシマシラ'), card('ドロンチ'), energy('炎'), energy('超'), item('なかよしポフィン')];
   const choice = chooseOpeningPlacement(seven, dragapultProfile, goingFirst);
   assert.equal(names(seven, [choice.activeId])[0], 'ドラメシヤ', 'main-line Basic starts (goingFirst=' + goingFirst + ')');
   assert(!names(seven, choice.benchIds).includes('ニャースex'), 'hand-entry Basic stays in hand');
-  assert(names(seven, choice.benchIds).includes('マシマシラ'), 'support Basic is benched');
+  assert(!names(seven, choice.benchIds).includes('マシマシラ'), 'counter-engine Basic stays in hand at setup');
 }
 console.log('PASS reported opening case keeps the hand-entry Basic in hand');
 
@@ -78,15 +81,19 @@ console.log('PASS entry detection is general, not card-specific');
 }
 console.log('PASS sole entry Basic still starts');
 
-// A two-prize Basic without an entry ability also yields the Active spot to
-// the one-prize main-line Basic, and is benched as the attacker instead.
+// A two-prize reactive Basic without an entry ability also yields the
+// Active spot to the one-prize main-line Basic. It is not benched as
+// the reserve either (2026-12-29 rule): a reactive Ability whose
+// condition cannot hold yet is kept in hand, like the entry and
+// counter-engine Basics — the reserve is a plain body only.
 {
   const seven = [card('キチキギスex'), card('ドラメシヤ'), energy('炎'), energy('超'), item('なかよしポフィン'), item('ハイパーボール'), energy('悪')];
   const choice = chooseOpeningPlacement(seven, dragapultProfile, true);
   assert.equal(names(seven, [choice.activeId])[0], 'ドラメシヤ');
-  assert(names(seven, choice.benchIds).includes('キチキギスex'), 'two-prize support is benched, not started');
+  assert(!names(seven, choice.benchIds).includes('キチキギスex'), 'reactive two-prize Basic stays in hand at setup');
+  assert.equal(choice.benchIds.length, 0, 'no held card is drafted as the reserve');
 }
-console.log('PASS two-prize Basic yields the Active spot to the main line');
+console.log('PASS two-prize reactive Basic yields the Active spot and stays in hand');
 
 // Kangaskhan deck: the Active spot goes to a one-prize Basic while the
 // two-prize main attacker is benched.
@@ -121,7 +128,7 @@ console.log('PASS kangaskhan opening roles');
     if (!['ニャースex', 'ドラメシヤ', 'マシマシラ'].every(n => sevenNames.includes(n))) continue;
     assert.equal(ai.active.name, 'ドラメシヤ', 'AI starts the main-line Basic (seed ' + seed + ')');
     assert(ai.hand.some(c => c.name === 'ニャースex'), 'AI keeps the hand-entry Basic in hand');
-    assert(ai.bench.some(c => c.name === 'マシマシラ'), 'AI benches the support Basic');
+    assert(ai.hand.some(c => c.name === 'マシマシラ'), 'AI keeps the counter-engine Basic in hand at setup');
     const port = E.createUIPort({ getGame: () => result.game, setGame: g => { result.game = g; } });
     assert(port.loadGame(result.game).ok, 'placement is a legal game state');
     checked = true;
@@ -162,7 +169,7 @@ console.log('PASS bundle reference match applies role-based opening placement');
       if (!['ニャースex', 'ドラメシヤ', 'マシマシラ'].every(n => sevenNames.includes(n))) continue;
       assert.equal(ai.active.name, 'ドラメシヤ', label + ': AI starts the main-line Basic (seed ' + seed + ')');
       assert(ai.hand.some(c => c.name === 'ニャースex'), label + ': AI keeps the hand-entry Basic in hand');
-      assert(ai.bench.some(c => c.name === 'マシマシラ'), label + ': AI benches the support Basic');
+      assert(ai.hand.some(c => c.name === 'マシマシラ'), label + ': AI keeps the counter-engine Basic in hand at setup');
       const physical = [ai.active, ...ai.bench, ...ai.hand, ...ai.deck, ...ai.prizeCards];
       assert.equal(physical.length, 60, label + ': AI zones still hold 60 cards');
       assert.equal(new Set(physical.map(c => c.id)).size, 60, label + ': AI card identities stay unique');
