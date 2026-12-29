@@ -48,6 +48,15 @@ const {model,pairs:verifiedPairs}=makeTrialEvidence(reports,compat);
 const {p,step,correct}=await review(make(9107));const q=E.getAIPolicyOptions(step.beforeState,'you'),base=E.chooseStrategicCandidate(q,false);
 const result=model?await validateTrial(E,step,trialChoice(E,q,base,{strategy:E.getStrategicDecisionReceipt(base)},model),{maxSteps:36}):{changed:false,status:'no_candidate',after:base};
 assert(q.legalActions.includes(result.after)||JSON.stringify(result.after)===JSON.stringify(base));
+// Positive end-to-end control: deliberately feed the independently labelled
+// wrong attachment as the proposed baseline on the untouched later seed.
+// This is NOT a natural AI error and is reported separately.
+const injected=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(step.action));
+assert(injected);
+const corrected=await validateTrial(E,step,trialChoice(E,q,injected,{},model,verifiedPairs),{maxSteps:36});
+assert(corrected.changed&&corrected.status==='improved','verified later-seed bad proposal must be corrected');
+assert.deepEqual(corrected.after,correct);
+console.log(JSON.stringify({injectedBadProposal:1,corrected:1,actualNaturalAiChange:false,verifiedContinuation:corrected.status}));
 console.log(JSON.stringify({trainingMatches:reports.length,holdout:1,holdoutLabel:p.status,candidates:model?.rules.length??0,changed:Number(result.changed),improved:Number(result.status==='improved'),regressed:Number(result.status==='regressed'),status:result.status,baselineCorrect:JSON.stringify(base)===JSON.stringify(correct),afterCorrect:JSON.stringify(result.after)===JSON.stringify(correct)}));
 // Fresh tournament matches, fixed seeds and both deck pairs. The model is
 // frozen before these games; compare its actual chosen action and dispatch
@@ -82,4 +91,4 @@ for(const [i,pair] of pairs.entries())for(const seed0 of [19173,22019]){
  }
 }
 console.log(JSON.stringify({screened,changed,improved,regressed,equal,unknown,illegal,verifiedPairs:verifiedPairs.length,blocked,guardedChanged,guardedImproved,guardedRegressed}));
-assert.equal(illegal,0);
+assert.equal(illegal,0);assert.equal(guardedRegressed,0,'guarded local model must not regress fixed holdout');
