@@ -10580,6 +10580,16 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
  const lock=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='ITEM_LOCK'&&a.cost?.length===0);
  const quick=c=>Math.max(0,...(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=1&&a.cost.every(t=>t==='C'||t==='無色'||hand.some(e=>e.kind==='energy'&&!e.isSpecial&&e.energyType===t))).map(a=>printedDamageEstimate(a).damage));
  const counter=c=>plans(c).some(p=>p.mechanic==='ADRENA_BRAIN'&&!p.ownRocket);
+ // An activated Ability whose work is moving damage counters has no
+ // job at setup: no Pokemon on either side carries damage counters
+ // yet, and the holder must still receive its Energy before it can
+ // act at all. The role is deferred and situational — it starts once
+ // damage and Energy exist, and the card can still be benched from
+ // hand on the first turn, before any attack can land — so setup
+ // placement neither scores it as a job nor spends it as the reserve
+ // body. (During a turn the counter paths price it once its
+ // preconditions can actually be met.)
+ const deferredCounter=c=>plans(c).some(p=>(p.commands||[]).includes('MOVE_DAMAGE_COUNTERS')&&!p.ownRocket);
  const control=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&a.cost?.length===1);
  const counterEngine=(profile.openingRoles?.counter||0)>0&&((profile.openingRoles?.checkup||0)>0||(profile.openingRoles?.control||0)>0);
  const repeat=c=>plans(c).some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic));
@@ -10621,13 +10631,15 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   // an evolution line to develop, the deck plan's attacker, a Bench
   // ability that works now, or a disruption / quick attack to threaten
   // with. A reactive ability whose condition cannot be met yet is not a
-  // job. A jobless Basic keeps only the fixed prize liability of being
-  // benched at all, so it stays in hand; the reserve fallback below
-  // still keeps a body when nothing with a job is available.
+  // job, and neither is a deferred counter-transfer ability: no damage
+  // counters exist at setup for it to move. A jobless Basic keeps only
+  // the fixed prize liability of being benched at all, so it stays in
+  // hand; the reserve fallback below still keeps a plain body when
+  // nothing with a job is available.
   // (The plan's second-axis label does not rescue a reactive card: the
   // deck analysis names the strongest remaining route, which can be a
   // support print whose real role is its currently dead ability.)
-  const job=evolution>0||hand.some(h=>h.kind==='pokemon'&&h.evolvesFrom===name(c))||main||(r.planAttacker&&!r.reactive)||counter(c)||repeat(c)||control(c)||lock(c)||shield(c)||quick(c)>=50;
+  const job=evolution>0||hand.some(h=>h.kind==='pokemon'&&h.evolvesFrom===name(c))||main||(r.planAttacker&&!r.reactive)||repeat(c)||control(c)||lock(c)||shield(c)||quick(c)>=50;
   if(!job)return -(prize(c)-1)*JOBLESS_BENCH_LIABILITY;
   let s=0;
   if(evolution)s=Math.max(s,n===0?(main?85:64)+(usefulEvolution(c)?12:0):n===1&&evolution>=2?(main?72:48):0);
@@ -10655,9 +10667,13 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   if(selected.length===4&&best.s<(reservedEntry?86:72))break;
   if(best.s<45&&!selected.length){
    // Keep a reserve against an opening knockout, even without a mature role.
-   // Entry Basics stay in hand: they can be benched with their trigger on
-   // the first turn, before the opponent's first attack can end the game.
-   const reserves=ranked.filter(x=>!entry(x.c));
+   // The reserve is a plain body only. Entry Basics stay in hand (they can
+   // be benched with their trigger on the first turn), and so do reactive
+   // Basics and deferred counter-transfer Basics: their value is their
+   // timing, they can equally be benched from hand on the first turn —
+   // before the opponent's first attack can land — and spending one as
+   // the reserve body throws that timing away for no extra safety.
+   const reserves=ranked.filter(x=>!entry(x.c)&&!role(x.c).reactive&&!deferredCounter(x.c));
    if(!reserves.length)break;
    reserves.sort((a,b)=>(prize(a.c)-prize(b.c))||(b.c.hp||0)-(a.c.hp||0));
    const chosen=reserves[0].c;selected.push(chosen);remaining.splice(remaining.indexOf(chosen),1);
