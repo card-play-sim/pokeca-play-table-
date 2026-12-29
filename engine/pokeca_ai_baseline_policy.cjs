@@ -413,7 +413,20 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
  const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&(g.referenceEffectValidation?(followup(a)?.damage??0)>0:readiness(target)===0),cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
  if(retreats.length&&!best?.ko&&(!best||best.damage===0)&&retreats[0].cost<=2)return retreats[0].a;
  if(best&&best.damage!==0)return best.a;
- if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
+ if(best){const effect=p.active?.attacks?.[best.a.attackIndex];
+  if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE'){
+   // A non-vanilla plan is not automatically worth the turn: price the
+   // effect on this board with the same ruler the main strategy uses
+   // (attackPlanBonus). An effect that does nothing here — a hand
+   // refresh that gains no cards, a heal with nothing damaged, a
+   // status the target already has — must not pre-empt the fallback
+   // order below; the attack stays reachable through the final return
+   // when it is the only legal action. When the ruler cannot price
+   // the effect at all, keep the legacy early return.
+   let priced=null;const strategy=strategyModule();
+   if(strategy){try{priced=strategy.attackPlanBonus(g,actor,best.a,referenceRuntime());}catch(_){priced=null;}}
+   if(priced===null||priced>0)return best.a;
+  }}
  for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
   const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60)
    :type==='play_supporter'?actions(type).filter(a=>supporterEffectiveThisTurn(g,p,a,actions('attack_turn')))
