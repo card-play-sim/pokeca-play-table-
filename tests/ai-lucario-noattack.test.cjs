@@ -144,6 +144,50 @@ function boardA(deckCount) {
 }
 
 // ------------------------------------------------------------------
+// (C) Promotion, unit level: the second night match's T15 shape
+// (analysis-match-20261229-pm2, reading 1). A completed attacker at
+// 70 HP remaining (250 damage on a 320 HP body), its 180 attack
+// fully paid, loses the post-knockout promotion when the preview
+// enumerates no attack move for it at all — a bench-target splash
+// attack returns no preview move, so the candidate read as "cannot
+// attack" and was wall-scored below a basic that genuinely could
+// not attack. The printed-potential floor now also covers the
+// no-move case for a candidate holding a payable damage attack.
+{
+  const runtimeC = {
+    energyUnits: card => (card.energyCards || []).map(e => [e.energyType]),
+    record: () => null,
+    // The splash attack's enumeration gap: no moves for anyone.
+    previewAIOptions: () => ({ moves: [] }),
+    previewAIAttack: () => ({ damage: 0, exact: false, prizes: 1 }),
+  };
+  const profileC = {
+    energy: { '悪': 10, '水': 6 },
+    evolutionLines: { 'ベビーX': 2, 'ベビーW': 2 },
+    pokemonCopies: { 'エースX': 2 },
+    attackRoutes: [
+      { name: 'エースX', from: 'ベビーX', attacks: [{ damage: 180, cost: ['悪', '悪'] }] },
+    ],
+  };
+  const main = monA('mainC', 'エースX', 320, 2, ['悪', '悪', '悪'], [{ damage: 180, cost: ['悪', '悪'] }], 'ベビーX');
+  main.damage = 250;
+  const wall = monA('wallC', 'ベビーW', 60, 1, [], [{ damage: 20, cost: ['水'] }]);
+  const board = {
+    turnPlayer: 'opp', turnNumber: 15, attackUsed: true,
+    pendingReferenceChoice: { kind: 'PROMOTE', playerId: 'ai' },
+    players: [
+      { id: 'ai', prizes: 3, deckCount: 20, active: null, bench: [main, wall], hand: [], discard: [], strategyDeckProfile: profileC },
+      { id: 'opp', prizes: 2, deckCount: 20, active: monA('oppC', '相手', 120, 1, ['草', '草'], [{ damage: 170, cost: ['草', '無'] }]), bench: [], hand: [], discard: [] },
+    ],
+  };
+  const choices = [main, wall].map(c => ({ type: 'resolve_reference_choice', benchInstanceId: c.id }));
+  const picked = choosePublicReplacement(board, 'ai', choices, runtimeC);
+  assert.equal(picked?.benchInstanceId, 'mainC',
+    'C unit: completed attacker promoted even when the preview enumerates no move for its splash attack, got ' + picked?.benchInstanceId);
+  console.log('PASS C unit promotion: payable attacker not buried by an empty preview');
+}
+
+// ------------------------------------------------------------------
 // (B) Discard opportunity, unit level.
 {
   const record = c => c._rec || null;
@@ -342,4 +386,86 @@ const proPolicy = async input => engine.chooseTeacherProCandidate(input, { expir
     console.log('PASS B2: search proceeds when the hand attachment is spent');
   }
   console.log('PASS lucario no-attack fixes (promotion progress + completing-part price)');
+})().catch(e => { console.error(e); process.exitCode = 1; });
+
+// ------------------------------------------------------------------
+// (C) Real-cards replica of the second night match's T15
+// (analysis-match-20261229-pm2, reading 1): the AI's stack B was
+// knocked out on T14 and it must promote. On the Bench sits stack A,
+// a completed Grimmsnarl ex with 250 damage taken and its 180
+// splash attack fully paid, next to bench-mates that cannot attack
+// at all. The splash attack returns no preview move, so before the
+// fix the completed attacker was wall-scored and the non-attacker
+// went in (and the AI never attacked that turn). The completed
+// attacker must be promoted.
+const byNameC = name => {
+  const r = records.find(x => x.deckName === name && x.attacks?.every(a => a.plan) && x.abilities?.every(a => a.plan));
+  assert(r, 'record missing ' + name);
+  return r;
+};
+const energyEntryC = (type, count) => {
+  const r = records.find(x => x.category === 'energy' && x.deckName === '基本' + type + 'エネルギー');
+  assert(r, 'energy record missing ' + type);
+  return { name: r.deckName, category: r.category, count, referenceOfficialCardId: r.officialCardId };
+};
+const entryC = (r, count) => entry(r.officialCardId, count);
+const grimDeck = { id: 'ai', name: 'grimmsnarl', cards: [
+  entry(47257, 4), entry(47258, 2), entry(47259, 2),
+  entry(45722, 2), entry(45724, 2), entry(45746, 2),
+  energyEntryC('悪', 16), energyEntryC('水', 8),
+  entryC(byNameC('ハイパーボール'), 4), entryC(byNameC('リーリエの決心'), 4),
+  entryC(byNameC('ボスの指令'), 2), entryC(byNameC('なかよしポフィン'), 4),
+  entryC(byNameC('ふしぎなアメ'), 4), energyEntryC('悪', 4),
+]};
+const dudDeck = { id: 'opp', name: 'dudunsparce', cards: [
+  entry(47805, 4),
+  energyEntryC('草', 16), energyEntryC('超', 8),
+  entryC(byNameC('ハイパーボール'), 4), entryC(byNameC('リーリエの決心'), 4),
+  entryC(byNameC('ボスの指令'), 2), entryC(byNameC('なかよしポフィン'), 4),
+  entryC(byNameC('ふしぎなアメ'), 4), entryC(byNameC('ピカチュウex'), 4),
+  energyEntryC('雷', 10),
+]};
+function buildSceneC(withMashimashira) {
+  let n = 777;
+  const rng = () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; };
+  const built = engine.createReferenceValidationMatch({ decks: [grimDeck, dudDeck] }, { rng, firstPlayer: 'ai', firstDeck: 1 });
+  assert(built.ok, JSON.stringify(built.errors || []).slice(0, 400));
+  const game = built.game;
+  const own = game.players.find(p => p.id === 'ai');
+  const opp = game.players.find(p => p.id !== 'ai');
+  for (const side of [own, opp]) {
+    side.deck.push(...side.hand, ...(side.active ? [side.active] : []), ...side.bench, ...(side.prizeCards || []));
+    side.hand = []; side.bench = []; side.active = null; side.prizeCards = []; side.discard = [];
+  }
+  const stackA = asField(take(own, 47259), [takeEnergy(own, '悪'), takeEnergy(own, '悪'), takeEnergy(own, '悪')], { enteredTurn: 7 });
+  stackA.damage = 250;
+  const snorunt = asField(take(own, 45722), [], { enteredTurn: 9 });
+  own.bench = [stackA, snorunt];
+  if (withMashimashira) own.bench.push(asField(take(own, 45746), [], { enteredTurn: 3 }));
+  own.hand = [];
+  opp.active = asField(take(opp, 47805), [takeEnergy(opp, '草'), takeEnergy(opp, '草')], { enteredTurn: 14 });
+  opp.bench = [asField(take(opp, 47805), [], { enteredTurn: 12 }), asField(take(opp, 47805), [], { enteredTurn: 13 })];
+  own.prizes = 3; own.prizeCards = own.deck.splice(-3);
+  if (own.prizeSlots) own.prizeSlots = own.prizeCards.map(c => c.id);
+  opp.prizes = 2; opp.prizeCards = opp.deck.splice(-2);
+  if (opp.prizeSlots) opp.prizeSlots = opp.prizeCards.map(c => c.id);
+  game.turnNumber = 15;
+  game.turnPlayer = opp.id;
+  game.pendingReferenceChoice = { kind: 'PROMOTE', playerId: 'ai', options: own.bench.map(c => c.id) };
+  game.pendingPrizeSelection = null;
+  return { game, own, stackA };
+}
+(async () => {
+  for (const variant of [false, true]) {
+    for (const [label, policy] of [['standard', standardPolicy], ['pro', proPolicy]]) {
+      const s = buildSceneC(variant);
+      const chosen = await decideOnce(s.game, policy);
+      assert.equal(chosen?.benchInstanceId, s.stackA.id,
+        `C ${label} (mashimashira=${variant}): the completed attacker is promoted at T15, got active=${s.own.active?.name}`);
+      assert.equal(s.own.active?.name, 'マリィのオーロンゲex',
+        `C ${label} (mashimashira=${variant}): stack A is Active`);
+      console.log(`PASS C ${label} promotion (mashimashira=${variant}): damaged completed attacker promoted at T15`);
+    }
+  }
+  console.log('PASS T15 promotion fix (payable attacker behind an empty preview)');
 })().catch(e => { console.error(e); process.exitCode = 1; });

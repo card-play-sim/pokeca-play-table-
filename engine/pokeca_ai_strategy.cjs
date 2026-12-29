@@ -2997,7 +2997,27 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // attack is fully paid. When no payable attack could be priced,
     // fall back to the printed-potential estimate so readiness reflects
     // the attack the candidate actually has. Playtest 2026-12-28.
-    const attackValue = canAttack && !previewPriced ? Math.max(ready, power * 0.45) : ready;
+    // The preview's enumeration can also omit a fully paid attack
+    // entirely (a bench-target splash attack returns no preview move
+    // at all), which reads as "cannot attack" even though the printed
+    // attack is payable with the Energy already attached. When no
+    // attack move was enumerated, fall back to the same printed-
+    // potential estimate for a candidate that holds a payable damage
+    // attack, so readiness reflects the attack it actually has.
+    // Playtest 2026-12-29 (night, second match): a completed 180
+    // attacker at 70 HP remaining lost the post-knockout promotion
+    // to a basic that could not attack at all. The evidence required
+    // is physical: a real Energy cost fully paid by the units already
+    // attached. A paper attack with no cost and nothing attached
+    // carries no such evidence, so the preview's no-move verdict
+    // stands there and the save-the-reserve wall doctrine is
+    // unchanged (ai-decision-quality fixture).
+    const printedReady = !canAttack && (candidate.attacks || []).some(attack =>
+      Array.isArray(attack.cost) && attack.cost.length > 0
+      && attackMissing(attack.cost, resolvedUnits(candidate, runtime)) === 0
+      && printedDamageEstimate(attack).damage > 0);
+    const attackValue = canAttack && !previewPriced ? Math.max(ready, power * 0.45)
+      : printedReady ? Math.max(ready, power * 0.45) : ready;
     let reply = 0;
     if (opponent?.active && ready < 10000) {
       const response = futureTurn(next, opponent.id, 1);
