@@ -8,15 +8,16 @@ let idle=true,row,stops=0,posted=0,starts=0,started;
 const running=new Promise(resolve=>{started=resolve;});
 globalThis.Worker=class{
  constructor(){assert(idle);starts++;}
- postMessage({blob}){
+ postMessage({blob,mode,id}){
+  assert.equal(mode,'prepare');assert.equal(id,row.id);
   if(starts===1){started();return;}
   assert.equal(blob,row.blob);
-  queueMicrotask(()=>this.onmessage({data:row.payload}));
+  queueMicrotask(()=>this.onmessage({data:{payload:row.payload}}));
  }
  terminate(){stops++;}
 };
 const store={save:async x=>{row=x;return 'queued';},pending:async()=>row?[{...row}]:[],
- archive:async()=>row.blob,ack:async()=>{row=null;}};
+ archive:async()=>row.blob,prepareResult:async(id,payload)=>{assert.equal(id,row.id);row={...row,payload,prepare:false};return payload;},ack:async()=>{row=null;}};
 const client=createLearningClient({store,storage:{getItem:()=>null,setItem(){}},origin:'https://test.invalid',
  idle:()=>idle,fetcher:async url=>{
   if(url.pathname.endsWith('status'))return Response.json({enabled:true,schema:2});
@@ -33,7 +34,7 @@ client.capture('match-a',{observation,legalActions:[selected,{type:'end_turn'}]}
 client.confirmed('match-a',selected,{ok:true},observation);
 assert.equal(starts,0);
 await client.finish('match-a',{status:'finished',winner:'ai'});
-assert(row.review&&validate(row.payload));
+assert(row.prepare&&!row.review&&validate(row.payload));
 assert.equal((await readProArchive(row.blob)).decisions.length,1);
 assert.equal((await client.flush()).sent,0);
 assert.equal(starts,0);

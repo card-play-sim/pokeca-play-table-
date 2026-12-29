@@ -100,6 +100,8 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
  const counts={better:0,worse:0,equal:0,held:0,...previous?.counts},reasons={...previous?.reasons},rows=[];
  const pairs=previous?.pairs??{better:[],worse:[]};
  let witness=previous?.witness??null;
+ const candidateDiagnostics={...previous?.candidateDiagnostics};
+ const bump=k=>candidateDiagnostics[k]=(candidateDiagnostics[k]||0)+1;
  const s=q.legalActions.find(a=>eq(a,selected));
  for(const action of menu){
   const evidence=[];
@@ -117,11 +119,18 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
   if(direction===-1||direction===1){
    const alternative=q.legalActions.find(a=>eq(a,action));
    if(!witness||eq(action,baselineRaw))witness={direction,evidence:evidence.map(r=>r.evaluation)};
-   if(s&&alternative&&safeObservation(q.observation,id)){
+   if(!s)bump('selected_not_in_public_menu:'+selected.type);
+   else if(!alternative)bump('alternative_not_in_public_menu:'+action.type);
+   else if(!safeObservation(q.observation,id))bump('unsafe_or_pending_observation');
+   else {
     const plan=E.getStrategicDecisionReceipt(baseline)?.plan;
     const x=describeMove(q.observation,s,plan,E),y=describeMove(q.observation,alternative,plan,E);
     const pair=direction===1?{from:y,to:x}:{from:x,to:y};
-    if(pair.from[0]>=1&&pair.from[0]<=8&&pair.from[0]!==4&&pair.to[0]>=1&&pair.to[0]<=8){
+    if(pair.from[0]<1||pair.from[0]>8||pair.from[0]===4)bump('source_operation_excluded:'+ (direction===1?action.type:selected.type));
+    else if(pair.to[0]<1||pair.to[0]>8)bump('target_operation_excluded:'+(direction===1?selected.type:action.type));
+    else if(eq(pair.from,pair.to))bump('indistinguishable_profiles');
+    else {
+     bump('eligible');
      const list=pairs[direction===1?'better':'worse'];
      if(!list.some(x=>eq(x,pair)))list.push(pair);
     }
@@ -130,10 +139,10 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
  }
  const nextOffset=offset+menu.length,complete=nextOffset===ordered.length;
  const status=!complete?'pending':counts.worse?'bad':counts.held?'unknown':counts.better?'good':'equal';
- const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness};
+ const progress={version:2,total:ordered.length,menuHash,nextOffset,seeds,chosenBranches,counts,reasons,pairs,witness,candidateDiagnostics};
  return {seq:step.sequence,status,reason:!complete?'comparison_pending':status==='unknown'?'mixed_or_unmodeled':'same_root_engine_comparison',
   legalCount:raw.actions.length,coverage:raw.coverage,alternativeCount:ordered.length,compared:nextOffset,complete,progress:complete?null:progress,
-  counts,reasons,witness,featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};
+  counts,reasons,witness,candidateDiagnostics,actionType:selected.type,featurePairs:complete&&status==='bad'?pairs.worse:complete&&status==='good'?pairs.better:[],rows};
 }
 
 // #569's model remains schema 5. The local shadow trial also pins the

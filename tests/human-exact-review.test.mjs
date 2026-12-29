@@ -24,6 +24,7 @@ for(const [i,pair] of [decks,other].entries()){
  for(const s of restored){const original=log.steps[s.sequence-1];assert.deepEqual(s.beforeState,original.beforeState);assert.deepEqual(s.afterState,original.afterState);assert.deepEqual(s.action,original.action);}
  const report={matchId:'fixture-'+i,positions:[]};
  for(const step of restored){
+  if(process.env.EXACT_BAD_ONLY&&!(i===0?[14,15,16,17,20]:[12]).includes(step.sequence))continue;
   let first,previous=null,valid=0;
   do {
    first=await reviewPosition(E,step,{maxSteps:36,maxAlternatives:2,previous});
@@ -32,14 +33,14 @@ for(const [i,pair] of [decks,other].entries()){
   }while(!first.complete);
   assert.notEqual(first.status,'pending');
   if(first.alternativeCount!==undefined)assert.equal(first.compared,first.alternativeCount);
-  console.log(JSON.stringify({fixture:i,seq:step.sequence,status:first.status,reason:first.reason,compared:first.compared,alternativeCount:first.alternativeCount,counts:first.counts,reasons:first.reasons,featurePairs:first.featurePairs}));
+  console.log(JSON.stringify({fixture:i,seq:step.sequence,status:first.status,reason:first.reason,compared:first.compared,alternativeCount:first.alternativeCount,counts:first.counts,reasons:first.reasons,candidateDiagnostics:first.candidateDiagnostics,actionType:first.actionType,featurePairs:first.featurePairs}));
   stats[first.status]++;if(first.reason)missing[first.reason]=(missing[first.reason]||0)+1;
   if(valid){compared++;legal+=valid;}totalAlternatives+=first.compared??0;
   report.positions.push(first);positions.push({step,first});
  }
  reports.push(report);
 }
-assert.equal(positions.length,process.env.EXACT_FIXTURE===undefined?20:10);
+assert.equal(positions.length,process.env.EXACT_BAD_ONLY?(process.env.EXACT_FIXTURE===undefined?6:Number(process.env.EXACT_FIXTURE)===0?5:1):process.env.EXACT_FIXTURE===undefined?20:10);
 if(process.env.EXACT_OUTPUT)fs.writeFileSync(process.env.EXACT_OUTPUT,JSON.stringify({reports,positions}));
 const model=makeTrialModel(reports,compat);
 if(model)for(const {step} of positions){const q=E.getAIPolicyOptions(step.beforeState,step.playerId);const base=E.chooseStrategicCandidate(q,false),r=trialChoice(E,q,base,E.getStrategicDecisionReceipt(base),model);assert(q.legalActions.includes(r.after));changed+=Number(r.changed);}
