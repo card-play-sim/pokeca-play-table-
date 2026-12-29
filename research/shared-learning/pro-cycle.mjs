@@ -5,7 +5,6 @@ import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {analyze} from './pro-analysis.mjs';
-import {replayHuman} from './human-public-replay.mjs';
 import {assess} from './pro-evidence.mjs';
 import {compat,hash,onlineKey,play,trainingIds} from './pro-match.mjs';
 import {storage,d1Query} from './pro-store.mjs';
@@ -15,11 +14,7 @@ export async function proposal(db){
  const baseline=await db.current();
  const rows=await db.recent(baseline.aiVersion);
  const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model);
- const replay=await replayHuman(analysis.audit.humanPublic.observations,compat);
- analysis.humanReplay=replay;
- // Prefer a distinct human-derived proposal; the unchanged existing gate
- // still requires independent paired games before any policy installation.
- if(replay.candidate&&JSON.stringify(replay.candidate.rules)!==JSON.stringify(baseline.model?.rules))analysis.candidate=replay.candidate;
+ analysis.humanReplay={status:'local_exact_archive_required',reason:'shared rows do not contain canonical pre-action states'};
  const {candidate}=analysis;
  if(!candidate)return {state:'insufficient',analysis};
  if(!validProModel(candidate,compat))throw Error('incompatible candidate');

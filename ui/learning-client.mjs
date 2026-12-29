@@ -60,6 +60,11 @@ const reasons=new Set(['search_resources','draw_resources','avoid_next_loss','cl
 const kind=a=>kinds.has(a?.type)?a.type:'other';
 const int=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function projectAfter(state){return {players:state.players.map(p=>({id:p.id,prizes:p.prizes??p.prizeCount,bench:p.bench?.length||0}))};}
+export async function readLocalArchive(blob){
+ const stream=blob.stream().pipeThrough(new DecompressionStream('gzip'));
+ const record=unpack(await new Response(stream).json());
+ if(!record.finished)throw Error('not a finished archive');return record;
+}
 export async function readProArchive(blob){
  const stream=blob.stream().pipeThrough(new DecompressionStream('gzip'));
  const record=unpack(await new Response(stream).json());
@@ -342,6 +347,30 @@ function buildTrace(log){
 // Built once at finish() from the research log and attached to the raw
 // record, so the archive and the continuation worker reproduce the same
 // payload. Any failure leaves the record in its previous shape.
+// Compact copy of the existing device-only canonical research chain. The
+// shared summarize() allowlist never reads it. Keep explicit gap diagnostics.
+export function packHumanResearch(log){
+ if(!log?.initialState||!Array.isArray(log.steps))return {version:1,missing:'no_research_chain',steps:[]};
+ const initial=clone(log.initialState),steps=[];let last=initial,total=bytes(initial);
+ for(const s of log.steps){
+  if(!same(last,s.beforeState))return {version:1,missing:'broken_research_chain',initial,steps};
+  const row={sequence:s.sequence,playerId:s.playerId,action:s.action,result:s.result,legality:s.legality,
+   plannedEffectCommands:s.plannedEffectCommands||[],effectCommands:s.effectCommands||[],delta:diff(last,s.afterState)};
+  total+=bytes(row);if(total>8_000_000)return {version:1,missing:'local_replay_capacity',initial,steps};
+  steps.push(row);last=s.afterState;
+ }
+ return {version:1,initial,steps,missing:null};
+}
+export function* humanResearchSteps(packed){
+ if(packed?.version!==1||!packed.initial)return;
+ let before=clone(packed.initial),seq=0;
+ for(const {delta,...row} of packed.steps){
+  if(row.sequence!==++seq)throw Error('research sequence mismatch');
+  const after=apply(before,delta);
+  if(row.playerId==='you'&&row.result?.ok&&row.legality==='LEGAL')yield {...row,beforeState:before,afterState:after};
+  before=after;
+ }
+}
 function buildFullInfo(log,engine){
  try{
   const opening=buildOpening(log,engine),trace=buildTrace(log);
@@ -413,7 +442,17 @@ export function openLearningStore(indexedDB){
     if(x.pendingBytes+row.bytes>limits.pending||overflow&&(x.reserveBytes||0)+row.blob.size>(limits.reserve??PENDING_CAP)){done('full');return;}
     r.add({...row,reserve:overflow});if(overflow)x.reserveBytes=(x.reserveBytes||0)+row.blob.size;else x.archiveBytes+=row.blob.size;x.pendingBytes+=row.bytes;x.count++;x.pending++;m.put(x);done('queued');};
   }),
-  pending:(limit=10)=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=limit){done(rows);return;}if(c.value.payload)rows.push({id:c.value.id,payload:c.value.payload,review:c.value.review});c.continue();};}),
+  pending:(limit=10)=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=limit){done(rows);return;}if(c.value.payload)rows.push({id:c.value.id,payload:c.value.payload,review:c.value.review,finishedAt:c.value.finishedAt??0,localReview:c.value.localReview??null});c.continue();};}),
+  recentReviews:(id,engineVersion,aiVersion,finishedAt)=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=20){done(rows);return;}const x=c.value.localReview;if(c.value.id!==id&&x?.complete&&x.finishedAt<finishedAt&&x.engineVersion===engineVersion&&x.aiVersion===aiVersion)rows.push(x);c.continue();};}),
+  reviewResult:(id,report,payload)=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{
+   const row=q.result,x=s.result;if(!row||!row.review||report.revision!==(row.localReview?.revision??0)+1){done(false);return;}
+   const n=bytes(report),delta=n-(row.reviewBytes||0);if(n>262144){done(false);return;}
+   const overflow=row.reserve?'reserveBytes':'archiveBytes',limit=row.reserve?PENDING_CAP:CAP;
+   if((x[overflow]||0)+delta>limit){done(false);return;}
+   row.localReview=report;row.payload=payload;row.review=!report.complete;row.reviewBytes=n;x[overflow]=(x[overflow]||0)+delta;r.put(row);m.put(x);done(true);
+  };}),
+  reviewSummaries:()=>tx('readonly',(t,done)=>{const out=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||out.length>=100){done(out);return;}const x=c.value.localReview;if(x)out.push({engineVersion:x.engineVersion,aiVersion:x.aiVersion,complete:x.complete,missing:x.missing,total:x.total,positions:x.positions.map(p=>({seq:p.seq,status:p.status,reason:p.reason,legalCount:p.legalCount,compared:p.compared,featurePair:p.featurePair,judgments:p.judgments,trial:p.trial?{changed:p.trial.changed,status:p.trial.status,reason:p.trial.reason}:null}))});c.continue();};}),
+  localReview:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.localReview??null);}),
   ack:id=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{if(q.result?.payload){const row=q.result,x=s.result;x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);}done(true);};}),
   stats:()=>tx('readonly',(t,done)=>{const r=t.objectStore('meta').get('total');r.onsuccess=()=>done(r.result);}),
   archive:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.blob??null);})
@@ -474,19 +513,29 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   if(!t||!current||t.session!==session||current.matchId!==session||!result?.ok||action?.type!==t.entry.selected.type)return;
   t.entry.after=projectAfter(state);current.decisions.push(t.entry);current.rawBytes+=t.bytes;
  }
- async function finish(session,state,readResearch){
-  if(!current||current.matchId!==session||state.status!=='finished'||finishing)return;
-  const record=current;current=null;tentative=null;record.finished=true;record.winner=state.winner??null;
+ let finishTask=null;
+ function finish(session,state,readResearch){
+  if(finishTask)return finishTask;
+  const p=finishImpl(session,state,readResearch);finishTask=p;
+  p.finally(()=>{if(finishTask===p)finishTask=null;});return p;
+ }
+ async function finishImpl(session,state,readResearch){
+  if(finishing||state.status!=='finished')return;
+  if(!current&&unsaved?.matchId===session)current=unsaved;
+  if(!current||current.matchId!==session)return;
+  const record=current;current=null;tentative=null;record.finished=true;record.finishedAt??=now();record.winner=state.winner??null;
   record.ending=state.history?.some(x=>x.type==='concede')?'concede':'finished';finishing=true;unsaved=record;
   try{
-   if(typeof readResearch==='function'){const log=readResearch();if(log?.matchId!==session)throw Error('対戦ログ不一致');record.humanPublic=extractHumanPublic(log);record.fullInfo=buildFullInfo(log,globalThis.Pokeca);}
+   if(typeof readResearch==='function'){const log=readResearch();if(log?.matchId!==session)throw Error('対戦ログ不一致');record.humanPublic=extractHumanPublic(log);record.fullInfo=buildFullInfo(log,globalThis.Pokeca);record.humanResearch=packHumanResearch(log);}
    // Commit before analysis. The archive remains queued on closure or
    // interruption, and a new game does not wait for a rollout.
-   const review=record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&
-    typeof Worker!=='undefined'&&!!store.archive&&record.decisions.some(d=>d.legal.length>1);
-   const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null),blob=await new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+   const review=typeof Worker!=='undefined'&&!!store.archive&&(!!record.humanResearch?.steps.length||record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&record.decisions.some(d=>d.legal.length>1));
+   const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null);
+   const zip=()=>new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+   let blob=await zip();
+   if(blob.size>MAX_RECORD&&record.humanResearch){record.humanResearch={version:1,missing:'local_archive_capacity',steps:[]};blob=await zip();}
    if(blob.size>MAX_RECORD)throw Error('1戦の端末保存上限');
-   const result=await store.save({id:payload.matchId,blob,payload,review,bytes:review?32768:enc.encode(JSON.stringify(payload)).length});
+   const result=await store.save({id:payload.matchId,blob,payload,review,finishedAt:record.finishedAt,bytes:review?32768:enc.encode(JSON.stringify(payload)).length});
    if(result==='full'){last='端末容量上限・未保存記録あり';return;}
    unsaved=null;last='端末保存済み';
   }catch(e){last='保存停止：'+String(e?.message||e);}
@@ -530,6 +579,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   const blob=await store.archive(row.id);
   if(!blob||!idle()||paused())return null;
   const build=globalThis.PokecaMobileBuild;
+  const prior=await store.recentReviews?.(row.id,row.payload.engineVersion,row.payload.aiVersion,row.finishedAt)??[];
   return new Promise(resolve=>{
    const worker=new Worker(new URL('./pro-continuation-worker.mjs?build='+build,import.meta.url),{type:'module'});
    const finish=value=>{clearInterval(check);clearTimeout(deadline);worker.terminate();stopReview=null;resolve(value);};
@@ -537,9 +587,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    const check=setInterval(()=>{if(!idle()||paused())finish(null);},100);
    const deadline=setTimeout(stopReview,180000);
    worker.onerror=stopReview;
-   worker.onmessage=({data})=>finish(data?.matchId===row.id&&data.engineVersion===row.payload.engineVersion&&
-     data.aiVersion===row.payload.aiVersion?data:null);
-   worker.postMessage({build,blob});
+   worker.onmessage=({data})=>{const p=data?.payload??data;finish(p?.matchId===row.id&&p.engineVersion===row.payload.engineVersion&&p.aiVersion===row.payload.aiVersion?{payload:p,localReview:data?.localReview??null}:null);};
+   worker.postMessage({build,blob,prior,previous:row.localReview??null,payload:row.payload});
   });
  }
  async function flush(){
@@ -547,14 +596,19 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   flushing=true;let sent=0;
   try{
    const pending=await store.pending();if(!pending.length)return {sent,status:'empty'};
-   if(!await authorize())return {sent,status:'not-authorized'};
+   allowed=false;
+   // Local review also runs when the network is unavailable. The result is
+   // committed before upload; a restart cannot repeat a committed review.
    for(const row of pending){
-    if(!idle()||paused()||!allowed)return {sent,status:'paused'};
-    if(row.review){
-     const payload=await reviewRow(row);
-     if(!payload||!idle()||paused())return {sent,status:'retained'};
-     row.payload=payload;
+    if(!idle()||paused())return {sent,status:'paused'};
+    while(row.review){
+     const result=await reviewRow(row);
+     if(!result||!idle()||paused())return {sent,status:'retained'};
+     if(store.reviewResult&&result.localReview&&!await store.reviewResult(row.id,result.localReview,result.payload))return {sent,status:'retained'};
+     row.payload=result.payload;row.localReview=result.localReview;row.review=!!result.localReview&&!result.localReview.complete;
+     if(!store.reviewResult)break;
     }
+    if(!allowed&&!await authorize())return {sent,status:'not-authorized'};
     controller=new AbortController();
     let r;
     try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(row.payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});}
@@ -573,7 +627,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    return {sent,status:'ok'};
   }finally{flushing=false;}
  }
- return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();current=null;tentative=null;}}});
+ return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,reviewSummaries:()=>store.reviewSummaries?.()??[],stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();current=null;tentative=null;}}});
 }
 
 // Finished Pro matches only. Every branch is rebuilt from the same observation.

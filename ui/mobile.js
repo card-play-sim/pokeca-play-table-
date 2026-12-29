@@ -1234,6 +1234,7 @@ window.PokecaMobileBuild='267';
     try{lastFinishedLog=matchLogFile();}catch(error){toast('ログを保持できません：'+error.message);}
   }
   async function clearFinishedBattleData(){
+    if(!onlineSession&&learningClient)await learningClient.finish(port.getSessionId(),view(),()=>port.getResearchLog());
     if(onlineSession?.pkg?.stage==='finished'&&learningClient){await learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild);}
     if(rtc?.channel)try{rtc.channel.close();}catch{}
     if(rtc?.pc)try{rtc.pc.close();}catch{}
@@ -3379,6 +3380,7 @@ window.PokecaMobileBuild='267';
         openSheet('AI学習記録','<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p><p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
         const menu=$('shared-learning-menu');
         if(stats.unsaved)menu.append(button('未保存記録を書き出す',()=>{const blob=learningClient.exportUnsaved();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-learning-unsaved.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}));
+        menu.append(button('端末内の学習検証結果（JSON）',async()=>downloadJSON(await learningClient.reviewSummaries(),'pokeca-local-learning-review.json')));
         const paused=localStorage.getItem('pokeca-learning-paused')==='yes';
         menu.append(button(paused?'学習記録を再開':'学習記録を停止',()=>{learningClient.pause(!paused);closeSheet();toast(paused?'次の対戦から学習記録を再開します':'学習記録を停止しました');}));
       }catch(e){toast('学習記録を確認できません：'+e.message);}
