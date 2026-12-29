@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {Worker} from 'node:worker_threads';
 import {createHash} from 'node:crypto';
+import {STRATEGIC_LEARNING_VERSION} from '../ui/learning-policy-runtime.mjs';
 import {packHumanResearch,extractHumanPublic} from '../ui/learning-client.mjs';
 const path=new URL('../ui/',import.meta.url);
 const bundle=fs.readFileSync(new URL('engine.bundle.js',path));
@@ -86,7 +87,7 @@ console.log(JSON.stringify({actualAIWorkerReview:true,positions:aiReport.positio
 // Controlled prior observation only, not adoption proof: ensure the real
 // module Worker reaches the held-out validation lane on an actual AI move.
 const priorRule={from:['end_turn','pass',0,'none','ready','none'],to:['attack_turn','attack',1,'active','ready','damage'],context:['even',0,1]};
-const prior=[{matchId:hash('control training'),finishedAt:0,engineVersion,aiReviewVersion:1,strategyVersion:'public-plan-v4',deckKey:hash('other deck'),deckKeys:[hash('other deck'),hash('other opponent')],complete:true,missing:null,positions:[{complete:true,status:'bad',purposePairs:[priorRule]}]}];
+const prior=[{matchId:hash('control training'),finishedAt:0,engineVersion,aiReviewVersion:1,strategyVersion:STRATEGIC_LEARNING_VERSION,deckKey:hash('other deck'),deckKeys:[hash('other deck'),hash('other opponent')],complete:true,missing:null,positions:[{complete:true,status:'bad',purposePairs:[priorRule]}]}];
 let trialReport=null;
 do{trialReport=(await request(trialReport,'review',aiBlob,aiKey,prior))?.localReview;assert(trialReport);assert(trialReport.revision<20);}while(!trialReport.complete);
 assert(trialReport.purposeValidation?.complete);assert.equal(trialReport.purposeValidation.changed,0);assert.equal(trialReport.purposeValidation.unmatched,0);

@@ -73,7 +73,7 @@ export function createApprovedRuntime({compatibility,loadManifest,idle,gate,load
     const verified=response?.status===200?await verifyApprovedProfile(await response.json(),compatibility):null;
     if(!idle())return {status:'paused'};
     available=verified;
-    if(!available&&compatibility.teacher===true&&typeof loadLocalReviews==='function'){
+    if(response?.status===204&&!available&&compatibility.teacher===true&&typeof loadLocalReviews==='function'){
      const model=qualifyDevicePurpose(await loadLocalReviews(compatibility.engineVersion),compatibility);
      if(!idle())return {status:'paused'};
      if(model){const modelJSON=JSON.stringify(model),policyVersion=await sha(modelJSON);if(!idle())return {status:'paused'};available={model,modelJSON,policyVersion,local:true};}
@@ -107,6 +107,7 @@ export function createApprovedRuntime({compatibility,loadManifest,idle,gate,load
    if(compatibility.teacher===true)return proChoice(input,base,receipt,pinned.model);
    return candidateChoice(input,base,receipt,pinned.model,gate,compatibility);
   },
+  hasDevicePolicy(session){return session===match&&pinned?.local===true;},
   version(session){return session===match&&pinned?pinned.policyVersion:compatibility.basePolicy;}
  });
 }
@@ -289,7 +290,17 @@ export function describeExperience(o,a,engine=globalThis.Pokeca){
 }
 export function experiencePair(o,from,to,engine){
  const a=describeExperience(o,from,engine),b=describeExperience(o,to,engine);
- return a&&b&&JSON.stringify(a.move)!==JSON.stringify(b.move)?{from:a.move,to:b.move,context:a.context}:null;
+ if(!a||!b)return null;
+ // Capture the underlying route, not just the cheapest printed attack of
+ // the current pre-evolution. A proven change from an unmeasured/wasted
+ // attachment to a typed main-line attachment can transfer to a different
+ // evolution line with the same purpose. Never redirect to another slot.
+ const input={observation:o,legalActions:[from,to]};
+ const x=from.type==='attach_energy'&&to.type==='attach_energy'&&from.target===to.target?publicLearningIntent(input,from,null,engine):null;
+ const y=x?publicLearningIntent(input,to,null,engine):null;
+ const generalize=x?.role==='primary'&&y?.role==='primary'&&x.route&&y.route&&
+  !(x.route.typedProgress>0)&&y.route.typedProgress>0&&y.route.progress===1?'typed_main_route':null;
+ return JSON.stringify(a.move)!==JSON.stringify(b.move)||generalize?{from:a.move,to:b.move,context:a.context,...(generalize?{generalize}:{})}:null;
 }
 const samePurpose=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // Goal equivalence instead of pinning all descriptive attributes. Retain
@@ -313,7 +324,7 @@ const matchesPurpose=(a,b)=>samePurpose(purposeKey(a),purposeKey(b));
 // is already permitted); it never requests the opponent's concealed state.
 // Values below are estimates, not guaranteed damage or prize outcomes.
 // Exact engine replay remains required for a learned rule to be qualified.
-export const STRATEGIC_LEARNING_VERSION='public-plan-v4';
+export const STRATEGIC_LEARNING_VERSION='public-plan-v5';
 const neutralCost=t=>['無','無色','C'].includes(t);
 const knownBasic=e=>e?.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&!!e.energyType;
 function publicCostGap(cost,cards){
@@ -451,9 +462,6 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
   ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return result(base,'receipt_or_observation_guard');
  const p=o.players.find(x=>x.id===o.turnPlayer),opp=o.players.find(x=>x!==p);
  if(p.prizes<=2||opp.prizes<=2||p.deckCount<=5)return result(base,'prize_or_resource_guard');
- let expired=false;const cutoff=budgetEnd;
- const gate=E.publicTerminalSafety(o,o.turnPlayer,menu,{expired:()=>expired=performance.now()>=cutoff});
- if(expired||performance.now()>=cutoff||gate.win||!gate.actions.includes(base))return result(base,'terminal_guard');
  const source=describeExperience(o,base,E);if(!source)return result(base,'unsupported_source');
  // A measured *hypothesis* about shorter energy routes may be tested
  // across Pokémon roles while both players still have >2 prizes. Preserve
@@ -461,11 +469,24 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
  // It is never eligible for shared approval without held-out evidence.
  const deficitRule=r=>r.generalize==='energy_deficit'&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy'&&r.from[4]==='more'&&['one','ready'].includes(r.to[4]);
  const energyMatch=(m,expected)=>m[0]==='attach_energy'&&m[1]==='energy'&&m[3]===expected[3]&&m[4]===expected[4];
+ const typedRule=r=>r.generalize==='typed_main_route'&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy';
+ const srcIntent=base.type==='attach_energy'&&model.rules.some(typedRule)?publicLearningIntent(input,base,receipt,E):null;
  const matches=model.rules.filter(r=>validPurposePair(r)&&(
+  typedRule(r)?srcIntent?.role==='primary'&&srcIntent.route&&!(srcIntent.route.typedProgress>0)&&samePurpose(source.context.slice(1),r.context.slice(1)):
   deficitRule(r)?energyMatch(source.move,r.from)&&samePurpose(source.context.slice(1),r.context.slice(1)):
   matchesPurpose(source.move,r.from)&&samePurpose(source.context,r.context)));
  if(!matches.length)return result(base,'no_contextual_rule');
- const options=gate.actions.filter(a=>a!==base).map(a=>({a,p:describeExperience(o,a,E)})).filter(x=>x.p&&matches.some(r=>deficitRule(r)?energyMatch(x.p.move,r.to)&&describeMove(o,{...x.a,type:'noop'},null,E)[4]>describeMove(o,x.a,null,E)[4]:matchesPurpose(x.p.move,r.to)));
+ let expired=false;const cutoff=budgetEnd;
+ const gate=E.publicTerminalSafety(o,o.turnPlayer,menu,{expired:()=>expired=performance.now()>=cutoff});
+ if(expired||performance.now()>=cutoff||gate.win||!gate.actions.includes(base))return result(base,'terminal_guard');
+ const options=gate.actions.filter(a=>a!==base).map(a=>({a,p:describeExperience(o,a,E)})).filter(x=>x.p&&matches.some(r=>{
+  if(typedRule(r)){
+   if(x.a.type!=='attach_energy'||x.a.target!==base.target)return false;
+   const route=publicLearningIntent(input,x.a,receipt,E);
+   return route?.role==='primary'&&route.route?.typedProgress>0&&route.route.progress===1;
+  }
+  return deficitRule(r)?energyMatch(x.p.move,r.to)&&describeMove(o,{...x.a,type:'noop'},null,E)[4]>describeMove(o,x.a,null,E)[4]:matchesPurpose(x.p.move,r.to);
+ }));
  // Do not use a learned tie breaker to select a hidden target or ambiguous
  // public allocation. Only a unique actionable destination is considered.
  if(options.length===1)return result(options[0].a,'unique_purpose_match');
@@ -522,7 +543,7 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
 // server approval. A pinned profile is immutable for the duration of a match.
 export const purposeRuleKey=r=>JSON.stringify([r.from,r.to,r.context,r.generalize??null]);
 const boundedRule=r=>validPurposePair(r)&&exactKeys(r,['from','to','context',...(r.generalize?['generalize']:[])])&&
- (!r.generalize||r.generalize==='energy_deficit'&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy');
+ (!r.generalize||['energy_deficit','typed_main_route'].includes(r.generalize)&&r.from[0]==='attach_energy'&&r.to[0]==='attach_energy');
 export function validDevicePurpose(m,c){
  return exactKeys(m,['schema','engineVersion','strategyVersion','rules','proof'])&&m.schema==='device-purpose-v1'&&
  m.engineVersion===c.engineVersion&&m.strategyVersion===STRATEGIC_LEARNING_VERSION&&Array.isArray(m.rules)&&m.rules.length===1&&boundedRule(m.rules[0])&&

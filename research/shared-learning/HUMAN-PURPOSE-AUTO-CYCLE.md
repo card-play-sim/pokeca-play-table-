@@ -71,3 +71,21 @@ same match. Seed 20151 turn 18 remains blocked. New natural games
 97141–97144 (four genuine tournament decks, three completed and one partial)
 audited 136 Pro decisions, no changed choices, zero illegal actions or timeouts.
 This does not qualify the rule for independent-deck adoption.
+
+### Follow-up (public-plan-v5)
+
+The live Pro worker now reserves a small portion of the existing decision
+budget for a pinned device policy; it does not extend the deadline. Fallback
+to a device policy requires an authenticated 204 (no approved server policy),
+not an authentication or server error. The exact 55721 examples actually
+shared an unmeasured energy route versus a basic Energy that advances the
+typed cost on the **same** primary evolution-line target. Generate
+`typed_main_route` evidence for that shared purpose, instead of treating the
+pre-evolution's cheapest printed attack as the real goal. Preserve role,
+target, public threat, and terminal/private guards. This is a hypothesis
+until independent deck validation, not automatic broad adoption. On the
+four newer games, 21 attachment decisions gave no additional change
+(19 context mismatches, one resource guard, one no legal destination).
+Two new bad-move hypotheses (search→draw, search→attachment) were tested on
+other tournament pairs: 146 decisions, zero changes/illegal actions/timeouts
+(two complete and two partial). The qualification gate remains unsatisfied.

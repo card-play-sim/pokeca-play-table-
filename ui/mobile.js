@@ -162,12 +162,16 @@ window.PokecaMobileBuild='267';
     const runWorker=async(budgetMs,withCompare)=>{
       const stageDeadline=performance.now()+budgetMs;
       deadline=stageDeadline;
-      if(performance.now()>=stageDeadline||candidates.length<=1)return;
+      // Reserve the bounded learned-choice screen inside the existing action
+      // budget instead of spending the entire window in the Pro worker.
+      const reserve=teacherRuntime?.hasDevicePolicy(session)?Math.min(70,budgetMs*.12):0;
+      const workerDeadline=stageDeadline-reserve;
+      if(performance.now()>=workerDeadline||candidates.length<=1)return;
       cause='worker_start';
       try{
         proWorker??=new Worker('ui/teacher-pro-worker.js?build='+window.PokecaMobileBuild);
         const worker=proWorker,requestId=++proRequestId;
-        if(performance.now()>=stageDeadline){cause='startup_timeout';stopProWorker();}
+        if(performance.now()>=workerDeadline){cause='startup_timeout';stopProWorker();}
         else await new Promise(resolve=>{
           let settled=false,timer;
           const finish=(failure=null)=>{
@@ -199,10 +203,10 @@ window.PokecaMobileBuild='267';
             if(data.done)finish(candidate?null:'invalid_worker_choice');
           };
           worker.onerror=()=>finish('worker_error');
-          const remaining=stageDeadline-performance.now();
+          const remaining=workerDeadline-performance.now();
           if(remaining<=0){finish('startup_timeout');return;}
           timer=setTimeout(()=>finish('worker_timeout'),remaining);
-          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(prior?{priorStrategy:prior}:{}),...(withCompare?{compare:true}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,stageDeadline-performance.now())});}
+          try{worker.postMessage({requestId,observation,privateRoot,legalActions:candidates,...(prior?{priorStrategy:prior}:{}),...(withCompare?{compare:true}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,workerDeadline-performance.now())});}
           catch{finish('post_message_failed');}
         });
       }catch{cause='worker_start';stopProWorker();}

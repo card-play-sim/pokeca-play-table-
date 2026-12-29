@@ -249,19 +249,20 @@ export function makeTrialEvidence(reports,compat){
 // One-match observations are hypotheses for held-out validation, never
 // approved rules; contradictory direction is vetoed across all matches.
 export function makePurposeModel(reports){
- const votes=new Map();
- const keyFor=p=>JSON.stringify([purposeKey(p.from),purposeKey(p.to),p.context]);
+ const votes=new Map(),directions=new Set();
+ const bare=p=>JSON.stringify([purposeKey(p.from),purposeKey(p.to),p.context]);
+ const keyFor=p=>JSON.stringify([bare(p),p.generalize??null]);
  for(const {matchId,positions} of reports)for(const p of positions){
   if(!p.complete||!['good','bad'].includes(p.status))continue;
   for(const pair of p.purposePairs??[]){
    if(!validPurposePair(pair))continue;
-   const key=keyFor(pair),v=votes.get(key)??{pair,matches:new Set()};
+   directions.add(bare(pair));const key=keyFor(pair),v=votes.get(key)??{pair,matches:new Set()};
    v.matches.add(matchId);votes.set(key,v);
   }
  }
- const rules=[...votes.values()].filter(v=>!votes.has(keyFor({from:v.pair.to,to:v.pair.from,context:v.pair.context})))
+ const rules=[...votes.values()].filter(v=>(v.pair.generalize==='typed_main_route'&&bare(v.pair)===bare({from:v.pair.to,to:v.pair.from,context:v.pair.context}))||!directions.has(bare({from:v.pair.to,to:v.pair.from,context:v.pair.context})))
   .sort((a,b)=>b.matches.size-a.matches.size||JSON.stringify(a.pair).localeCompare(JSON.stringify(b.pair)))
-  .slice(0,32).map(v=>({...v.pair,support:v.matches.size,...(v.pair.from[0]==='attach_energy'&&v.pair.to[0]==='attach_energy'&&v.pair.from[4]==='more'&&['one','ready'].includes(v.pair.to[4])?{generalize:'energy_deficit'}:{})}));
+  .slice(0,32).map(v=>({...v.pair,support:v.matches.size,...(!v.pair.generalize&&v.pair.from[0]==='attach_energy'&&v.pair.to[0]==='attach_energy'&&v.pair.from[4]==='more'&&['one','ready'].includes(v.pair.to[4])?{generalize:'energy_deficit'}:{})}));
  return {schema:'local-purpose-v1',rules};
 }
 export function makeTrialModel(reports,compat){return makeTrialEvidence(reports,compat).model;}
