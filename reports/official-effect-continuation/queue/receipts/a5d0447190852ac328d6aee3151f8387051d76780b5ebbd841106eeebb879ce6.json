@@ -1,8 +1,8 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_DF69EBF2926B160F:001f12647a7147e031b09a51c6f38e65d66f2ea856bc9adaf01e95bce2f96fbf",
   "taskFingerprint": "001f12647a7147e031b09a51c6f38e65d66f2ea856bc9adaf01e95bce2f96fbf",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "b4b86cf4-5c85-46c0-8f53-72b470c910c1",
+  "executionFingerprint": "cff006c44bdbc62850bd73b0bb0f6490e144ae0b591e24fcff679c2bcfa8c563",
+  "attemptId": "ceaaf9e2-b712-41d6-81de-e75b2a15e6fe",
   "status": "BLOCKED",
   "result": {
     "status": "BLOCKED",
@@ -11,15 +11,25 @@
     "cases": [
       {
         "slot": "45268:ability:デュアルコア:0",
+        "mechanic": "PASSIVE_FIELD_DUAL_TYPE",
+        "commands": [
+          "ADD_STATE"
+        ],
         "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+        "details": []
       },
       {
         "slot": "46777:ability:デュアルコア:0",
+        "mechanic": "PASSIVE_FIELD_DUAL_TYPE",
+        "commands": [
+          "ADD_STATE"
+        ],
         "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+        "details": []
       }
     ]
   },
-  "checksum": "e40ab460fd78e0e16e68d55696a2e83ea469b368d22139d3b05ef00e1f8fe858"
+  "checksum": "f6260dbc763dd113dcb4ef911d764c9e085bef950f9a2b743b38eb5a581307ec"
 }
