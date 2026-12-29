@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {reviewPosition,makeTrialModel,makeTrialEvidence,trialChoice,validateTrial} from '../ui/human-exact-review.mjs';
 import {compat} from '../research/shared-learning/pro-match.mjs';
+import {strategicLearningGuard} from '../ui/learning-policy-runtime.mjs';
 const E=Function('window',fs.readFileSync('ui/engine.bundle.js','utf8')+';return window.Pokeca;')({});
 const decks=JSON.parse(fs.readFileSync('tests/fixtures/pro-private-tournament-decks.json'));
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c.id??c.cardId;
@@ -53,6 +54,12 @@ assert(q.legalActions.includes(result.after)||JSON.stringify(result.after)===JSO
 // This is NOT a natural AI error and is reported separately.
 const injected=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(step.action));
 assert(injected);
+// The ultimate evolution's route is already funded on the active Basic,
+// yet one more Energy unlocks an attack now. Do not confuse the two.
+// The precise pair still has to pass the independent continuation below.
+const activeOption=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(correct));
+const guard=strategicLearningGuard(q,injected,activeOption,{},E);
+assert(guard.allow&&guard.to.immediateAttack&&guard.to.route.progress===0,'current attack completion must be distinguished from the future main route');
 const corrected=await validateTrial(E,step,trialChoice(E,q,injected,{},model,verifiedPairs),{maxSteps:36});
 assert(corrected.changed&&corrected.status==='improved','verified later-seed bad proposal must be corrected');
 assert.deepEqual(corrected.after,correct);

@@ -346,7 +346,7 @@ const matchesPurpose=(a,b)=>samePurpose(purposeKey(a),purposeKey(b));
 // is already permitted); it never requests the opponent's concealed state.
 // Values below are estimates, not guaranteed damage or prize outcomes.
 // Exact engine replay remains required for a learned rule to be qualified.
-export const STRATEGIC_LEARNING_VERSION='public-plan-v5';
+export const STRATEGIC_LEARNING_VERSION='public-plan-v6';
 const neutralCost=t=>['無','無色','C'].includes(t);
 const knownBasic=e=>e?.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&!!e.energyType;
 function publicCostGap(cost,cards){
@@ -410,6 +410,11 @@ export function publicLearningIntent(input,action,receipt,E=globalThis.Pokeca){
  const rows=attacks.filter(h=>h.damage>0).map(h=>({damage:h.damage,kind:h.kind,plan:h.plan,
   before:publicCostGap(h.cost,current),after:publicCostGap(h.cost,paid)}))
   .sort((a,b)=>b.damage-a.damage||(a.after?.total??99)-(b.after?.total??99));
+ // The future main route and the current stage's immediate usable
+ // attack are distinct. A primary pre-evolution may already fund the
+ // ultimate attack yet still require one more Energy to attack right now.
+ const immediateAttack=action.type==='attach_energy'&&target===p.active&&o.turnNumber>1&&knownBasic(energy)&&
+  printRoutes(target,E).some(h=>h.kind==='fixed'&&h.damage>0&&publicCostGap(h.cost,current)?.total===1&&publicCostGap(h.cost,paid)?.total===0);
  const best=rows[0]??null,remain=Math.max(1,(enemy.active?.hp||0)-(enemy.active?.damage||0));
  const threats=publicReply(enemy,E),hp=Math.max(0,(mon.hp||0)-(target?.damage||0));
  const projectedPosition=target===p.active?'active':'bench';
@@ -418,7 +423,7 @@ export function publicLearningIntent(input,action,receipt,E=globalThis.Pokeca){
  const scope=explicitTargets?.length?foes.filter(c=>explicitTargets.includes(cardId(c))):best?.plan?.mechanic==='ANY_DAMAGE'?foes:[enemy.active].filter(Boolean);
  const prize=best?{activeHits:Math.ceil(remain/best.damage),potential:Math.max(0,...scope.filter(c=>best.damage>=(c.hp||0)-(c.damage||0)).map(c=>c.prizeCount??1)),
   ready:best.after?.total===0&&evolutionSteps===0,estimate:best.kind}:null;
- return {role,position:projectedPosition,route:best?{damage:best.damage,gap:best.after?.total??null,typedGap:best.after?.typed??null,evolutionSteps,
+ return {role,position:projectedPosition,immediateAttack,route:best?{damage:best.damage,gap:best.after?.total??null,typedGap:best.after?.typed??null,evolutionSteps,
   progress:best.before&&best.after?best.before.total-best.after.total:null,typedProgress:best.before&&best.after?best.before.typed-best.after.typed:null}:null,
   prize,reply:{remainingHP:hp,promotedExposed:threats.damage>=hp,benchPressure:threats.benchPressure,unknown:threats.unknown,
    prizeAtRisk:(threats.damage>=hp)?(mon.prizeCount??1):0}};
@@ -469,7 +474,13 @@ export function strategicLearningGuard(input,base,alternative,receipt,E=globalTh
    return stop('auxiliary_incomplete_typed_route');
  }
  if(base.type==='attach_energy'&&alternative.type==='attach_energy'){
-  if(!b.route||b.route.progress!==1)return stop('typed_route_progress_unproven');
+  // Redirecting from the bench to an equally important active line can
+  // unlock an immediate damaging attack even when its future typed route
+  // is already funded. Keep all role/prize/reply guards below. This is a
+  // public cost estimate only; exact replay still decides improvements.
+  const opensCurrentAttack=!same&&a.position==='bench'&&b.position==='active'&&roleRank[b.role]>=2&&roleRank[b.role]>=roleRank[a.role]&&
+   b.route?.typedGap===0&&b.immediateAttack===true;
+  if(!b.route||b.route.progress!==1&&!opensCurrentAttack)return stop('typed_route_progress_unproven');
   if(same){
    // Known typed progress on a retained deck axis may challenge a special
    // Energy in a research trial, but not manufacture a win claim.

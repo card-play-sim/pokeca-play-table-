@@ -198,3 +198,17 @@ synthetic roots keep their original engine identity: the current engine
 re-runs each exact legal comparison rather than rewriting the archived
 engine label. The new main's attach/release, gust-fetch and search-value
 regressions plus the shared approval/profile tests passed locally.
+
+### Follow-up to CI #52629291086
+
+The one failing offline test was `human-exact-feature-trial.test.mjs`:
+the new strategic guard incorrectly vetoed a known better attachment to
+the active primary line. The future evolved Pokémon already had its
+typed cost funded, but the current Basic needed another Energy to attack
+immediately. The current-stage damaging attack completion and future
+declared attack route are now evaluated separately. The role, prize and
+reply protections remain. The previously failing injected bad proposal
+is corrected and wins the exact relative branch comparison; the natural
+AI in that particular control already chooses the correct action.
+Existing archived bad-choice vetoes and good-choice reproductions are
+rechecked. This is a generic fix, not a named-card exception.
