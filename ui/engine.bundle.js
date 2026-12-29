@@ -10816,7 +10816,14 @@ function filterAttachments(input,runtime){
  });
  return legalActions.length===input.legalActions.length?input:{...input,legalActions};
 }
-function strategicRoutePlan(own,profile,runtime,prior){
+// Per-individual route rows: for every roster card, its best route
+// (destination stage, evolution steps still to go, Energy still
+// missing, estimated damage). strategicRoutePlan keeps only the top
+// two rows as the plan; other judgments (the post-knockout promotion)
+// read the full table to compare individuals inside one evolution
+// line, so the most advanced individual of a line is recognised
+// wherever the decision is made.
+function routePlanRows(own,profile,runtime,prior){
  const roster=field(own).filter(c=>hp(c)>0),name=c=>c.species||c.name||id(c);
  const visible=[...roster,...own.hand.filter(c=>c.kind==='pokemon')];
  const all=(profile.prebattle?[]:visible).map(c=>({name:name(c),from:c.evolvesFrom||null,
@@ -10871,6 +10878,11 @@ function strategicRoutePlan(own,profile,runtime,prior){
    if(best)rows.push(best);
  }
  rows.sort((a,b)=>b.score-a.score);
+ return rows;
+}
+function strategicRoutePlan(own,profile,runtime,prior){
+ const roster=field(own).filter(c=>hp(c)>0),name=c=>c.species||c.name||id(c);
+ const rows=routePlanRows(own,profile,runtime,prior);
  // Preserve a ready attack and develop a distinct reserve when possible.
  const primary=rows[0]||null,backup=rows.find(r=>r.targetId!==primary?.targetId)||null;
  const control=roster.filter(c=>(c.attacks||[]).some(a=>['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic))).map(c=>name(c));
@@ -12300,7 +12312,55 @@ function knownEvolutionAttachmentGain(own,target,energy,power,profile){
   }
   return gain;
 }
-function discardResourceCost(own,card,source,runtime){
+// Opportunity cost of discarding an Energy that is a completing part
+// of the plan's main route. When the Energy's type is one of the
+// typed Energy the plan's primary (or backup) individual still
+// misses, and this turn's unused hand attachment would have shortened
+// that individual's turns-to-attack — the max(evolution steps,
+// missing Energy) measure the attachment judgment uses — discarding
+// it delays the route's first attack by whole turns. The delay is
+// priced from the route's attack value, separately from the scarcity
+// price in discardResourceCost: a last copy that is also the
+// completing part is worth both. When another hand Energy could fill
+// the same typed slot this turn the part is replaceable and earns
+// nothing; when the hand attachment is already spent the part can
+// only serve a later turn, so the price drops to a fraction instead
+// of blocking the search outright. Playtest 2026-12-29 (evening):
+// the Steel Energy that would have completed the main route two
+// turns later was paid as a search cost, and the route never
+// attacked at all.
+function discardOpportunityCost(own,card,plan,runtime){
+ if(!card||card.kind!=='energy'||!card.energyType||!plan)return 0;
+ const profile=own.strategyDeckProfile||{};
+ const routes=profile.planningRoutes||profile.attackRoutes||[];
+ const name=c=>c?.species||c?.name;
+ let best=0;
+ for(const row of [plan.primary,plan.backup]){
+  if(!row)continue;
+  const target=field(own).find(c=>id(c)===row.targetId);
+  if(!target)continue;
+  // The attack the row was priced on, from the same descriptor
+  // sources the route plan reads (visible prints and profile routes).
+  const attacks=[
+   ...field(own).concat(own.hand.filter(c=>c.kind==='pokemon'))
+    .filter(c=>name(c)===row.destination).flatMap(c=>c.attacks||[]),
+   ...routes.filter(r=>r.name===row.destination).flatMap(r=>r.attacks||[]),
+  ];
+  const attack=attacks.find(a=>Array.isArray(a.cost)&&attackEstimate(a).damage===row.damage);
+  if(!attack)continue;
+  const units=resolvedUnits(target,runtime);
+  const missing=missingTyped(attack.cost,units);
+  if(!missing.includes(card.energyType))continue;
+  // Replaceable this turn: another hand Energy fills the same slot.
+  if(own.hand.some(c=>c!==card&&id(c)!==id(card)&&c.kind==='energy'&&missing.includes(c.energyType)))continue;
+  const before=Math.max(row.steps,attackMissing(attack.cost,units));
+  const after=Math.max(row.steps,attackMissing(attack.cost,units.concat([[card.energyType]])));
+  if(after>=before)continue;
+  best=Math.max(best,Math.min(300,row.damage)*(before-after)/(before+1));
+ }
+ return best*(own.normalEnergyAttached?0.25:1);
+}
+function discardResourceCost(own,card,source,runtime,plan){
  const name=c=>c?.species||c?.name, roster=[own.active,...(own.bench||[])].filter(Boolean);
  const hand=(own.hand||[]).filter(c=>c!==source&&c.id!==source?.id), profile=own.strategyDeckProfile||{};
  const copies=hand.filter(c=>name(c)===name(card)).length;
@@ -12328,10 +12388,21 @@ function discardResourceCost(own,card,source,runtime){
  }
  if(card.kind==='energy'){
   const same=hand.filter(c=>c.kind==='energy'&&c.energyType===card.energyType).length;
-  return !own.normalEnergyAttached&&same<=1?75:same<=1?50:18;
+  const base=!own.normalEnergyAttached&&same<=1?75:same<=1?50:18;
+  // The price must hold wherever the discard is actually chosen.
+  // The runtime's default completion sorts discard candidates by
+  // this price without a plan argument, so derive the route plan
+  // from the deck profile here; otherwise the completing-part
+  // opportunity would only exist in callers that thread a plan
+  // through, and the real choice would still burn the Energy.
+  let routePlan=plan;
+  if(!routePlan&&(profile.planningRoutes||profile.attackRoutes)){
+   try{routePlan=strategicRoutePlan(own,profile,runtime,null);}catch{routePlan=null;}
+  }
+  return base+discardOpportunityCost(own,card,routePlan,runtime);
  }
- const plan=runtime.record(card)?.mainPlan;
- const commands=plan?.commands||[];
+ const cardPlan=runtime.record(card)?.mainPlan;
+ const commands=cardPlan?.commands||[];
  if(commands.includes('SEARCH_DECK')&&roster.some(c=>(profile.evolutionLines?.[name(c)]||0)>0&&!hand.some(h=>h.evolvesFrom===name(c))))return copies<=1?82:36;
  if(card.cardType==='SUPPORTER')return copies<=1?58:20;
  if(commands.includes('DRAW')&&hand.length<=5)return copies<=1?60:24;
@@ -12815,7 +12886,15 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
      (commands.includes('SEARCH_DECK') && commands.includes('DISCARD') ?
        [...(action.selections?.discard||[]),...(action.selections?.discardCost||[])].reduce((sum,ident)=>{
         const card=own.hand.find(c=>id(c)===ident),source=own.hand.find(c=>id(c)===action.cardId);
-        return sum+(card?discardResourceCost(own,card,source,runtime)*0.48:0);
+        if(!card)return sum;
+        // The completing-part opportunity rides uncompressed: the
+        // x0.48 search-cost factor prices ordinary resources, but a
+        // delayed first attack loses whole turns, not a fraction of
+        // the Energy's scarcity price. discardResourceCost already
+        // includes the opportunity, so compress only the rest.
+        const price=discardResourceCost(own,card,source,runtime,strategy.plan);
+        const opportunity=discardOpportunityCost(own,card,strategy.plan,runtime);
+        return sum+(price-opportunity)*0.48+opportunity;
        },0):0);
   const sacrifice = selfKnockoutAssessment(g, own, opponent, action, runtime);
   if (sacrifice) return sacrifice.rank;
@@ -12863,12 +12942,85 @@ function deckRiskCost(g, own, opponent, action, plan, commands, runtime, { openi
   return risk;
 }
 
+// Whether the evolution stages a route still needs are publicly
+// exhausted: a stage that is neither in hand nor possibly in the
+// deck (the deck is empty, or every copy is already in the discard)
+// can never arrive, so the line cannot be developed no matter how
+// much Energy its most advanced individual carries. Mirrors
+// lineBlocked's public accounting; unseen copies are never treated
+// as known prizes.
+function routeStagesBlocked(candidate, row, own, profile, routes) {
+  if (!row?.steps) return false;
+  const name = c => c?.species || c?.name;
+  const stages = [];
+  if (row.steps >= 2) {
+    const top = (routes || []).find(r => r.name === row.destination);
+    if (!top?.from) return true;
+    stages.push(top.from);
+  }
+  stages.push(row.destination);
+  for (const stage of stages) {
+    if (own.hand.some(c => name(c) === stage)) continue;
+    const total = profile.pokemonCopies?.[stage];
+    if (own.deckCount === 0 || (total && (own.discard || []).filter(c => name(c) === stage).length >= total)) return true;
+  }
+  return false;
+}
+
 function choosePublicReplacement(g, actor, legalActions, runtime) {
   const own = g.players.find(side => side.id === actor);
   const opponent = g.players.find(side => side.id !== actor);
   const turns = g.turnPlayer !== actor ? 1 : g.attackUsed ? 2 : 0;
   const forecast = futureTurn({ ...g, pendingReferenceChoice: undefined, referenceAttackTurnPending: undefined }, actor, turns);
   const options = legalActions.filter(a => a.type === 'resolve_reference_choice' && a.benchInstanceId).slice(0, 8);
+  // Line progress per field individual, from the same route rows the
+  // plan is built from: for each roster card, the turns until its
+  // best route can attack (max of evolution steps and missing
+  // Energy). The wall scoring below charges a flat penalty per
+  // attached Energy, which inverts progress inside a line: the
+  // individual carrying the line's Energy ranked behind its
+  // untouched copy, so the promotion reset the line's progress from
+  // one Energy short to two and the route never attacked (playtest
+  // 2026-12-29, evening match). The credit is scoped to the
+  // head-to-head inside one line: when a line-mate is promoted
+  // instead, the game proceeds through that individual and this
+  // one's invested progress is orphaned on the Bench. When a
+  // different line's wall goes forward, this individual keeps its
+  // progress on the Bench and can still be brought in later, so the
+  // reserve-saving wall scoring stands (ai-decision-quality: save
+  // the stronger reserve when both candidates die to the reply).
+  // A candidate that is its line's most advanced individual, close
+  // to attacking (two turns or fewer) on a line whose remaining
+  // stages can still arrive, is therefore scored as the developing
+  // next attacker it is: the invested penalties are replaced by a
+  // progress credit worth the route's attack value discounted by
+  // the turns still to go. Individuals that trail their own line,
+  // and lines that can no longer be completed, keep the wall
+  // scoring unchanged.
+  const profile = own.strategyDeckProfile || {};
+  const routeSources = profile.planningRoutes || profile.attackRoutes || [];
+  let planRows = [];
+  try { planRows = routePlanRows(own, profile, runtime, null) || []; } catch { planRows = []; }
+  const lineProgressOf = candidate => {
+    const row = planRows.find(r => r.targetId === id(candidate));
+    if (!row) return 0;
+    const turnsToAttack = Math.max(row.steps, row.missingEnergy);
+    if (turnsToAttack > 2) return 0;
+    const candName = c => c.species || c.name || id(c);
+    const lineSet = evolutionLineSet(routeSources, candName(candidate));
+    const lineRows = planRows.filter(r => lineSet.has(r.species));
+    if (!lineRows.length) return 0;
+    const bestInLine = Math.min(...lineRows.map(r => Math.max(r.steps, r.missingEnergy)));
+    if (turnsToAttack > bestInLine) return 0;
+    const hasLineMate = options.some(a => {
+      if (a.benchInstanceId === id(candidate)) return false;
+      const other = own.bench.find(card => id(card) === a.benchInstanceId);
+      return Boolean(other) && lineSet.has(candName(other));
+    });
+    if (!hasLineMate) return 0;
+    if (routeStagesBlocked(candidate, row, own, profile, routeSources)) return 0;
+    return Math.min(300, row.damage) / (1 + turnsToAttack);
+  };
   let best = null;
   for (const action of options) {
     const candidate = own.bench.find(card => id(card) === action.benchInstanceId);
@@ -12891,7 +13043,27 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // attack is fully paid. When no payable attack could be priced,
     // fall back to the printed-potential estimate so readiness reflects
     // the attack the candidate actually has. Playtest 2026-12-28.
-    const attackValue = canAttack && !previewPriced ? Math.max(ready, power * 0.45) : ready;
+    // The preview's enumeration can also omit a fully paid attack
+    // entirely (a bench-target splash attack returns no preview move
+    // at all), which reads as "cannot attack" even though the printed
+    // attack is payable with the Energy already attached. When no
+    // attack move was enumerated, fall back to the same printed-
+    // potential estimate for a candidate that holds a payable damage
+    // attack, so readiness reflects the attack it actually has.
+    // Playtest 2026-12-29 (night, second match): a completed 180
+    // attacker at 70 HP remaining lost the post-knockout promotion
+    // to a basic that could not attack at all. The evidence required
+    // is physical: a real Energy cost fully paid by the units already
+    // attached. A paper attack with no cost and nothing attached
+    // carries no such evidence, so the preview's no-move verdict
+    // stands there and the save-the-reserve wall doctrine is
+    // unchanged (ai-decision-quality fixture).
+    const printedReady = !canAttack && (candidate.attacks || []).some(attack =>
+      Array.isArray(attack.cost) && attack.cost.length > 0
+      && attackMissing(attack.cost, resolvedUnits(candidate, runtime)) === 0
+      && printedDamageEstimate(attack).damage > 0);
+    const attackValue = canAttack && !previewPriced ? Math.max(ready, power * 0.45)
+      : printedReady ? Math.max(ready, power * 0.45) : ready;
     let reply = 0;
     if (opponent?.active && ready < 10000) {
       const response = futureTurn(next, opponent.id, 1);
@@ -12931,11 +13103,12 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // the stricter bar, so a weak ready attack still never feeds a
     // developing attacker to a reply knockout. Playtest 2026-12-28.
     const attackFirst = meaningful || (!developing && attackValue >= 20);
+    const progress = lineProgressOf(candidate);
     const score = attackFirst ? attackValue + 0.36 * power + 0.24 * hp(candidate) + lockValue * 0.8 - (exposed ? 60 * prizes(candidate) : 0)
       : lockValue > 0 ? lockValue * 0.8 - 20 * prizes(candidate) - (exposed ? 30 : 0)
-      : -60 * prizes(candidate) + 0.18 * hp(candidate) - 14 * invested - 0.12 * power
-        + ready * 0.5 - (developing ? 25 : 0)
-        + (exposed ? -15 - 20 * prizes(candidate) - 10 * invested : 18);
+      : -60 * prizes(candidate) + 0.18 * hp(candidate) - (progress > 0 ? 0 : 14 * invested) - 0.12 * power
+        + ready * 0.5 - (developing ? 25 : 0) + progress
+        + (exposed ? -15 - 20 * prizes(candidate) - (progress > 0 ? 0 : 10 * invested) : 18);
     if (!best || score > best.score) best = { score, action };
   }
   return best?.action;
@@ -16636,7 +16809,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  };
 }
 
-module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, handResetProfile, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+module.exports = { applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, discardOpportunityCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, handResetProfile, retreatRankValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
 
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, chooseCounterAllocation, supporterEffectiveThisTurn, attachedEnergyGain, filterAttachments };
 
