@@ -303,7 +303,7 @@ const matchesPurpose=(a,b)=>samePurpose(purposeKey(a),purposeKey(b));
 // is already permitted); it never requests the opponent's concealed state.
 // Values below are estimates, not guaranteed damage or prize outcomes.
 // Exact engine replay remains required for a learned rule to be qualified.
-export const STRATEGIC_LEARNING_VERSION='public-plan-v2';
+export const STRATEGIC_LEARNING_VERSION='public-plan-v3';
 const neutralCost=t=>['無','無色','C'].includes(t);
 const knownBasic=e=>e?.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&!!e.energyType;
 function publicCostGap(cost,cards){
@@ -398,6 +398,15 @@ export function strategicLearningGuard(input,base,alternative,receipt,E=globalTh
  if(alternative.type==='attack_turn'&&['evolve','attach_energy'].includes(base.type)&&roleRank[a.role]>=2&&
     (!b.prize||b.prize.potential===0||b.prize.potential<=(a.prize?.potential??0)))return stop('preparation_before_attack_unproven');
  if(base.type==='evolve'&&alternative.type!=='evolve'&&roleRank[a.role]>=2&&!same)return stop('evolution_route_displaced');
+ // A non-attachment decision (especially search) may establish the
+ // missing main line. A learned redirect to a supporting attacker with
+ // unresolved typed costs must not spend the only attachment just to
+ // reduce a colourless gap. This applies to any source action/card.
+ if(base.type!=='attach_energy'&&alternative.type==='attach_energy'){
+  if(!b.route||b.route.progress!==1)return stop('typed_route_progress_unproven');
+  if(roleRank[b.role]<2&&!b.prize?.ready&&b.route.typedGap>0&&!(b.route.typedProgress>0))
+   return stop('auxiliary_incomplete_typed_route');
+ }
  if(base.type==='attach_energy'&&alternative.type==='attach_energy'){
   if(!b.route||b.route.progress!==1)return stop('typed_route_progress_unproven');
   if(same){

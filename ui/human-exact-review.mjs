@@ -144,7 +144,7 @@ export async function replayPolicyOptions(E,root,id){
 }
 // Exposed for regression. Actual selected action may extend a generated
 // menu (e.g. explicit choice order); dispatchability is checked independently.
-export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previous=null}={}){
+export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previous=null,onBetterAlternative=null}={}){
  // The role/evolution comparator changed; a partially aggregated v2
  // analysis must restart from its exact local root, not mix old/new labels.
  if(previous?.version===2&&previous.evaluationVersion!==3)previous=null;
@@ -200,6 +200,9 @@ export async function reviewPosition(E,step,{maxSteps=36,maxAlternatives=3,previ
    else {
     const goal=experiencePair(q.observation,direction===1?alternative:s,direction===1?s:alternative,E);
     if(goal){const list=purposes[direction===1?'better':'worse'];if(list.length<32&&!list.some(p=>eq(p,goal)))list.push(goal);}
+    // Optional offline caller receives only the mapped legal public action.
+    // Never persist this witness in the shared review or upload payload.
+    if(direction===-1&&goal&&typeof onBetterAlternative==='function')onBetterAlternative({action:copy(alternative),pair:copy(goal)});
     const plan=E.getStrategicDecisionReceipt(baseline)?.plan;
     const x=describeMove(q.observation,s,plan,E),y=describeMove(q.observation,alternative,plan,E);
     const pair=direction===1?{from:y,to:x}:{from:x,to:y};
