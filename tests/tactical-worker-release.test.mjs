@@ -28,25 +28,23 @@ assert.equal((await pending).status,'interrupted');assert.equal(writes,0);assert
 idle=true;assert.equal((await c.tacticalTick()).status,'pending');assert.equal(writes,1);assert.equal(row.tactical.processed,1);
 assert(row.tactical.checkpoint.evidence[0].evaluation.every(x=>x.metrics.length>0));
 c.pause(true);storage.setItem('pokeca-learning-paused','no');c=create(); // simulate restart
-// The archive now also carries exact move-comparison tasks (PR #582
-// parts port), so completion takes several resumed ticks instead of
-// one. Drive ticks until done; the guarantees under test are the
-// checkpoint resume, the preserved evidence and the absence of any
-// server request — not the incidental tick count.
-let resumedStatus='';
-for(let i=0;i<40&&(resumedStatus=(await c.tacticalTick()).status)!=='done';i++)assert.equal(resumedStatus,'pending');
-assert.equal(resumedStatus,'done');assert(writes>=2);assert.equal(row.tactical.evidence.length,1);
-const writesAtDone=writes;
-assert.equal((await c.tacticalTick()).status,'empty');assert.equal(writes,writesAtDone);assert.equal(fetches,0,'no server request needed to analyze already-saved match');
+// Exact move comparisons (PR #582 parts port) run as a separate stream
+// inside the invocation that completes the tactical stream, so the
+// resumed tick still finishes the whole review: the tick and write
+// counts below are the pre-exact ones.
+assert.equal((await c.tacticalTick()).status,'done');assert.equal(writes,2);assert.equal(row.tactical.evidence.length,1);
+assert.equal((await c.tacticalTick()).status,'empty');assert.equal(writes,2);assert.equal(fetches,0,'no server request needed to analyze already-saved match');
 c.pause(true);assert.equal((await c.tacticalTick()).status,'paused');
 // The real finish path calls flush(). Its empty-payload case must schedule
 // the local archive processor without any D1 request or manual tick.
 row={id:'tactical-fixture-next',blob:row.blob,tactical:null};
 storage.setItem('pokeca-learning-paused','no');c=create();
 assert.equal((await c.flush()).status,'empty');
-const writesBeforeFlush=writes;
+// The wait deadline stays generous (240s, not the pre-exact 90s): the
+// tick that completes a review now also drives that archive's exact
+// move comparisons to completion, which is real added computation.
 const deadline=Date.now()+240000;
 while(row.tactical?.status!=='done'&&Date.now()<deadline)await new Promise(r=>setTimeout(r,250));
-assert.equal(row.tactical?.status,'done');assert(writes>writesBeforeFlush);assert.equal(fetches,0);
+assert.equal(row.tactical?.status,'done');assert.equal(writes,4);assert.equal(fetches,0);
 c.pause(true);
 console.log(JSON.stringify({moduleWorker:true,interrupted:true,resumed:true,automaticAfterFlush:true,evidence:1,DBRequests:0,approved:0}));

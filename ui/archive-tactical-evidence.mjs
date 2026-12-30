@@ -175,37 +175,65 @@ export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limi
  if(!packed||packed.version!==1||packed.missing||!packed.initial)return {complete:true,approved:false,status:'held',reason:packed?.missing||'missing_archive',evidence:[]};
  let steps;try{steps=[...humanResearchSteps(packed,true)];}catch{return {complete:true,approved:false,status:'held',reason:'invalid_archive',evidence:[]};}
  const planned=tacticalPlan(E,steps,{limit}),tasks=planned.tasks;
- let eligible=planned.eligible;
+ const eligible=planned.eligible;
  // Fixed, top-level action-type sample for the exact same-board
- // comparison (PR #582 parts port). Bounded and resumable like the rest
- // of the terminal review; the pairs stay local until the client bundles
- // them into a later ordinary record's exact block.
+ // comparison (PR #582 parts port). The exact stream is a separate list
+ // with its own checkpoint cursor: it never enters the tactical task
+ // list, so the tactical summary below (eligible, selected, processed,
+ // counts, reasons, evidence) is exactly what it was before this stream
+ // existed, and exact outcomes are accounted separately in the
+ // checkpoint (exactCounts/exactReasons). The pairs stay local until
+ // the client bundles them into a later ordinary record's exact block.
+ const moveTasks=[];
  if(exactEnabled){
-  const kinds=new Set(),selected=new Set();
+  const kinds=new Set(),picked=new Set();
   const sample=(i)=>{
-   const a=steps[i];if(selected.has(i)||!prep.has(a.action.type))return;
+   const a=steps[i];if(picked.has(i)||!prep.has(a.action.type))return;
    const p=a.beforeState.players.find(p=>p.id===a.playerId),o=a.beforeState.players.find(p=>p.id!==a.playerId);
    // Different prize pressure and developed boards are different contexts,
    // even for the same action type. No turn-number or card-name rules.
    const pressure=Math.min(p?.prizes??6,o?.prizes??6)<=2?'close':Math.min(p?.prizes??6,o?.prizes??6)<6?'race':'setup';
    const occupied=(p?.bench?.length??0)>=3?'wide':'narrow';
    const k=[a.playerId,a.action.type,pressure,occupied].join(':');
-   if(kinds.has(k))return;kinds.add(k);selected.add(i);
-   tasks.push({kind:'move',index:i});eligible++;
+   if(kinds.has(k))return;kinds.add(k);picked.add(i);
+   moveTasks.push(i);
   };
-  for(let i=0;i<steps.length&&selected.size<4;i++)sample(i);
-  for(let i=steps.length-1;i>=0&&selected.size<8;i--)sample(i);
+  for(let i=0;i<steps.length&&picked.size<4;i++)sample(i);
+  for(let i=steps.length-1;i>=0&&picked.size<8;i--)sample(i);
  }
- const key=await digest({version:1,engineVersion,limit,maxSteps,packed,...(exactEnabled?{exactEnabled:true,exactVersion:2}:{})});
- if(exactEnabled&&checkpoint&&checkpoint.exactVersion!==2)checkpoint=null;
+ const key=await digest({version:1,engineVersion,limit,maxSteps,packed,...(exactEnabled?{exactEnabled:true,exactVersion:3}:{})});
+ if(exactEnabled&&checkpoint&&checkpoint.exactVersion!==3)checkpoint=null;
  if(checkpoint&&(checkpoint.key!==key||checkpoint.version!==1||!Number.isInteger(checkpoint.cursor)||checkpoint.cursor<0||checkpoint.cursor>tasks.length))throw Error('checkpoint archive/engine mismatch');
  const cp=checkpoint?structuredClone(checkpoint):{version:1,key,cursor:0,counts:{},reasons:{},evidence:[],comparedTargets:0,uncomparedTargets:0};
- if(exactEnabled)cp.exactVersion=2;
+ if(exactEnabled){cp.exactVersion=3;if(!Number.isInteger(cp.exactCursor)||cp.exactCursor<0||cp.exactCursor>moveTasks.length)cp.exactCursor=0;}
  const end=Math.min(tasks.length,cp.cursor+chunk);
  for(;cp.cursor<end;cp.cursor++){
   const task=tasks[cp.cursor],a=steps[task.index];let report;
-  if(task.kind==='move'){
-   const r=await reviewRecordedMoveChunk(E,a,{maxSteps,maxAlternatives:2,previous:cp.moveProgress??null});
+  if(task.kind==='order')report=wrapOrder(await reviewRecordedActionOrder(E,a,steps[task.index+1],{maxSteps}));
+  else report=await reviewRecordedGust(E,reader,a,{maxSteps});
+  count(cp.counts,task.kind+':'+report.status);
+  if(report.reason)count(cp.reasons,report.reason);
+  if(task.kind==='gust'){
+   for(const [k,v] of Object.entries(report.counts||{}))cp.counts['gust_target:'+k]=(cp.counts['gust_target:'+k]||0)+v;
+   if(report.counts?.regressed)count(cp.counts,'gust_position:incumbent_relatively_better');
+   if(report.counts?.improved)count(cp.counts,'gust_position:alternative_relatively_better');
+  }
+  cp.comparedTargets+=report.compared||0;cp.uncomparedTargets+=report.remaining||0;
+  // De-duplicate repeated identical evidence from this match; approval
+  // deliberately absent. Only digest and abstract fields are returned.
+  for(const e of report.evidence){if(!cp.evidence.some(x=>eq(x,e)))cp.evidence.push(e);}
+ }
+ // Exact phase: runs in the same invocation once the tactical stream is
+ // complete, so a match's review still completes on the same tick it
+ // always did. Each sampled position is driven to completion in a
+ // bounded number of chunk passes per invocation; a position needing
+ // more passes resumes from the checkpoint on a later tick instead of
+ // blocking the tactical record.
+ if(exactEnabled&&cp.cursor===tasks.length){
+  let passes=0;
+  while(cp.exactCursor<moveTasks.length&&passes<24){
+   const r=await reviewRecordedMoveChunk(E,steps[moveTasks[cp.exactCursor]],{maxSteps,maxAlternatives:2,previous:cp.moveProgress??null});
+   passes++;
    const list=cp.exactPairs??(cp.exactPairs=[]),bad=cp.exactBad??(cp.exactBad=[]);
    // Prioritize observed mistakes over confirmations of already-good moves.
    for(const {pair,incumbentBad} of r.pairs){
@@ -218,24 +246,13 @@ export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limi
     }
     if(list.length<32&&JSON.stringify([...list,pair]).length<3800){list.push(pair);if(incumbentBad)bad.push(k);}
    }
-   if(!r.complete){cp.moveProgress=r.progress;break;}
+   if(!r.complete){cp.moveProgress=r.progress;continue;}
    delete cp.moveProgress;
-   report={status:r.status,reason:r.reason,counts:r.counts,evidence:[],compared:r.compared};
+   const ec=cp.exactCounts??(cp.exactCounts={});count(ec,r.status);
+   if(r.reason){const er=cp.exactReasons??(cp.exactReasons={});count(er,r.reason);}
+   cp.moveAlternatives=(cp.moveAlternatives||0)+(r.compared||0);
+   cp.exactCursor++;
   }
-  else if(task.kind==='order')report=wrapOrder(await reviewRecordedActionOrder(E,a,steps[task.index+1],{maxSteps}));
-  else report=await reviewRecordedGust(E,reader,a,{maxSteps});
-  count(cp.counts,task.kind+':'+report.status);
-  if(report.reason)count(cp.reasons,report.reason);
-  if(task.kind==='gust'){
-   for(const [k,v] of Object.entries(report.counts||{}))cp.counts['gust_target:'+k]=(cp.counts['gust_target:'+k]||0)+v;
-   if(report.counts?.regressed)count(cp.counts,'gust_position:incumbent_relatively_better');
-   if(report.counts?.improved)count(cp.counts,'gust_position:alternative_relatively_better');
-  }
-  if(task.kind==='move')cp.moveAlternatives=(cp.moveAlternatives||0)+(report.compared||0);
-  else{cp.comparedTargets+=report.compared||0;cp.uncomparedTargets+=report.remaining||0;}
-  // De-duplicate repeated identical evidence from this match; approval
-  // deliberately absent. Only digest and abstract fields are returned.
-  for(const e of report.evidence){if(!cp.evidence.some(x=>eq(x,e)))cp.evidence.push(e);}
  }
  const exactOut={};
  if(exactEnabled){
@@ -244,7 +261,7 @@ export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limi
   exactOut.exactBad=list.flatMap((p,i)=>bad.has(keyOf(p.slice(0,2)))?[i]:[]);
   exactOut.exactDecks=await deckFingerprints(packed.initial);
  }
- return {complete:cp.cursor===tasks.length,approved:false,status:'shadow_only',steps:steps.length,eligible,selected:tasks.length,unselected:eligible-tasks.length,
+ return {complete:cp.cursor===tasks.length&&(!exactEnabled||cp.exactCursor>=moveTasks.length),approved:false,status:'shadow_only',steps:steps.length,eligible,selected:tasks.length,unselected:eligible-tasks.length,
   processed:cp.cursor,counts:cp.counts,reasons:cp.reasons,...exactOut,comparedTargets:cp.comparedTargets,uncomparedTargets:cp.uncomparedTargets,evidence:cp.evidence,checkpoint:cp};
 }
 
