@@ -12473,7 +12473,17 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
 // still has to be spent this turn. When no Bench Pokemon can
 // attack, only the small promotion price remains: the release is
 // never a flat bonus for feeding a stranded Active.
-function retreatReleaseValue(own, opponent, strategy, runtime, active, state) {
+//
+// When the caller prices one specific attachment, it passes how
+// many units of the shortage that attachment removes (`progress`).
+// The release is then prorated by the share of the shortage the
+// attachment covers: an attachment that only closes part of a
+// two-or-more Energy shortage still earns that share of the
+// release instead of nothing. Without proration the first step
+// toward a multi-Energy retreat was never priced at all, so a
+// gust-stranded Active lost every turn to Bench development and
+// the release never started (learning record rowid 56).
+function retreatReleaseValue(own, opponent, strategy, runtime, active, state, progress) {
   const shortage = Math.max(0, retreatCostOf(active, runtime) - runtime.energyUnits(active).length);
   let best = 0;
   for (const c of own.bench) {
@@ -12484,7 +12494,10 @@ function retreatReleaseValue(own, opponent, strategy, runtime, active, state) {
       if (damage > 0) best = Math.max(best, damage);
     }
   }
-  return best * 0.7;
+  const full = best * 0.7;
+  if (progress === undefined || progress === null || shortage <= 0) return full;
+  const covered = Math.min(shortage, Math.max(0, progress));
+  return full * (covered / shortage);
 }
 
 function preparationRank(g, own, opponent, action, strategy, runtime) {
@@ -12673,6 +12686,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       && knownProfile && (role.lineDamage < 80 && bestDamage < 80 || supportWall && role.lineDamage < 120 && bestDamage < 120)) rank -= 58;
     if (active && own.bench.length) {
       const unitsAfter = resolvedUnits(prepared, runtime).length;
+      const unitsBefore = resolvedUnits(target, runtime).length;
       const cost = retreatCostOf(target, runtime);
       // Credit only when a Bench Pokemon can actually use the Active
       // spot now (a meaningful payable attack or a disruption lock);
@@ -12681,17 +12695,22 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
         && attackMissing(a.cost, resolvedUnits(c, runtime)) === 0
         && ((boardDamageEstimate(own, opponent, c, a, runtime).damage || 0) >= 80 || DISRUPTION_BASE[a.plan?.mechanic])));
       const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost, g)));
-      if (cost > resolvedUnits(target, runtime).length && unitsAfter >= cost) {
+      if (cost > unitsBefore && unitsAfter > unitsBefore) {
         if (readyBench && best > 0) {
-          const credit = retreatReleaseValue(own, opponent, strategy, runtime, target, g);
+          // The release credit is prorated by the share of the
+          // shortage this attachment covers (see
+          // retreatReleaseValue): completing the cost earns the
+          // full release, and closing part of a larger shortage
+          // earns that share instead of nothing.
+          const credit = retreatReleaseValue(own, opponent, strategy, runtime, target, g, unitsAfter - unitsBefore);
           // When the attachment still leaves the Active unable to
           // attack, its only work this turn is paying the retreat into
           // the ready Bench attacker: value it as that retreat line
           // alone, never stacked with attack-development credit for a
           // Pokemon that is about to leave. Playtest 2026-12-28.
-          rank = payableNow(prepared) ? Math.max(rank, credit) : credit;
+          if (credit > 0) rank = payableNow(prepared) ? Math.max(rank, credit) : credit;
         }
-      } else if (cost <= resolvedUnits(target, runtime).length && readyBench && best > 0 && !payableNow(prepared)) {
+      } else if (cost <= unitsBefore && readyBench && best > 0 && !payableNow(prepared)) {
         // The retreat is already payable without this Energy: parking
         // the turn's attachment on an Active that is about to leave
         // for the ready Bench attacker buys no attack and strands or
@@ -15312,12 +15331,15 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     // An attachment that lets a stranded Active retreat earns the
     // shared release value: the better of the promotion it unlocks
     // and the attack that promotion can immediately make, discounted
-    // because the retreat itself is a later action.
+    // because the retreat itself is a later action. The value is
+    // prorated by the share of the shortage this attachment covers,
+    // so the first step toward a multi-Energy retreat also earns
+    // its share instead of nothing (learning record rowid 56).
     if(energy&&target===own.active){
       const cost=retreatCostOf(target,runtime),units=runtime.energyUnits(target).length;
-      if(cost>0&&units<cost&&units+1>=cost){
+      if(cost>0&&units<cost){
         const strat=strategyFor(g,own,enemy,runtime);
-        best=Math.max(best,retreatReleaseValue(own,enemy,strat,runtime,target,g));
+        best=Math.max(best,retreatReleaseValue(own,enemy,strat,runtime,target,g,after.length-before.length));
       }
     }
     const value=Math.max(best,role);
