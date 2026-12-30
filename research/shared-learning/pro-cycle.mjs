@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {analyze} from './pro-analysis.mjs';
-import {assess, assessRule} from './pro-evidence.mjs';
+import {assess, assessRule, assessMoveQuality} from './pro-evidence.mjs';
 import {LEARNING_RULES, gateMode, gateVersion, ruleKey} from './learning-rules.mjs';
 import {compat,hash,onlineKey,play,trainingIds} from './pro-match.mjs';
 import {storage,d1Query} from './pro-store.mjs';
@@ -27,10 +27,10 @@ import {validProModel} from '../../ui/learning-policy-runtime.mjs';
 // Dual delivery (2026-12-28 13:03 JST, ホタさん: "候補はプロへ門なし・
 // 標準へは10戦全勝で反映"): in quick mode the PRO candidate is no
 // longer judged on wins at all. Its 10 games against the incumbent
-// are a safety check (stage 'safety' in pro-evidence.mjs): schema
+// are a quality check (stage 'quality' in pro-evidence.mjs): schema
 // validity plus the structural floors — zero illegal actions, no
-// latency degradation, at least one changed decision — and then it
-// installs. The 10-0 sweep requirement moved to the standard side,
+// latency degradation, actual better changed moves, no worse or
+// unresolved changed moves — and only then it installs. The 10-0 sweep requirement moved to the standard side,
 // whose delivery (standard-cycle.mjs) runs as part of every cycle()
 // below and installs only on a clean sweep against the frozen
 // anchor. The staged mode is unchanged and remains a pro-only
@@ -55,7 +55,8 @@ export async function proposal(db){
  const baseline=await db.current();
  const rows=await db.recent();
  const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model);
- const {candidate}=analysis;
+ const candidate=analysis.contextCandidate||analysis.candidate;
+ if(analysis.contextCandidate)analysis.candidate=candidate;
  if(!candidate)return {state:'insufficient',analysis};
  if(!validProModel(candidate,compat))throw Error('incompatible candidate');
  // The id fingerprints the input record set as well as the candidate, so
@@ -146,13 +147,20 @@ async function proCycle(db,dir,activate=false){
   const droppedKeys=new Set(dropped.map(d=>d.key));
   const composed={...candidate,rules:candidate.rules.filter(r=>!droppedKeys.has(ruleKey(r)))};
   if(!composed.rules.length||!validProModel(composed,compat))return null;
-  return {record:{keptKeys,dropped,ruleDecisions,variants},composed};
+  // Independently re-check the actual composed model. Individually good
+  // changes can interact badly when combined.
+  const composedStart=start+500000;
+  const composedGames=await playQuick(composedStart,composed);
+  if(!composedGames)return 'paused';
+  const composedDecision=assess(composedGames,trainingIds,[composedStart],'quality');
+  if(!composedDecision.adopt)return null;
+  return {record:{keptKeys,dropped,ruleDecisions,variants,composedStart,composedGames,composedDecision},composed};
  };
  let report,installModel=candidate;
  if(GATE_MODE==='quick'){
   const games=await playQuick(start);
   if(!games)return {state:'paused'};
-  const decision=assess(games,trainingIds,[start],'safety');
+  const decision=assess(games,trainingIds,[start],'quality');
   report={id,start,bases:[start],gate:GATE,analysis,incumbent:baseline.version,trainingIds,games,decision};
   if(!decision.adopt){
    const partial=await verifyPartial(start);
@@ -173,6 +181,8 @@ async function proCycle(db,dir,activate=false){
    games=[...first,...second];
    decision=assess(games,trainingIds,[start,start2],'final');
   }
+  const quality=assessMoveQuality(games);
+  decision={...decision,adopt:decision.adopt&&quality.adopt,failures:[...decision.failures,...quality.failures],quality};
   report={id,start,start2,bases:start2?[start,start2]:[start],gate:GATE,analysis,incumbent:baseline.version,trainingIds,games,decision,screen};
  }
  const evidence=hash(JSON.stringify(report));

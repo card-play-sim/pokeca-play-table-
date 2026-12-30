@@ -44,6 +44,7 @@ function signTest(w,l){
 export function assess(games,training,start,stage='final'){
  if(stage==='quick')return assessQuick(games,training,start);
  if(stage==='safety')return assessSafety(games,training,start);
+ if(stage==='quality')return assessQuality(games,training,start);
  const bases=(Array.isArray(start)?start:[start]).filter(Number.isSafeInteger);
  const failures=[],modes={};
  if(!Array.isArray(games)||!bases.length||games.length!==96*bases.length||training.length!==2||!training.every(digest))
@@ -190,6 +191,42 @@ function assessSafety(games,training,start){
  // floors above alone.
  return {adopt:!failures.length,failures,modes:t.modes,stage:'safety',ruleStats:s.ruleStats};
 }
+// The trusted runner must account for every changed move. Only exact
+// same-root replay in both random scenarios can demonstrate a better
+// decision; a victory or a mere change cannot substitute for proof.
+export function assessMoveQuality(games){
+ const counts={improved:0,regressed:0,equal:0,unknown:0};
+ const improvedSeeds=new Set(),improvedDecks=new Set();
+ let missing=0;
+ for(const g of games??[]){
+  if(g.mode!=='pro')continue;
+  if(!Array.isArray(g.quality)||g.quality.length!==g.changes){missing+=Math.max(1,g.changes||0);continue;}
+  for(const q of g.quality){
+   const direction=q?.status==='improved'?1:q?.status==='regressed'?-1:q?.status==='equal'?0:null;
+   const valid=Array.isArray(q?.outcomes)&&q.outcomes.length===2&&direction!==null&&q.outcomes.every(x=>x?.direction===direction&&!x.error);
+   const status=valid?q.status:'unknown';
+   counts[status]++;
+   if(status==='improved'){
+    improvedSeeds.add(g.seed);
+    if(digest(g.trialDeck)&&g.decks.includes(g.trialDeck))improvedDecks.add(g.trialDeck);
+   }
+  }
+ }
+ const failures=[];
+ if(missing)failures.push('pro: incomplete move comparison');
+ if(!counts.improved)failures.push('pro: no better moves demonstrated');
+ if(counts.regressed)failures.push('pro: worse moves demonstrated');
+ if(counts.unknown)failures.push('pro: unresolved changed moves');
+ // Repeated evidence must span separate random seeds, not a duplicate
+ // decision in the same game. Equal moves are reported but do not teach.
+ if(improvedSeeds.size<2)failures.push('pro: improvement not reproduced');
+ return {adopt:!failures.length,failures,counts,missing,improvedSeeds:improvedSeeds.size,improvedDecks:improvedDecks.size};
+}
+function assessQuality(games,training,start){
+ const safety=assessSafety(games,training,start),quality=assessMoveQuality(games);
+ const failures=[...safety.failures,...quality.failures];
+ return {...safety,stage:'quality',adopt:!failures.length,failures,quality};
+}
 // Per-rule safety check (stage 'rule-safety'): the partial-adoption
 // judgement for ONE new rule of a bundle that failed as a whole
 // (learning-rules.mjs, pro partialAdoption). The games are the same
@@ -214,5 +251,6 @@ export function assessRule(games,training,start,key){
  if(s.illegal>SF.maxIllegal||!s.times.length||p95(s.times)>SF.p95Ms||p95(s.total)>SF.withMenuP95Ms||s.timeouts>s.oldTimeouts+SF.timeoutSlack)failures.push('pro: safety or latency');
  const stats=s.ruleStats[key]||{fired:0,changed:0,firedTimeouts:0};
  if(stats.fired<1)failures.push('pro: rule never fired');
- return {adopt:!failures.length,failures,modes:t.modes,stage:'rule-safety',rule:key,ruleStats:stats};
+ const quality=assessMoveQuality(games);failures.push(...quality.failures);
+ return {adopt:!failures.length,failures,modes:t.modes,stage:'rule-safety',rule:key,ruleStats:stats,quality};
 }

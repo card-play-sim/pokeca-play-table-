@@ -188,13 +188,62 @@ export function featurePreferences(votes){
  }
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
+// The old one-axis votes could attach an Energy to a completely different
+// role merely because "Energy" matched. Use the joint source AND target
+// description for new learned rules. Only generic effects and numeric
+// board features are retained; no card names or hidden selections.
+export const contextualProfile=v=>[0,1,2,4,5,6,8,9,10,11].map(i=>v[i]);
+const contextualLimits=[10,4,15,5,2,3,1,1,2,1];
+export function validContextRule(r){
+ const valid=v=>Array.isArray(v)&&v.length===contextualLimits.length&&v.every((x,i)=>Number.isInteger(x)&&(x>=0&&x<=contextualLimits[i]||x===-1&&[7,9].includes(i)));
+ return exactKeys(r,['source','target','weight'])&&valid(r.source)&&valid(r.target)&&
+  r.source[0]>=1&&r.source[0]<=8&&r.source[0]!==4&&r.target[0]>=1&&r.target[0]<=8&&
+  JSON.stringify(r.source)!==JSON.stringify(r.target)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
+}
+export function contextualVotes(votes,source,target,id){
+ if(!validMoveProfile(source)||!validMoveProfile(target))return;
+ const rule={source:contextualProfile(source),target:contextualProfile(target),weight:2};
+ if(!validContextRule(rule))return;
+ // Bench occupancy and whether the active has any Energy are not
+ // interchangeable with a target's role, required Energy, effect or
+ // prize race. Hypothesize a transfer across ONLY these two contexts;
+ // the independent exact comparator must establish the transfer.
+ const generalized={source:rule.source.map((x,i)=>[7,9].includes(i)?-1:x),target:rule.target.map((x,i)=>[7,9].includes(i)?-1:x),weight:2};
+ for(const r of [generalized,rule]){
+  const key=JSON.stringify([r.source,r.target]);
+  const entry=votes.get(key)||{rule:r,matches:new Set()};entry.matches.add(id);votes.set(key,entry);
+ }
+}
+export function contextualPreferences(votes){
+ return [...votes.values()].filter(({rule:r})=>!votes.has(JSON.stringify([r.target,r.source])))
+  .map(({rule,matches})=>({...rule,weight:Math.min(48,Math.max(2,matches.size))}))
+  .sort((a,b)=>b.weight-a.weight||JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
 const changeable=a=>prep.has(a?.type);
 function featureChoice(input,base,receipt,model,engine){
  const o=input.observation,menu=input.legalActions;
  if(!changeable(base)||menu.length>128)return base;
  const profile=a=>describeMove(o,a,receipt?.strategy?.plan,engine);
  const source=profile(base);
- const applicable=model.rules.filter(r=>source[r.axis]===r.from&&source[r.context]===r.when);
+ const matches=(pattern,actual)=>pattern.every((x,i)=>x===-1||x===actual[i]);
+ const sourceKey=contextualProfile(source);
+ const exact=model.rules.filter(r=>validContextRule(r)&&matches(r.source,sourceKey));
+ // Contextual rules have priority only if a unique eligible target is
+ // present. Otherwise continue using the incumbent's legacy rules.
+ const exactTargets=menu.filter(a=>a!==base&&changeable(a)&&
+  exact.some(r=>matches(r.target,contextualProfile(profile(a))))&&
+  strategicLearningGuard(input,base,a,receipt,engine).allow);
+ if(exactTargets.length===1)return exactTargets[0];
+ if(exactTargets.length>1){
+  const p=o.players.find(x=>x.id===o.turnPlayer),first=exactTargets[0],energy=p.hand?.[first.cardIndex];
+  // Basic Energy copies with the same type and destination are equivalent.
+  // Distinct targets/effects must not be resolved by arbitrary menu order.
+  if(first.type==='attach_energy'&&knownBasic(energy)&&exactTargets.every(a=>
+    a.type==='attach_energy'&&learningTarget(p,a)===learningTarget(p,first)&&
+    knownBasic(p.hand?.[a.cardIndex])&&p.hand[a.cardIndex].energyType===energy.energyType))return first;
+  return base;
+ }
+ const applicable=model.rules.filter(r=>!r.source&&source[r.axis]===r.from&&source[r.context]===r.when);
  if(!applicable.length)return base;
  let best=base,max=0,tie=false;
  for(const a of menu){
@@ -211,7 +260,7 @@ export function validProModel(m,c){
  return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5].includes(m.schema)&&m.approved===false&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
   Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===5?
-   exactKeys(r,['axis','from','to','context','when','weight'])&&
+   validContextRule(r)||exactKeys(r,['axis','from','to','context','when','weight'])&&
    [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
    r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
    r.context>=8&&r.context<=11&&r.when>=0&&r.when<=(r.context===10?2:1)&&r.weight>=2&&r.weight<=48:

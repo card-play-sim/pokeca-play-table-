@@ -348,11 +348,18 @@ const purpose=receipt=>PURPOSE.has(receipt?.attachment?.reason)?receipt.attachme
 const exactKeys=(o,ks)=>o&&typeof o==='object'&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const featureOK=f=>exactKeys(f,['role','position','energyCount'])&&ROLES.has(f.role)&&POS.has(f.position)&&Number.isInteger(f.energyCount)&&f.energyCount>=0&&f.energyCount<=3;
 const prep=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+function validContextRule(r){
+ const limits=[10,4,15,5,2,3,1,1,2,1];
+ const valid=v=>Array.isArray(v)&&v.length===limits.length&&v.every((x,i)=>Number.isInteger(x)&&(x>=0&&x<=limits[i]||x===-1&&[7,9].includes(i)));
+ return exactKeys(r,['source','target','weight'])&&valid(r.source)&&valid(r.target)&&
+  r.source[0]>=1&&r.source[0]<=8&&r.source[0]!==4&&r.target[0]>=1&&r.target[0]<=8&&
+  JSON.stringify(r.source)!==JSON.stringify(r.target)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
+}
 function validProModel(m,c){
  return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5].includes(m.schema)&&m.approved===false&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
   Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===5?
-   exactKeys(r,['axis','from','to','context','when','weight'])&&
+   validContextRule(r)||exactKeys(r,['axis','from','to','context','when','weight'])&&
    [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
    r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
    r.context>=8&&r.context<=11&&r.when>=0&&r.when<=(r.context===10?2:1)&&r.weight>=2&&r.weight<=48:

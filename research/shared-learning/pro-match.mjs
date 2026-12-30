@@ -15,6 +15,7 @@ import {createHash} from 'node:crypto';
 import {summarize} from '../../ui/learning-client.mjs';
 import * as policy from '../../ui/learning-policy-runtime.mjs';
 import {ruleKey} from './learning-rules.mjs';
+import {validateTrial} from '../../ui/human-exact-review.mjs';
 import board from '../teacher-ai/teacher-board-value.cjs';
 const read=p=>fs.readFileSync(p,'utf8');
 export const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -40,7 +41,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
  assert(port.loadGame(game).ok);
  const spent=new Map(),plans=new Map(),decisions=[],ms=[],otherMs=[],totalMs=[],otherTotal=[];
- const ruleStats={};
+ const ruleStats={},changedRoots=[];
  let steps=0,changes=0,timeouts=0,otherTimeouts=0;
  while(game.status==='active'){
   assert(++steps<=600,'turn loop');
@@ -74,7 +75,12 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
     const pick=model=>model?policy.proChoice(q,action,receipt,model,E):action;
     const old=pick(previous),choice=trial?pick(candidate):old;
     timedOut=performance.now()-t>=budget;
-    if(!timedOut&&choice!==old)changes++;
+    if(trial&&!timedOut&&choice!==old){
+     changes++;
+     // Local only: replay the precise decision, not a similar position.
+     // Do not include these roots, menus or private cards in our report.
+     changedRoots.push({root,actor,before:old,after:choice});
+    }
     if(trial&&candidate&&choice!==action)
      for(const [k,v] of attributeRuleChanges(pick,action,choice,old,candidate,timedOut)){
       const cur=ruleStats[k]||(ruleStats[k]={fired:0,changed:0,firedTimeouts:0});
@@ -100,8 +106,17 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  }
  assert.equal(game.status,'finished');
  if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
+ const quality=[];
+ for(const f of changedRoots){
+  try{
+   const reviewed=await validateTrial(E,{beforeState:f.root,playerId:f.actor,liveCoins:true},{before:f.before,after:f.after,changed:true},{maxSteps:60});
+   quality.push({status:reviewed.status,from:f.before.type,to:f.after.type,
+    outcomes:reviewed.outcomes.map(x=>x.error?{error:x.error}:{direction:x.direction,reasons:x.reasons,changes:x.changes??[],strategy:x.strategy??null})});
+  }catch{quality.push({status:'unknown',from:f.before.type,to:f.after.type,outcomes:[{error:'comparison_failed'}]});}
+ }
+ assert.equal(quality.length,changes);
  return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
-  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats};
+  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,quality,trialDeck:fingerprint(decks[((seed>>1)&1)^(seat==='ai'?1:0)])};
 }
 // Per-rule attribution for one decision where the candidate model
 // displaced the public incumbent action (fullPick !== base). A rule

@@ -65,19 +65,19 @@
 // only; the standard side's anchor gate has no staged variant. Any
 // other value, including unset, follows the rules below.
 export const LEARNING_RULES = Object.freeze({
-  version: '2026-12-28',
+  version: '2026-12-30',
   pro: Object.freeze({
-    improvements: 'always-reflect',
+    improvements: 'reflect-verified-better-moves',
     candidateGateApplies: false,
     // Dual-delivery decision (2026-12-28 13:03 JST): the pro side
-    // installs a candidate on schema validity + structural safety
-    // only. The safety check still plays real games against the
+    // installs a candidate on schema validity, safety and exact move
+    // quality. The safety check still plays real games against the
     // incumbent — illegal actions and latency are properties of
     // play, not of the model's shape — but the games' win/loss
     // record is not judged.
     candidateInstall: Object.freeze({
       winLossGate: false,
-      requires: Object.freeze(['schema-valid', 'safety-floors']),
+      requires: Object.freeze(['schema-valid', 'safety-floors','same-root-move-quality']),
       safetyCheck: Object.freeze({
         games: 10,
         hardFloors: Object.freeze({
@@ -209,7 +209,7 @@ export function gateMode(env = process.env) {
 // deliberate: candidates short-circuited as 'already-checked' under
 // v1 must be reconsidered under the rules ホタさん actually set.
 export function gateVersion(mode) {
-  return mode === 'staged' ? 'staged-v2' : 'quick-v2';
+  return mode === 'staged' ? 'staged-v3-move-quality' : 'quick-v3-move-quality';
 }
 
 // The standard side's candidate ids fingerprint their own gate label
