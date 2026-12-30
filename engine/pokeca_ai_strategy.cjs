@@ -2416,7 +2416,17 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
 // still has to be spent this turn. When no Bench Pokemon can
 // attack, only the small promotion price remains: the release is
 // never a flat bonus for feeding a stranded Active.
-function retreatReleaseValue(own, opponent, strategy, runtime, active, state) {
+//
+// When the caller prices one specific attachment, it passes how
+// many units of the shortage that attachment removes (`progress`).
+// The release is then prorated by the share of the shortage the
+// attachment covers: an attachment that only closes part of a
+// two-or-more Energy shortage still earns that share of the
+// release instead of nothing. Without proration the first step
+// toward a multi-Energy retreat was never priced at all, so a
+// gust-stranded Active lost every turn to Bench development and
+// the release never started (learning record rowid 56).
+function retreatReleaseValue(own, opponent, strategy, runtime, active, state, progress) {
   const shortage = Math.max(0, retreatCostOf(active, runtime) - runtime.energyUnits(active).length);
   let best = 0;
   for (const c of own.bench) {
@@ -2427,7 +2437,37 @@ function retreatReleaseValue(own, opponent, strategy, runtime, active, state) {
       if (damage > 0) best = Math.max(best, damage);
     }
   }
-  return best * 0.7;
+  const full = best * 0.7;
+  if (progress === undefined || progress === null || shortage <= 0) return full;
+  const covered = Math.min(shortage, Math.max(0, progress));
+  return full * (covered / shortage);
+}
+
+// A Bench route needs both its own attack cost and access to the Active
+// spot. When a non-attacking Active blocks a ready Bench attacker, manual
+// attachments to those two targets are sequential, not parallel. Skip
+// this extra wait when a visible alternative could solve the obstruction,
+// when retreat is disabled for another reason, or when a public attack
+// threatens to remove the Active. No private-zone lookups.
+function retreatAccessShortage(g,own,opponent,runtime,menu=null){
+  const active=own.active;
+  if(!active||!opponent?.active||g.retreatUsed||active.referenceCannotRetreatTurn===g.turnNumber||
+    ['ASLEEP','PARALYZED','POISONED'].includes(active.statusCondition)||!own.bench.length)return 0;
+  const shortage=Math.max(0,retreatCostOf(active,runtime)-resolvedUnits(active,runtime).length);
+  if(!shortage)return 0;
+  const payable=mon=>cardAttacks(mon,runtime).filter(a=>Array.isArray(a.cost)
+    &&attackMissing(a.cost,resolvedUnits(mon,runtime))===0);
+  const ready=(mon,minimum)=>payable(mon).some(a=>(boardDamageEstimate(own,opponent,mon,a,runtime).damage||0)>=minimum||DISRUPTION_BASE[a.plan?.mechanic]);
+  if(ready(active,1)||!own.bench.some(c=>ready(c,80)))return 0;
+  if(payable(opponent.active).some(a=>estimateDamageAgainst(g,opponent.active,active,a,
+    boardDamageEstimate(opponent,own,opponent.active,a,runtime).damage||0,runtime)>=hp(active)))return 0;
+  const solves=plan=>plan?.commands?.some(c=>['SWITCH','ATTACH_ENERGY','MOVE_ENERGY','MODIFY_RETREAT_COST'].includes(c));
+  // In the fast preparation rank use a conservative potential check;
+  // in the final override the actual legal menu is available.
+  const alternative=menu?menu.some(a=>a.type==='retreat'||solves(effectPlan(own,a,runtime))):
+    own.hand.some(c=>c.kind!=='energy'&&solves(runtime.record(c)?.mainPlan))||
+    field(own).some(c=>runtime.record(c)?.abilities?.some(a=>solves(a.plan)));
+  return alternative?0:shortage;
 }
 
 function preparationRank(g, own, opponent, action, strategy, runtime) {
@@ -2616,6 +2656,7 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
       && knownProfile && (role.lineDamage < 80 && bestDamage < 80 || supportWall && role.lineDamage < 120 && bestDamage < 120)) rank -= 58;
     if (active && own.bench.length) {
       const unitsAfter = resolvedUnits(prepared, runtime).length;
+      const unitsBefore = resolvedUnits(target, runtime).length;
       const cost = retreatCostOf(target, runtime);
       // Credit only when a Bench Pokemon can actually use the Active
       // spot now (a meaningful payable attack or a disruption lock);
@@ -2624,17 +2665,22 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
         && attackMissing(a.cost, resolvedUnits(c, runtime)) === 0
         && ((boardDamageEstimate(own, opponent, c, a, runtime).damage || 0) >= 80 || DISRUPTION_BASE[a.plan?.mechanic])));
       const best = Math.max(0, ...own.bench.map(c => retreatRankValue(own, opponent, strategy, runtime, c, cost, g)));
-      if (cost > resolvedUnits(target, runtime).length && unitsAfter >= cost) {
+      if (cost > unitsBefore && unitsAfter > unitsBefore) {
         if (readyBench && best > 0) {
-          const credit = retreatReleaseValue(own, opponent, strategy, runtime, target, g);
+          // The release credit is prorated by the share of the
+          // shortage this attachment covers (see
+          // retreatReleaseValue): completing the cost earns the
+          // full release, and closing part of a larger shortage
+          // earns that share instead of nothing.
+          const credit = retreatReleaseValue(own, opponent, strategy, runtime, target, g, unitsAfter - unitsBefore);
           // When the attachment still leaves the Active unable to
           // attack, its only work this turn is paying the retreat into
           // the ready Bench attacker: value it as that retreat line
           // alone, never stacked with attack-development credit for a
           // Pokemon that is about to leave. Playtest 2026-12-28.
-          rank = payableNow(prepared) ? Math.max(rank, credit) : credit;
+          if (credit > 0) rank = payableNow(prepared) ? Math.max(rank, credit) : credit;
         }
-      } else if (cost <= resolvedUnits(target, runtime).length && readyBench && best > 0 && !payableNow(prepared)) {
+      } else if (cost <= unitsBefore && readyBench && best > 0 && !payableNow(prepared)) {
         // The retreat is already payable without this Energy: parking
         // the turn's attachment on an Active that is about to leave
         // for the ready Bench attacker buys no attack and strands or
@@ -4580,6 +4626,26 @@ function chooseTacticalCandidateCore(input) {
   input=conserveProtectionBench(input,runtime);
   const early=openingResource(input,runtime);
   if(early)return early;
+  // In a quiet hand-attachment-only position, evaluate the blocked
+  // route before the broader search can exhaust the standard budget.
+  // The terminal gate and expiring free actions have already run.
+  if(!decisionStrategies.urgent&&input.legalActions.every(a=>['attach_energy','end_turn'].includes(a.type))&&
+    retreatAccessShortage(g,side,rival,runtime,input.legalActions)>0){
+    // Spending the manual attachment on a different, attack-only
+    // Bench route cannot unblock any attack sooner. Keep an independent
+    // Energy-gated Ability as a competing choice. The release must
+    // really add a unit, not merely appear in the legal menu.
+    const attach=input.legalActions.filter(a=>a.type==='attach_energy');
+    if(!attach.some(a=>a.target!=='active'&&attachmentPlan(side,a,runtime)?.reason==='activate_ability')){
+      const choices=attach.filter(a=>a.target==='active'&&!side.hand[a.cardIndex]?.isSpecial
+        &&attachedEnergyGain(side.active,side.hand[a.cardIndex],runtime).length>0);
+      if(choices.length){
+        const strat=strategyFor(g,side,rival,runtime,input.priorStrategy);
+        const ranked=choices.map(a=>({a,rank:preparationRank(g,side,rival,a,strat,runtime)})).sort((a,b)=>b.rank-a.rank);
+        if(ranked[0].rank>0)return ranked[0].a;
+      }
+    }
+  }
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
   try{
@@ -5169,6 +5235,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     if(r.stage===2&&(target.stage??0)===0&&routes.some(m=>m.stage===1&&m.name===r.from&&m.from===name(target)))return 2;
     return Infinity;
   }
+  const accessTurns=retreatAccessShortage(g,own,enemy,runtime,input.legalActions);
   function score(a){
     const energy=a.type==='attach_energy'?own.hand[a.cardIndex]:null;
     const tool=a.type==='attach_tool'?own.hand.find(c=>id(c)===a.cardId):null;
@@ -5209,7 +5276,8 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         // wait, which leaves no valley between missing 2 -> 1 and 1 -> 0.
         // An attachment that only banks Energy behind an evolution
         // bottleneck (the wait is unchanged) keeps a small fraction.
-        const turnsBefore=Math.max(steps,old),turnsAfter=Math.max(steps,next);
+        const access=target===own.active?0:accessTurns;
+        const turnsBefore=Math.max(steps,old+access),turnsAfter=Math.max(steps,next+access);
         // An attachment that fills only a colorless slot while the
         // attack's typed requirements stand exactly as unmet as before
         // has not shortened the real wait: the typed Energy is the
@@ -5255,15 +5323,28 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     // An attachment that lets a stranded Active retreat earns the
     // shared release value: the better of the promotion it unlocks
     // and the attack that promotion can immediately make, discounted
-    // because the retreat itself is a later action.
+    // because the retreat itself is a later action. The value is
+    // prorated by the share of the shortage this attachment covers,
+    // so the first step toward a multi-Energy retreat also earns
+    // its share instead of nothing (learning record rowid 56).
+    // The release is ADDED to the Active's own attack-readiness
+    // progress instead of being maxed against it: the one Energy
+    // does both jobs at once (it charges the Active's own attack
+    // while it buys down the retreat that unlocks the ready Bench
+    // attacker), and pricing only the larger of the two still let
+    // Bench development outrank the combined value, so the stranded
+    // Active in record rowid 56 was never released. The role price
+    // stays an alternative, not a third summand: it prices the same
+    // attachment's special-purpose prospect, not a separate job.
+    let release=0;
     if(energy&&target===own.active){
       const cost=retreatCostOf(target,runtime),units=runtime.energyUnits(target).length;
-      if(cost>0&&units<cost&&units+1>=cost){
+      if(cost>0&&units<cost){
         const strat=strategyFor(g,own,enemy,runtime);
-        best=Math.max(best,retreatReleaseValue(own,enemy,strat,runtime,target,g));
+        release=retreatReleaseValue(own,enemy,strat,runtime,target,g,after.length-before.length);
       }
     }
-    const value=Math.max(best,role);
+    const value=Math.max(best+release,role);
     const alignment=value>0&&energy?lineAdjustment(line,own,enemy,a,runtime):0;
     if(value>0&&energy&&target!==own.active&&earlyCounterExposure(g,own,enemy,target,runtime,expired))return value*0.2;
     return Math.max(0,value+alignment);
