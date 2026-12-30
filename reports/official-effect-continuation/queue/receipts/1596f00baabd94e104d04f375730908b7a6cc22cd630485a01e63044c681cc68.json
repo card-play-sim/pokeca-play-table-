@@ -1,20 +1,31 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_9889063CEFDB044F:028deb3cc75480207cda27214829801d05418dce57ecaa282ff59c1d594dad3c",
   "taskFingerprint": "028deb3cc75480207cda27214829801d05418dce57ecaa282ff59c1d594dad3c",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "d83e34f0-5299-4154-a6dd-69acad0099a8",
-  "status": "BLOCKED",
+  "executionFingerprint": "f5b851365d35658e196e698c8f376738276e93c34e6d6c04c197e6c9cb4753cb",
+  "attemptId": "886866e1-d38c-4ec0-9dcb-a3c986dcc6a8",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50664:attack:おやつをえらぶ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_TOP_DISCARD_RECOVER",
+        "commands": [
+          "DISCARD",
+          "REVEAL",
+          "ADD_TO_HAND"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "3f580d795c5f24f88893d42ec724fa543577a9813e8a29ae1f2d9824ef18099f"
+  "checksum": "6fb8528b6a0bb95e6f18a94860aa0a5ab960844a6b194ab58560e6482bf3c220"
 }

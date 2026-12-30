@@ -1,20 +1,52 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_3A4BAF7BFF86A121:7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
   "taskFingerprint": "7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "239d0276-535c-454b-b81f-5a75c9b81f12",
-  "status": "BLOCKED",
+  "executionFingerprint": "f5b851365d35658e196e698c8f376738276e93c34e6d6c04c197e6c9cb4753cb",
+  "attemptId": "2f801f79-3f54-4e22-a691-1230459a5232",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45915:ability:エースキャンセラー:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ACE_SPEC_HAND_LOCK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "id": "45915",
+          "results": [
+            {
+              "scenario": "hand-tool",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "hand-item",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "deck-tool",
+              "seed": 3283,
+              "deckOriginAllowed": true
+            }
+          ],
+          "counts": {
+            "actions": 14,
+            "parity": 0,
+            "rollbacks": 2,
+            "restores": 5
+          }
+        }
       }
     ]
   },
-  "checksum": "fee5588b8dcc8419933a7a27c7bdf58dcafb9f57d5d1ca170b1160b2089f5325"
+  "checksum": "644f58ba78e8f92f9b19fc09645257092310c5652b8aa3fe23ce50e67329729f"
 }
