@@ -43,7 +43,7 @@ window.PokecaMobileBuild='267';
           learningModule=module;learningEngine=engineVersion;learningBasePolicy=basePolicy;
           const client=await import('./learning-client.mjs?build='+window.PokecaMobileBuild);
           if(!learningIdle())return;
-          learningClient=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle});
+          learningClient=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle,tacticalCompatibility:()=>({build:window.PokecaMobileBuild,engineVersion:learningEngine,proVersion:teacherKey?.engineVersion})});
           learningRuntime=module.createApprovedRuntime({compatibility:{regulation:'H/I/J',engineVersion,basePolicy},
             idle:learningIdle,loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
             gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
@@ -3376,7 +3376,7 @@ window.PokecaMobileBuild='267';
     if(learningClient)list.append(button('AI学習記録・共有状況',async()=>{
       try{
         const stats=await learningClient.stats();
-        openSheet('AI学習記録','<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p><p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
+        openSheet('AI学習記録','<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p>'+(stats.tactical?'<p>判断解析（端末内） '+stats.tactical.done+'戦 ／ 待ち '+stats.tactical.pending+'戦 ／ 保留 '+stats.tactical.held+'戦<br>学習材料 '+stats.tactical.materials+'件（まだ承認前）</p>':'')+'<p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
         const menu=$('shared-learning-menu');
         if(stats.unsaved)menu.append(button('未保存記録を書き出す',()=>{const blob=learningClient.exportUnsaved();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-learning-unsaved.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}));
         const paused=localStorage.getItem('pokeca-learning-paused')==='yes';

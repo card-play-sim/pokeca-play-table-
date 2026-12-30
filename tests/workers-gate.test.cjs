@@ -4,7 +4,7 @@
 //    cookie, so the app content cannot be fetched without the password;
 //  - send page navigations to the Japanese login form instead;
 //  - accept the password once and let the cookie through for 30 days;
-//  - let the PWA release check (sw.js install: fetch + SHA-256 of all 55
+//  - let the PWA release check (sw.js install: fetch + SHA-256 of all 63
 //    manifest files) pass unchanged when the cookie is present, because
 //    those fetches carry the same-origin cookie;
 //  - invalidate every cookie when the password (GATE_PASSWORD) changes;
@@ -145,13 +145,13 @@ function sha256(buffer) {
     assert.equal(sha256(Buffer.from(await home.arrayBuffer())), sha256(fs.readFileSync(path.join(DIST, 'index.html'))));
   }
 
-  // --- PWA release check: all 57 manifest files through the gate ---------
+  // --- PWA release check: all 63 manifest files through the gate ---------
   {
     const swSource = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
     const manifest = JSON.parse(swSource.match(/const FILES=(\{[\s\S]*?\});/)[1]);
     const entries = Object.entries(manifest);
-    assert.equal(entries.length, 57, 'release manifest size');
-    for (const name of ['learning-online.mjs', 'learning-online-worker.mjs', 'pro-continuation.mjs', 'pro-continuation-worker.mjs']) {
+    assert.equal(entries.length, 63, 'release manifest size');
+    for (const name of ['learning-online.mjs', 'learning-online-worker.mjs', 'pro-continuation.mjs', 'pro-continuation-worker.mjs','human-exact-review.mjs','action-order-review.mjs','archive-tactical-evidence.mjs','opponent-target-evidence.mjs','tactical-comparison-metrics.mjs','tactical-review-worker.mjs']) {
       assert(entries.some(([url]) => url.split('?')[0] === './ui/'+name), 'online learning asset required: '+name);
     }
     for (const [fileUrl, expectedHash] of entries) {
