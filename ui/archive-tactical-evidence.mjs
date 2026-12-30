@@ -6,7 +6,7 @@ import {reviewRecordedActionOrder,orderEvidence,describeOrderPurpose,orderDescri
 import {gustTargetEvidence,relativeGustEvidence} from './opponent-target-evidence.mjs';
 import {resolveReplayAction,validateTrial,reviewPosition} from './human-exact-review.mjs';
 import {compactComparison} from './tactical-comparison-metrics.mjs';
-import {safeObservation,strategicLearningGuard,describeExactMove,validMoveProfile} from './learning-policy-runtime.mjs';
+import {safeObservation,strategicLearningGuard,describeExactMove,validMoveProfile,proLearningEligible} from './learning-policy-runtime.mjs';
 const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const keyOf=v=>JSON.stringify(canonical(v));
@@ -66,7 +66,7 @@ export async function reviewRecordedMoveChunk(E,s,{maxSteps=36,maxAlternatives=2
  const result=await reviewPosition(E,{...s,liveCoins:true},{maxSteps,maxAlternatives,previous,compactOnly:true,
   onMeasuredPair({input,selected,alternative,direction,outcomes}){
    const rejected=direction===1?alternative:selected,preferred=direction===1?selected:alternative;
-   if(!prep.has(rejected.type)||!prep.has(preferred.type))return;
+   if(!prep.has(rejected.type)||!prep.has(preferred.type)||!proLearningEligible(input,rejected))return;
    const gate=E.publicTerminalSafety(input.observation,s.playerId,input.legalActions,{expired:()=>false});
    if(gate.win||!gate.actions.includes(rejected)||!gate.actions.includes(preferred)||
     !strategicLearningGuard(input,rejected,preferred,{},E).allow)return;
@@ -100,6 +100,7 @@ export async function reviewRecordedMovePair(E,s,{maxSteps=36}={}){
   count(counts,v.status);
   if(v.status!=='improved'&&v.status!=='regressed')continue;
   const direction=v.status==='improved'?1:-1;
+  if(!proLearningEligible(q,direction===1?alt:actual))continue;
   const pair=exactPair(source,target,v.outcomes,direction);
   if(pair)pairs.push(pair);
  }
@@ -141,6 +142,35 @@ export function tacticalPlan(E,steps,{limit=12}={}){
  }
  return {tasks,eligible};
 }
+// Allocate limited device work to distinct decision families, actors and
+// board contexts rather than the first and last chronological moves. This
+// selection is outcome-blind; a repeated early item cannot monopolize the
+// budget and later energy/attack preparation can be reviewed as well.
+export function exactMovePlan(steps,{limit=8}={}){
+ const supported=new Set(['bench_basic','attach_energy','evolve','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+ const candidates=[],seen=new Set();
+ for(let i=0;i<steps.length;i++){
+  const a=steps[i],type=a.action?.type;
+  if(!supported.has(type)||!a.beforeState||!a.playerId)continue;
+  const p=a.beforeState.players.find(x=>x.id===a.playerId),o=a.beforeState.players.find(x=>x.id!==a.playerId);
+  if(!p||!o)continue;
+  const n=Math.min(p.prizes,o.prizes),pressure=n<=2?'close':n<6?'race':'setup';
+  const ctx=[pressure,p.bench.length>=3?'wide':'narrow',p.active?.energyCards?.length?'energized':'empty'].join(':');
+  const key=[a.playerId,type,ctx].join(':');
+  if(seen.has(key))continue;
+  seen.add(key);candidates.push({index:i,type,actor:a.playerId,ctx});
+ }
+ const eligible=candidates.length,selected=[],actors=new Map(),types=new Map(),contexts=new Map();
+ const num=(m,k)=>m.get(k)||0,bump=(m,k)=>m.set(k,num(m,k)+1);
+ while(candidates.length&&selected.length<limit){
+  candidates.sort((a,b)=>num(types,a.type)-num(types,b.type)||
+   num(actors,a.actor)-num(actors,b.actor)||num(contexts,a.ctx)-num(contexts,b.ctx)||
+   (selected.length%2?b.index-a.index:a.index-b.index));
+  const a=candidates.shift();selected.push(a.index);
+  bump(actors,a.actor);bump(types,a.type);bump(contexts,a.ctx);
+ }
+ return {indices:selected,eligible};
+}
 export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limit=12,chunk=2,checkpoint=null,maxSteps=36,exactEnabled=false}={}){
  if(typeof engineVersion!=='string'||!engineVersion||!Number.isInteger(limit)||limit<1||limit>64||
  !Number.isInteger(chunk)||chunk<1||chunk>16)throw Error('invalid research bounds');
@@ -148,30 +178,17 @@ export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limi
  let steps;try{steps=[...humanResearchSteps(packed,true)];}catch{return {complete:true,approved:false,status:'held',reason:'invalid_archive',evidence:[]};}
  const planned=tacticalPlan(E,steps,{limit}),tasks=planned.tasks;
  let eligible=planned.eligible;
- // Fixed, top-level action-type sample. Keep exact comparison bounded and
- // independent of the ordinary upload; each chunk can resume after reload.
+ // Use the same outcome-blind sample selection in the actual device
+ // worker and natural selfplay collector.
  if(exactEnabled){
-  const kinds=new Set(),selected=new Set();
-  const sample=(i)=>{
-   const a=steps[i];if(selected.has(i)||!prep.has(a.action.type))return;
-   const p=a.beforeState.players.find(p=>p.id===a.playerId),o=a.beforeState.players.find(p=>p.id!==a.playerId);
-   // Different prize pressure and developed boards are different contexts,
-   // even for the same action type. No turn-number or card-name rules.
-   const pressure=Math.min(p?.prizes??6,o?.prizes??6)<=2?'close':Math.min(p?.prizes??6,o?.prizes??6)<6?'race':'setup';
-   const occupied=(p?.bench?.length??0)>=3?'wide':'narrow';
-   const k=[a.playerId,a.action.type,pressure,occupied].join(':');
-   if(kinds.has(k))return;kinds.add(k);selected.add(i);
-   tasks.push({kind:'move',index:i});eligible++;
-  };
-  for(let i=0;i<steps.length&&selected.size<4;i++)sample(i);
-  for(let i=steps.length-1;i>=0&&selected.size<8;i--)sample(i);
-
+  const moves=exactMovePlan(steps,{limit:8});eligible+=moves.eligible;
+  for(const index of moves.indices)tasks.push({kind:'move',index});
  }
- const key=await digest({version:1,engineVersion,limit,maxSteps,packed,...(exactEnabled?{exactEnabled:true,exactVersion:2}:{})});
- if(exactEnabled&&checkpoint&&checkpoint.exactVersion!==2)checkpoint=null;
+ const key=await digest({version:1,engineVersion,limit,maxSteps,packed,...(exactEnabled?{exactEnabled:true,exactVersion:3}:{})});
+ if(exactEnabled&&checkpoint&&checkpoint.exactVersion!==3)checkpoint=null;
  if(checkpoint&&(checkpoint.key!==key||checkpoint.version!==1||!Number.isInteger(checkpoint.cursor)||checkpoint.cursor<0||checkpoint.cursor>tasks.length))throw Error('checkpoint archive/engine mismatch');
  const cp=checkpoint?structuredClone(checkpoint):{version:1,key,cursor:0,counts:{},reasons:{},evidence:[],comparedTargets:0,uncomparedTargets:0};
- if(exactEnabled)cp.exactVersion=2;
+ if(exactEnabled)cp.exactVersion=3;
  const end=Math.min(tasks.length,cp.cursor+chunk);
  for(;cp.cursor<end;cp.cursor++){
   const task=tasks[cp.cursor],a=steps[task.index];let report;

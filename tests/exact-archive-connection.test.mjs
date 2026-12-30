@@ -1,8 +1,32 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,gzipSync} from 'node:zlib';import {createHash} from 'node:crypto';import {Worker} from 'node:worker_threads';
 import {packHumanResearch} from '../ui/learning-client.mjs';
 import {resolveReplayAction} from '../ui/human-exact-review.mjs';
-import {describeExactMove,contextualVotes,contextualPreferences,proChoice} from '../ui/learning-policy-runtime.mjs';
+import {describeExactMove,contextualVotes,contextualPreferences,proChoice,proLearningEligible} from '../ui/learning-policy-runtime.mjs';
 import {compat} from '../research/shared-learning/pro-match.mjs';
+// Chronological sampling used to fill all slots with repeated early/late
+// actions. Enforce coverage across actual decision families and actors.
+const {exactMovePlan}=await import('../ui/archive-tactical-evidence.mjs');
+const sampleRoot=(prizes,wide)=>({players:[{id:'ai',prizes,bench:wide?[1,2,3]:[],active:{energyCards:[]}},
+ {id:'you',prizes:6,bench:[],active:{energyCards:[]}}]});
+const sampleStep=(type,playerId='ai',prizes=6,wide=false)=>({action:{type},playerId,beforeState:sampleRoot(prizes,wide)});
+const repeated=[...Array.from({length:40},()=>sampleStep('play_item')),sampleStep('attach_energy'),
+ sampleStep('evolve'),sampleStep('bench_basic','you'),sampleStep('play_supporter','you'),sampleStep('attach_tool'),sampleStep('use_ability','you'),
+ ...Array.from({length:40},()=>sampleStep('play_item','ai',2,true))];
+const sample=exactMovePlan(repeated,{limit:7});
+assert.equal(sample.eligible,8);
+assert.equal(sample.indices.length,7);
+assert.equal(new Set(sample.indices.map(i=>repeated[i].action.type)).size,7);
+assert(sample.indices.some(i=>repeated[i].playerId==='ai'));
+assert(sample.indices.some(i=>repeated[i].playerId==='you'));
+assert.deepEqual(exactMovePlan(repeated,{limit:7}),sample);
+// Repeated support must outrank a one-off rule even though both use
+// the protocol's minimum weight of two.
+const ranking=new Map();
+const low={source:[1,1,1,0,0,0,0,0,0,0],target:[2,1,2,0,0,0,0,0,0,0],weight:2};
+const high={source:[3,1,3,0,0,0,0,0,0,0],target:[5,1,5,0,0,0,0,0,0,0],weight:2};
+ranking.set('low',{rule:low,matches:new Set(['one'])});
+ranking.set('high',{rule:high,matches:new Set(['two','three'])});
+assert.deepEqual(contextualPreferences(ranking),[high,low]);
 const bundle=fs.readFileSync('ui/engine.bundle.js','utf8'),engineVersion=createHash('sha256').update(bundle).digest('hex');
 const E=Function('window',bundle+';return window.Pokeca;')({});
 const {rows}=JSON.parse(gunzipSync(fs.readFileSync('tests/fixtures/human-purpose-strategic-regression.json.gz')));
@@ -29,6 +53,12 @@ const votes=new Map();for(const [a,b] of response.exactPairs)contextualVotes(vot
 const model={schema:5,...compat,approved:false,rules:contextualPreferences(votes)};
 const q=E.getAIPolicyOptions(f.root,f.actor),base=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(f.before)),alt=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(f.after));
 assert(base&&alt);
+assert(proLearningEligible(q,base,f.receipt));
+const terminal=structuredClone(q.observation);terminal.players.find(p=>p.id===f.actor).prizes=2;
+assert.equal(proLearningEligible({...q,observation:terminal},base),false);
+assert.equal(proLearningEligible({...q,legalActions:[...q.legalActions,{type:'attack_turn'}]},base),false);
+assert.equal(proLearningEligible(q,base,{privateEvaluated:true}),false);
+
 const chosen=proChoice(q,base,f.receipt,model,E);
 assert.equal(chosen,alt);
 console.log(JSON.stringify({workerExact:true,measuredPairs:response.exactPairs.length,modelRules:model.rules.length,actualFixtureChoiceChanged:chosen!==base,approved:false,independentHoldout:false}));

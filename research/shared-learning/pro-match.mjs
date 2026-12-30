@@ -16,7 +16,7 @@ import {summarize} from '../../ui/learning-client.mjs';
 import * as policy from '../../ui/learning-policy-runtime.mjs';
 import {ruleKey} from './learning-rules.mjs';
 import {validateTrial,resolveReplayAction} from '../../ui/human-exact-review.mjs';
-import {reviewRecordedMovePair,reviewRecordedMoveChunk} from '../../ui/archive-tactical-evidence.mjs';
+import {reviewRecordedMovePair,reviewRecordedMoveChunk,exactMovePlan} from '../../ui/archive-tactical-evidence.mjs';
 import board from '../teacher-ai/teacher-board-value.cjs';
 const read=p=>fs.readFileSync(p,'utf8');
 export const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -31,9 +31,10 @@ const fingerprint=d=>hash(JSON.stringify(d.cards.map(c=>[c.referenceOfficialCard
 for(const deck of [...train,a,b])assert(deck.source==='tournament'&&deck.cards.reduce((v,c)=>v+c.count,0)===60);
 assert.equal(new Set([...train,a,b].map(fingerprint)).size,4);
 const evaluate=(g,id)=>{try{return board.evaluateTeacherBoard(g,id).value;}catch{return 0;}};
-export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,trainingExact=false,exactSampleLimit=8,onProgress=null}){
+export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,trainingExact=false,exactSampleLimit=8,onProgress=null,approvedRuntime=null,runtimeSession=null}){
  let n=seed;
  const decks=training?train:matchup?[a,a]:[a,b];
+ if(approvedRuntime){assert(runtimeSession);globalThis.Pokeca=E;assert(approvedRuntime.begin(runtimeSession));}
  const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
  const created=E.createReferenceValidationMatch({decks},{rng,firstPlayer:seed%2?'ai':'you',firstDeck:(seed>>1)&1});
  assert(created.ok);
@@ -75,7 +76,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
      if(alt){receipt={...alt,strategy:action===alt.action?receipt.strategy:undefined};action=alt.action;}
     }
     const pick=model=>model?policy.proChoice(q,action,receipt,model,E):action;
-    const old=pick(previous),choice=trial?pick(candidate):old;
+    const old=pick(previous),choice=trial?(approvedRuntime?approvedRuntime.choose(runtimeSession,q,action,receipt):pick(candidate)):old;
     timedOut=performance.now()-t>=budget;
     if(trial&&!timedOut&&choice!==old){
      changes++;
@@ -101,7 +102,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    assert(menu.includes(action),'illegal action');
    if(training&&actor==='ai'&&policy.safeObservation(o,actor))
     sample={observation:o,actor,legal:menu,selected:action,reason:policy.proLearningReason(q,action,timedOut?{}:receipt,E)};
-   if(trainingExact&&sample&&menu.length>1&&(trainingExact==='full'||exactKinds.size<exactSampleLimit&&!exactKinds.has(action.type))&&['attach_energy','evolve','bench_basic','play_item','play_supporter','play_stadium','attach_tool'].includes(action.type)){
+   if(trainingExact&&sample&&menu.length>1&&(trainingExact==='full'||exactKinds.size<exactSampleLimit&&!exactKinds.has(action.type))&&['attach_energy','evolve','bench_basic','play_item','play_supporter','play_stadium','attach_tool','use_ability'].includes(action.type)){
     exactKinds.add(action.type);exactRoot=port.getSnapshot();
    }
    return action;
@@ -116,18 +117,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
   const payload=await summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},trainingExact?null:E);
   if(!trainingExact)return payload;
   const pairs=[],counts={};
-  const roots=trainingExact==='full'?(()=>{
-   const selected=[],seen=new Set(),used=new Set();
-   const accept=f=>{
-    if(used.has(f))return;
-    const p=f.root.players.find(x=>x.id===f.actor),o=f.root.players.find(x=>x.id!==f.actor);
-    const n=Math.min(p.prizes,o.prizes),k=[f.selected.type,n<=2?'close':n<6?'race':'setup',p.bench.length>=3?'wide':'narrow'].join(':');
-    if(seen.has(k))return;seen.add(k);used.add(f);selected.push(f);
-   };
-   for(const f of exactRoots){if(selected.length>=Math.ceil(exactSampleLimit/2))break;accept(f);}
-   for(const f of [...exactRoots].reverse()){if(selected.length>=exactSampleLimit)break;accept(f);}
-   return selected;
-  })():exactRoots;
+  const roots=trainingExact==='full'?exactMovePlan(exactRoots.map(f=>({beforeState:f.root,playerId:f.actor,action:f.selected})),{limit:exactSampleLimit}).indices.map(i=>exactRoots[i]):exactRoots;
   for(const f of roots){
    onProgress?.({phase:'exact',seed,action:f.selected.type,turn:f.root.turnNumber});
    const action=await resolveReplayAction(E,f.root,f.actor,f.selected);
@@ -159,7 +149,9 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
   }catch{quality.push({status:'unknown',from:f.before.type,to:f.after.type,outcomes:[{error:'comparison_failed'}]});}
  }
  assert.equal(quality.length,changes);
- return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
+ const appliedVersion=approvedRuntime?.version(runtimeSession)??null;
+ approvedRuntime?.finish(runtimeSession);
+ return {appliedVersion,seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
   steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,quality,trialDeck:fingerprint(decks[((seed>>1)&1)^(seat==='ai'?1:0)])};
 }
 // Per-rule attribution for one decision where the candidate model

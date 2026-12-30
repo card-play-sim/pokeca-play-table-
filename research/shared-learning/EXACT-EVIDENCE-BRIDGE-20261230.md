@@ -52,3 +52,10 @@ The reject fixture was blocked, the in-progress match remained unchanged,
 the next session chose the measured better alternative and persisted the
 policy on restoration. This proves technical wiring separately from
 independent candidate quality and production-D1 activation, both still pending.
+
+### 次の自然対戦検証：対象の偏りと適用不可能な候補の修正
+
+- 端末と研究側で共通の比較対象抽出を使用。1種類の行動ばかりが先に選ばれる問題を解消し、行動種別・行動者・盤面の状況を分散する。対戦結果やカード名で抽出しない。
+- 実運用の変更不可条件（攻撃可能・終端・山札残量・保護された判断など）と、学習候補を生成する条件を共通化。全合法候補の測定自体は維持し、適用できない比較を正式候補にしない。非公開情報を参照した判断等の実行側保護も維持。
+- 候補上限16件内で、独立した複数試合から支持された候補を単発の比較より優先。承認条件・無料DB・圧縮形式は変更しない。
+- 自然対戦からの候補を、別デッキ・別シードの評価に回す。合成例の成功は実戦採用実績に含めない。

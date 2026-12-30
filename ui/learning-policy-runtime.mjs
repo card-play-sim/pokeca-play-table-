@@ -215,9 +215,13 @@ export function contextualVotes(votes,source,target,id){
  }
 }
 export function contextualPreferences(votes){
+ // Weight 2 remains the wire minimum for a hypothesis, but one match
+ // and two independent matches are not equally strong evidence. Rank by
+ // distinct support before the 16-rule cap so repeated discoveries are
+ // not displaced by lexicographic one-off hypotheses.
  return [...votes.values()].filter(({rule:r})=>!votes.has(JSON.stringify([r.target,r.source])))
-  .map(({rule,matches})=>({...rule,weight:Math.min(48,Math.max(2,matches.size))}))
-  .sort((a,b)=>b.weight-a.weight||JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  .sort((a,b)=>b.matches.size-a.matches.size||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule)))
+  .map(({rule,matches})=>({...rule,weight:Math.min(48,Math.max(2,matches.size))}));
 }
 export function describeExactMove(o,a,engine){
  const p=o.players.find(x=>x.id===o.turnPlayer),pre=p?.strategyDeckProfile?.prebattle;
@@ -563,16 +567,22 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
  }
  return result(base,options.length?'ambiguous_destination':'no_legal_destination');
 }
-export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
+// Matching the runtime eligibility in post-match evidence avoids
+// learning rules from decisions which live safety would never permit.
+export function proLearningEligible(input,base,receipt={}){
  const {observation:o,legalActions:menu}=input;
- if(!model||!(model.schema===5?changeable(base):model.schema===4&&prep.has(base?.type))||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
+ if(!changeable(base)||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
     receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
-    ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return base;
+    ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return false;
  const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);
- if(me.prizes<=2||opp.prizes<=2||!(me.deckCount>5)||menu.some(a=>a.type==='attack_turn'))return base;
+ if(me.prizes<=2||opp.prizes<=2||!(me.deckCount>5)||menu.some(a=>a.type==='attack_turn'))return false;
+ return base.type!=='use_ability'&&!['complete_attack','enable_retreat','activate_ability'].includes(receipt?.strategy?.attachment?.reason);
+}
+export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
+ if(!model||![4,5].includes(model.schema)||!proLearningEligible(input,base,receipt))return base;
+ const {observation:o,legalActions:menu}=input;
+ const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);
  const {race,space}=proBoard(me.prizes,opp.prizes,me.bench.length);
- // Preserve entry abilities, attack completion and unambiguous costs.
- if(base.type==='use_ability'||['complete_attack','enable_retreat','activate_ability'].includes(receipt?.strategy?.attachment?.reason))return base;
  if(model.schema===5)return featureChoice(input,base,receipt,model,engine);
  for(const r of model.rules){
   if(r.from!==base.type||r.race!==race||r.space!==space)continue;
