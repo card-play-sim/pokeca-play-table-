@@ -46,7 +46,7 @@
     }
     panel.append(list);content.append(panel);
    }
-   doc.getElementById('card-zoom-title').textContent=el.dataset.cardName||el.getAttribute('aria-label')||images[0]?.alt||'カード拡大';until=Date.now()+800;held=true;if(!dialog.open)dialog.showModal();}
+   doc.getElementById('card-zoom-title').textContent=el.dataset.cardDisplayName||el.dataset.cardName||el.getAttribute('aria-label')||images[0]?.alt||'カード拡大';until=Date.now()+800;held=true;if(!dialog.open)dialog.showModal();}
   doc.getElementById('card-zoom-close').onclick=()=>dialog.close();
   // Tapping anywhere in the zoom (the card art itself or the area around
   // it) closes it; the close button keeps its own handler. Only the click

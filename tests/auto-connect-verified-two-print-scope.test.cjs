@@ -532,7 +532,17 @@ const verifiedHandoff320 = new Map([
 ]);
 for(const [id,receipt] of verifiedHandoff320){
   assert(connected.has(id),'Verified handoff print missing: '+id);
-  assert.equal(compiledDigest(connected.get(id)),receipt.hash,'Verified handoff print changed: '+id);
+  const current=connected.get(id);
+  if(compiledDigest(current)!==receipt.hash){
+    // The historical handoff receipt is immutable. A verified correction
+    // to omitted ordinary-ex prize metadata may differ in exactly those
+    // two facts; the reconstructed prior record must match the original
+    // pinned digest and the current one must pass the shared evidence gate.
+    const prior={...current,facts:{...current.facts,prizeCount:1,rulePokemon:false}};
+    assert.equal(compiledDigest(prior),receipt.hash,'Verified handoff print changed: '+id);
+    const result=require('../scripts/validate-release-print-preservation.cjs').verify({records:[prior]},{records:[current]});
+    assert.deepEqual(result.correctedExPrizeMetadata,[id]);
+  }
 }
 // PR #342: candidate run 47231556556 and preservation run 47236949527
 // verified these four exact records, all eight browser effect slots, AI parity
