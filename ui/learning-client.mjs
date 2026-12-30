@@ -435,20 +435,41 @@ export function openLearningStore(indexedDB){
   save:(row,limits={archive:CAP,pending:PENDING_CAP})=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),existing=r.get(row.id),totals=m.get('total');
    totals.onsuccess=()=>{if(existing.result){done('duplicate');return;}const x=totals.result;
-    const overflow=(x.reserveBytes||0)>0||x.archiveBytes+row.blob.size>limits.archive;
-    if(x.pendingBytes+row.bytes>limits.pending||overflow&&(x.reserveBytes||0)+row.blob.size>(limits.reserve??PENDING_CAP)){done('full');return;}
-    r.add({...row,reserve:overflow});if(overflow)x.reserveBytes=(x.reserveBytes||0)+row.blob.size;else x.archiveBytes+=row.blob.size;x.pendingBytes+=row.bytes;x.count++;x.pending++;m.put(x);done('queued');};
+    const tacticalBytes=row.tactical?enc.encode(JSON.stringify(row.tactical)).length:0,localSize=row.blob.size+tacticalBytes;
+    const overflow=(x.reserveBytes||0)>0||x.archiveBytes+localSize>limits.archive;
+    if(x.pendingBytes+row.bytes>limits.pending||overflow&&(x.reserveBytes||0)+localSize>(limits.reserve??PENDING_CAP)){done('full');return;}
+    r.add({...row,tacticalBytes,reserve:overflow});if(overflow)x.reserveBytes=(x.reserveBytes||0)+localSize;else x.archiveBytes+=localSize;x.pendingBytes+=row.bytes;x.count++;x.pending++;m.put(x);done('queued');};
   }),
   pending:(limit=10)=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=limit){done(rows);return;}if(c.value.payload)rows.push({id:c.value.id,payload:c.value.payload,review:c.value.review});c.continue();};}),
   ack:id=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{if(q.result?.payload){const row=q.result,x=s.result;x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);}done(true);};}),
   stats:()=>tx('readonly',(t,done)=>{const r=t.objectStore('meta').get('total');r.onsuccess=()=>done(r.result);}),
-  archive:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.blob??null);})
+  archive:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.blob??null);}),
+  tacticalPending:()=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+   if(!c){done(legacy);return;}const row=c.value;
+   if(row.blob&&row.tactical?.status==='pending'){done({id:row.id,blob:row.blob,tactical:row.tactical});return;}
+   if(row.blob&&!row.tactical&&!legacy)legacy={id:row.id,blob:row.blob,tactical:null};c.continue();};}),
+  tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
+   const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
+   totals.onsuccess=()=>{const row=q.result,x=totals.result;if(!row||!same(row.tactical??null,expected??null)){done(false);return;}
+    let value=next,size=enc.encode(JSON.stringify(value)).length;const old=row.tacticalBytes||0;
+    // The same existing archive/reserve budget includes compact evidence.
+    // Never evict old records, create a new DB, or increase the shared cap.
+    const field=row.reserve?'reserveBytes':'archiveBytes',cap=row.reserve?PENDING_CAP:CAP;
+    if(size>65536||(x[field]||0)-old+size>cap){value={status:'held',reason:'local_evidence_capacity'};size=enc.encode(JSON.stringify(value)).length;}
+    if((x[field]||0)-old+size>cap){done(false);return;}
+    x[field]=(x[field]||0)-old+size;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
+   };
+  }),
+  tacticalStats:()=>tx('readonly',(t,done)=>{const counts={pending:0,done:0,held:0,materials:0},q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){done(counts);return;}
+   const v=c.value.tactical;counts[v?.status==='done'?'done':v?.status==='held'?'held':'pending']++;
+   if(v?.status==='done')counts.materials+=v.evidence?.length||0;c.continue();};
+  })
  };
 }
 function deviceId(storage){
  let id=storage.getItem('pokeca-learning-device-v1');if(!/^[a-f0-9]{64}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');storage.setItem('pokeca-learning-device-v1',id);}return id;
 }
-export function createLearningClient({store,storage,origin,fetcher=fetch,idle,now=Date.now}){
+export function createLearningClient({store,storage,origin,fetcher=fetch,idle,now=Date.now,tacticalCompatibility=null,tacticalWorkerFactory=(url,options)=>new Worker(url,options)}){
  let onlinePending=null,onlineUnsaved=null;
  let allowed=false,localAllowed=storage.getItem('pokeca-learning-group-enabled')==='yes',current=null,unsaved=null,finishing=false,flushing=false,tentative=null,controller=null,nextTry=0,last='準備中';
  const paused=()=>storage.getItem('pokeca-learning-paused')==='yes';
@@ -461,9 +482,48 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
   catch{allowed=false;last='接続待ち';return false;}
  }
- let stopReview=null;
+ let stopReview=null,stopTactical=null,tacticalBusy=false,tacticalTimer=null;
+ const tacticalIdle=()=>idle()&&!paused()&&localAllowed&&(!globalThis.document||document.visibilityState==='visible');
+ function stopTacticalWork(){clearTimeout(tacticalTimer);tacticalTimer=null;stopTactical?.();}
+ function scheduleTactical(delay=5000){
+  if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||tacticalTimer)return;
+  tacticalTimer=setTimeout(()=>{tacticalTimer=null;void tacticalTick().catch(()=>{});},delay);
+ }
+ async function tacticalTick(){
+  if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||flushing)return {status:'paused'};
+  const compat=tacticalCompatibility();if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
+  tacticalBusy=true;let more=false;
+  try{
+   const row=await store.tacticalPending();if(!row||!tacticalIdle())return {status:'empty'};
+   const result=await new Promise(resolve=>{
+    let worker;
+    try{worker=tacticalWorkerFactory(new URL('./tactical-review-worker.mjs?build='+compat.build,import.meta.url),{type:'module'});}catch{resolve({status:'error'});return;}
+    let ended=false;
+    const finish=value=>{if(ended)return;ended=true;clearInterval(check);clearTimeout(deadline);worker.terminate();stopTactical=null;resolve(value);};
+    stopTactical=()=>finish(null);
+    const check=setInterval(()=>{if(!tacticalIdle()||flushing)finish(null);},100);
+    const deadline=setTimeout(()=>finish({status:'error'}),180000);
+    worker.onerror=()=>finish({status:'error'});
+    worker.onmessage=({data})=>finish(data?.id===row.id?data:{status:'error'});
+    worker.postMessage({...compat,id:row.id,blob:row.blob,checkpoint:row.tactical?.checkpoint??null});
+   });
+   if(!result||!tacticalIdle()){more=tacticalIdle();return {status:'interrupted'};}
+   let next;
+   if(result.status==='held')next={status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
+   else if(result.status==='shadow_only'&&result.approved===false&&Array.isArray(result.evidence)&&result.checkpoint){
+    // Evidence retained locally; not the payload, not an approved rule.
+    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons}:
+      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected};
+   }else{
+    const failures=(row.tactical?.failures||0)+1;
+    next=failures>=3?{status:'held',reason:'analysis_failed'}:{...(row.tactical??{}),status:'pending',failures};
+   }
+   const committed=await store.tacticalCommit(row.id,row.tactical,next);
+   more=!!committed;return {status:committed?next.status:'retained'};
+  }finally{tacticalBusy=false;if(more)scheduleTactical(5000);}
+ }
  function begin(session,engineVersion,aiVersion){
-  stopReview?.();
+  stopReview?.();stopTacticalWork();
   controller?.abort();tentative=null;
   if(!localAllowed||paused()||unsaved||finishing||!session||!/^[a-f0-9]{64}$/.test(engineVersion||'')){current=null;return false;}
   current={schema:1,finished:false,matchId:session,engineVersion,aiVersion,regulation:'H/I/J',decisions:[],rawBytes:0};return true;
@@ -515,7 +575,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    let blob=await zip();
    if(blob.size>MAX_RECORD&&record.humanResearch){record.humanResearch={version:1,missing:'local_archive_capacity',steps:[]};blob=await zip();}
    if(blob.size>MAX_RECORD)throw Error('1戦の端末保存上限');
-   const result=await store.save({id:payload.matchId,blob,payload,review,bytes:review?32768:enc.encode(JSON.stringify(payload)).length});
+   const tactical=store.tacticalCommit?(record.humanResearch&&!record.humanResearch.missing?{status:'pending'}:{status:'held',reason:record.humanResearch?.missing||'missing_archive'}):undefined;
+   const result=await store.save({id:payload.matchId,blob,payload,review,bytes:review?32768:enc.encode(JSON.stringify(payload)).length,...(tactical?{tactical}:{})});
    if(result==='full'){last='端末容量上限・未保存記録あり';return;}
    unsaved=null;last='端末保存済み';
   }catch(e){last='保存停止：'+String(e?.message||e);}
@@ -547,7 +608,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     const {payload,archive}=onlineUnsaved;
     const blob=await new Response(new Blob([JSON.stringify(archive)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
     if(blob.size>MAX_RECORD)throw Error('1戦の端末保存上限');
-    const status=await store.save({id:payload.matchId,blob,payload,bytes:enc.encode(JSON.stringify(payload)).length});
+    const status=await store.save({id:payload.matchId,blob,payload,bytes:enc.encode(JSON.stringify(payload)).length,...(store.tacticalCommit?{tactical:{status:'held',reason:'online_canonical_archive_not_available'}}:{})});
     if(status==='full'){last='端末容量上限・未保存の通信対戦あり';return false;}
     onlineUnsaved=null;last='通信対戦の端末保存済み';return true;
    }catch(e){last='通信対戦記録停止：'+String(e?.message||e);return false;}
@@ -572,8 +633,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   });
  }
  async function flush(){
-  if(!idle()||flushing||paused()||now()<nextTry)return {sent:0,status:'paused'};
-  flushing=true;let sent=0;
+  if(!idle()||flushing||paused()||now()<nextTry){scheduleTactical();return {sent:0,status:'paused'};}
+  stopTacticalWork();flushing=true;let sent=0;
   try{
    const pending=await store.pending();if(!pending.length)return {sent,status:'empty'};
    if(!await authorize())return {sent,status:'not-authorized'};
@@ -600,9 +661,9 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     return {sent,status:'retained'};
    }
    return {sent,status:'ok'};
-  }finally{flushing=false;}
+  }finally{flushing=false;scheduleTactical();}
  }
- return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,stats:async()=>({...await store.stats(),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();current=null;tentative=null;}}});
+ return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,tacticalTick,stats:async()=>({...await store.stats(),...(store.tacticalStats?{tactical:await store.tacticalStats()}:{}),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopTacticalWork();current=null;tentative=null;}else scheduleTactical();}});
 }
 
 // Finished Pro matches only. Every branch is rebuilt from the same observation.
