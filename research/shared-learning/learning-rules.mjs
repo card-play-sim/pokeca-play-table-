@@ -187,6 +187,27 @@ export const LEARNING_RULES = Object.freeze({
     mode: 'per-game',
     daemon: 'awaiting-go-ahead', // rule recorded; starting the resident intake needs ホタさん's go-ahead
   }),
+  // Exact same-board evidence (design-567-port-20261230 §2.2/§2.3, parts
+  // ported from PR #582). Transport is a block bundled into an ordinary
+  // record — no dedicated endpoint or table. Qualification is a
+  // candidate-ENTRY condition for exact-derived votes only: the pro
+  // adoption gate above is unchanged, and exact votes never sign by the
+  // carrying matches' win/loss (a pair is itself the verified
+  // improvement). The numeric caps are provisional (design §7.1 leaves
+  // them open): they are PR #582's verified implementation values.
+  exact: Object.freeze({
+    transport: 'bundled-record-block',
+    maxPairsPerBlock: 32,
+    maxBlockBytes: 4096,
+    qualification: Object.freeze({
+      minConfirmationMatches: 2, // distinct later matches re-measuring the rule
+      minConfirmationDecks: 2, // distinct deck fingerprints across confirmations
+      confirmationDecksDisjointFromSource: true,
+      changedClasses: Object.freeze(['fullGood', 'relativeGood']),
+      anyRegressedOrReverse: 'disqualifies',
+    }),
+    killSwitchEnv: 'POKECA_EXACT_VOTES', // ='off' restores pre-exact candidates byte-identically
+  }),
   reporting: Object.freeze({
     mustInclude: Object.freeze(['installsTotal', 'latestAnchorCheck', 'openBaseHoles']),
   }),

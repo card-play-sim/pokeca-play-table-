@@ -64,7 +64,11 @@ export async function proposal(db){
  // generation filter it never changed and every run short-circuited to
  // 'already-checked'.
  const input=hash(rows.map(r=>{
-  try{const p=typeof r==='string'?JSON.parse(r):JSON.parse(r?.payload??'{}');return p.matchId||'';}catch{return '';}
+  try{const p=typeof r==='string'?JSON.parse(r):JSON.parse(r?.payload??'{}');
+   // A record carrying a bundled exact block is a different input from
+   // the same match without it: the block's arrival must re-enter an
+   // already-checked candidate, exactly like a new record does.
+   return (p.matchId||'')+(p.exact?':'+hash(JSON.stringify(p.exact)).slice(0,16):'');}catch{return '';}
  }).sort().join(','));
  const id=hash(JSON.stringify({baseline:baseline.version,candidate,input,gate:GATE}));
  return {state:'candidate',baseline,analysis,id,input};

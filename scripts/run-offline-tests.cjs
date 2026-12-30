@@ -38,8 +38,9 @@ const weights=Object.freeze({
   "reference-effect-cross-category.test.cjs": 40,
   "reference-effect-opening-rejection.test.cjs": 15,
   "archive-tactical-evidence.test.mjs": 80,
+  "exact-move-chunks.test.mjs": 45,
   "action-order-review.test.mjs": 20,
-  "tactical-worker-release.test.mjs": 40
+  "tactical-worker-release.test.mjs": 420
 });
 const weight=file=>Object.hasOwn(weights,file)?weights[file]:1;
 const lanes=Array.from({length:shardCount},()=>({load:0,files:[]}));
@@ -83,7 +84,8 @@ for(const file of testFiles){
   ? Math.max(timeoutMs,300000) // Full multi-print workload; do not drop cases.
   : ['reference-effect-cross-family-rejection.test.cjs','battle-energy-acceleration-official.test.cjs'].includes(file)
   ? Math.max(timeoutMs,300000):file==='human-exact-review.test.mjs'?Math.max(timeoutMs,900000) // 20 frozen positions, 147 continuation replays; local run 570s. Keep every assertion.
-  :['archive-tactical-evidence.test.mjs','tactical-worker-release.test.mjs'].includes(file)?Math.max(timeoutMs,300000) // exact order/target replay, resume and full restart.
+  :['archive-tactical-evidence.test.mjs','exact-move-chunks.test.mjs'].includes(file)?Math.max(timeoutMs,300000) // exact order/target replay, resume and full restart; chunked full-menu comparison (local run ~40s).
+  :file==='tactical-worker-release.test.mjs'?Math.max(timeoutMs,900000) // the fixture archive now also runs the exact move comparisons tick by tick (local probe ~175s of worker time per pass, two passes).
   :file==='control-013-continuation.test.cjs'?Math.max(timeoutMs,900000):timeoutMs; // main passed in 583s; three PR runs exceeded 600s. Keep every assertion.
  const result=spawnSync(process.execPath,[path.join('tests',file)],{stdio:'inherit',timeout:workloadTimeoutMs});
  const durationMs=Date.now()-started;

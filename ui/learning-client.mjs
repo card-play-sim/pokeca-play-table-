@@ -404,11 +404,18 @@ export async function summarize(record,engine=globalThis.Pokeca){
  if(decisions.length)payload.ids={card:idRows.map(r=>r[0]),target:idRows.map(r=>r[1]),priv:idRows.map(r=>r[2])};
  if(record.fullInfo?.opening)payload.opening=record.fullInfo.opening;
  if(record.fullInfo?.trace)payload.trace=record.fullInfo.trace;
- // Oversize reduction order: comparison detail first (detectors never use
- // it), then trace thinning (AI-turn starts only, then every other
- // snapshot), then the opening hands. The rest of opening and all of ids
- // are never dropped: they are the highest detection value per byte.
- // Preserve late-game decisions ahead of lower-priority branches.
+ // Exact same-board evidence measured on THIS terminal from earlier
+ // matches rides inside this ordinary record (design-567 port: bundled
+ // block, no dedicated route). It is evidence about other matches, so it
+ // is attached last and dropped first when the record is oversize.
+ if(record.exact)payload.exact=record.exact;
+ // Oversize reduction order: the exact block first (it must never eat the
+ // body of the record carrying it), then comparison detail (detectors
+ // never use it), then trace thinning (AI-turn starts only, then every
+ // other snapshot), then the opening hands. The rest of opening and all
+ // of ids are never dropped: they are the highest detection value per
+ // byte. Preserve late-game decisions ahead of lower-priority branches.
+ if(bytes(payload)>32768&&payload.exact)delete payload.exact;
  if(bytes(payload)>32768){
   for(const d of decisions){
    const c=d.comparison;
@@ -428,6 +435,41 @@ export async function summarize(record,engine=globalThis.Pokeca){
  if(!decisions.length&&!payload.humanPublic?.actions.length)throw Error('共有できる判断記録がありません');
  return payload;
 }
+// Provisional exact-block caps (design-567-port §7.1 leaves the numbers
+// open; these are PR #582's verified implementation values, adopted
+// until the design fixes its own): at most 32 pairs and 4096 serialized
+// bytes per bundled block. Groups are packed whole, oldest first; a
+// single group that alone exceeds the byte cap is truncated pair by
+// pair (generation already prioritised incumbent-bad pairs when its
+// own caps bit, so the change evidence is what survives longest) and
+// its bad indexes are remapped.
+export const EXACT_MAX_PAIRS=32,EXACT_MAX_BYTES=4096;
+export function fitExactGroups(entries){
+ const groups=[];let pairs=0;const ids=[];
+ for(const {id,group} of entries){
+  if(!group||!Array.isArray(group.pairs)||!group.pairs.length)continue;
+  let g=group;
+  if(pairs+g.pairs.length>EXACT_MAX_PAIRS){
+   const keep=EXACT_MAX_PAIRS-pairs;if(keep<1)break;
+   g={...g,pairs:g.pairs.slice(0,keep),bad:(g.bad||[]).filter(i=>i<keep)};
+  }
+  if(bytes({v:1,groups:[...groups,g]})>EXACT_MAX_BYTES){
+   // Shrink this group until the block fits; drop it if even one pair
+   // cannot ride (cannot happen with the generation-side 3800-byte cap,
+   // but never let one group block the whole queue).
+   let shrunk=null;
+   for(let n=g.pairs.length;n>=1;n--){
+    const cand={...g,pairs:g.pairs.slice(0,n),bad:(g.bad||[]).filter(i=>i<n)};
+    if(bytes({v:1,groups:[...groups,cand]})<=EXACT_MAX_BYTES){shrunk=cand;break;}
+   }
+   if(!shrunk)continue;
+   g=shrunk;
+  }
+  groups.push(g);pairs+=g.pairs.length;ids.push(id);
+  if(pairs>=EXACT_MAX_PAIRS)break;
+ }
+ return groups.length?{block:{v:1,groups},ids}:null;
+}
 export function openLearningStore(indexedDB){
  const opening=new Promise((resolve,reject)=>{const r=indexedDB.open('pokeca-private-learning-v1',1);r.onupgradeneeded=()=>{const db=r.result;db.createObjectStore('records',{keyPath:'id'});db.createObjectStore('meta',{keyPath:'id'}).put({id:'total',archiveBytes:0,reserveBytes:0,pendingBytes:0,count:0,pending:0});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('別のタブを閉じてください'));});
  async function tx(mode,fn){const db=await opening;return new Promise((resolve,reject)=>{const t=db.transaction(['records','meta'],mode);let v;fn(t,x=>v=x);t.oncomplete=()=>resolve(v);t.onabort=()=>reject(t.error||Error('保存停止'));t.onerror=()=>reject(t.error);});}
@@ -444,10 +486,18 @@ export function openLearningStore(indexedDB){
   ack:id=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{if(q.result?.payload){const row=q.result,x=s.result;x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);}done(true);};}),
   stats:()=>tx('readonly',(t,done)=>{const r=t.objectStore('meta').get('total');r.onsuccess=()=>done(r.result);}),
   archive:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.blob??null);}),
-  tacticalPending:()=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+  tacticalPending:(exactEnabled=false)=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
    if(!c){done(legacy);return;}const row=c.value;
    if(row.blob&&row.tactical?.status==='pending'){done({id:row.id,blob:row.blob,tactical:row.tactical});return;}
-   if(row.blob&&!row.tactical&&!legacy)legacy={id:row.id,blob:row.blob,tactical:null};c.continue();};}),
+   if(row.blob&&(!row.tactical||exactEnabled&&row.tactical.status==='done'&&!row.tactical.exactEnabled)&&!legacy)legacy={id:row.id,blob:row.blob,tactical:row.tactical??null};c.continue();};}),
+  exactPending:()=>tx('readonly',(t,done)=>{const entries=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+   if(!c){done(fitExactGroups(entries));return;}const row=c.value,v=row.tactical;
+   if(v?.status==='done'&&v.exact&&!v.exactShared)entries.push({id:row.id,group:v.exact});c.continue();};}),
+  exactAck:(ids)=>tx('readwrite',(t,done)=>{const r=t.objectStore('records');let left=ids.length;
+   if(!left){done(true);return;}
+   for(const id of ids){const q=r.get(id);q.onsuccess=()=>{const row=q.result;
+    if(row?.tactical?.exact&&!row.tactical.exactShared){row.tactical={...row.tactical,exactShared:true};r.put(row);}
+    if(--left===0)done(true);};q.onerror=()=>{if(--left===0)done(true);};}}),
   tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
    totals.onsuccess=()=>{const row=q.result,x=totals.result;if(!row||!same(row.tactical??null,expected??null)){done(false);return;}
@@ -496,7 +546,12 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    const compat=await tacticalCompatibility();
    if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
    if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
-   const row=await store.tacticalPending();
+   // Exact pair generation is part of the terminal shadow review itself
+   // (always on locally, like the rest of the tactical review). The only
+   // switch is server-side: POKECA_EXACT_VOTES=off stops the research
+   // side from merging the votes; nothing here approves anything.
+   const exactEnabled=true;
+   const row=await store.tacticalPending(exactEnabled);
    if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
    if(!row)return {status:'empty'};
    const result=await new Promise(resolve=>{
@@ -509,16 +564,24 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     const deadline=setTimeout(()=>finish({status:'error'}),180000);
     worker.onerror=()=>finish({status:'error'});
     worker.onmessage=({data})=>finish(data?.id===row.id?data:{status:'error'});
-    worker.postMessage({...compat,id:row.id,blob:row.blob,checkpoint:row.tactical?.checkpoint??null});
+    worker.postMessage({...compat,id:row.id,blob:row.blob,exactEnabled,checkpoint:row.tactical?.exactEnabled===exactEnabled?row.tactical?.checkpoint??null:null});
    });
    if(!result||!tacticalIdle()){more=tacticalIdle();return {status:'interrupted'};}
    let next;
-   if(result.status==='held')next={status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
+   // A previously completed review is never downgraded by an exact
+   // re-run: if the re-run cannot complete, keep the stored evidence and
+   // only mark that exact generation was attempted for this archive.
+   if(result.status==='held')next=row.tactical?.status==='done'?{...row.tactical,exactEnabled}:
+    {status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
    else if(result.status==='shadow_only'&&result.approved===false&&Array.isArray(result.evidence)&&result.checkpoint){
     // Evidence retained locally; not the payload, not an approved rule.
-    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons}:
-      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected};
-   }else{
+    const exact=exactEnabled&&result.complete&&Array.isArray(result.exactPairs)&&result.exactPairs.length&&
+     Array.isArray(result.exactDecks)&&/^[a-f0-9]{64}$/.test(result.exactBase||'')&&/^[a-f0-9]{64}$/.test(result.exactEng||'')?
+     {exact:{src:row.id,decks:result.exactDecks,base:result.exactBase,eng:result.exactEng,pairs:result.exactPairs,bad:result.exactBad??[]}}:{};
+    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons,...(exactEnabled?{exactEnabled}:{}),...exact}:
+      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected,...(exactEnabled?{exactEnabled}:{})};
+   }else if(row.tactical?.status==='done'){next={...row.tactical,exactEnabled};}
+   else{
     const failures=(row.tactical?.failures||0)+1;
     next=failures>=3?{status:'held',reason:'analysis_failed'}:{...(row.tactical??{}),status:'pending',failures};
    }
@@ -574,6 +637,13 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    // interruption, and a new game does not wait for a rollout.
    const review=record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&
     typeof Worker!=='undefined'&&!!store.archive&&record.decisions.some(d=>d.legal.length>1);
+   // Bundle exact evidence from earlier reviewed matches into this
+   // record. Groups are marked shared only after this record is stored
+   // with the block intact; a failed or thinned-out save leaves them
+   // pending for the next record.
+   let exactBundle=null;
+   if(store.exactPending&&store.exactAck){try{exactBundle=await store.exactPending();}catch{exactBundle=null;}
+    if(exactBundle)record.exact=exactBundle.block;}
    const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null);
    const zip=()=>new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
    let blob=await zip();
@@ -582,6 +652,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    const tactical=store.tacticalCommit?(record.humanResearch&&!record.humanResearch.missing?{status:'pending'}:{status:'held',reason:record.humanResearch?.missing||'missing_archive'}):undefined;
    const result=await store.save({id:payload.matchId,blob,payload,review,bytes:review?32768:enc.encode(JSON.stringify(payload)).length,...(tactical?{tactical}:{})});
    if(result==='full'){last='端末容量上限・未保存記録あり';return;}
+   if(exactBundle&&payload.exact){try{await store.exactAck(exactBundle.ids);}catch{}}
    unsaved=null;last='端末保存済み';
   }catch(e){last='保存停止：'+String(e?.message||e);}
   finally{finishing=false;}
