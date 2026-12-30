@@ -400,6 +400,87 @@ async function readApprovedProfile(req,env,authenticate){
  };
 })();
 const learningResponse=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+// Read-only inspection for the already authorized shared group. Return counts
+// only: no client/match IDs, hashes, deck/hand/prize contents, or raw rows.
+// The local #579 tactical archive is deliberately not uploaded and therefore
+// cannot be certified by this endpoint. A reported rule-use marker is not a
+// proof of improvement; registry approval is not proof of device application.
+async function learningAudit(request,env,url){
+ if(request.method!=='GET')return learningResponse(405,{error:'READ_ONLY'});
+ if(url.search)return learningResponse(400,{error:'NO_QUERY_PARAMETERS'});
+ try{
+  const day=new Date().toISOString().slice(0,10);
+  const usage=await env.LEARNING_DB.prepare('SELECT bytes,max_bytes FROM learning_usage WHERE id=1').bind().first();
+  const writes=await env.LEARNING_DB.prepare('SELECT COALESCE(SUM(writes),0) AS total,COALESCE(SUM(CASE WHEN day=? THEN writes ELSE 0 END),0) AS today FROM learning_daily').bind(day).first();
+  // Only the latest stored record is inspected; SQLite returns aggregate
+  // counts and never materializes the full payload in the Worker response.
+  const latest=await env.LEARNING_DB.prepare(`SELECT created_day AS day,rowid AS sequence,
+    json_extract(payload,'$.schema') AS schema,
+    COALESCE(json_array_length(payload,'$.decisions'),0) AS decisions,
+    COALESCE(json_array_length(payload,'$.humanPublic.actions'),0) AS humanActions,
+    (SELECT COUNT(*) FROM json_each(last.payload,'$.decisions') WHERE json_type(value,'$.comparison')='object') AS compared,
+    (SELECT COUNT(*) FROM json_each(last.payload,'$.decisions') WHERE json_extract(value,'$.reasonCode') IN ('validated_experience','verified_experience') OR json_extract(value,'$.priority[0]')='approved_order') AS learningMarked
+   FROM (SELECT rowid,created_day,payload FROM learning_matches ORDER BY rowid DESC LIMIT 1) last`).bind().first();
+  const registry=await env.LEARNING_DB.prepare('SELECT COUNT(*) AS approved FROM approved_learning_policy a JOIN learning_policy_profiles p ON a.policy_version=p.policy_version AND a.regulation=p.regulation AND a.engine_version=p.engine_version WHERE a.approved=1').bind().first();
+  if(!usage||!writes||!registry)return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});
+  const count=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:null;
+  const out={auditVersion:1,dayUTC:day,storedCounter:count(writes.total),todayCounter:count(writes.today,1000),usedBytes:count(usage.bytes),maxBytes:count(usage.max_bytes),registryApproved:count(registry.approved),latest:null,localTacticalAnalysis:'not_shared'};
+  if(latest){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(latest.day)||![1,2,3].includes(latest.schema))return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});
+    out.latest={dayUTC:latest.day,sequence:count(latest.sequence),schema:latest.schema,decisions:count(latest.decisions,300),humanActions:count(latest.humanActions,300),compared:count(latest.compared,300),learningMarked:count(latest.learningMarked,300)};
+  }
+  return learningResponse(200,out);
+ }catch{return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});}
+}
+// A currently signed-in group member can authorize a second browser to read
+// aggregate learning counters without knowing or disclosing the game password.
+// Domain-separated HMACs, short grant expiration, and an audit-path-only cookie
+// never grant access to the game, raw observations, policy, or write routes.
+const AUDIT_PATH='/api/learning/audit';
+const AUDIT_GRANT_PATH='/__learning/audit-authorize';
+const AUDIT_LOGIN_PATH='/__learning/audit-login';
+const AUDIT_COOKIE='pokeca_audit_read';
+const AUDIT_GRANT_SECONDS=600;
+const AUDIT_SESSION_SECONDS=7*24*60*60;
+async function auditSign(password,message){
+ const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(password),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('pokeca-read-only-audit-v1:'+message))),x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function issueAuditToken(password,kind,seconds){
+ const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+ const value=kind+'.'+(Math.floor(Date.now()/1000)+seconds)+'.'+nonce;
+ return value+'.'+await auditSign(password,value);
+}
+async function verifyAuditToken(password,token,kind,seconds){
+ const m=typeof token==='string'&&/^(grant|session)\.(\d{1,12})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(token);
+ if(!m||m[1]!==kind)return false;
+ const now=Math.floor(Date.now()/1000),exp=Number(m[2]);if(exp<=now||exp>now+seconds)return false;
+ return timingSafeEqual(m[4],await auditSign(password,[m[1],m[2],m[3]].join('.')));
+}
+function auditHtml(body,status=200){return new Response('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>共有学習 読み取り許可</title><main style="font:16px sans-serif;max-width:32rem;margin:2rem auto;padding:1rem">'+body+'</main></html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}});}
+async function auditAccessForm(request,env,url,authenticated){
+ if(!env.GATE_PASSWORD||env.LEARNING_ENABLED!=='1'||!env.LEARNING_DB)return learningResponse(503,{error:'LEARNING_DISABLED'});
+ const origin=request.headers.get('Origin');if((origin&&origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site'||(request.method==='POST'&&origin!==url.origin))return learningResponse(403,{error:'SAME_ORIGIN_REQUIRED'});
+ if(url.search)return learningResponse(400,{error:'NO_QUERY_PARAMETERS'});
+ if(!['GET','POST'].includes(request.method))return learningResponse(405,{error:'READ_ONLY'});
+ if(url.pathname===AUDIT_GRANT_PATH){
+  if(!authenticated)return learningResponse(401,{error:'AUTH_REQUIRED'});
+  if(request.method==='GET')return auditHtml('<h1>DOT用の読み取り許可</h1><p>共有学習の保存件数・比較件数・学習利用印のみを確認できます。対戦や設定の変更はできません。コードは10分、読み取り許可は7日間です。</p><form method="post"><button type="submit">読み取りコードを発行</button></form>');
+  const token=await issueAuditToken(env.GATE_PASSWORD,'grant',AUDIT_GRANT_SECONDS);
+  return auditHtml('<h1>読み取りコード</h1><p>10分以内にDOTの安全な入力画面へ貼り付けてください。アプリの合言葉とは違います。</p><textarea readonly rows="4" style="width:100%">'+escapeAttribute(token)+'</textarea><p>ゲーム・非公開情報・書き込みには使えません。</p>');
+ }
+ if(request.method==='GET')return auditHtml('<h1>共有学習 読み取り認証</h1><p>発行済みの読み取りコードを入力してください。</p><form method="post"><label for="audit-code">読み取りコード</label><input id="audit-code" name="code" type="password" autocomplete="off" required maxlength="160"><button type="submit">読み取りのみ許可</button></form>');
+ let code;try{
+  if(Number(request.headers.get('Content-Length'))>512||!request.body||!/^application\/x-www-form-urlencoded(?:;|$)/i.test(request.headers.get('Content-Type')||''))throw Error('body');
+  const reader=request.body.getReader(),parts=[];let size=0;
+  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>512){await reader.cancel();throw Error('size');}parts.push(value);}}finally{reader.releaseLock();}
+  const bytes=new Uint8Array(size);let i=0;for(const part of parts){bytes.set(part,i);i+=part.length;}
+  code=new URLSearchParams(new TextDecoder().decode(bytes)).get('code');
+ }catch{return learningResponse(400,{error:'INVALID_GRANT'});}
+ if(!await verifyAuditToken(env.GATE_PASSWORD,code,'grant',AUDIT_GRANT_SECONDS)){await new Promise(r=>setTimeout(r,FAILED_ATTEMPT_DELAY_MS));return learningResponse(401,{error:'INVALID_OR_EXPIRED_GRANT'});}
+ const session=await issueAuditToken(env.GATE_PASSWORD,'session',AUDIT_SESSION_SECONDS);
+ return new Response(null,{status:302,headers:{Location:new URL(AUDIT_PATH,url.origin).href,'Set-Cookie':`${AUDIT_COOKIE}=${session}; Path=${AUDIT_PATH}; Max-Age=${AUDIT_SESSION_SECONDS}; HttpOnly; Secure; SameSite=Strict`,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+}
 async function handleLearningRoute(request,env,url,authenticated){
  if(!env.GATE_PASSWORD||env.LEARNING_ENABLED!=='1'||!env.LEARNING_DB)return learningResponse(503,{error:'LEARNING_DISABLED'});
  if(!authenticated)return learningResponse(401,{error:'AUTH_REQUIRED'});
@@ -407,6 +488,7 @@ async function handleLearningRoute(request,env,url,authenticated){
  if((origin&&origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site'||(request.method==='POST'&&origin!==url.origin))
   return learningResponse(403,{error:'SAME_ORIGIN_REQUIRED'});
  if(url.pathname==='/api/learning/status')return request.method==='GET'?learningResponse(200,{enabled:true,schema:2}):learningResponse(405,{error:'READ_ONLY'});
+ if(url.pathname==='/api/learning/audit')return learningAudit(request,env,url);
  if(url.pathname==='/api/learning/records')return sharedLearningAPI.records(request,env);
  if(url.pathname==='/api/learning/policy')return sharedLearningAPI.policy(request,env,async()=>authenticated);
  return learningResponse(404,{error:'NOT_FOUND'});
@@ -416,6 +498,10 @@ export default {
   async fetch(request, env) {
     const password = env.GATE_PASSWORD;
     const url = new URL(request.url);
+    if(url.pathname===AUDIT_GRANT_PATH||url.pathname===AUDIT_LOGIN_PATH){
+      const auth=!!password&&timingSafeEqual(parseCookies(request.headers.get('Cookie'))[COOKIE_NAME]||'',await gateToken(password));
+      return auditAccessForm(request,env,url,auth);
+    }
     if(!password&&url.pathname.startsWith('/api/learning/'))return handleLearningRoute(request,env,url,false);
 
     // Gate not configured yet: deliver as before (no lock). The migration
@@ -426,6 +512,10 @@ export default {
     const cookies = parseCookies(request.headers.get('Cookie'));
     const authenticated = timingSafeEqual(cookies[COOKIE_NAME] || '', expectedToken);
 
+    if(url.pathname===AUDIT_PATH){
+      const readOnly=authenticated||await verifyAuditToken(password,cookies[AUDIT_COOKIE]||'','session',AUDIT_SESSION_SECONDS);
+      return handleLearningRoute(request,env,url,readOnly);
+    }
     if(url.pathname.startsWith('/api/learning/'))return handleLearningRoute(request,env,url,authenticated);
 
     if (url.pathname === LOGIN_PATH) {
