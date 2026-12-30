@@ -344,6 +344,30 @@ function buildTrace(log){
 // Built once at finish() from the research log and attached to the raw
 // record, so the archive and the continuation worker reproduce the same
 // payload. Any failure leaves the record in its previous shape.
+// Compact copy of the existing device-only canonical research chain. The
+// shared summarize() allowlist never reads it. Keep explicit gap diagnostics.
+export function packHumanResearch(log){
+ if(!log?.initialState||!Array.isArray(log.steps))return {version:1,missing:'no_research_chain',steps:[]};
+ const initial=clone(log.initialState),steps=[];let last=initial,total=bytes(initial);
+ for(const s of log.steps){
+  if(!same(last,s.beforeState))return {version:1,missing:'broken_research_chain',initial,steps};
+  const row={sequence:s.sequence,playerId:s.playerId,action:s.action,result:s.result,legality:s.legality,
+   plannedEffectCommands:s.plannedEffectCommands||[],effectCommands:s.effectCommands||[],delta:diff(last,s.afterState)};
+  total+=bytes(row);if(total>8_000_000)return {version:1,missing:'local_replay_capacity',initial,steps};
+  steps.push(row);last=s.afterState;
+ }
+ return {version:1,initial,steps,missing:null};
+}
+export function* humanResearchSteps(packed,includeAI=false){
+ if(packed?.version!==1||!packed.initial)return;
+ let before=clone(packed.initial),seq=0;
+ for(const {delta,...row} of packed.steps){
+  if(row.sequence!==++seq)throw Error('research sequence mismatch');
+  const after=apply(before,delta);
+  if((row.playerId==='you'||includeAI&&row.playerId==='ai')&&row.result?.ok&&row.legality==='LEGAL')yield {...row,beforeState:before,afterState:after};
+  before=after;
+ }
+}
 export function buildFullInfo(log,engine){
  try{
   const opening=buildOpening(log,engine),trace=buildTrace(log);
@@ -481,12 +505,15 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   const record=current;current=null;tentative=null;record.finished=true;record.winner=state.winner??null;
   record.ending=state.history?.some(x=>x.type==='concede')?'concede':'finished';finishing=true;unsaved=record;
   try{
-   if(typeof readResearch==='function'){const log=readResearch();if(log?.matchId!==session)throw Error('対戦ログ不一致');record.humanPublic=extractHumanPublic(log);record.fullInfo=buildFullInfo(log,globalThis.Pokeca);}
+   if(typeof readResearch==='function'){const log=readResearch();if(log?.matchId!==session)throw Error('対戦ログ不一致');record.humanPublic=extractHumanPublic(log);record.fullInfo=buildFullInfo(log,globalThis.Pokeca);record.humanResearch=packHumanResearch(log);}
    // Commit before analysis. The archive remains queued on closure or
    // interruption, and a new game does not wait for a rollout.
    const review=record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&
     typeof Worker!=='undefined'&&!!store.archive&&record.decisions.some(d=>d.legal.length>1);
-   const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null),blob=await new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+   const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null);
+   const zip=()=>new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+   let blob=await zip();
+   if(blob.size>MAX_RECORD&&record.humanResearch){record.humanResearch={version:1,missing:'local_archive_capacity',steps:[]};blob=await zip();}
    if(blob.size>MAX_RECORD)throw Error('1戦の端末保存上限');
    const result=await store.save({id:payload.matchId,blob,payload,review,bytes:review?32768:enc.encode(JSON.stringify(payload)).length});
    if(result==='full'){last='端末容量上限・未保存記録あり';return;}
