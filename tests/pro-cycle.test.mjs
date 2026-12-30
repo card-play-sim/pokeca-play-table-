@@ -120,7 +120,7 @@ await runtime.refresh();runtime.begin('before');
 const qualityFixture={status:'improved',outcomes:[{direction:1},{direction:1}]};
 const games=[];
 for(const mode of ['standard','pro'])for(let i=0;i<24;i++)for(const seat of ['ai','you']){
- games.push({mode,seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:mode==='pro'||seat==='ai'?'W':'L',
+ games.push({mode,seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:mode==='pro'||seat==='ai'?'W':'L',
   illegal:0,changes:Number(mode==='pro'),quality:mode==='pro'?[qualityFixture]:[],ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
 }
 const check=rows=>assess(rows,[hash('d'),hash('e')],0).adopt;
@@ -138,7 +138,7 @@ assert(!check(games.map(g=>({...g,result:g.seat==='ai'?'W':'L'}))));
 // all keep the candidate out. 10 games confirms; it does not reflect.
 const quickGames=[];
 for(let i=0;i<5;i++)for(const seat of ['ai','you']){
- quickGames.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
+ quickGames.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:'W',
   illegal:0,changes:1,quality:[qualityFixture],ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
 }
 const quickCheck=rows=>assess(rows,[hash('d'),hash('e')],0,'quick').adopt;
@@ -231,6 +231,11 @@ for(const status of ['unknown','equal','regressed']){
  if(status==='equal')assert(assessMoveQuality(copy).adopt);else assert(!assess(copy,[hash('d'),hash('e')],0,'quality').adopt);
 }
 assert(!assessMoveQuality(nineOnePro.map(g=>({...g,quality:[]}))).adopt);
+const sameDeck=nineOnePro.map(g=>({...g,trialDeck:g.decks[0]}));
+assert.equal(assessMoveQuality(sameDeck).improvedDecks,1);
+assert(!assessMoveQuality(sameDeck).adopt);
+assert(!assessMoveQuality(nineOnePro.map(({trialDeck,...g})=>g)).adopt);
+
 assert(safetyCheck(quickGames.map(g=>({...g,result:'L'}))));
 for(const bad of [{illegal:1},{ms:[3001]},{totalMs:[5001]},{seed:5},{mode:'standard'}]){
  const copy=structuredClone(quickGames);Object.assign(copy[0],bad);assert(!safetyCheck(copy));
@@ -265,7 +270,7 @@ const stdModel={schema:1,regulation:'H/I/J',engineVersion:stdCompat.engineVersio
  rules:[{phase:'setup',purpose:'develop_attack',from:{role:'primary',position:'bench',energyCount:0},to:{role:'primary',position:'bench',energyCount:1}}]};
 const stdGames=[];
 for(let i=0;i<5;i++)for(const seat of ['ai','you']){
- stdGames.push({mode:'standard',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
+ stdGames.push({mode:'standard',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:'W',
   illegal:0,changes:1,ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
 }
 const anchorCheck=rows=>assessStandardCheck(rows,[hash('d'),hash('e')],0).adopt;
@@ -309,7 +314,7 @@ assert.equal(attributeRuleChanges(stubPick,fakeBase,fakeBase,fakeBase,fakeCandid
 const ruleGames=stats=>{
  const rows=[];
  for(let i=0;i<5;i++)for(const seat of ['ai','you']){
-  rows.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
+  rows.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:'W',
    illegal:0,changes:1,quality:[qualityFixture],ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0,
    ...(stats?{ruleStats:{[keyA]:stats}}:{})});
  }

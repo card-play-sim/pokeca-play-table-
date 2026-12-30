@@ -116,7 +116,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
   onProgress?.({phase:'summarize',seed,steps});
   const payload=await summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},trainingExact?null:E);
   if(!trainingExact)return payload;
-  const pairs=[],counts={};
+  const pairs=[],badPairs=new Set(),counts={};
   const roots=trainingExact==='full'?exactMovePlan(exactRoots.map(f=>({beforeState:f.root,playerId:f.actor,action:f.selected})),{limit:exactSampleLimit}).indices.map(i=>exactRoots[i]):exactRoots;
   for(const f of roots){
    onProgress?.({phase:'exact',seed,action:f.selected.type,turn:f.root.turnNumber});
@@ -132,13 +132,14 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
      onProgress?.({phase:'exact_chunk',seed,action:f.selected.type,turn:f.root.turnNumber,compared:chunk.compared,total:chunk.total,badWitnesses:measured.filter(x=>x.incumbentBad).length});
     }while(!chunk.complete);
     const sorted=measured.sort((a,b)=>Number(b.incumbentBad)-Number(a.incumbentBad));
-    r={pairs:sorted.map(x=>x.pair),counts:{...chunk.counts,measuredAlternatives:chunk.compared,badWitnesses:sorted.filter(x=>x.incumbentBad).length},reason:chunk.reason};
+    r={pairs:sorted.map(x=>x.pair),bad:sorted.filter(x=>x.incumbentBad).map(x=>JSON.stringify(x.pair.slice(0,2))),counts:{...chunk.counts,measuredAlternatives:chunk.compared,badWitnesses:sorted.filter(x=>x.incumbentBad).length},reason:chunk.reason};
    }else r=await reviewRecordedMovePair(E,step,{maxSteps:60});
    for(const [k,v] of Object.entries(r.counts??{}))counts[k]=(counts[k]||0)+v;
    if(r.reason)counts[r.reason]=(counts[r.reason]||0)+1;
+   for(const k of r.bad??[])badPairs.add(k);
    for(const pair of r.pairs??[])if(pairs.length<32&&!pairs.some(p=>JSON.stringify(p.slice(0,2))===JSON.stringify(pair.slice(0,2)))&&JSON.stringify([...pairs,pair]).length<3800)pairs.push(pair);
   }
-  return {payload,exact:{version:1,matchId:payload.matchId,pairs},sampled:roots.length,counts};
+  return {payload,exact:{version:1,matchId:payload.matchId,pairs,bad:pairs.flatMap((p,i)=>badPairs.has(JSON.stringify(p.slice(0,2)))?[i]:[])},sampled:roots.length,counts};
  }
  const quality=[];
  for(const f of changedRoots){

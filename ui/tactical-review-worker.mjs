@@ -32,6 +32,6 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function')self.onmessag
   // Same-origin terminal storage only. Never post raw archive/state/action.
   self.postMessage({id:data.id,status:result.status,complete:result.complete,reason:result.reason??null,
    checkpoint:result.checkpoint??null,processed:result.processed??0,selected:result.selected??0,evidence:result.evidence??[],
-   counts:result.counts??{},reasons:result.reasons??{},...(data.exactEnabled?{exactPairs:result.exactPairs??[]}:{}),approved:false});
+   counts:result.counts??{},reasons:result.reasons??{},...(data.exactEnabled?{exactPairs:result.exactPairs??[],exactBadIndices:result.exactBadIndices??[]}:{}),approved:false});
  }catch{self.postMessage({id:data?.id,status:'error',reason:'analysis_failed'});}
 };

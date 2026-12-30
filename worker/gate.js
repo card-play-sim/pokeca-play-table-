@@ -341,8 +341,8 @@ async function handleLearningRequest(req,env){
  function validExact(o){
   const max=[10,4,15,3,5,2,3,3,1,1,2,1];
   const valid=v=>Array.isArray(v)&&v.length===12&&v.every((x,i)=>int(x,max[i]))&&v[0]>=1&&v[0]<=8;
-  return keys(o,['version','matchId','pairs'])&&o.version===1&&typeof o.matchId==='string'&&hex.test(o.matchId)&&
-   Array.isArray(o.pairs)&&o.pairs.length>=1&&o.pairs.length<=32&&o.pairs.every(pair=>
+  return (keys(o,['version','matchId','pairs'])||keys(o,['version','matchId','pairs','bad']))&&o.version===1&&typeof o.matchId==='string'&&hex.test(o.matchId)&&
+   Array.isArray(o.pairs)&&o.pairs.length>=1&&o.pairs.length<=32&&(!Object.hasOwn(o,'bad')||Array.isArray(o.bad)&&o.bad.length<=o.pairs.length&&new Set(o.bad).size===o.bad.length&&o.bad.every(i=>int(i,o.pairs.length-1)))&&o.pairs.every(pair=>
     Array.isArray(pair)&&pair.length===3&&valid(pair[0])&&valid(pair[1])&&pair[0][0]!==4&&JSON.stringify(pair[0])!==JSON.stringify(pair[1])&&
     Array.isArray(pair[2])&&pair[2].length===2&&pair[2].every(v=>Array.isArray(v)&&v.length===2&&[1,2].includes(v[0])&&
      Array.isArray(v[1])&&v[1].length<=6&&v[1].every(m=>Array.isArray(m)&&m.length===3&&int(m[0],10)&&int(m[1],1)&&Number.isSafeInteger(m[2])&&Math.abs(m[2])<=10000&&m[2]!==0)&&

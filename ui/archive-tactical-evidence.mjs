@@ -228,7 +228,7 @@ export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limi
   }
  }
  return {complete:cp.cursor===tasks.length,approved:false,status:'shadow_only',steps:steps.length,eligible,selected:tasks.length,unselected:eligible-tasks.length,
-  processed:cp.cursor,counts:cp.counts,reasons:cp.reasons,...(exactEnabled?{exactPairs:cp.exactPairs??[]}:{}),comparedTargets:cp.comparedTargets,uncomparedTargets:cp.uncomparedTargets,evidence:cp.evidence,checkpoint:cp};
+  processed:cp.cursor,counts:cp.counts,reasons:cp.reasons,...(exactEnabled?{exactPairs:cp.exactPairs??[],exactBadIndices:(cp.exactPairs??[]).flatMap((p,i)=>(cp.exactBad??[]).includes(keyOf(p.slice(0,2)))?[i]:[])}:{}),comparedTargets:cp.comparedTargets,uncomparedTargets:cp.uncomparedTargets,evidence:cp.evidence,checkpoint:cp};
 }
 
 // Offline handoff to the existing learner's future stage 3. Keep condition

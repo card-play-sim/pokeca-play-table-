@@ -41,6 +41,7 @@ try:
   assert state['matches']==state['exactRows']==1,state
   exact=json.loads(state['exactPayloads'][0]['payload'])
   assert exact['pairs'] and len(exact['pairs'][0][2])==2,exact
+  assert exact['bad'] and all(isinstance(i,int) and 0<=i<len(exact['pairs']) for i in exact['bad']),exact
   assert page.evaluate('client.tacticalTick()')['status']=='empty'
   assert page.evaluate("async()=>await (await fetch('/__fixture_state')).json()")==state
   browser.close()

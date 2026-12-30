@@ -251,11 +251,12 @@ export function analyze(rows,compat,activeVersion,previous=null){
   // approval. Require a structurally valid parent and numeric pairs.
   try{
    const x=typeof row.exactEvidence==='string'?JSON.parse(row.exactEvidence):row.exactEvidence;
-   if(x&&Object.keys(x).length===3&&x.version===1&&x.matchId===p.matchId&&Array.isArray(x.pairs)&&x.pairs.length<=32&&
+   if(x&&Object.keys(x).every(k=>['version','matchId','pairs','bad'].includes(k))&&x.version===1&&x.matchId===p.matchId&&Array.isArray(x.pairs)&&x.pairs.length<=32&&(!Object.hasOwn(x,'bad')||Array.isArray(x.bad)&&new Set(x.bad).size===x.bad.length&&x.bad.every(i=>Number.isInteger(i)&&i>=0&&i<x.pairs.length))&&
       x.pairs.every(pair=>Array.isArray(pair)&&pair.length===3&&pair.slice(0,2).every(validMoveProfile)&&pair[0][0]!==4&&Array.isArray(pair[2])&&pair[2].length===2&&pair[2].every(v=>Array.isArray(v)&&[1,2].includes(v[0])&&Array.isArray(v[1])&&(v[0]===1||v[1].some(m=>m[2]>0))))){
     audit.exactRecords=(audit.exactRecords||0)+1;
     audit.exactPairs=(audit.exactPairs||0)+x.pairs.length;
-    for(const [from,to] of x.pairs){contextualVotes(exactVotes,from,to,p.matchId);}
+    audit.exactObservedBad=(audit.exactObservedBad||0)+(x.bad?.length??0);
+    for(const [i,[from,to]] of x.pairs.entries()){contextualVotes(exactVotes,from,to,p.matchId,(x.bad??[]).includes(i));}
    }
   }catch{}
   bump(audit.generations,p.engineVersion.slice(0,8)+'/'+p.aiVersion.slice(0,8));

@@ -200,7 +200,7 @@ export function validContextRule(r){
   r.source[0]>=1&&r.source[0]<=8&&r.source[0]!==4&&r.target[0]>=1&&r.target[0]<=8&&
   JSON.stringify(r.source)!==JSON.stringify(r.target)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
 }
-export function contextualVotes(votes,source,target,id){
+export function contextualVotes(votes,source,target,id,observedBad=false){
  if(!validMoveProfile(source)||!validMoveProfile(target))return;
  const rule={source:contextualProfile(source),target:contextualProfile(target),weight:2};
  if(!validContextRule(rule))return;
@@ -211,7 +211,7 @@ export function contextualVotes(votes,source,target,id){
  const generalized={source:rule.source.map((x,i)=>[7,9].includes(i)?-1:x),target:rule.target.map((x,i)=>[7,9].includes(i)?-1:x),weight:2};
  for(const r of [generalized,rule]){
   const key=JSON.stringify([r.source,r.target]);
-  const entry=votes.get(key)||{rule:r,matches:new Set()};entry.matches.add(id);votes.set(key,entry);
+  const entry=votes.get(key)||{rule:r,matches:new Set(),badMatches:new Set()};entry.matches.add(id);if(observedBad){(entry.badMatches??=new Set()).add(id);}votes.set(key,entry);
  }
 }
 export function contextualPreferences(votes){
@@ -220,7 +220,7 @@ export function contextualPreferences(votes){
  // distinct support before the 16-rule cap so repeated discoveries are
  // not displaced by lexicographic one-off hypotheses.
  return [...votes.values()].filter(({rule:r})=>!votes.has(JSON.stringify([r.target,r.source])))
-  .sort((a,b)=>b.matches.size-a.matches.size||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule)))
+  .sort((a,b)=>(b.badMatches?.size??0)-(a.badMatches?.size??0)||b.matches.size-a.matches.size||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule)))
   .map(({rule,matches})=>({...rule,weight:Math.min(48,Math.max(2,matches.size))}));
 }
 export function describeExactMove(o,a,engine){

@@ -448,7 +448,7 @@ export function openLearningStore(indexedDB){
    if(!c){done(legacy);return;}const row=c.value;
    if(row.blob&&row.tactical?.status==='pending'){done({id:row.id,blob:row.blob,tactical:row.tactical});return;}
    if(row.blob&&(!row.tactical||exactEnabled&&row.tactical.status==='done'&&!row.tactical.exactEnabled)&&!legacy)legacy={id:row.id,blob:row.blob,tactical:row.tactical??null};c.continue();};}),
-  exactPending:()=>tx('readonly',(t,done)=>{const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){done(null);return;}const row=c.value,v=row.tactical;if(!row.payload&&v?.status==='done'&&v.exactPairs?.length&&!row.exactSent){done({id:row.id,pairs:v.exactPairs});return;}c.continue();};}),
+  exactPending:()=>tx('readonly',(t,done)=>{const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){done(null);return;}const row=c.value,v=row.tactical;if(!row.payload&&v?.status==='done'&&v.exactPairs?.length&&!row.exactSent){done({id:row.id,pairs:v.exactPairs,bad:v.exactBadIndices??[]});return;}c.continue();};}),
   exactAck:(id,status)=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),q=r.get(id);q.onsuccess=()=>{if(q.result){const row=q.result;row.exactSent=status;r.put(row);}done(true);};}),
   tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
@@ -503,11 +503,12 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     const exact=await store.exactPending();
     if(exact&&tacticalIdle()&&!flushing){
      if(!await authorize()||!exactEnabled||!tacticalIdle())return {status:'exact_wait'};
-     const pairs=exact.pairs.filter(pair=>Array.isArray(pair)&&pair.length===3&&pair.slice(0,2).every(validMoveProfile));
+     const indexed=exact.pairs.map((pair,i)=>({pair,bad:(exact.bad??[]).includes(i)})).filter(({pair})=>Array.isArray(pair)&&pair.length===3&&pair.slice(0,2).every(validMoveProfile)).slice(0,32);
+     const pairs=indexed.map(x=>x.pair),bad=indexed.flatMap((x,i)=>x.bad?[i]:[]);
      if(!pairs.length||!/^[a-f0-9]{64}$/.test(exact.id)){await store.exactAck(exact.id,'invalid_local');more=true;return {status:'exact_held'};}
      controller=new AbortController();
      try{
-      const r=await request('exact-evidence',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify({version:1,matchId:exact.id,pairs:pairs.slice(0,32)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});
+      const r=await request('exact-evidence',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify({version:1,matchId:exact.id,pairs,...(bad.length?{bad}:{})}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});
       const b=await r.json();
       if((r.status===200||r.status===201)&&['stored','duplicate'].includes(b.status)){
        await store.exactAck(exact.id,b.status);more=true;return {status:'exact_sent'};
@@ -537,7 +538,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    if(result.status==='held')next={status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
    else if(result.status==='shadow_only'&&result.approved===false&&Array.isArray(result.evidence)&&result.checkpoint){
     // Evidence retained locally; not the payload, not an approved rule.
-    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons,...(exactEnabled?{exactEnabled:true,exactPairs:result.exactPairs??[]}: {})}:
+    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons,...(exactEnabled?{exactEnabled:true,exactPairs:result.exactPairs??[],exactBadIndices:result.exactBadIndices??[]}: {})}:
       {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected,...(exactEnabled?{exactEnabled:true}:{})};
    }else{
     const failures=(row.tactical?.failures||0)+1;

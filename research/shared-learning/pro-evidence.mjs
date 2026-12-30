@@ -220,6 +220,7 @@ export function assessMoveQuality(games){
  // Repeated evidence must span separate random seeds, not a duplicate
  // decision in the same game. Equal moves are reported but do not teach.
  if(improvedSeeds.size<2)failures.push('pro: improvement not reproduced');
+ if(improvedDecks.size<2)failures.push('pro: improvement not reproduced across acting decks');
  return {adopt:!failures.length,failures,counts,missing,improvedSeeds:improvedSeeds.size,improvedDecks:improvedDecks.size};
 }
 function assessQuality(games,training,start){

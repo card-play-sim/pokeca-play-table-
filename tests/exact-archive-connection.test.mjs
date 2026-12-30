@@ -27,6 +27,8 @@ const high={source:[3,1,3,0,0,0,0,0,0,0],target:[5,1,5,0,0,0,0,0,0,0],weight:2};
 ranking.set('low',{rule:low,matches:new Set(['one'])});
 ranking.set('high',{rule:high,matches:new Set(['two','three'])});
 assert.deepEqual(contextualPreferences(ranking),[high,low]);
+ranking.get('low').badMatches=new Set(['one']);
+assert.deepEqual(contextualPreferences(ranking),[low,high]);
 const bundle=fs.readFileSync('ui/engine.bundle.js','utf8'),engineVersion=createHash('sha256').update(bundle).digest('hex');
 const E=Function('window',bundle+';return window.Pokeca;')({});
 const {rows}=JSON.parse(gunzipSync(fs.readFileSync('tests/fixtures/human-purpose-strategic-regression.json.gz')));
@@ -47,7 +49,7 @@ do{
  assert(++attempts<30);
 }while(!response.complete);
 await w.terminate();
-assert.equal(response.status,'shadow_only');assert(response.complete);assert.equal(response.approved,false);assert(response.exactPairs.length>0);
+assert.equal(response.status,'shadow_only');assert(response.complete);assert.equal(response.approved,false);assert(response.exactPairs.length>0);assert(response.exactBadIndices.length>0);
 assert(response.exactPairs.every(pair=>pair.length===3&&pair[2].length===2&&pair[2].every(x=>[1,2].includes(x[0]))));
 const votes=new Map();for(const [a,b] of response.exactPairs)contextualVotes(votes,a,b,'fixture');
 const model={schema:5,...compat,approved:false,rules:contextualPreferences(votes)};
@@ -87,9 +89,10 @@ const post=(path,body)=>fetcher(origin+'/api/learning/'+path,{method:'POST',head
 const summary=await summarize({matchId:'exact-positive-integration-fixture',regulation:'H/I/J',engineVersion:compat.engineVersion,aiVersion:'pro:'+compat.engineVersion,
  decisions:[{observation:q.observation,actor:f.actor,legal:q.legalActions,selected:base,reason:{reason:'fixture'},after:{players:state.players.map(p=>({id:p.id,prizes:p.prizes}))}}],winner:f.actor},null);
 assert.equal((await post('records',summary)).status,201);
-assert.equal((await post('exact-evidence',{version:1,matchId:summary.matchId,pairs:response.exactPairs})).status,201);
+assert.equal((await post('exact-evidence',{version:1,matchId:summary.matchId,pairs:response.exactPairs,bad:[response.exactPairs.length]})).status,400);
+assert.equal((await post('exact-evidence',{version:1,matchId:summary.matchId,pairs:response.exactPairs,bad:response.exactBadIndices})).status,201);
 const adapter=storage(async(sql,params)=>db.prepare(sql).all(...params),compat,onlineKey);
-const p=await proposal(adapter);assert.equal(p.state,'candidate');assert(p.analysis.audit.exactCandidates>0);
+const p=await proposal(adapter);assert.equal(p.state,'candidate');assert(p.analysis.audit.exactCandidates>0);assert.equal(p.analysis.audit.exactObservedBad,response.exactBadIndices.length);
 const generated=p.analysis.candidate;assert.equal(proChoice(q,base,f.receipt,generated,E),alt);
 globalThis.Pokeca=E;
 let idle=true;
