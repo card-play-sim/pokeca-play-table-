@@ -1146,3 +1146,19 @@ html,body{height:100%;max-height:100%;overflow:hidden}
   .active-slot .card:has(>.field-hp) {height:min(100%,165px);width:min(100%,120px)}
   .bench-slot .card:has(>.field-hp) {height:min(100%,100px);width:92%}
 }
+
+/* Paired Stadium prints may share the same art. Keep the half label inside
+   the hand card (the previous in-flow badge sat below its image and was clipped
+   by the horizontal scroll container). Do not resize the card or intercept taps. */
+#self-hand .card[data-card-half]>.stadium-half-badge{
+  position:absolute;left:50%;bottom:2px;transform:translateX(-50%);
+  z-index:8;pointer-events:none;display:block;min-width:1.8em;
+  max-width:calc(100% - 4px);padding:0 4px;border:1px solid #ffdc57;
+  border-radius:4px;background:#17436c;color:#fff;line-height:17px;
+  font-size:13px;font-weight:900;text-align:center;white-space:nowrap;
+  box-shadow:0 1px 4px #0008;
+}
+#self-hand .card[data-card-half="right"]>.stadium-half-badge{background:#953722}
+@media(orientation:landscape) and (max-height:520px){
+  #self-hand .card[data-card-half]>.stadium-half-badge{bottom:1px;min-width:0;padding:0 2px;font-size:10px;line-height:12px}
+}

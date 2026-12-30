@@ -7,7 +7,7 @@ window.PokecaMobileBuild='267';
   // diagnostics and stored profiles intact without exposing them in ordinary play.
   const showAITraining=new URLSearchParams(location.search).get('aiTraining')==='1';
   const halfLabel=card=>({left:'左',right:'右'})[card?.validationReference?.combinedHalf]||'';
-  const battleCardName=card=>card.name+(halfLabel(card)?'（'+halfLabel(card)+'）':'');
+  const battleCardName=card=>(card?.name||'カード')+(halfLabel(card)?'（'+halfLabel(card)+'）':'');
   const esc=x=>String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const symbols={'水':'💧','炎':'🔥','草':'✦','超':'◉','悪':'◐','雷':'ϟ','闘':'◆','鋼':'⬡'};
   let proConfig=null,proSession=null,proReceipts=[],proWorker=null;
@@ -1188,7 +1188,7 @@ window.PokecaMobileBuild='267';
     const options=hand?port.getHandOptions('you',idOf(card)):port.getPokemonActions('you',idOf(card));
     return tableUI.marks(options.filter(o=>!isMeowthEntryOption(o))).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
   }
-  function cardHTML(card,snapshot,owner,hand=false){return `<button class="card${selected===idOf(card)?' selected':''}" data-card-id="${esc(idOf(card))}" data-owner="${esc(owner.id)}" data-card-name="${esc(card.name)}" ${hand?'data-hand="true"':''} aria-label="${esc(battleCardName(card))}${hand?'・手札':'・HP '+Math.max(0,card.hp-(card.damage || 0))}" title="長押しで拡大">${cardArt(card)}<span class="available-marks">${legalMarks(card,snapshot,owner,hand)}</span>${hand?(halfLabel(card)?'<span class="badge effect">'+esc(halfLabel(card))+'</span>':''):attachedEnergyHTML(card)+damageBadge(card)+(card.kind==='pokemon'?`<span class="field-hp" aria-label="残りHP ${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}"><b>HP</b> <strong>${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}</strong><span class="hp-total"> / ${esc(card.hp ?? '—')}</span></span>`:'')+badges(card,snapshot,owner)}</button>`;}
+  function cardHTML(card,snapshot,owner,hand=false){return `<button class="card${selected===idOf(card)?' selected':''}" data-card-id="${esc(idOf(card))}" data-owner="${esc(owner.id)}" data-card-name="${esc(card.name)}" ${hand?'data-hand="true"':''}${hand&&halfLabel(card)?' data-card-half="'+esc(card.validationReference.combinedHalf)+'" data-card-display-name="'+esc(battleCardName(card))+'"':''} aria-label="${esc(battleCardName(card))}${hand?'・手札':'・HP '+Math.max(0,card.hp-(card.damage || 0))}" title="長押しで拡大">${cardArt(card)}<span class="available-marks">${legalMarks(card,snapshot,owner,hand)}</span>${hand?(halfLabel(card)?'<span class="stadium-half-badge" aria-hidden="true">'+esc(halfLabel(card))+'</span>':''):attachedEnergyHTML(card)+damageBadge(card)+(card.kind==='pokemon'?`<span class="field-hp" aria-label="残りHP ${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}"><b>HP</b> <strong>${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}</strong><span class="hp-total"> / ${esc(card.hp ?? '—')}</span></span>`:'')+badges(card,snapshot,owner)}</button>`;}
   function zoneHTML(player,zone,label,icon){
     const count=zone==='deck'?player.deckCount:zone==='prize'?player.prizeCount:player.discardCount;
     const back='<img class="zone-back" src="ui/card-back.svg" alt="" draggable="false">';
@@ -1419,7 +1419,7 @@ window.PokecaMobileBuild='267';
     document.querySelectorAll('[data-zone]').forEach(el=>el.onclick=()=>{if(Date.now()<confirmTouchGuardUntil)return;zoneMenu(el.dataset.zoneOwner,el.dataset.zone);});
     document.querySelectorAll('.bench-slot.empty').forEach(el=>el.onclick=()=>{if(selected)dropOn(el);});
   }
-  function selectHand(id){if(['ITEM','SUPPORTER','STADIUM'].includes(getCard(id)?.card.cardType)||halfLabel(getCard(id)?.card)||port.getHandOptions('you',id).some(o=>['use_ability','play_item','play_supporter'].includes(o.action?.type))){selected=id;highlight();clearHandStatus();$('interaction-hint').textContent='選択中：'+(getCard(id)?.card.name||'カード');handMenu(id);return;}selected=selected===id?null:id;highlight();
+  function selectHand(id){if(['ITEM','SUPPORTER','STADIUM'].includes(getCard(id)?.card.cardType)||halfLabel(getCard(id)?.card)||port.getHandOptions('you',id).some(o=>['use_ability','play_item','play_supporter'].includes(o.action?.type))){selected=id;highlight();clearHandStatus();$('interaction-hint').textContent='選択中：'+battleCardName(getCard(id)?.card);handMenu(id);return;}selected=selected===id?null:id;highlight();
     if(!selected){clearHandStatus();$('interaction-hint').textContent='カードをタップで操作・長押しで拡大';return;}
     const entry=getCard(id);if(!entry)return;
     $('interaction-hint').textContent='選択中：'+(entry.card.name||'カード')+'・配置先をタップ';
@@ -1543,7 +1543,7 @@ window.PokecaMobileBuild='267';
   }
   function handMenu(id){
     if(view().turnPlayer!=='you'){toast('今は相手の番です','error');return;}
-    openSheet(getCard(id)?.card.name||'手札','<div class="menu-list" id="hand-actions"></div>');
+    openSheet(battleCardName(getCard(id)?.card),'<div class="menu-list" id="hand-actions"></div>');
     addHandActions(id,$('hand-actions'));
   }
   function attackCostLabel(card,index){let cost=card?.attacks?.[index]?.cost;if(Array.isArray(cost)&&cost.length===1&&cost[0]==='void'){const exact=Pokeca.getReferenceEffectRecord?.(card)?.attacks?.[index];if(exact?.name===card.attacks[index].name&&Array.isArray(exact.cost)&&exact.cost.length===0)cost=exact.cost;}if(!Array.isArray(cost))return '';const labels={C:'無色',無色:'無色'};return ' · 必要エネ '+(cost.length?cost.map(x=>labels[x]||x).join('・'):'なし');}
@@ -3794,11 +3794,11 @@ window.PokecaMobileBuild='267';
       const tile=document.createElement('button');
       tile.type='button';tile.className='setup-card';tile.dataset.setupCard=card.id;
       tile.dataset.position=position;tile.disabled=disabled;
-      tile.setAttribute('aria-label',card.name+(position?'、'+position:'')+(bonus?'、追加ドロー':''));
-      tile.innerHTML='<span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(card.name)+'</span>'+(position?'<span class="setup-card-position">'+esc(position)+'</span>':'')+(bonus?'<span class="setup-card-bonus">追加</span>':'');
+      tile.setAttribute('aria-label',battleCardName(card)+(position?'、'+position:'')+(bonus?'、追加ドロー':''));
+      tile.innerHTML='<span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(battleCardName(card))+'</span>'+(position?'<span class="setup-card-position">'+esc(position)+'</span>':'')+(bonus?'<span class="setup-card-bonus">追加</span>':'');
       return tile;
     };
-    const slotHtml=(card,label)=>card?('<span class="setup-slot filled"><span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(card.name)+'</span></span>'):('<span class="setup-slot">'+esc(label)+'</span>');
+    const slotHtml=(card,label)=>card?('<span class="setup-slot filled"><span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(battleCardName(card))+'</span></span>'):('<span class="setup-slot">'+esc(label)+'</span>');
     const paintBoard=(host,placement,revealed)=>{
       const bench=placement?.bench||[];
       host.innerHTML='<div class="setup-active">'+slotHtml(revealed?placement?.active:null,placement?'配置済み':'バトル場')+'</div><div class="setup-bench">'+Array.from({length:5},(_,i)=>slotHtml(revealed?bench[i]:null,(revealed||!placement)?'ベンチ':'配置済み')).join('')+'</div>';
@@ -3921,7 +3921,7 @@ window.PokecaMobileBuild='267';
       const reveals=state.data.opponentReveals||[];
       if(!reveals.length){stepBonus();return;}
       setStep('reveal');paintOpponent(false);
-      el('setup-opponent-reveals').innerHTML=reveals.map((hand,i)=>'<p>'+esc(cfg.opponentLabel)+'が引き直した手札'+(reveals.length>1?'（'+(i+1)+'回目）':'')+'</p><div class="setup-reveal-cards">'+hand.map(card=>'<span class="setup-card"><span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(card.name)+'</span></span>').join('')+'</div>').join('');
+      el('setup-opponent-reveals').innerHTML=reveals.map((hand,i)=>'<p>'+esc(cfg.opponentLabel)+'が引き直した手札'+(reveals.length>1?'（'+(i+1)+'回目）':'')+'</p><div class="setup-reveal-cards">'+hand.map(card=>'<span class="setup-card"><span class="setup-card-art">'+cardArt(card)+'</span><span class="setup-card-name">'+esc(battleCardName(card))+'</span></span>').join('')+'</div>').join('');
       el('setup-guide-text').textContent=cfg.opponentLabel+'が、たねポケモンがいない手札を見せて引き直しました。';
       screen.scrollTop=0;
       actions([['確認した',()=>{el('setup-opponent-reveals').innerHTML='';stepBonus();},{id:'setup-reveal-ok',primary:true}]]);

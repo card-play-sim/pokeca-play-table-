@@ -118,10 +118,18 @@ function parse(html,{enableTeraRule=false}={}){
   ['ポケモンexがきぜつしたとき、相手はサイドを2枚とる。',2],
   ['メガシンカexがきぜつしたとき、相手はサイドを3枚とる。',3]
  ]);
- const prizeCount=special&&prizeRules.get(special[1].trim());
+ const explicitPrizeCount=special&&prizeRules.get(special[1].trim());
  if(/<h[234][^>]*>特別なルール<\/h[234]>/.test(right))
-  assert(prizeCount,'UNSUPPORTED_POKEMON_RULE_SECTION');
- const rulePokemon=Boolean(prizeCount);
+  assert(explicitPrizeCount,'UNSUPPORTED_POKEMON_RULE_SECTION');
+ // Some official detail pages omit the universal Pokemon ex rule section.
+ // The authenticated print name still identifies ordinary Pokemon ex.
+ // Missing rules on ambiguous Mega-prefixed names require explicit evidence
+ // (e.g. メガヤンマex is not a Mega Evolution ex).
+ const printedName=label(html.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1]||'');
+ if(!explicitPrizeCount&&printedName.endsWith('ex')&&printedName.startsWith('メガ'))
+  assert(false,'MISSING_AMBIGUOUS_EX_PRIZE_RULE');
+ const prizeCount=explicitPrizeCount||(printedName.endsWith('ex')?2:1);
+ const rulePokemon=prizeCount>1;
  const top=right.slice(0,first),stageText=text(top.match(/<span class="type">(.*?)<\/span>/s)?.[1]||'').replace(/\s/g,''),stage=stageText==='たね'?0:stageText==='1進化'?1:stageText==='2進化'?2:null;assert(stage!==null,'UNSUPPORTED_POKEMON_STAGE');
  const topParagraphs=[...top.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(m=>text(m[1]));assert(topParagraphs.every(t=>t==='このポケモンは、ベンチにいるかぎり、ワザのダメージを受けない。'),'UNSUPPORTED_TOP_RULE');const teraBenchProtection=enableTeraRule&&topParagraphs.length>0;
  const hp=Number(top.match(/<span class="hp-num">(\d+)<\/span>/)?.[1]);assert(hp>0&&Number.isSafeInteger(hp),'MISSING_PRINTED_HP');const types=tokens(top);assert(types.length===1,'UNSUPPORTED_POKEMON_TYPES');

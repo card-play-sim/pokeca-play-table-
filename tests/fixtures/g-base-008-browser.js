@@ -39,6 +39,7 @@ async options => {
   }
   if(options.stadiumHalves&&i===0){
    for(let n=0;n<options.stadiumHalves;n++){const at=pools[i].findIndex(c=>c.validationReference?.combinedHalf==='right');if(at<0)throw Error('RIGHT_HALF_MISSING');p.hand.push(pools[i].splice(at,1)[0]);}
+   if(options.stadiumHandBoth){const at=pools[i].findIndex(c=>c.validationReference?.combinedHalf==='left');if(at<0)throw Error('LEFT_HALF_MISSING');p.hand.push(pools[i].splice(at,1)[0]);}
    pools[i].sort((a,b)=>Number(!!a.validationReference?.combinedHalf)-Number(!!b.validationReference?.combinedHalf));
   }
   p.prizes=options.prizes?.[i]??6;p.prizeCards=pools[i].splice(0,p.prizes);p.deck=pools[i];
