@@ -79,7 +79,8 @@ for(const file of testFiles){
   : file==='control-014-shared-effects.test.cjs'
   ? Math.max(timeoutMs,300000) // Full multi-print workload; do not drop cases.
   : ['reference-effect-cross-family-rejection.test.cjs','battle-energy-acceleration-official.test.cjs'].includes(file)
-  ? Math.max(timeoutMs,300000):file==='control-013-continuation.test.cjs'?Math.max(timeoutMs,900000):timeoutMs; // main passed in 583s; three PR runs exceeded 600s. Keep every assertion.
+  ? Math.max(timeoutMs,300000):file==='human-exact-review.test.mjs'?Math.max(timeoutMs,900000) // 20 frozen positions, 147 continuation replays; local run 570s. Keep every assertion.
+  :file==='control-013-continuation.test.cjs'?Math.max(timeoutMs,900000):timeoutMs; // main passed in 583s; three PR runs exceeded 600s. Keep every assertion.
  const result=spawnSync(process.execPath,[path.join('tests',file)],{stdio:'inherit',timeout:workloadTimeoutMs});
  const durationMs=Date.now()-started;
  const ok=result.status===0&&!result.error;
