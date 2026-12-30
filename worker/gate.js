@@ -400,6 +400,38 @@ async function readApprovedProfile(req,env,authenticate){
  };
 })();
 const learningResponse=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+// Read-only inspection for the already authorized shared group. Return counts
+// only: no client/match IDs, hashes, deck/hand/prize contents, or raw rows.
+// The local #579 tactical archive is deliberately not uploaded and therefore
+// cannot be certified by this endpoint. A reported rule-use marker is not a
+// proof of improvement; registry approval is not proof of device application.
+async function learningAudit(request,env,url){
+ if(request.method!=='GET')return learningResponse(405,{error:'READ_ONLY'});
+ if(url.search)return learningResponse(400,{error:'NO_QUERY_PARAMETERS'});
+ try{
+  const day=new Date().toISOString().slice(0,10);
+  const usage=await env.LEARNING_DB.prepare('SELECT bytes,max_bytes FROM learning_usage WHERE id=1').bind().first();
+  const writes=await env.LEARNING_DB.prepare('SELECT COALESCE(SUM(writes),0) AS total,COALESCE(SUM(CASE WHEN day=? THEN writes ELSE 0 END),0) AS today FROM learning_daily').bind(day).first();
+  // Only the latest stored record is inspected; SQLite returns aggregate
+  // counts and never materializes the full payload in the Worker response.
+  const latest=await env.LEARNING_DB.prepare(`SELECT created_day AS day,rowid AS sequence,
+    json_extract(payload,'$.schema') AS schema,
+    COALESCE(json_array_length(payload,'$.decisions'),0) AS decisions,
+    COALESCE(json_array_length(payload,'$.humanPublic.actions'),0) AS humanActions,
+    (SELECT COUNT(*) FROM json_each(last.payload,'$.decisions') WHERE json_type(value,'$.comparison')='object') AS compared,
+    (SELECT COUNT(*) FROM json_each(last.payload,'$.decisions') WHERE json_extract(value,'$.reasonCode') IN ('validated_experience','verified_experience') OR json_extract(value,'$.priority[0]')='approved_order') AS learningMarked
+   FROM (SELECT rowid,created_day,payload FROM learning_matches ORDER BY rowid DESC LIMIT 1) last`).bind().first();
+  const registry=await env.LEARNING_DB.prepare('SELECT COUNT(*) AS approved FROM approved_learning_policy a JOIN learning_policy_profiles p ON a.policy_version=p.policy_version AND a.regulation=p.regulation AND a.engine_version=p.engine_version WHERE a.approved=1').bind().first();
+  if(!usage||!writes||!registry)return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});
+  const count=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:null;
+  const out={auditVersion:1,dayUTC:day,storedCounter:count(writes.total),todayCounter:count(writes.today,1000),usedBytes:count(usage.bytes),maxBytes:count(usage.max_bytes),registryApproved:count(registry.approved),latest:null,localTacticalAnalysis:'not_shared'};
+  if(latest){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(latest.day)||![1,2,3].includes(latest.schema))return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});
+    out.latest={dayUTC:latest.day,sequence:count(latest.sequence),schema:latest.schema,decisions:count(latest.decisions,300),humanActions:count(latest.humanActions,300),compared:count(latest.compared,300),learningMarked:count(latest.learningMarked,300)};
+  }
+  return learningResponse(200,out);
+ }catch{return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});}
+}
 async function handleLearningRoute(request,env,url,authenticated){
  if(!env.GATE_PASSWORD||env.LEARNING_ENABLED!=='1'||!env.LEARNING_DB)return learningResponse(503,{error:'LEARNING_DISABLED'});
  if(!authenticated)return learningResponse(401,{error:'AUTH_REQUIRED'});
@@ -407,6 +439,7 @@ async function handleLearningRoute(request,env,url,authenticated){
  if((origin&&origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site'||(request.method==='POST'&&origin!==url.origin))
   return learningResponse(403,{error:'SAME_ORIGIN_REQUIRED'});
  if(url.pathname==='/api/learning/status')return request.method==='GET'?learningResponse(200,{enabled:true,schema:2}):learningResponse(405,{error:'READ_ONLY'});
+ if(url.pathname==='/api/learning/audit')return learningAudit(request,env,url);
  if(url.pathname==='/api/learning/records')return sharedLearningAPI.records(request,env);
  if(url.pathname==='/api/learning/policy')return sharedLearningAPI.policy(request,env,async()=>authenticated);
  return learningResponse(404,{error:'NOT_FOUND'});

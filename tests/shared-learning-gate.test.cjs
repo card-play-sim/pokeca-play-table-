@@ -38,5 +38,33 @@ const req=(path,{cookie,body,from=origin,device='c'.repeat(64),method=body?'POST
  db.prepare('UPDATE learning_policy_profiles SET model_json=?').run(modelJSON+' ');
  assert.equal((await gate.fetch(req(path,{cookie}),env)).status,204);
 
- console.log('PASS protected same-origin shared learning: 21 tests, mock D1 only');
+ // Read-only aggregate audit: error responses do not touch D1 or reveal
+ // a single raw match identifier, deck, hand, side, or policy payload.
+ const audit='/api/learning/audit';
+ const noAuthCalls=dbCalls;
+ assert.equal((await gate.fetch(req(audit),env)).status,401);
+ assert.equal((await gate.fetch(req(audit,{cookie}),{...env,LEARNING_ENABLED:'0'})).status,503);
+ assert.equal((await gate.fetch(req(audit+'?matchId=anything',{cookie}),env)).status,400);
+ assert.equal((await gate.fetch(req(audit,{cookie,body:{}}),env)).status,405);
+ assert.equal((await gate.fetch(new Request(origin+audit,{headers:{Cookie:cookie,Origin:'https://wrong.invalid'}}),env)).status,403);
+ assert.equal(dbCalls,noAuthCalls);
+ // Use a stored schema 2 payload through the real shared-record entry point.
+ const fixture={...payload,schema:2,matchId:'match-audit-fixture',decisions:[{...d,reasonCode:'validated_experience',attachment:null,comparison:{chosen:[1,0,0,1,0],alternatives:[['end_turn',0,0,0,0,0,0]]}}]};
+ assert.equal((await gate.fetch(req(route,{cookie,body:fixture}),env)).status,201);
+ const beforeRows=db.prepare('SELECT * FROM learning_matches ORDER BY rowid').all();
+ const beforeUsage=db.prepare('SELECT * FROM learning_usage').get();
+ const auditResponse=await gate.fetch(req(audit,{cookie}),env);
+ assert.equal(auditResponse.status,200);
+ assert.equal(auditResponse.headers.get('cache-control'),'no-store');
+ const auditText=await auditResponse.text(),summary=JSON.parse(auditText);
+ assert.deepEqual(summary.latest,{dayUTC:new Date().toISOString().slice(0,10),sequence:2,schema:2,decisions:1,humanActions:0,compared:1,learningMarked:1});
+ assert.equal(summary.storedCounter,2);assert.equal(summary.todayCounter,2);
+ assert.equal(summary.usedBytes,beforeUsage.bytes);assert.equal(summary.maxBytes,350000000);
+ assert.equal(summary.registryApproved,1);assert.equal(summary.localTacticalAnalysis,'not_shared');
+ assert.ok(!auditText.includes('match-audit-fixture'));assert.ok(!auditText.includes('validat'+'ed_experience'));assert.ok(!auditText.includes(version));
+ assert.deepEqual(db.prepare('SELECT * FROM learning_matches ORDER BY rowid').all(),beforeRows);
+ assert.deepEqual(db.prepare('SELECT * FROM learning_usage').get(),beforeUsage);
+ const unavailable=await gate.fetch(req(audit,{cookie}),{...env,LEARNING_DB:{prepare(){throw Error('private database error');}}});
+ assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).error,'AUDIT_UNAVAILABLE');
+ console.log('PASS protected same-origin shared learning and read-only aggregate audit (mock D1 only)');
 })().catch(e=>{console.error(e);process.exitCode=1});
