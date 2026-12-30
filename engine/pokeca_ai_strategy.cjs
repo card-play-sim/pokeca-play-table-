@@ -5278,14 +5278,24 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     // prorated by the share of the shortage this attachment covers,
     // so the first step toward a multi-Energy retreat also earns
     // its share instead of nothing (learning record rowid 56).
+    // The release is ADDED to the Active's own attack-readiness
+    // progress instead of being maxed against it: the one Energy
+    // does both jobs at once (it charges the Active's own attack
+    // while it buys down the retreat that unlocks the ready Bench
+    // attacker), and pricing only the larger of the two still let
+    // Bench development outrank the combined value, so the stranded
+    // Active in record rowid 56 was never released. The role price
+    // stays an alternative, not a third summand: it prices the same
+    // attachment's special-purpose prospect, not a separate job.
+    let release=0;
     if(energy&&target===own.active){
       const cost=retreatCostOf(target,runtime),units=runtime.energyUnits(target).length;
       if(cost>0&&units<cost){
         const strat=strategyFor(g,own,enemy,runtime);
-        best=Math.max(best,retreatReleaseValue(own,enemy,strat,runtime,target,g,after.length-before.length));
+        release=retreatReleaseValue(own,enemy,strat,runtime,target,g,after.length-before.length);
       }
     }
-    const value=Math.max(best,role);
+    const value=Math.max(best+release,role);
     const alignment=value>0&&energy?lineAdjustment(line,own,enemy,a,runtime):0;
     if(value>0&&energy&&target!==own.active&&earlyCounterExposure(g,own,enemy,target,runtime,expired))return value*0.2;
     return Math.max(0,value+alignment);
