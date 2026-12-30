@@ -1,5 +1,5 @@
 """No traffic leaves this browser. Use the real mobile turn, Worker and finish flow."""
-import asyncio, hashlib, json, os
+import asyncio, hashlib, json, os, sys
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from playwright.async_api import async_playwright
@@ -113,6 +113,9 @@ async def run(mode):
                 await page.goto(url,wait_until='domcontentloaded')
             await page.wait_for_function("window.PokecaMobile&&PokecaMobile.port.getSnapshot().turnNumber===3")
             await page.evaluate("PokecaMobile.setAnimationsEnabled(false)")
+            # SW is intentionally blocked in the test: restore the verified
+            # installed release manifest, as a real controlled PWA does.
+            await page.evaluate("files=>Object.assign(PokecaUpdateStatus,{coherent:true,releaseFiles:files})",files)
             assert await checkpoint()==before
             assert not posted
             await page.locator('#end-turn').tap()
@@ -131,6 +134,23 @@ async def run(mode):
         assert row['engineVersion']==key and row['aiVersion']==sha(('pro:'+key+(':'+approved[0] if mode else '')).encode())
         assert all(d['chosenType'] in d['legalTypes'] for d in row['decisions'])
         assert not any(k in json.dumps(row) for k in ['"privateRoot":','"referenceRngState":','"hand":','"prizeCards":','"officialCardId":','"strategyDeckProfile":'])
+        if mode in ['reload','reopen']:
+            # Inspect the actual saved archive after the ordinary mobile
+            # finish flow. A missing callback formerly left this pending
+            # indefinitely until another unrelated warmup recreated it.
+            get_tactical = """async id=>{
+              const db=await new Promise((yes,no)=>{const r=indexedDB.open('pokeca-private-learning-v1',1);r.onsuccess=()=>yes(r.result);r.onerror=no;});
+              return await new Promise((yes,no)=>{const r=db.transaction('records').objectStore('records').get(id);r.onsuccess=()=>{const t=r.result?.tactical;db.close();yes(t);};r.onerror=no;});
+            }"""
+            for _ in range(240):
+                tactical=await page.evaluate(get_tactical,row['matchId'])
+                if tactical and tactical.get('status')=='done': break
+                if tactical and tactical.get('status')=='held': break
+                await page.wait_for_timeout(500)
+            assert tactical and tactical.get('status')=='done',tactical
+            assert tactical.get('processed')==tactical.get('selected'),tactical
+            assert len(posted)==1
+            print('PASS resumed real mobile flow: tactical analysis completed',tactical.get('processed'))
         if mode:
             assert {d['turn'] for d in row['decisions']}=={2,4},row
             assert len(row['decisions'])>before[1]
@@ -150,5 +170,9 @@ async def main():
         else:
             assert {k:v for k,v in row.items() if k!='matchId'}=={k:v for k,v in baseline.items() if k!='matchId'}
 
+async def resume_tactical_only():
+    for mode in ['reload','reopen']:
+        await run(mode)
+
 if __name__=='__main__':
-    asyncio.run(main())
+    asyncio.run(resume_tactical_only() if '--resume-tactical-only' in sys.argv else main())

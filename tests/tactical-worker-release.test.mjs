@@ -1,5 +1,11 @@
-import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {Worker} from 'node:worker_threads';
+import assert from 'node:assert/strict';import fs from 'node:fs';import {execFileSync} from 'node:child_process';import {Worker} from 'node:worker_threads';
 import {createLearningClient} from '../ui/learning-client.mjs';
+// A resumed mobile game must construct the same configured client. The
+// real UI reload/reopen cases also exercise this through the production page.
+const mobile=fs.readFileSync(new URL('../ui/mobile.js',import.meta.url),'utf8');
+const creation=mobile.split('\n').filter(line=>/(?:learningClient|recorder)=client\.createLearningClient/.test(line));
+assert.equal(creation.length,2);
+assert(creation.every(line=>line.includes('tacticalCompatibility:tacticalReleaseCompatibility')));
 const f=JSON.parse(execFileSync(process.execPath,['tests/tactical-browser-fixture.mjs'],{encoding:'utf8',maxBuffer:5_000_000}));
 let row={id:'tactical-fixture',blob:new Blob([Buffer.from(f.blob,'base64')]),tactical:null},writes=0,idle=true,fetches=0;
 const store={tacticalPending:async()=>row?.tactical?.status==='done'?null:row,tacticalCommit:async(id,expected,next)=>{
@@ -8,7 +14,7 @@ const store={tacticalPending:async()=>row?.tactical?.status==='done'?null:row,ta
 const values=new Map([['pokeca-learning-group-enabled','yes']]),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
 let spawned=0;
 const create=()=>createLearningClient({store,storage,origin:'https://pokeca-play-table.pages.dev',idle:()=>idle,
- tacticalCompatibility:()=>({build:'267',engineVersion:f.engineVersion}),
+ tacticalCompatibility:async()=>({build:'267',engineVersion:f.engineVersion}),
  fetcher:async()=>{fetches++;return new Response(JSON.stringify({enabled:true,schema:2}),{status:200});},
  tacticalWorkerFactory:()=>{
   spawned++;const w=new Worker(new URL('./tactical-worker-node-bootstrap.mjs',import.meta.url),{type:'module'});

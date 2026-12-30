@@ -491,10 +491,14 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function tacticalTick(){
   if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||flushing)return {status:'paused'};
-  const compat=tacticalCompatibility();if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
   tacticalBusy=true;let more=false;
   try{
-   const row=await store.tacticalPending();if(!row||!tacticalIdle())return {status:'empty'};
+   const compat=await tacticalCompatibility();
+   if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
+   if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
+   const row=await store.tacticalPending();
+   if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
+   if(!row)return {status:'empty'};
    const result=await new Promise(resolve=>{
     let worker;
     try{worker=tacticalWorkerFactory(new URL('./tactical-review-worker.mjs?build='+compat.build,import.meta.url),{type:'module'});}catch{resolve({status:'error'});return;}

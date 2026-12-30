@@ -28,6 +28,20 @@ window.PokecaMobileBuild='267';
         (u.hostname==='pokeca-play-table.pages.dev'||/^[a-z0-9-]+\.pokeca-play-table\.pages\.dev$/.test(u.hostname));
     }catch(_){return false;}
   }
+  // The restored recorder must use the *installed* engine and Worker,
+  // not an old match's pinned teacher policy. Both construction paths share
+  // this lookup; a release mismatch is held by the replay Worker.
+  async function tacticalReleaseCompatibility(){
+    const state=window.PokecaUpdateStatus;
+    if(!state?.coherent||!learningModule)return null;
+    const files=Object.entries(state.releaseFiles||{});
+    const engineVersion=files.find(([key])=>key.split('?')[0].endsWith('/engine.bundle.js'))?.[1];
+    const workerDigest=files.find(([key])=>key.split('?')[0].endsWith('/teacher-pro-worker.js'))?.[1];
+    if(!/^[a-f0-9]{64}$/.test(engineVersion||'')||!workerDigest)return null;
+    const teacher=await learningModule.proCompatibility(engineVersion,workerDigest);
+    if(!teacher||state!==window.PokecaUpdateStatus||!state.coherent)return null;
+    return {build:window.PokecaMobileBuild,engineVersion,proVersion:teacher.engineVersion};
+  }
   async function warmLearningProfile(){
     if(!learningOriginAllowed(location.origin)||!learningIdle())return;
     const state=window.PokecaUpdateStatus;
@@ -43,7 +57,7 @@ window.PokecaMobileBuild='267';
           learningModule=module;learningEngine=engineVersion;learningBasePolicy=basePolicy;
           const client=await import('./learning-client.mjs?build='+window.PokecaMobileBuild);
           if(!learningIdle())return;
-          learningClient=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle,tacticalCompatibility:()=>({build:window.PokecaMobileBuild,engineVersion:learningEngine,proVersion:teacherKey?.engineVersion})});
+          learningClient=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle,tacticalCompatibility:tacticalReleaseCompatibility});
           learningRuntime=module.createApprovedRuntime({compatibility:{regulation:'H/I/J',engineVersion,basePolicy},
             idle:learningIdle,loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
             gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
@@ -4734,7 +4748,7 @@ window.PokecaMobileBuild='267';
         loadManifest:module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)})),
         gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
       if(!await runtime.restore(session,pin))throw Error('invalid policy');
-      const recorder=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle});
+      const recorder=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle:learningIdle,tacticalCompatibility:tacticalReleaseCompatibility});
       const tag=pro?proTag(key,pin.version):'standard:'+key.engineVersion+(pin.version===key.basePolicy?'':':'+pin.version);
       if(record)recorder.restore(session,key.engineVersion,tag,record);
       learningClient=recorder;learningModule=module;
