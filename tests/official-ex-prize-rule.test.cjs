@@ -32,11 +32,14 @@ for (const [id, evolvesFrom, stage] of [['44392','ガバイト',2], ['44401','�
 console.log('official ex prize rule and evolution chains: PASS');
 // Missing official detail-page rule paragraphs must not turn ordinary ex
 // into one-prize cards. These saved pages omit the universal printed rule.
+const checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json')).records;
 for (const id of ['47168','47495','48634']) {
   const proof=JSON.parse(fs.readFileSync(`data/effect-extensions/evidence/${id}.json`,'utf8'));
   assert(!proof.html.includes('特別なルール'),id);
   assert.equal(parse(proof.html).facts.prizeCount,2,id);
   assert.equal(parse(proof.html).facts.rulePokemon,true,id);
+  const saved=checkpoint.find(r=>r.officialCardId===id);
+  assert.deepEqual(saved.facts,parse(proof.html).facts,id+' intake checkpoint');
 }
 // Audit all runtime prints, and enforce consistency for alternate art.
 const {window:EWindow}=(()=>{const ctx={window:{},performance,console,setTimeout};require('node:vm').runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);return ctx;})();
