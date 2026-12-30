@@ -3480,7 +3480,7 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
         if (!attack) return false;
         const counts = boardScaledCounts(own, opponent, own.active, attack, runtime);
         const estimate = printedDamageEstimate(attack, counts ? { counts, selfCounters: counts.selfCounters } : {});
-        if (estimate.kind === 'none' || !Number.isFinite(estimate.damage)) return false;
+        if (estimate.kind === 'none' || !Number.isFinite(estimate.damage) || chanceOnlyAttack(estimate)) return false;
         damage = estimateDamageAgainst(g, own.active, opponent.active, attack, estimate.damage, runtime);
       }
       if (damage !== 0) return false;
@@ -3570,7 +3570,12 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
             const followupKey = keyOf(state, followup);
             let baselineFollowup = 0;
             for (const row of ranked) if (keyOf(g, row.action) === followupKey) baselineFollowup = Math.max(baselineFollowup, row.preparation);
-            const marginalFollowup = Math.max(0, followupScore - baselineFollowup);
+            // Retreating does not unlock a hand attachment to the same
+            // Pokemon that was already legal on the Bench. Its higher
+            // Active-position score is not newly created development.
+            const alreadyLegalAttachment = action.type === 'retreat' && followup.type === 'attach_energy'
+              && ranked.some(row => keyOf(g, row.action) === followupKey);
+            const marginalFollowup = alreadyLegalAttachment ? 0 : Math.max(0, followupScore - baselineFollowup);
             const marginalNext = Math.max(0, chainNext - Math.max(0, ...ordered.map(row => row.score)));
             const chain = Math.min(64, marginalFollowup * 0.6 + marginalNext * 0.36);
             score = Math.max(score, preparation + chain);
