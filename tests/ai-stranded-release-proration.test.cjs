@@ -159,3 +159,43 @@ function ranks(s) {
   console.log('PASS scene D: no release credit without a ready Bench attacker');
 }
 console.log('ai-stranded-release-proration: all scenes passed');
+
+// The ranking-layer checks above did not catch the final policy override.
+// Verify actual dispatch for each step of the same reconstructed retreat
+// route, and preservation on a board whose Bench cannot attack.
+async function choose(s, policy) {
+  const port = engine.createUIPort({getGame:()=>s.game,setGame:g=>Object.assign(s.game,g)});
+  let selected;
+  const start=performance.now();
+  const result=await engine.chooseAndDispatch(port,'ai',input=>{
+    selected=policy(input);
+    assert(input.legalActions.includes(selected));
+    return selected;
+  });
+  assert(result.ok,JSON.stringify(result.errors));
+  return {selected,ms:performance.now()-start};
+}
+(async()=>{
+  for(const [mode,policy] of [['standard',engine.chooseTacticalCandidate],
+    ['pro',input=>engine.chooseTeacherProCandidate(input,{expired:()=>false,onProgress:()=>{}})]]){
+    for(const energies of [[],['雷'],['雷','水']]){
+      const s=build(energies);
+      const {selected,ms}=await choose(s,policy);
+      assert.equal(selected.type,'attach_energy',mode+' shortage '+(3-energies.length));
+      assert.equal(selected.target,'active',mode+' shortage '+(3-energies.length));
+      assert.equal(runtime.energyUnits(s.game.players.find(p=>p.id==='ai').active).length,energies.length+1);
+      console.log(JSON.stringify({mode,shortage:3-energies.length,selected:'active',ms:Math.round(ms)}));
+      if(energies.length===2){
+        const {selected:retreat}=await choose(s,policy);
+        assert.equal(retreat.type,'retreat',mode+' completed release');
+        assert.equal(s.game.players.find(p=>p.id==='ai').active.validationReference.officialCardId,'50033');
+        const {selected:attack}=await choose(s,policy);
+        assert.equal(attack.type,'attack_turn',mode+' ready attacker uses turn');
+        console.log('PASS '+mode+' retreat and attack dispatched');
+      }
+    }
+    const blocked=await choose(build([],false),policy);
+    assert.equal(blocked.selected.type,'attach_energy');
+    assert.equal(blocked.selected.target,0,mode+' no attack-ready Bench: preserve development');
+  }
+})().catch(error=>{console.error(error);process.exitCode=1});
