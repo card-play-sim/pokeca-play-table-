@@ -28,3 +28,27 @@ chunks; one guarded bad-move witness was eligible and the exact worker model
 selected the expected improved alternative. This is a regression, not an
 independent adoption result. Real-D1 activation still requires the migration
 and existing authorization; no production change has been made.
+
+### Positive application-path integration regression (18:20 JST)
+The latest full-menu comparison also completed 30 alternatives over four
+positions from two genuine tournament-deck simulated matches (158 actions),
+finding one actual incumbent error and three compact proof pairs in total.
+Both records and supplemental proofs were stored through the real API and
+isolated SQLite/D1 adapter; the real proposal generated six context rules.
+Independent 10-game comparison (seeds 46492160–46492164, paired seats,
+different tournament decks): 779 actions, zero changed decisions, zero
+illegal actions, zero timeouts, 5–5, p95 468.492/467.806 ms. No adoption;
+a new independent diagnostic found 27 source mismatches and 2 missing targets.
+This is not evidence of increased strength. All 32 jobs on 3775fef passed.
+
+A separate integration regression in exact-archive-connection.test.mjs
+now exercises the entire positive and negative path in one isolated database:
+actual measured archive Worker evidence → actual API save → actual
+read/propose → actual guarded SQL install → authenticated manifest →
+pin on next match → actual engine legal dispatch → save/reopen pin.
+The acceptance benchmark intentionally uses a **synthetic test double**
+to trigger the accept branch; its results are not actual game evidence.
+The reject fixture was blocked, the in-progress match remained unchanged,
+the next session chose the measured better alternative and persisted the
+policy on restoration. This proves technical wiring separately from
+independent candidate quality and production-D1 activation, both still pending.

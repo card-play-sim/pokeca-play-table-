@@ -32,3 +32,63 @@ assert(base&&alt);
 const chosen=proChoice(q,base,f.receipt,model,E);
 assert.equal(chosen,alt);
 console.log(JSON.stringify({workerExact:true,measuredPairs:response.exactPairs.length,modelRules:model.rules.length,actualFixtureChoiceChanged:chosen!==base,approved:false,independentHoldout:false}));
+// Full POSITIVE-PATH integration regression. The acceptance benchmark below
+// is explicitly a synthetic test double (not strength evidence). The
+// measured archive pairs, gate API, SQL store, proposer, approval validator,
+// manifest, pinning and engine dispatch are the real production entrypoints.
+const {DatabaseSync}=await import('node:sqlite');
+const {default:vm}=await import('node:vm');
+const {storage}=await import('../research/shared-learning/pro-store.mjs');
+const {proposal}=await import('../research/shared-learning/pro-cycle.mjs');
+const {assess}=await import('../research/shared-learning/pro-evidence.mjs');
+const {onlineKey,trainingIds,hash}=await import('../research/shared-learning/pro-match.mjs');
+const {createApprovedRuntime,approvedProfileLoader}=await import('../ui/learning-policy-runtime.mjs');
+const {summarize}=await import('../ui/learning-client.mjs');
+const db=new DatabaseSync(':memory:');
+db.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const context={module:{exports:{}},crypto,URL,TextEncoder,TextDecoder,Request,Response,Headers,console,setTimeout};
+vm.runInNewContext(fs.readFileSync('worker/gate.js','utf8').replace('export default','module.exports ='),context);
+const gate=context.module.exports,origin='https://pokeca-play-table.pages.dev';
+const env={GATE_PASSWORD:'fixture-only',LEARNING_ENABLED:'1',LEARNING_EXACT_ENABLED:'1',LEARNING_DB:{prepare(s){const q=db.prepare(s);return {bind:(...p)=>({first:async()=>q.get(...p),run:async()=>({meta:q.run(...p)})})}}}};
+const login=await gate.fetch(new Request(origin+'/__gate/login',{method:'POST',body:new URLSearchParams({password:env.GATE_PASSWORD})}),env);
+const cookie=login.headers.get('Set-Cookie').split(';')[0];
+const fetcher=(u,o)=>gate.fetch(new Request(u,{...o,headers:{...o?.headers,Cookie:cookie,Origin:origin}}),env);
+const post=(path,body)=>fetcher(origin+'/api/learning/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':'a'.repeat(64)},body:JSON.stringify(body)});
+const summary=await summarize({matchId:'exact-positive-integration-fixture',regulation:'H/I/J',engineVersion:compat.engineVersion,aiVersion:'pro:'+compat.engineVersion,
+ decisions:[{observation:q.observation,actor:f.actor,legal:q.legalActions,selected:base,reason:{reason:'fixture'},after:{players:state.players.map(p=>({id:p.id,prizes:p.prizes}))}}],winner:f.actor},null);
+assert.equal((await post('records',summary)).status,201);
+assert.equal((await post('exact-evidence',{version:1,matchId:summary.matchId,pairs:response.exactPairs})).status,201);
+const adapter=storage(async(sql,params)=>db.prepare(sql).all(...params),compat,onlineKey);
+const p=await proposal(adapter);assert.equal(p.state,'candidate');assert(p.analysis.audit.exactCandidates>0);
+const generated=p.analysis.candidate;assert.equal(proChoice(q,base,f.receipt,generated,E),alt);
+globalThis.Pokeca=E;
+let idle=true;
+const runtime=createApprovedRuntime({compatibility:{...compat,teacher:true},loadManifest:approvedProfileLoader({origin},fetcher),idle:()=>idle});
+assert.equal((await runtime.refresh()).status,'base');runtime.begin('current');
+assert.equal(runtime.choose('current',q,base,f.receipt),base);
+const start=70000001,fixtures=[hash('synthetic-qualification-fixture-A'),hash('synthetic-qualification-fixture-B')];
+// Mock outcomes only to drive the two branches of the real acceptance
+// validator. No real games or win claims are derived from this array.
+const games=Array.from({length:10},(_,i)=>({seed:start+Math.floor(i/2),seat:i%2?'you':'ai',mode:'pro',result:i%2?'W':'L',
+ decks:i<4?[fixtures[0],fixtures[0]]:fixtures,trialDeck:fixtures[i%2],steps:2,ms:[10],otherMs:[10],totalMs:[20],otherTotal:[20],
+ illegal:0,changes:1,timeouts:0,otherTimeouts:0,quality:[{status:'improved',outcomes:[{direction:1},{direction:1}]}]}));
+const rejected=structuredClone(games);rejected[0].quality=[{status:'regressed',outcomes:[{direction:-1},{direction:-1}]}];
+const report=g=>({analysis:{candidate:generated},incumbent:compat.basePolicy,trainingIds,start,bases:[start],games:g,decision:assess(g,trainingIds,start,'quality')});
+assert.equal(report(rejected).decision.adopt,false);
+await assert.rejects(()=>adapter.install(generated,compat.basePolicy,report(rejected)),/benchmark rejected/);
+assert.equal(db.prepare('SELECT count(*) n FROM approved_learning_policy').get().n,0);
+assert.equal(report(games).decision.adopt,true);
+const version=await adapter.install(generated,compat.basePolicy,report(games));
+idle=false;assert.equal((await runtime.refresh()).status,'paused');
+assert.equal(runtime.choose('current',q,base,f.receipt),base);
+runtime.finish('current');idle=true;
+assert.equal((await runtime.refresh()).status,'approved');
+assert(runtime.begin('next'));assert.equal(runtime.version('next'),version);
+const nextAction=runtime.choose('next',q,base,f.receipt);assert.equal(nextAction,alt);
+let nextState=structuredClone(f.root);const nextPort=E.createUIPort({getGame:()=>nextState,setGame:x=>nextState=x});
+assert(nextPort.loadGame(nextState).ok);
+const applied=await E.chooseAndDispatch(nextPort,f.actor,input=>input.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(nextAction)));
+assert(applied.ok);assert.notDeepEqual(nextState,state);
+const savedPin=runtime.checkpoint('next');const restored=createApprovedRuntime({compatibility:{...compat,teacher:true},loadManifest:approvedProfileLoader({origin},fetcher),idle:()=>true});
+assert(await restored.restore('reopened',savedPin));assert.equal(restored.choose('reopened',q,base,f.receipt),alt);
+console.log(JSON.stringify({positivePathFixture:true,measuredPairs:response.exactPairs.length,realGate:true,realStore:true,realProposal:true,rejectedCandidateBlocked:true,approvalBenchmark:'synthetic-test-double',approvedRuntime:true,sameMatchUnchanged:true,nextMatchChoiceChanged:true,legalDispatch:true,reopenPreserved:true,independentHoldout:false,production:false}));
