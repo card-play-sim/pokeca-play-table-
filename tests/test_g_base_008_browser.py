@@ -60,6 +60,36 @@ async def main():
    await page.locator('#'+side+'-right .deck').tap()
    assert await page.locator('#card-gallery-grid:visible').count()==0
    await page.locator('#sheet-close').tap()
+  # Both paired Stadium prints can share the exact same image. The half
+  # identity must be visible inside each card (not below the clipped hand),
+  # and persist in the action menu and the long-press title.
+  state=await page.evaluate(FIXTURE,{'stadiumHalves':1,'stadiumHandBoth':True,'hand':{'0':['シアノ']}})
+  original_viewport=page.viewport_size
+  for size in (original_viewport,{'width':320,'height':568},{'width':851,'height':393}):
+   await page.set_viewport_size(size)
+   for half,suffix in [('left','左'),('right','右')]:
+    tile=page.locator('#self-hand [data-card-half="'+half+'"]')
+    assert await tile.count()==1
+    badge=tile.locator('.stadium-half-badge')
+    assert await badge.inner_text()==suffix
+    assert '伝説の溶岩洞（'+suffix+'）' in await tile.get_attribute('aria-label')
+    assert await badge.evaluate('''e=>{
+      const b=e.getBoundingClientRect(),c=e.parentElement.getBoundingClientRect(),h=e.closest('#self-hand').getBoundingClientRect(),s=getComputedStyle(e);
+      return s.position==='absolute'&&s.pointerEvents==='none'&&b.width>0&&b.height>0&&b.left>=c.left&&b.right<=c.right&&b.top>=c.top&&b.bottom<=c.bottom&&b.top>=h.top&&b.bottom<=h.bottom;
+    }'''),(half,size)
+  await page.set_viewport_size(original_viewport)
+  left=page.locator('#self-hand [data-card-half="left"]')
+  await left.tap();assert await page.locator('#sheet-title').inner_text()=='伝説の溶岩洞（左）'
+  await page.locator('#sheet-close').tap()
+  right=page.locator('#self-hand [data-card-half="right"]')
+  await right.dispatch_event('contextmenu')
+  assert await page.locator('#card-zoom-title').inner_text()=='伝説の溶岩洞（右）'
+  await page.locator('#card-zoom-close').tap();await page.wait_for_timeout(850)
+  assert await snapshot()==state
+  await resume(state)
+  assert await page.locator('#self-hand [data-card-half="left"] .stadium-half-badge').inner_text()=='左'
+  assert await page.locator('#self-hand [data-card-half="right"] .stadium-half-badge').inner_text()=='右'
+  reports.append({'family':'paired-stadium-hand-labels','sizes':3,'domSelect':True,'reloadExact':True,'conserved':True})
   # Exact physical halves must be distinguishable in a private deck search and hand review.
   for n in (1,2):
    state=await page.evaluate(FIXTURE,{'stadiumHalves':n,'hand':{'0':['シアノ']}})
