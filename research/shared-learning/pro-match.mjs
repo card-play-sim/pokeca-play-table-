@@ -15,6 +15,8 @@ import {createHash} from 'node:crypto';
 import {summarize} from '../../ui/learning-client.mjs';
 import * as policy from '../../ui/learning-policy-runtime.mjs';
 import {ruleKey} from './learning-rules.mjs';
+import {validateTrial,resolveReplayAction} from '../../ui/human-exact-review.mjs';
+import {reviewRecordedMovePair,reviewRecordedMoveChunk,exactMovePlan} from '../../ui/archive-tactical-evidence.mjs';
 import board from '../teacher-ai/teacher-board-value.cjs';
 const read=p=>fs.readFileSync(p,'utf8');
 export const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -29,9 +31,10 @@ const fingerprint=d=>hash(JSON.stringify(d.cards.map(c=>[c.referenceOfficialCard
 for(const deck of [...train,a,b])assert(deck.source==='tournament'&&deck.cards.reduce((v,c)=>v+c.count,0)===60);
 assert.equal(new Set([...train,a,b].map(fingerprint)).size,4);
 const evaluate=(g,id)=>{try{return board.evaluateTeacherBoard(g,id).value;}catch{return 0;}};
-export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0}){
+export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,trainingExact=false,exactSampleLimit=8,onProgress=null,approvedRuntime=null,runtimeSession=null}){
  let n=seed;
  const decks=training?train:matchup?[a,a]:[a,b];
+ if(approvedRuntime){assert(runtimeSession);globalThis.Pokeca=E;assert(approvedRuntime.begin(runtimeSession));}
  const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
  const created=E.createReferenceValidationMatch({decks},{rng,firstPlayer:seed%2?'ai':'you',firstDeck:(seed>>1)&1});
  assert(created.ok);
@@ -40,13 +43,14 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
  assert(port.loadGame(game).ok);
  const spent=new Map(),plans=new Map(),decisions=[],ms=[],otherMs=[],totalMs=[],otherTotal=[];
- const ruleStats={};
+ const ruleStats={},changedRoots=[],exactRoots=[],exactKinds=new Set();
  let steps=0,changes=0,timeouts=0,otherTimeouts=0;
  while(game.status==='active'){
   assert(++steps<=600,'turn loop');
+  if(steps%20===0)onProgress?.({phase:'play',seed,steps});
   const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
   const trial=actor===seat,key=game.turnNumber+actor;
-  let sample;
+  let sample,exactRoot;
   const r=await E.chooseAndDispatch(port,actor,async input=>{
    const start=performance.now(),o=input.observation;
    assert(!Object.hasOwn(o,'referenceRngState')&&o.players.every(p=>!p.deck?.length&&!p.prizeCards?.length&&(p.id===actor||(!p.hand?.length&&!p.strategyDeckProfile))));
@@ -72,9 +76,14 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
      if(alt){receipt={...alt,strategy:action===alt.action?receipt.strategy:undefined};action=alt.action;}
     }
     const pick=model=>model?policy.proChoice(q,action,receipt,model,E):action;
-    const old=pick(previous),choice=trial?pick(candidate):old;
+    const old=pick(previous),choice=trial?(approvedRuntime?approvedRuntime.choose(runtimeSession,q,action,receipt):pick(candidate)):old;
     timedOut=performance.now()-t>=budget;
-    if(!timedOut&&choice!==old)changes++;
+    if(trial&&!timedOut&&choice!==old){
+     changes++;
+     // Local only: replay the precise decision, not a similar position.
+     // Do not include these roots, menus or private cards in our report.
+     changedRoots.push({root,actor,before:old,after:choice});
+    }
     if(trial&&candidate&&choice!==action)
      for(const [k,v] of attributeRuleChanges(pick,action,choice,old,candidate,timedOut)){
       const cur=ruleStats[k]||(ruleStats[k]={fired:0,changed:0,firedTimeouts:0});
@@ -93,15 +102,58 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    assert(menu.includes(action),'illegal action');
    if(training&&actor==='ai'&&policy.safeObservation(o,actor))
     sample={observation:o,actor,legal:menu,selected:action,reason:policy.proLearningReason(q,action,timedOut?{}:receipt,E)};
+   if(trainingExact&&sample&&menu.length>1&&(trainingExact==='full'||exactKinds.size<exactSampleLimit&&!exactKinds.has(action.type))&&['attach_energy','evolve','bench_basic','play_item','play_supporter','play_stadium','attach_tool','use_ability'].includes(action.type)){
+    exactKinds.add(action.type);exactRoot=port.getSnapshot();
+   }
    return action;
   });
   assert(r.ok,JSON.stringify(r.errors));
   if(sample)decisions.push({...sample,after:{players:game.players.map(p=>({id:p.id,prizes:p.prizes}))}});
+  if(exactRoot)exactRoots.push({root:exactRoot,actor,selected:sample.selected,afterState:port.getSnapshot()});
  }
  assert.equal(game.status,'finished');
- if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
- return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
-  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats};
+ if(training){
+  onProgress?.({phase:'summarize',seed,steps});
+  const payload=await summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},trainingExact?null:E);
+  if(!trainingExact)return payload;
+  const pairs=[],badPairs=new Set(),counts={};
+  const roots=trainingExact==='full'?exactMovePlan(exactRoots.map(f=>({beforeState:f.root,playerId:f.actor,action:f.selected})),{limit:exactSampleLimit}).indices.map(i=>exactRoots[i]):exactRoots;
+  for(const f of roots){
+   onProgress?.({phase:'exact',seed,action:f.selected.type,turn:f.root.turnNumber});
+   const action=await resolveReplayAction(E,f.root,f.actor,f.selected);
+   if(!action)continue;
+   const step={beforeState:f.root,afterState:f.afterState,playerId:f.actor,action,result:{ok:true},legality:'LEGAL'};
+   let r;
+   if(trainingExact==='full'){
+    let previous=null;const measured=[];let chunk;
+    do{
+     chunk=await reviewRecordedMoveChunk(E,step,{maxSteps:60,maxAlternatives:2,previous});
+     previous=chunk.progress;measured.push(...chunk.pairs);
+     onProgress?.({phase:'exact_chunk',seed,action:f.selected.type,turn:f.root.turnNumber,compared:chunk.compared,total:chunk.total,badWitnesses:measured.filter(x=>x.incumbentBad).length});
+    }while(!chunk.complete);
+    const sorted=measured.sort((a,b)=>Number(b.incumbentBad)-Number(a.incumbentBad));
+    r={pairs:sorted.map(x=>x.pair),bad:sorted.filter(x=>x.incumbentBad).map(x=>JSON.stringify(x.pair.slice(0,2))),counts:{...chunk.counts,measuredAlternatives:chunk.compared,badWitnesses:sorted.filter(x=>x.incumbentBad).length},reason:chunk.reason};
+   }else r=await reviewRecordedMovePair(E,step,{maxSteps:60});
+   for(const [k,v] of Object.entries(r.counts??{}))counts[k]=(counts[k]||0)+v;
+   if(r.reason)counts[r.reason]=(counts[r.reason]||0)+1;
+   for(const k of r.bad??[])badPairs.add(k);
+   for(const pair of r.pairs??[])if(pairs.length<32&&!pairs.some(p=>JSON.stringify(p.slice(0,2))===JSON.stringify(pair.slice(0,2)))&&JSON.stringify([...pairs,pair]).length<3800)pairs.push(pair);
+  }
+  return {payload,exact:{version:1,matchId:payload.matchId,pairs,bad:pairs.flatMap((p,i)=>badPairs.has(JSON.stringify(p.slice(0,2)))?[i]:[])},sampled:roots.length,counts};
+ }
+ const quality=[];
+ for(const f of changedRoots){
+  try{
+   const reviewed=await validateTrial(E,{beforeState:f.root,playerId:f.actor,liveCoins:true},{before:f.before,after:f.after,changed:true},{maxSteps:60});
+   quality.push({status:reviewed.status,from:f.before.type,to:f.after.type,
+    outcomes:reviewed.outcomes.map(x=>x.error?{error:x.error}:{direction:x.direction,reasons:x.reasons,changes:x.changes??[],strategy:x.strategy??null})});
+  }catch{quality.push({status:'unknown',from:f.before.type,to:f.after.type,outcomes:[{error:'comparison_failed'}]});}
+ }
+ assert.equal(quality.length,changes);
+ const appliedVersion=approvedRuntime?.version(runtimeSession)??null;
+ approvedRuntime?.finish(runtimeSession);
+ return {appliedVersion,seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
+  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,quality,trialDeck:fingerprint(decks[((seed>>1)&1)^(seat==='ai'?1:0)])};
 }
 // Per-rule attribution for one decision where the candidate model
 // displaced the public incumbent action (fullPick !== base). A rule

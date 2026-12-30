@@ -5,7 +5,8 @@ import {humanResearchSteps} from './learning-client.mjs';
 import {reviewRecordedActionOrder,orderEvidence,describeOrderPurpose,orderDescriptor} from './action-order-review.mjs';
 import {gustTargetEvidence,relativeGustEvidence} from './opponent-target-evidence.mjs';
 import {resolveReplayAction,validateTrial,reviewPosition} from './human-exact-review.mjs';
-import {safeObservation,strategicLearningGuard} from './learning-policy-runtime.mjs';
+import {compactComparison} from './tactical-comparison-metrics.mjs';
+import {safeObservation,strategicLearningGuard,describeExactMove,validMoveProfile,proLearningEligible} from './learning-policy-runtime.mjs';
 const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const keyOf=v=>JSON.stringify(canonical(v));
@@ -39,6 +40,71 @@ export async function reviewRecordedGust(E,reader,s,{maxTargets=3,maxSteps=36}={
   count(counts,result.status);const v=relativeGustEvidence(reader,q,actual,a,result);if(v)evidence.push(v);
  }
  return {status:'compared',counts,evidence,compared:Math.min(maxTargets,alternatives.length),remaining:Math.max(0,alternatives.length-maxTargets)};
+}
+function exactPair(source,target,outcomes,direction){
+ if(!validMoveProfile(source)||!validMoveProfile(target)||eq(source,target))return null;
+  const axes=['prizes','reply_prize_risk','readiness','enemy_readiness','primary_route_preparation','backup_route_preparation','evolution','material','damage','board','lock'];
+  const proof=compactComparison(outcomes,direction).map(o=>[
+   o.reasons.includes('terminal_outcome')?1:2,
+   o.metrics.filter(m=>axes.includes(m.axis)&&Number.isSafeInteger(m.delta)&&m.delta!==0)
+    .sort((a,b)=>axes.indexOf(a.axis)-axes.indexOf(b.axis)).slice(0,6)
+    .map(m=>[axes.indexOf(m.axis),m.phase==='reply'?0:1,m.delta])
+  ]);
+  if(proof.length!==2||proof.some(([reason,metrics])=>reason===2&&!metrics.some(m=>m[2]>0)))return null;
+  const pair=[...(direction===1?[source,target]:[target,source]),proof];
+  if(pair[0][0]===4||pair.slice(0,2).some(x=>x[0]<1||x[0]>8))return null;
+  return pair;
+}
+// Full-menu comparison in small restartable chunks. Unlike the quick probe,
+// this can find an actually better move even when it is not the static
+// teacher's highest-ranked alternative.
+export async function reviewRecordedMoveChunk(E,s,{maxSteps=36,maxAlternatives=2,previous=null}={}){
+ if(!s?.beforeState||!s.afterState||!s.result?.ok||s.legality!=='LEGAL'||actorOf(s.beforeState)!==s.playerId||
+    !safeObservation(E.getAIPolicyOptions(s.beforeState,s.playerId).observation,s.playerId)||
+    (!previous&&!exactTransition(E,s)))return {complete:true,status:'unknown',reason:'unverifiable_root',compared:0,total:0,counts:{},progress:null,pairs:[]};
+ const pairs=[];
+ const result=await reviewPosition(E,{...s,liveCoins:true},{maxSteps,maxAlternatives,previous,compactOnly:true,
+  onMeasuredPair({input,selected,alternative,direction,outcomes}){
+   const rejected=direction===1?alternative:selected,preferred=direction===1?selected:alternative;
+   if(!prep.has(rejected.type)||!prep.has(preferred.type)||!proLearningEligible(input,rejected))return;
+   const gate=E.publicTerminalSafety(input.observation,s.playerId,input.legalActions,{expired:()=>false});
+   if(gate.win||!gate.actions.includes(rejected)||!gate.actions.includes(preferred)||
+    !strategicLearningGuard(input,rejected,preferred,{},E).allow)return;
+   const pair=exactPair(describeExactMove(input.observation,alternative,E),describeExactMove(input.observation,selected,E),outcomes,direction);
+   if(pair)pairs.push({pair,incumbentBad:direction===-1});
+  }});
+ return {complete:result.complete,status:result.status,reason:result.reason,compared:result.compared??0,total:result.alternativeCount??0,
+  counts:result.counts??{},progress:result.progress??null,pairs};
+}
+// Measure ordinary decisions at their real recorded root. Return only
+// numeric relative pairs; no labels for untested alternatives or private state.
+export async function reviewRecordedMovePair(E,s,{maxSteps=36}={}){
+ const root=s.beforeState,who=s.playerId,q=E.getAIPolicyOptions(root,who);
+ if(q.truncated||!safeObservation(q.observation,who)||!exactTransition(E,s))return held('unverifiable_root');
+ let actual=null;
+ for(const a of q.legalActions.filter(a=>a.type===s.action.type)){
+  if(eq(await resolveReplayAction(E,root,who,a),s.action)){actual=a;break;}
+ }
+ if(!actual)return held('unmapped_incumbent');
+ const gate=E.publicTerminalSafety(q.observation,who,q.legalActions,{expired:()=>false});
+ if(gate.win||!gate.actions.includes(actual))return held('terminal_safety_guard');
+ const candidates=gate.actions.filter(a=>a!==actual&&prep.has(a.type)&&strategicLearningGuard(q,actual,a,{},E).allow);
+ if(!candidates.length)return held('no_distinct_safe_candidate');
+ const preferred=E.chooseStrategicCandidate({...q,legalActions:candidates},false);
+ const ordered=[preferred,...candidates].filter((a,i,v)=>a&&candidates.includes(a)&&v.indexOf(a)===i);
+ const source=describeExactMove(q.observation,actual,E),pairs=[],counts={};
+ for(const alt of ordered.slice(0,2)){
+  const target=describeExactMove(q.observation,alt,E);
+  if(!validMoveProfile(source)||!validMoveProfile(target)||eq(source,target))continue;
+  const v=await validateTrial(E,{...s,liveCoins:true},{changed:true,before:actual,after:alt},{maxSteps});
+  count(counts,v.status);
+  if(v.status!=='improved'&&v.status!=='regressed')continue;
+  const direction=v.status==='improved'?1:-1;
+  if(!proLearningEligible(q,direction===1?alt:actual))continue;
+  const pair=exactPair(source,target,v.outcomes,direction);
+  if(pair)pairs.push(pair);
+ }
+ return {status:'compared',counts,evidence:[],pairs};
 }
 // Preserve the difference between a legal dependency and a measured order
 // preference. A sampled gust comparison is relative, never a full-menu label.
@@ -76,32 +142,93 @@ export function tacticalPlan(E,steps,{limit=12}={}){
  }
  return {tasks,eligible};
 }
-export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limit=12,chunk=2,checkpoint=null,maxSteps=36}={}){
+// Allocate limited device work to distinct decision families, actors and
+// board contexts rather than the first and last chronological moves. This
+// selection is outcome-blind; a repeated early item cannot monopolize the
+// budget and later energy/attack preparation can be reviewed as well.
+export function exactMovePlan(steps,{limit=8}={}){
+ const supported=new Set(['bench_basic','attach_energy','evolve','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+ const candidates=[],seen=new Set();
+ for(let i=0;i<steps.length;i++){
+  const a=steps[i],type=a.action?.type;
+  if(!supported.has(type)||!a.beforeState||!a.playerId)continue;
+  const p=a.beforeState.players.find(x=>x.id===a.playerId),o=a.beforeState.players.find(x=>x.id!==a.playerId);
+  if(!p||!o)continue;
+  const n=Math.min(p.prizes,o.prizes),pressure=n<=2?'close':n<6?'race':'setup';
+  const ctx=[pressure,p.bench.length>=3?'wide':'narrow',p.active?.energyCards?.length?'energized':'empty'].join(':');
+  const key=[a.playerId,type,ctx].join(':');
+  if(seen.has(key))continue;
+  seen.add(key);candidates.push({index:i,type,actor:a.playerId,ctx});
+ }
+ const eligible=candidates.length,selected=[],actors=new Map(),types=new Map(),contexts=new Map();
+ const num=(m,k)=>m.get(k)||0,bump=(m,k)=>m.set(k,num(m,k)+1);
+ while(candidates.length&&selected.length<limit){
+  candidates.sort((a,b)=>num(types,a.type)-num(types,b.type)||
+   num(actors,a.actor)-num(actors,b.actor)||num(contexts,a.ctx)-num(contexts,b.ctx)||
+   (selected.length%2?b.index-a.index:a.index-b.index));
+  const a=candidates.shift();selected.push(a.index);
+  bump(actors,a.actor);bump(types,a.type);bump(contexts,a.ctx);
+ }
+ return {indices:selected,eligible};
+}
+export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limit=12,chunk=2,checkpoint=null,maxSteps=36,exactEnabled=false}={}){
  if(typeof engineVersion!=='string'||!engineVersion||!Number.isInteger(limit)||limit<1||limit>64||
  !Number.isInteger(chunk)||chunk<1||chunk>16)throw Error('invalid research bounds');
  if(!packed||packed.version!==1||packed.missing||!packed.initial)return {complete:true,approved:false,status:'held',reason:packed?.missing||'missing_archive',evidence:[]};
  let steps;try{steps=[...humanResearchSteps(packed,true)];}catch{return {complete:true,approved:false,status:'held',reason:'invalid_archive',evidence:[]};}
- const {tasks,eligible}=tacticalPlan(E,steps,{limit});
- const key=await digest({version:1,engineVersion,limit,maxSteps,packed});
+ const planned=tacticalPlan(E,steps,{limit}),tasks=planned.tasks;
+ let eligible=planned.eligible;
+ // Use the same outcome-blind sample selection in the actual device
+ // worker and natural selfplay collector.
+ if(exactEnabled){
+  const moves=exactMovePlan(steps,{limit:8});eligible+=moves.eligible;
+  for(const index of moves.indices)tasks.push({kind:'move',index});
+ }
+ const key=await digest({version:1,engineVersion,limit,maxSteps,packed,...(exactEnabled?{exactEnabled:true,exactVersion:3}:{})});
+ if(exactEnabled&&checkpoint&&checkpoint.exactVersion!==3)checkpoint=null;
  if(checkpoint&&(checkpoint.key!==key||checkpoint.version!==1||!Number.isInteger(checkpoint.cursor)||checkpoint.cursor<0||checkpoint.cursor>tasks.length))throw Error('checkpoint archive/engine mismatch');
  const cp=checkpoint?structuredClone(checkpoint):{version:1,key,cursor:0,counts:{},reasons:{},evidence:[],comparedTargets:0,uncomparedTargets:0};
+ if(exactEnabled)cp.exactVersion=3;
  const end=Math.min(tasks.length,cp.cursor+chunk);
  for(;cp.cursor<end;cp.cursor++){
   const task=tasks[cp.cursor],a=steps[task.index];let report;
-  if(task.kind==='order')report=wrapOrder(await reviewRecordedActionOrder(E,a,steps[task.index+1],{maxSteps}));
+  if(task.kind==='move'){
+   const r=await reviewRecordedMoveChunk(E,a,{maxSteps,maxAlternatives:2,previous:cp.moveProgress??null});
+   const list=cp.exactPairs??(cp.exactPairs=[]),bad=cp.exactBad??(cp.exactBad=[]);
+   // Prioritize observed mistakes over confirmations of already-good moves.
+   for(const {pair,incumbentBad} of r.pairs){
+    const k=keyOf(pair.slice(0,2));let i=list.findIndex(x=>keyOf(x.slice(0,2))===k);
+    if(i>=0){if(incumbentBad&&!bad.includes(k))bad.push(k);continue;}
+    if(incumbentBad){
+     while(list.length&&(list.length>=32||JSON.stringify([...list,pair]).length>=3800)){
+      i=list.findLastIndex(x=>!bad.includes(keyOf(x.slice(0,2))));if(i<0)break;list.splice(i,1);
+     }
+    }
+    if(list.length<32&&JSON.stringify([...list,pair]).length<3800){list.push(pair);if(incumbentBad)bad.push(k);}
+   }
+   if(!r.complete){cp.moveProgress=r.progress;break;}
+   delete cp.moveProgress;
+   report={status:r.status,reason:r.reason,counts:r.counts,evidence:[],compared:r.compared};
+  }
+  else if(task.kind==='order')report=wrapOrder(await reviewRecordedActionOrder(E,a,steps[task.index+1],{maxSteps}));
   else report=await reviewRecordedGust(E,reader,a,{maxSteps});
   count(cp.counts,task.kind+':'+report.status);
   if(report.reason)count(cp.reasons,report.reason);
-  for(const [k,v] of Object.entries(report.counts||{}))cp.counts['gust_target:'+k]=(cp.counts['gust_target:'+k]||0)+v;
-  if(report.counts?.regressed)count(cp.counts,'gust_position:incumbent_relatively_better');
-  if(report.counts?.improved)count(cp.counts,'gust_position:alternative_relatively_better');
-  cp.comparedTargets+=report.compared||0;cp.uncomparedTargets+=report.remaining||0;
+  for(const [k,v] of Object.entries(report.counts||{}))cp.counts[task.kind+'_target:'+k]=(cp.counts[task.kind+'_target:'+k]||0)+v;
+  if(task.kind==='gust'&&report.counts?.regressed)count(cp.counts,'gust_position:incumbent_relatively_better');
+  if(task.kind==='gust'&&report.counts?.improved)count(cp.counts,'gust_position:alternative_relatively_better');
+  if(task.kind==='move')cp.moveAlternatives=(cp.moveAlternatives||0)+(report.compared||0);
+  else {cp.comparedTargets+=report.compared||0;cp.uncomparedTargets+=report.remaining||0;}
   // De-duplicate repeated identical evidence from this match; approval
   // deliberately absent. Only digest and abstract fields are returned.
   for(const e of report.evidence){if(!cp.evidence.some(x=>eq(x,e)))cp.evidence.push(e);}
+  if(exactEnabled)for(const pair of report.pairs||[]){
+   const list=cp.exactPairs??(cp.exactPairs=[]);
+   if(list.length<32&&!list.some(x=>eq(x.slice(0,2),pair.slice(0,2)))&&JSON.stringify([...list,pair]).length<3800)list.push(pair);
+  }
  }
  return {complete:cp.cursor===tasks.length,approved:false,status:'shadow_only',steps:steps.length,eligible,selected:tasks.length,unselected:eligible-tasks.length,
-  processed:cp.cursor,counts:cp.counts,reasons:cp.reasons,comparedTargets:cp.comparedTargets,uncomparedTargets:cp.uncomparedTargets,evidence:cp.evidence,checkpoint:cp};
+  processed:cp.cursor,counts:cp.counts,reasons:cp.reasons,...(exactEnabled?{exactPairs:cp.exactPairs??[],exactBadIndices:(cp.exactPairs??[]).flatMap((p,i)=>(cp.exactBad??[]).includes(keyOf(p.slice(0,2)))?[i]:[])}:{}),comparedTargets:cp.comparedTargets,uncomparedTargets:cp.uncomparedTargets,evidence:cp.evidence,checkpoint:cp};
 }
 
 // Offline handoff to the existing learner's future stage 3. Keep condition

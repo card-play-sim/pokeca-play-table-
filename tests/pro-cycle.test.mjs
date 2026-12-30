@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {storage} from '../research/shared-learning/pro-store.mjs';
 import {proposal} from '../research/shared-learning/pro-cycle.mjs';
-import {assess} from '../research/shared-learning/pro-evidence.mjs';
+import {assess,assessMoveQuality} from '../research/shared-learning/pro-evidence.mjs';
 import {assessRule} from '../research/shared-learning/pro-evidence.mjs';
 import {ruleKey} from '../research/shared-learning/learning-rules.mjs';
 import {attributeRuleChanges} from '../research/shared-learning/pro-match.mjs';
@@ -84,7 +84,7 @@ assert.equal(analyze([...rows,...rows],compat,compat.basePolicy).audit.pro,3);
 // Pro records are accepted by lineage (aiVersion derived from their own
 // engine generation), not by equality with the active policy version, so a
 // foreign activeVersion no longer suppresses the candidate.
-assert.deepEqual(analyze(rows,compat,hash('standard:'+engine)).candidate,analysis.candidate);
+assert.deepEqual(analyze(rows,compat,hash('standard:'+engine)).contextCandidate??analyze(rows,compat,hash('standard:'+engine)).candidate,analysis.candidate);
 assert.equal(analysis.audit.compared,3);
 for(const values of [null,[0,0,0,0,0],[40,0,2,0,9],[40,-1,0,0,9]]){
  const changed=rows.map(({payload})=>{
@@ -102,7 +102,7 @@ for(const values of [null,[0,0,0,0,0],[40,0,2,0,9],[40,-1,0,0,9]]){
 const wins=rows.map(({payload})=>({...JSON.parse(payload),ending:'win'}));
 const mistakes=analyze(wins,compat,compat.basePolicy);
 assert.equal(mistakes.audit.judgments.win.bad,3);
-assert.deepEqual(mistakes.candidate,analysis.candidate);
+assert.deepEqual(mistakes.contextCandidate??mistakes.candidate,analysis.candidate);
 const losses=wins.map(r=>{
  const d=r.decisions[0];
  if(!d.comparison)return r;
@@ -112,15 +112,16 @@ const losses=wins.map(r=>{
 });
 const correct=analyze(losses,compat,compat.basePolicy);
 assert.equal(correct.audit.judgments.loss.good,3);
-assert.deepEqual(correct.candidate,analysis.candidate);
+assert.deepEqual(correct.contextCandidate??correct.candidate,analysis.candidate);
 const model=analysis.candidate;assert(model);
 const loadManifest=approvedProfileLoader({origin},fetcher);
 const runtime=createApprovedRuntime({compatibility:teacher,loadManifest,idle:()=>idle});
 await runtime.refresh();runtime.begin('before');
+const qualityFixture={status:'improved',outcomes:[{direction:1},{direction:1}]};
 const games=[];
 for(const mode of ['standard','pro'])for(let i=0;i<24;i++)for(const seat of ['ai','you']){
- games.push({mode,seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:mode==='pro'||seat==='ai'?'W':'L',
-  illegal:0,changes:Number(mode==='pro'),ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
+ games.push({mode,seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:mode==='pro'||seat==='ai'?'W':'L',
+  illegal:0,changes:Number(mode==='pro'),quality:mode==='pro'?[qualityFixture]:[],ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
 }
 const check=rows=>assess(rows,[hash('d'),hash('e')],0).adopt;
 assert(check(games));assert(!check(games.slice(1)));
@@ -137,8 +138,8 @@ assert(!check(games.map(g=>({...g,result:g.seat==='ai'?'W':'L'}))));
 // all keep the candidate out. 10 games confirms; it does not reflect.
 const quickGames=[];
 for(let i=0;i<5;i++)for(const seat of ['ai','you']){
- quickGames.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
-  illegal:0,changes:1,ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
+ quickGames.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:'W',
+  illegal:0,changes:1,quality:[qualityFixture],ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
 }
 const quickCheck=rows=>assess(rows,[hash('d'),hash('e')],0,'quick').adopt;
 assert(quickCheck(quickGames));
@@ -174,7 +175,7 @@ assert.equal(runtime.choose('other',input,base,{}),base);
 const manifest=await (await loadManifest(compat)).json();
 assert.equal(await verifyApprovedProfile(manifest,compat),null);
 assert.equal((await loadManifest({...compat,engineVersion:engine})).status,204);
-const second={...model,rules:[{...model.rules[0],to:3}]};
+const second={...model,rules:[model.rules[0].target?{...model.rules[0],weight:model.rules[0].weight+1}:{...model.rules[0],to:3}]};
 await assert.rejects(()=>adapter.install(second,compat.basePolicy,evidence(second)),/concurrently/);
 assert.equal((await adapter.current()).version,version);
 db.prepare('UPDATE approved_learning_policy SET approved=0').run();
@@ -206,7 +207,9 @@ malformed.decisions.find(d=>d.comparison?.profiles).comparison.profiles[0][0]='p
 assert.equal((await upload(malformed)).status,400);
 for(const row of records)assert.equal((await upload(row)).status,201);
 db.prepare('DELETE FROM approved_learning_policy').run();
-assert.deepEqual((await proposal(adapter)).analysis.candidate,profile);
+const replayAnalysis=analyze(await adapter.recent(),compat,compat.basePolicy);
+assert.deepEqual(replayAnalysis.candidate,profile);
+assert.deepEqual((await proposal(adapter)).analysis.candidate,replayAnalysis.contextCandidate??profile);
 const v5=await adapter.install(profile,compat.basePolicy,evidence(profile));
 assert.equal((await adapter.current()).version,v5);
 assert.equal((await loadManifest(teacher)).status,200);
@@ -221,6 +224,18 @@ console.log('PASS isolated feature policy round trip and invalid profile rejecti
 const safetyCheck=rows=>assess(rows,[hash('d'),hash('e')],0,'safety').adopt;
 const nineOnePro=structuredClone(quickGames);nineOnePro[0].result='L';
 assert(safetyCheck(nineOnePro));
+assert(assess(nineOnePro,[hash('d'),hash('e')],0,'quality').adopt);
+assert(assess(nineOnePro.map(g=>({...g,result:'L'})),[hash('d'),hash('e')],0,'quality').adopt);
+for(const status of ['unknown','equal','regressed']){
+ const copy=structuredClone(nineOnePro);copy[0].quality=[{status,outcomes:[{direction:status==='unknown'?null:status==='equal'?0:-1},{direction:status==='unknown'?null:status==='equal'?0:-1}]}];
+ if(status==='equal')assert(assessMoveQuality(copy).adopt);else assert(!assess(copy,[hash('d'),hash('e')],0,'quality').adopt);
+}
+assert(!assessMoveQuality(nineOnePro.map(g=>({...g,quality:[]}))).adopt);
+const sameDeck=nineOnePro.map(g=>({...g,trialDeck:g.decks[0]}));
+assert.equal(assessMoveQuality(sameDeck).improvedDecks,1);
+assert(!assessMoveQuality(sameDeck).adopt);
+assert(!assessMoveQuality(nineOnePro.map(({trialDeck,...g})=>g)).adopt);
+
 assert(safetyCheck(quickGames.map(g=>({...g,result:'L'}))));
 for(const bad of [{illegal:1},{ms:[3001]},{totalMs:[5001]},{seed:5},{mode:'standard'}]){
  const copy=structuredClone(quickGames);Object.assign(copy[0],bad);assert(!safetyCheck(copy));
@@ -255,7 +270,7 @@ const stdModel={schema:1,regulation:'H/I/J',engineVersion:stdCompat.engineVersio
  rules:[{phase:'setup',purpose:'develop_attack',from:{role:'primary',position:'bench',energyCount:0},to:{role:'primary',position:'bench',energyCount:1}}]};
 const stdGames=[];
 for(let i=0;i<5;i++)for(const seat of ['ai','you']){
- stdGames.push({mode:'standard',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
+ stdGames.push({mode:'standard',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:'W',
   illegal:0,changes:1,ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0});
 }
 const anchorCheck=rows=>assessStandardCheck(rows,[hash('d'),hash('e')],0).adopt;
@@ -299,8 +314,8 @@ assert.equal(attributeRuleChanges(stubPick,fakeBase,fakeBase,fakeBase,fakeCandid
 const ruleGames=stats=>{
  const rows=[];
  for(let i=0;i<5;i++)for(const seat of ['ai','you']){
-  rows.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],result:'W',
-   illegal:0,changes:1,ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0,
+  rows.push({mode:'pro',seat,seed:i,steps:2,decks:[hash('a'),hash(i%2?'b':'c')],trialDeck:hash(seat==='you'?'a':i%2?'b':'c'),result:'W',
+   illegal:0,changes:1,quality:[qualityFixture],ms:[10],otherMs:[10],totalMs:[12],otherTotal:[12],timeouts:0,otherTimeouts:0,
    ...(stats?{ruleStats:{[keyA]:stats}}:{})});
  }
  return rows;
@@ -327,7 +342,7 @@ const partialReport={analysis:{candidate:origModel},start:0,bases:[0],games:quic
  incumbent:compat.basePolicy,decision:{adopt:false,stage:'safety',failures:['pro: safety or latency']},
  partial:{keptKeys:[keyA],dropped:[{key:keyB,failures:['pro: rule never fired']}],
   ruleDecisions:{[keyA]:{adopt:true,stage:'rule-safety',rule:keyA}},
-  variants:{[keyA]:firedGames}}};
+  variants:{[keyA]:firedGames},composedStart:500000,composedGames:firedGames.map(g=>({...g,seed:g.seed+500000}))}};
 assert.equal(await adapter4.install(composedModel,compat.basePolicy,partialReport),hash(JSON.stringify(composedModel)));
 assert.equal((await adapter4.current()).version,hash(JSON.stringify(composedModel)));
 await assert.rejects(()=>adapter4.install(origModel,compat.basePolicy,partialReport),/benchmark rejected/);
@@ -370,9 +385,9 @@ assert.equal(off.audit.aiGoodVotes.enabled,false);
 assert.equal(off.audit.aiGoodVotes.keys,0);
 assert.equal(off.audit.aiGoodVotes.appliedKeys.length,0);
 delete process.env.POKECA_AI_GOOD_VOTES;
-// Verified good plays inside lost matches count negative.
+// Verified good plays inside lost matches remain positive.
 const lost=analyze([gvRecord('gvote-a-00000001',koSpec,{ending:'loss'}),gvRecord('gvote-a-00000002',koSpec,{ending:'loss'})],compat,compat.basePolicy);
-assert.equal(appliedMap(lost).get(attackKey),-1);
+assert.equal(appliedMap(lost).get(attackKey),1);
 // The per-key cap: six won matches would sum to 3, capped at 2.
 const six=analyze([1,2,3,4,5,6].map(i=>gvRecord('gvote-a-0000000'+i,koSpec)),compat,compat.basePolicy);
 assert.equal(appliedMap(six).get(attackKey),2);
@@ -407,3 +422,25 @@ const untipped=analyze(mixed,compat,compat.basePolicy);
 assert(!untipped.ranked.find(e=>e.rule.to==='play_supporter'&&e.rule.from==='play_item'));
 delete process.env.POKECA_AI_GOOD_VOTES;
 console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve attribution, decisive tip)');
+
+// Quality regression: numerical changes or victories are not proof.
+// The store must reject a legacy-looking report that lacks actual comparisons.
+const qualityDb=new DatabaseSync(':memory:');
+qualityDb.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const qualityStore=storage(async(sql,params)=>qualityDb.prepare(sql).all(...params),compat,onlineKey);
+const noProof=nineOnePro.map(({quality,...g})=>g);
+await assert.rejects(()=>qualityStore.install(model,compat.basePolicy,safetyEvidence(model,noProof)),/benchmark rejected/);
+const harmful=structuredClone(nineOnePro);
+harmful[0].quality=[{status:'regressed',outcomes:[{direction:-1},{direction:-1}]}];
+await assert.rejects(()=>qualityStore.install(model,compat.basePolicy,safetyEvidence(model,harmful)),/benchmark rejected/);
+assert.equal((await qualityStore.current()).version,compat.basePolicy);
+const wrong=structuredClone(nineOnePro);
+wrong[0].quality=[{status:'improved',outcomes:[{direction:1},{direction:null}]}];
+assert(!assessMoveQuality(wrong).adopt);
+// After a positive *mock* gate the exact same approved runtime contract
+// remains live; the actual-match proof is deliberately a separate run.
+assert.equal(await qualityStore.install(model,compat.basePolicy,safetyEvidence(model,nineOnePro)),hash(JSON.stringify(model)));
+const badComposed=structuredClone(partialReport);
+badComposed.partial.composedGames[0].quality=[{status:'unknown',outcomes:[{direction:null},{direction:null}]}];
+await assert.rejects(()=>adapter4.install(composedModel,compat.basePolicy,badComposed),/benchmark rejected/);
+console.log('PASS incomplete, harmful, conflicting and recomposed move evidence rejected');

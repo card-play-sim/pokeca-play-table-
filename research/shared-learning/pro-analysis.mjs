@@ -5,7 +5,7 @@ import {validate} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
-import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
+import {proBoard,validProModel,contextualVotes,contextualPreferences,validMoveProfile} from '../../ui/learning-policy-runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // Human highlight material: human-highlights-*.json files kept next to
@@ -112,7 +112,7 @@ function preferences(votes){
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
 export function analyze(rows,compat,activeVersion,previous=null){
- const votesByFeature=new Map();
+ const votesByFeature=new Map(),jointVotes=new Map(),exactVotes=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map(),cooccur=new Map();
  const breakdown=new Map();
  function record(source,action,goal,basis,won,id,prizes,available){
@@ -175,10 +175,9 @@ export function analyze(rows,compat,activeVersion,previous=null){
  //    the same context+type is verified good in two or more
  //    distinct matches — the same guardrail the deduction side
  //    applies to flags (AI_GOOD_MIN_MATCHES).
- //  - Signed by the match outcome, like every other vote here: a
- //    verified good play inside a match the AI still lost counts
- //    negative, so a locally-working habit inside losing games is
- //    not blindly reinforced.
+ //  - Judge each verified move independently of the match result.
+ //    A good move in a loss still counts positively; bad moves in wins
+ //    must still count against the habit.
  //  - An evolve-and-attack judgment also votes for the evolve
  //    decision that enabled it (same turn, same print — the exact
  //    constituent the reader itself verified), because 'evolve' is
@@ -196,8 +195,8 @@ export function analyze(rows,compat,activeVersion,previous=null){
  // Human-difference votes (pro-humandiff.mjs): a SEPARATE map with
  // provenance flag humanDiff, under exactly the AI good-play
  // channel's discipline — only record-verified work votes
- // (verified_better at strength 1, signed by whether the human won
- // the match), weight HUMAN_DIFF_WEIGHT (<= a human support vote),
+ // (verified_better at strength 1, regardless of final match result),
+ // weight HUMAN_DIFF_WEIGHT (<= a human support vote),
  // per-key cap, and inert below HUMAN_DIFF_MIN_MATCHES distinct
  // matches, so rule derivation needs multi-match corroboration just
  // like every other channel. POKECA_HUMAN_DIFF=off disables the
@@ -248,6 +247,18 @@ export function analyze(rows,compat,activeVersion,previous=null){
   // version. Anything else is excluded with the reason recorded.
   if(p.aiVersion!==sha('pro:'+p.engineVersion)&&p.aiVersion!==activeVersion){excluded('lineage');continue;}
   seen.add(p.matchId);audit.pro++;
+  // Exact, relative comparisons are candidate material, never proof of
+  // approval. Require a structurally valid parent and numeric pairs.
+  try{
+   const x=typeof row.exactEvidence==='string'?JSON.parse(row.exactEvidence):row.exactEvidence;
+   if(x&&Object.keys(x).every(k=>['version','matchId','pairs','bad'].includes(k))&&x.version===1&&x.matchId===p.matchId&&Array.isArray(x.pairs)&&x.pairs.length<=32&&(!Object.hasOwn(x,'bad')||Array.isArray(x.bad)&&new Set(x.bad).size===x.bad.length&&x.bad.every(i=>Number.isInteger(i)&&i>=0&&i<x.pairs.length))&&
+      x.pairs.every(pair=>Array.isArray(pair)&&pair.length===3&&pair.slice(0,2).every(validMoveProfile)&&pair[0][0]!==4&&Array.isArray(pair[2])&&pair[2].length===2&&pair[2].every(v=>Array.isArray(v)&&[1,2].includes(v[0])&&Array.isArray(v[1])&&(v[0]===1||v[1].some(m=>m[2]>0))))){
+    audit.exactRecords=(audit.exactRecords||0)+1;
+    audit.exactPairs=(audit.exactPairs||0)+x.pairs.length;
+    audit.exactObservedBad=(audit.exactObservedBad||0)+(x.bad?.length??0);
+    for(const [i,[from,to]] of x.pairs.entries()){contextualVotes(exactVotes,from,to,p.matchId,(x.bad??[]).includes(i));}
+   }
+  }catch{}
   bump(audit.generations,p.engineVersion.slice(0,8)+'/'+p.aiVersion.slice(0,8));
   // Detector pass over this record (see the det state above). Old
   // records without the full-information blocks are counted as
@@ -400,7 +411,8 @@ export function analyze(rows,compat,activeVersion,previous=null){
     if(profiles){
      const [x,y]=[profiles[0],profiles[i+1]];
      if(!['complete_attack','enable_retreat','activate_ability','teacher_choice','avoid_next_loss','close_win'].includes(d.reasonCode))
-      contrast(votesByFeature,preferred?y:x,preferred?x:y,p.matchId);
+      {contrast(votesByFeature,preferred?y:x,preferred?x:y,p.matchId);
+      contextualVotes(jointVotes,preferred?y:x,preferred?x:y,p.matchId);}
      continue;
     }
     if(!unique)continue;
@@ -511,7 +523,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   const dm=det.deductions.get(key);
   if(!dm||dm.size<2)return {matches:dm?dm.size:0,weight:0};
   let weight=0;
-  for(const e of dm.values())weight+=Math.min(1,e.count)*(e.won?0.5:1);
+  for(const e of dm.values())weight+=Math.min(1,e.count);
   return {matches:dm.size,weight};
  };
  // AI good-play side of one support key: inert below the
@@ -521,7 +533,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   const m=aiGoodMap.get(key);
   if(!m||m.size<AI_GOOD_MIN_MATCHES)return {matches:m?m.size:0,net:0};
   let s=0;
-  for(const e of m.values())s+=e.strength*(e.won?1:-1);
+  for(const e of m.values())s+=e.strength;
   return {matches:m.size,net:Math.max(-AI_GOOD_CAP,Math.min(AI_GOOD_CAP,AI_GOOD_WEIGHT*s))};
  };
  // Human-difference side of one support key: same discipline as
@@ -531,7 +543,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   const m=humanDiffMap.get(key);
   if(!m||m.size<HUMAN_DIFF_MIN_MATCHES)return {matches:m?m.size:0,net:0};
   let s=0;
-  for(const e of m.values())s+=e.strength*(e.won?1:-1);
+  for(const e of m.values())s+=e.strength;
   return {matches:m.size,net:Math.max(-HUMAN_DIFF_CAP,Math.min(HUMAN_DIFF_CAP,HUMAN_DIFF_WEIGHT*s))};
  };
  const supportStats=key=>{
@@ -663,7 +675,7 @@ export function analyze(rows,compat,activeVersion,previous=null){
   deductions:{keys:det.deductions.size,
    appliedKeys:[...det.deductions.values()].filter(m=>m.size>=2).length,
    totalWeight:[...det.deductions.values()].filter(m=>m.size>=2)
-    .reduce((s,m)=>s+[...m.values()].reduce((x,e)=>x+Math.min(1,e.count)*(e.won?0.5:1),0),0)},
+    .reduce((s,m)=>s+[...m.values()].reduce((x,e)=>x+Math.min(1,e.count),0),0)},
   privateUsage:det.privateUsage,unclassifiable:det.unclassifiable,skipped:det.skipped,
  };
  const learned=preferences(votesByFeature);
@@ -692,5 +704,25 @@ export function analyze(rows,compat,activeVersion,previous=null){
   return {...entry,winningMatches:votes.filter(x=>x===true).length,losingMatches:votes.filter(x=>x===false).length,
    bothSeats:votes.filter(x=>x===null).length};
  });
- return {audit,ranked:merged.slice(0,16),candidate};
+ // A single observed comparison may propose an experiment but cannot
+ // approve anything. The independent exact-move gate requires repetition.
+ const exactRules=contextualPreferences(exactVotes);
+ // Prefer same-root evidence when present; a coarse outcome must not
+ // outvote a measured opposite preference. Independently replay both.
+ const contextualRules=exactRules.length?exactRules:contextualPreferences(jointVotes);
+ const existing=previous?.schema===5?previous.rules:[];
+ const ruleIdentity=r=>JSON.stringify(r.source?[r.source,r.target]:r);
+ const used=new Set(existing.map(ruleIdentity));
+ const additions=contextualRules.filter(r=>!used.has(ruleIdentity(r)));
+ // A full incumbent must not freeze learning forever. Test replacing at
+ // most one slot rather than silently dropping old rules. The existing
+ // paired quality gate compares the actual composed model to incumbent.
+ const retained=additions.length&&exactRules.length&&existing.length===16?existing.slice(0,15):existing;
+ const combined=[...retained,...additions].slice(0,16);
+ const contextCandidate=(audit.pro>=3||exactRules.length>0)&&additions.some(r=>combined.includes(r))?
+  {...model,schema:5,rules:combined}:null;
+ audit.contextualCandidates=contextualRules.length;
+ audit.exactCandidates=exactRules.length;
+ audit.exactReadStatus=rows.exactReadStatus??'not_reported';
+ return {audit,ranked:merged.slice(0,16),candidate,contextCandidate};
 }

@@ -336,7 +336,37 @@ async function handleLearningRequest(req,env){
  }catch(e){const s=String(e?.message||e);if(s.includes('LEARNING_CAP'))return response(507,{error:'CAPACITY_PAUSE_KEEP_LOCAL'});if(s.includes('LEARNING_DAILY_CAP'))return response(429,{error:'DAILY_PAUSE_KEEP_LOCAL'});return response(503,{error:'SAVE_UNAVAILABLE_KEEP_LOCAL'});}
 }
 
- return {handleLearningRequest};
+ // A supplemental, abstract comparison from the same already-stored
+ // match. Never an approval, never an observation, action or private card.
+ function validExact(o){
+  const max=[10,4,15,3,5,2,3,3,1,1,2,1];
+  const valid=v=>Array.isArray(v)&&v.length===12&&v.every((x,i)=>int(x,max[i]))&&v[0]>=1&&v[0]<=8;
+  return (keys(o,['version','matchId','pairs'])||keys(o,['version','matchId','pairs','bad']))&&o.version===1&&typeof o.matchId==='string'&&hex.test(o.matchId)&&
+   Array.isArray(o.pairs)&&o.pairs.length>=1&&o.pairs.length<=32&&(!Object.hasOwn(o,'bad')||Array.isArray(o.bad)&&o.bad.length<=o.pairs.length&&new Set(o.bad).size===o.bad.length&&o.bad.every(i=>int(i,o.pairs.length-1)))&&o.pairs.every(pair=>
+    Array.isArray(pair)&&pair.length===3&&valid(pair[0])&&valid(pair[1])&&pair[0][0]!==4&&JSON.stringify(pair[0])!==JSON.stringify(pair[1])&&
+    Array.isArray(pair[2])&&pair[2].length===2&&pair[2].every(v=>Array.isArray(v)&&v.length===2&&[1,2].includes(v[0])&&
+     Array.isArray(v[1])&&v[1].length<=6&&v[1].every(m=>Array.isArray(m)&&m.length===3&&int(m[0],10)&&int(m[1],1)&&Number.isSafeInteger(m[2])&&Math.abs(m[2])<=10000&&m[2]!==0)&&
+     (v[0]===1||v[1].some(m=>m[2]>0))));
+ }
+ async function handleExact(req,env){
+  if(env.LEARNING_EXACT_ENABLED!=='1')return response(503,{error:'EXACT_DISABLED'});
+  if(req.method!=='POST')return response(405,{error:'POST_ONLY'});
+  const client=await identity(req);if(!client)return response(401,{error:'AUTH_REQUIRED'});
+  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return response(415,{error:'JSON_ONLY'});
+  let o;try{o=await boundedBody(req,4096);}catch(e){return response(e.message==='SIZE'?413:400,{error:'INVALID_PAYLOAD'});}
+  if(!validExact(o))return response(400,{error:'INVALID_EXACT_EVIDENCE'});
+  const payload=JSON.stringify(stable(o)),bytes=new TextEncoder().encode(payload).length;
+  const digest=await hash(payload),day=new Date().toISOString().slice(0,10);
+  try{
+   const old=await env.LEARNING_DB.prepare('SELECT digest FROM learning_exact_evidence WHERE client_id=? AND match_id=?').bind(client,o.matchId).first();
+   if(old)return old.digest===digest?response(200,{status:'duplicate'}):response(409,{error:'EVIDENCE_CONFLICT'});
+   const result=await env.LEARNING_DB.prepare('INSERT INTO learning_exact_evidence(client_id,match_id,digest,payload,bytes,created_day) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(client,o.matchId,digest,payload,bytes,day).run();
+   if(result.meta?.changes===1)return response(201,{status:'stored'});
+   const again=await env.LEARNING_DB.prepare('SELECT digest FROM learning_exact_evidence WHERE client_id=? AND match_id=?').bind(client,o.matchId).first();
+   return again?.digest===digest?response(200,{status:'duplicate'}):response(409,{error:'EVIDENCE_CONFLICT'});
+  }catch(e){const m=String(e?.message||e);return m.includes('LEARNING_RECORD_CAP')?response(413,{error:'MATCH_SIZE_KEEP_LOCAL'}):m.includes('LEARNING_DAILY_CAP')?response(429,{error:'DAILY_PAUSE_KEEP_LOCAL'}):m.includes('LEARNING_CAP')?response(507,{error:'CAPACITY_PAUSE_KEEP_LOCAL'}):m.includes('LEARNING_PARENT')?response(409,{error:'PARENT_NOT_STORED'}):response(503,{error:'EXACT_UNAVAILABLE_KEEP_LOCAL'});}
+ }
+ return {handleLearningRequest,handleExact};
  })();
  const profiles=(()=>{
 const validSha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -348,11 +378,18 @@ const purpose=receipt=>PURPOSE.has(receipt?.attachment?.reason)?receipt.attachme
 const exactKeys=(o,ks)=>o&&typeof o==='object'&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const featureOK=f=>exactKeys(f,['role','position','energyCount'])&&ROLES.has(f.role)&&POS.has(f.position)&&Number.isInteger(f.energyCount)&&f.energyCount>=0&&f.energyCount<=3;
 const prep=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
+function validContextRule(r){
+ const limits=[10,4,15,5,2,3,1,1,2,1];
+ const valid=v=>Array.isArray(v)&&v.length===limits.length&&v.every((x,i)=>Number.isInteger(x)&&(x>=0&&x<=limits[i]||x===-1&&[7,9].includes(i)));
+ return exactKeys(r,['source','target','weight'])&&valid(r.source)&&valid(r.target)&&
+  r.source[0]>=1&&r.source[0]<=8&&r.source[0]!==4&&r.target[0]>=1&&r.target[0]<=8&&
+  JSON.stringify(r.source)!==JSON.stringify(r.target)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
+}
 function validProModel(m,c){
  return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5].includes(m.schema)&&m.approved===false&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
   Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===5?
-   exactKeys(r,['axis','from','to','context','when','weight'])&&
+   validContextRule(r)||exactKeys(r,['axis','from','to','context','when','weight'])&&
    [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
    r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
    r.context>=8&&r.context<=11&&r.when>=0&&r.when<=(r.context===10?2:1)&&r.weight>=2&&r.weight<=48:
@@ -396,6 +433,7 @@ async function readApprovedProfile(req,env,authenticate){
  })();
  return {
   records:records.handleLearningRequest,
+  exact:records.handleExact,
   policy:profiles.readApprovedProfile
  };
 })();
@@ -487,9 +525,10 @@ async function handleLearningRoute(request,env,url,authenticated){
  const origin=request.headers.get('Origin');
  if((origin&&origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site'||(request.method==='POST'&&origin!==url.origin))
   return learningResponse(403,{error:'SAME_ORIGIN_REQUIRED'});
- if(url.pathname==='/api/learning/status')return request.method==='GET'?learningResponse(200,{enabled:true,schema:2}):learningResponse(405,{error:'READ_ONLY'});
+ if(url.pathname==='/api/learning/status')return request.method==='GET'?learningResponse(200,{enabled:true,schema:2,...(env.LEARNING_EXACT_ENABLED==='1'?{exactEvidence:true}:{})}):learningResponse(405,{error:'READ_ONLY'});
  if(url.pathname==='/api/learning/audit')return learningAudit(request,env,url);
  if(url.pathname==='/api/learning/records')return sharedLearningAPI.records(request,env);
+ if(url.pathname==='/api/learning/exact-evidence')return sharedLearningAPI.exact(request,env);
  if(url.pathname==='/api/learning/policy')return sharedLearningAPI.policy(request,env,async()=>authenticated);
  return learningResponse(404,{error:'NOT_FOUND'});
 }

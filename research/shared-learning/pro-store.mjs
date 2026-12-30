@@ -1,5 +1,5 @@
 // Only the offline operator has this adapter. No administrator route in the game.
-import {assess, assessRule} from './pro-evidence.mjs';
+import {assess, assessRule, assessMoveQuality} from './pro-evidence.mjs';
 import {ruleKey} from './learning-rules.mjs';
 import {createHash} from 'node:crypto';
 import {validProModel,verifyApprovedProfile} from '../../ui/learning-policy-runtime.mjs';
@@ -25,6 +25,18 @@ export function storage(query,compat,onlineKey){
   const rows=[];
   rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? ORDER BY rowid DESC LIMIT 96',[regulation]));
   rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? AND engine_version=? AND ai_version=? ORDER BY rowid DESC LIMIT 48',[regulation,onlineKey,sha('human-online-v1')]));
+  // Same archive and same learner. Old installations continue to work
+  // until the additive table has actually been installed.
+  try{
+  const [table]=await query("SELECT name FROM sqlite_master WHERE type='table' AND name='learning_exact_evidence'",[]);
+  if(table){
+   const supplements=await query('SELECT m.payload,e.payload AS exactEvidence,e.digest AS exactDigest FROM learning_exact_evidence e JOIN learning_matches m ON m.client_id=e.client_id AND m.match_id=e.match_id WHERE m.regulation=? ORDER BY e.rowid DESC LIMIT 96',[regulation]);
+   const byPayload=new Map(supplements.map(r=>[r.payload,r]));
+   for(let i=0;i<rows.length;i++)if(byPayload.has(rows[i].payload)){rows[i]=byPayload.get(rows[i].payload);byPayload.delete(rows[i].payload);}
+   rows.push(...byPayload.values());
+   rows.exactReadStatus='ready';
+  }else rows.exactReadStatus='migration_required';
+  }catch{rows.exactReadStatus='read_failed';}
   return rows;
  }
  async function install(candidate,expected,report){
@@ -41,10 +53,16 @@ export function storage(query,compat,onlineKey){
    if(!orig||!Array.isArray(kept)||!kept.length||!Array.isArray(dropped)||!partial.variants||
      report.incumbent!==expected)throw Error('benchmark rejected');
    const origKeys=new Set((orig.rules||[]).map(ruleKey));
+   // Independently verify the actual final model, not just its components.
+   if(partial.composedStart!==report.start+500000||
+      !assess(partial.composedGames,report.trainingIds,[partial.composedStart],'quality').adopt)throw Error('benchmark rejected');
+   const currentModel=(await current()).model;
+   const incumbentKeys=new Set(currentModel?.schema===orig.schema?(currentModel.rules||[]).map(ruleKey):[]);
    const droppedKeys=new Set(dropped.map(d=>d?.key));
    const recomposed={...orig,rules:(orig.rules||[]).filter(r=>!droppedKeys.has(ruleKey(r)))};
    if(JSON.stringify(recomposed)!==JSON.stringify(candidate)||
-     kept.some(k=>!origKeys.has(k)||droppedKeys.has(k)))throw Error('benchmark rejected');
+     kept.some(k=>!origKeys.has(k)||droppedKeys.has(k))||
+     recomposed.rules.some(r=>!incumbentKeys.has(ruleKey(r))&&!kept.includes(ruleKey(r))))throw Error('benchmark rejected');
    for(const key of kept){
     const games=partial.variants[key];
     if(!games||!assessRule(games,report.trainingIds,report.bases??[report.start],key).adopt)
@@ -56,10 +74,11 @@ export function storage(query,compat,onlineKey){
    // win/loss condition) is re-assessed as 'safety', a legacy quick
    // report (10 games, clean sweep) as 'quick', anything else under
    // the staged 'final' rules, as before.
-   const stage=report?.decision?.stage==='safety'?'safety':report?.decision?.stage==='quick'?'quick':'final';
+   const stage=report?.decision?.stage==='quality'?'quality':report?.decision?.stage==='quick'?'quick':report?.decision?.stage==='safety'?'safety':'final';
    if(!report||report.incumbent!==expected||!report.decision?.adopt||
      JSON.stringify(report.analysis?.candidate)!==JSON.stringify(candidate)||
-     !assess(report.games,report.trainingIds,report.bases??[report.start],stage).adopt)throw Error('benchmark rejected');
+     !assess(report.games,report.trainingIds,report.bases??[report.start],stage).adopt||
+     !assessMoveQuality(report.games).adopt)throw Error('benchmark rejected');
   }
   const evidenceSha=sha(JSON.stringify(report));
   if(!validProModel(candidate,compat)||!/^[a-f0-9]{64}$/.test(evidenceSha))throw Error('invalid profile');
