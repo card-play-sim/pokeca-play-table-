@@ -11,3 +11,20 @@
 - 実際の大会デッキ16行動の自然対戦（seed 99401）で4判断をサンプル、比較5件（相対悪化2・同等3、ほか候補なし1）。現行手が良い2件の根拠を抽出。既存通常記録5689バイト、補足242バイト。既存の認証受け口から模擬D1にそれぞれ1件登録し、同じ承認処理が4候補を生成した。独立対戦検証中、正式採用なし。
 - 模擬D1の移行2回、元ログの不変性、認証、異端末拒否、非公開項目拒否、重複防止、総容量と1試合容量の超過停止、クライアント自動送信、対戦中停止、候補化をテスト済み。
 - Node実module Workerの固定盤面テスト合格。既存Node保存・通信・方針テスト合格。Chromiumの実ファイルがローカルに存在しないため実ブラウザの移行テストは既存CIに追加（未確認）。追加課金・実D1書込・本番反映なし。
+
+### Follow-up: exhaustive move comparison (research)
+The previous two-alternative probe produced four confirmations of incumbent
+moves, not evidence of naturally occurring mistakes. The exact archive worker
+now compares the raw legal menu using the existing resumable reviewPosition,
+two alternatives per worker invocation, retaining compact oriented witnesses
+before advancing the cursor. A completed comparison does not imply that all
+moves can be ranked; unsupported or conflicting branches remain unknown.
+Observed bad incumbent moves are retained before confirmations of good moves
+under the same pair/count/byte bounds. Eight positions are sampled from both
+earlier and later board contexts using prize pressure and board occupancy,
+not fixed turns/card names. Neither approval nor the database layout changes.
+An archived natural regression fixture compared all 7 alternatives in 4
+chunks; one guarded bad-move witness was eligible and the exact worker model
+selected the expected improved alternative. This is a regression, not an
+independent adoption result. Real-D1 activation still requires the migration
+and existing authorization; no production change has been made.

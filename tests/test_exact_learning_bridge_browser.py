@@ -28,6 +28,10 @@ try:
   assert page.evaluate('client.tacticalTick()')['status']=='paused'
   page.evaluate('window.idle=true')
   r=page.evaluate('client.tacticalTick()')
+  attempts=1
+  while r['status']=='pending' and attempts<30:
+   page.reload();assert page.evaluate(init,fixture)
+   r=page.evaluate('client.tacticalTick()');attempts+=1
   assert r['status']=='done',r
   # Close/reload the page between analysis and supplemental send.
   page.reload();assert page.evaluate(init,fixture)

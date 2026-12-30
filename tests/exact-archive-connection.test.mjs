@@ -15,7 +15,13 @@ const packed=packHumanResearch({initialState:f.root,steps:[{sequence:1,playerId:
 assert.equal(packed.missing,null);
 const blob=new Blob([gzipSync(JSON.stringify({codec:1,header:{finished:true,regulation:'H/I/J',engineVersion,aiVersion:'standard-test-fixture',humanResearch:packed}}))]);
 const w=new Worker(new URL('./tactical-worker-node-bootstrap.mjs',import.meta.url),{type:'module'});
-const response=await new Promise((resolve,reject)=>{w.once('message',resolve);w.once('error',reject);w.postMessage({id:'fixture',blob,engineVersion,build:'267',exactEnabled:true});});
+let response,checkpoint=null,attempts=0;
+do{
+ response=await new Promise((resolve,reject)=>{w.once('message',resolve);w.once('error',reject);w.postMessage({id:'fixture',blob,engineVersion,build:'267',exactEnabled:true,checkpoint});});
+ assert.equal(response.status,'shadow_only');
+ checkpoint=JSON.parse(JSON.stringify(response.checkpoint));
+ assert(++attempts<30);
+}while(!response.complete);
 await w.terminate();
 assert.equal(response.status,'shadow_only');assert(response.complete);assert.equal(response.approved,false);assert(response.exactPairs.length>0);
 assert(response.exactPairs.every(pair=>pair.length===3&&pair[2].length===2&&pair[2].every(x=>[1,2].includes(x[0]))));

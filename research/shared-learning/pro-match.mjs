@@ -16,7 +16,7 @@ import {summarize} from '../../ui/learning-client.mjs';
 import * as policy from '../../ui/learning-policy-runtime.mjs';
 import {ruleKey} from './learning-rules.mjs';
 import {validateTrial,resolveReplayAction} from '../../ui/human-exact-review.mjs';
-import {reviewRecordedMovePair} from '../../ui/archive-tactical-evidence.mjs';
+import {reviewRecordedMovePair,reviewRecordedMoveChunk} from '../../ui/archive-tactical-evidence.mjs';
 import board from '../teacher-ai/teacher-board-value.cjs';
 const read=p=>fs.readFileSync(p,'utf8');
 export const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -101,7 +101,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    assert(menu.includes(action),'illegal action');
    if(training&&actor==='ai'&&policy.safeObservation(o,actor))
     sample={observation:o,actor,legal:menu,selected:action,reason:policy.proLearningReason(q,action,timedOut?{}:receipt,E)};
-   if(trainingExact&&sample&&menu.length>1&&exactKinds.size<exactSampleLimit&&!exactKinds.has(action.type)&&['attach_energy','evolve','bench_basic','play_item','play_supporter','play_stadium','attach_tool'].includes(action.type)){
+   if(trainingExact&&sample&&menu.length>1&&(trainingExact==='full'||exactKinds.size<exactSampleLimit&&!exactKinds.has(action.type))&&['attach_energy','evolve','bench_basic','play_item','play_supporter','play_stadium','attach_tool'].includes(action.type)){
     exactKinds.add(action.type);exactRoot=port.getSnapshot();
    }
    return action;
@@ -116,16 +116,39 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
   const payload=await summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},trainingExact?null:E);
   if(!trainingExact)return payload;
   const pairs=[],counts={};
-  for(const f of exactRoots){
+  const roots=trainingExact==='full'?(()=>{
+   const selected=[],seen=new Set(),used=new Set();
+   const accept=f=>{
+    if(used.has(f))return;
+    const p=f.root.players.find(x=>x.id===f.actor),o=f.root.players.find(x=>x.id!==f.actor);
+    const n=Math.min(p.prizes,o.prizes),k=[f.selected.type,n<=2?'close':n<6?'race':'setup',p.bench.length>=3?'wide':'narrow'].join(':');
+    if(seen.has(k))return;seen.add(k);used.add(f);selected.push(f);
+   };
+   for(const f of exactRoots){if(selected.length>=Math.ceil(exactSampleLimit/2))break;accept(f);}
+   for(const f of [...exactRoots].reverse()){if(selected.length>=exactSampleLimit)break;accept(f);}
+   return selected;
+  })():exactRoots;
+  for(const f of roots){
    onProgress?.({phase:'exact',seed,action:f.selected.type,turn:f.root.turnNumber});
    const action=await resolveReplayAction(E,f.root,f.actor,f.selected);
    if(!action)continue;
-   const r=await reviewRecordedMovePair(E,{beforeState:f.root,afterState:f.afterState,playerId:f.actor,action,result:{ok:true},legality:'LEGAL'},{maxSteps:60});
+   const step={beforeState:f.root,afterState:f.afterState,playerId:f.actor,action,result:{ok:true},legality:'LEGAL'};
+   let r;
+   if(trainingExact==='full'){
+    let previous=null;const measured=[];let chunk;
+    do{
+     chunk=await reviewRecordedMoveChunk(E,step,{maxSteps:60,maxAlternatives:2,previous});
+     previous=chunk.progress;measured.push(...chunk.pairs);
+     onProgress?.({phase:'exact_chunk',seed,action:f.selected.type,turn:f.root.turnNumber,compared:chunk.compared,total:chunk.total,badWitnesses:measured.filter(x=>x.incumbentBad).length});
+    }while(!chunk.complete);
+    const sorted=measured.sort((a,b)=>Number(b.incumbentBad)-Number(a.incumbentBad));
+    r={pairs:sorted.map(x=>x.pair),counts:{...chunk.counts,measuredAlternatives:chunk.compared,badWitnesses:sorted.filter(x=>x.incumbentBad).length},reason:chunk.reason};
+   }else r=await reviewRecordedMovePair(E,step,{maxSteps:60});
    for(const [k,v] of Object.entries(r.counts??{}))counts[k]=(counts[k]||0)+v;
    if(r.reason)counts[r.reason]=(counts[r.reason]||0)+1;
    for(const pair of r.pairs??[])if(pairs.length<32&&!pairs.some(p=>JSON.stringify(p.slice(0,2))===JSON.stringify(pair.slice(0,2)))&&JSON.stringify([...pairs,pair]).length<3800)pairs.push(pair);
   }
-  return {payload,exact:{version:1,matchId:payload.matchId,pairs},sampled:exactRoots.length,counts};
+  return {payload,exact:{version:1,matchId:payload.matchId,pairs},sampled:roots.length,counts};
  }
  const quality=[];
  for(const f of changedRoots){
