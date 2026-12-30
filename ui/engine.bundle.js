@@ -8191,7 +8191,18 @@ function completeAction(g,actor,option){
     const spent=new Set([action.cardId,...(action.selections.discard||[]),...(action.selections.discardCost||[])]);
     const held=p.hand.filter(c=>!spent.has(id(c)));
     const choose=require('./pokeca_ai_strategy').rankSearchPool(candidates,field(p),held,p.strategyDeckProfile||{},
-      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,foes:field(opponent(g,actor))});
+      {record,energyUnits,space:p.bench.length<benchLimit(g,p),turn:g.turnNumber,bench:benchSearch,stadium:stadiumSearch,foes:field(opponent(g,actor)),
+       // Whether a Supporter fetched by this search could still
+       // be played this turn: not when the search itself is the
+       // turn's Supporter play, not when the slot is already
+       // spent, not when the search is an attack (the turn ends
+       // with the attack), and never for deck-top placements
+       // (those cards are future draws). deckCount is the deck
+       // size once the fetched card leaves it (deck-top
+       // placements keep the card in the deck, so nothing
+       // leaves).
+       supporterPlayableThisTurn:!deckTopSearch&&action.type!=='play_supporter'&&action.type!=='attack_turn'&&!p.turnLimits?.supporterUsed,
+       deckCount:p.deck.length-(deckTopSearch?0:1)});
     const picked=[];
     while(eligible.length<r.max){
      const remaining=candidates.filter(c=>!picked.includes(c)&&Selection.allows(r.candidates,[...eligible,id(c)],r.constraints));
@@ -16708,7 +16719,7 @@ function evolutionLineSet(routes, n) {
 
 // Called privately during action completion. Only eligible unordered candidates
 // enter this scorer. Never serialize the pool or its scores into policy input.
-function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, foes}) {
+function rankSearchPool(pool, field, held, profile, {record, energyUnits, space, turn, bench, stadium, foes, supporterPlayableThisTurn, deckCount}) {
  const name=c=>c.species||c.name;
  const routes=profile.attackRoutes||[];
  const follows=(line,n)=>line.name===n||line.from===n||
@@ -16718,7 +16729,23 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  const control=c=>plans(c).some(p=>/LOCK|DISRUPT|PREVENT_ITEM/.test(p.mechanic));
  const needDraw=!field.some(draw)&&!held.some(draw);
  const needControl=!field.some(control)&&!held.some(control);
+ // A Supporter candidate (by card category, never by name) whose
+ // first playable turn is next turn: the search that fetches it
+ // spent this turn's Supporter play itself, or the slot was
+ // already used. Callers report the slot through
+ // supporterPlayableThisTurn; deck-top placements always land on
+ // the delayed side (the card is a future draw, never playable
+ // this turn). Callers that do not report it keep the historical
+ // behavior exactly.
+ const isSupporter=c=>c.cardType==='SUPPORTER'||record(c)?.category==='supporter';
+ const delayed=c=>supporterPlayableThisTurn===false&&isSupporter(c);
+ // Next-turn form of the draw need: judged on the hand as it will
+ // stand next turn. A hand that is already sufficient (more than
+ // five cards, the same line the development judgments use) is
+ // not expected to need a draw Supporter next turn.
+ const needDrawNext=needDraw&&held.length<=5;
  const energy=new Map();
+ let maxShortage=0;
  for(const mon of field){
   const units=energyUnits(mon);
   for(const line of routes){
@@ -16730,6 +16757,11 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
      const i=available.findIndex(u=>u.includes(t));
      if(i<0)missing.push(t);else available.splice(i,1);
     }
+    // The deepest unit shortage any route on the field has: a
+    // shortage of two or more cannot be closed by next turn's
+    // single hand attachment alone, which is what the delayed
+    // Supporter checks below use.
+    if(missing.length>maxShortage)maxShortage=missing.length;
     for(const t of missing)energy.set(t,Math.max(energy.get(t)||0,
       80+Math.min(30,attack.damage/10)+units.length*4-missing.length*5+(line.name===name(mon)?12:0)));
    }
@@ -16760,8 +16792,13 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  if(foeBench.length&&!holdsGust){
   // The damage a pre-fetched gust can convert is not the line's
   // top print. It is the damage of a route that can actually
-  // attack by the first turn the fetched card can be played (a
-  // searched Supporter is playable next turn at the earliest).
+  // attack by the first turn the fetched card can be played.
+  // That turn is computed from the search source and the
+  // Supporter slot (supporterPlayableThisTurn): this turn when
+  // the slot is still open for the fetched card, next turn when
+  // the search itself spent the slot or the slot was already
+  // used. Callers that do not report the slot keep the
+  // historical next-turn premise.
   // A route counts only when a Pokemon of its line stands on the
   // field and is ready now, or can be ready by then from hand and
   // field resources alone: at most one evolution step away with
@@ -16772,6 +16809,7 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
   // almost every search while the attacker was nowhere near
   // ready, and the fetched card usually went unplayed
   // (playtest diagnosis, 2026-12-29).
+  const playableOffset=supporterPlayableThisTurn===undefined?1:(supporterPlayableThisTurn?0:1);
   const heldEnergy=held.filter(c=>c.kind==='energy').map(c=>[c.energyType]);
   const stageChain=(fromSpecies,toSpecies)=>{
    if(fromSpecies===toSpecies)return [];
@@ -16792,6 +16830,12 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
      if(!chain||chain.length>1)return 0;
      if(chain.length===1&&!held.some(h=>name(h)===chain[0]&&
        ((record(h)?.facts||h).evolvesFrom===name(mon))))return 0;
+     // When the fetched card is playable this turn, only the
+     // rest of this turn remains: a Pokemon that entered this
+     // turn cannot still evolve, so a one-step route through
+     // it is next-turn readiness, not this-turn readiness.
+     if(chain.length===1&&playableOffset===0&&mon.enteredTurn!=null&&
+       mon.enteredTurn>=turn)return 0;
      const available=units.concat(heldEnergy);
      let missing=0;
      for(const t of attack.cost||[]){
@@ -16874,20 +16918,57 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
    }
   }else{
    const commands=record(c)?.mainPlan?.commands||[];
-   score=20+(needDraw&&commands.includes('DRAW')?40:0)+(stranded&&commands.includes('SWITCH')?55:0)-copies*35;
    // Beyond the flat base, a Trainer is worth what its plan does for
    // this board and win line: fetching the finisher for a target
    // that already waits, chaining into the card a real gap needs,
    // healing damage that is actually on the field, or attaching the
    // Energy a route is short of. A plan that fills nothing here
    // stays at the flat base.
-   if(commands.includes('FORCE_SWITCH'))score+=gustFetch;
-   if(commands.includes('SEARCH_DECK')&&commands.includes('ADD_TO_HAND')&&(evolutionGap||energyGap))score+=22;
-   if(commands.includes('ATTACH_ENERGY')&&energyGap)score+=16;
+   const drawBonus=needDraw&&commands.includes('DRAW')?40:0;
+   const switchBonus=stranded&&commands.includes('SWITCH')?55:0;
+   const gustBonus=commands.includes('FORCE_SWITCH')?gustFetch:0;
+   const chainBonus=commands.includes('SEARCH_DECK')&&commands.includes('ADD_TO_HAND')&&
+     (evolutionGap||energyGap)?22:0;
+   const attachBonus=commands.includes('ATTACH_ENERGY')&&energyGap?16:0;
+   let healBonus=0;
    if(commands.some(x=>x==='HEAL'||x==='HEAL_DAMAGE')){
     const damage=field.reduce((sum,mon)=>sum+(mon.damage||0),0);
-    if(damage>=50)score+=Math.min(22,damage*0.12);
+    if(damage>=50)healBonus=Math.min(22,damage*0.12);
    }
+   let planBonus=drawBonus+switchBonus+gustBonus+chainBonus+attachBonus+healBonus;
+   if(delayed(c)){
+    // This Supporter cannot be played until next turn, so its
+    // plan value is next-turn value: each plan earns its bonus
+    // only when the need it fills is still expected to be there
+    // next turn, and the surviving sum is discounted onto the
+    // same scale as cards usable this turn. The flat base (the
+    // card simply being in hand) and the same-name holding
+    // penalty are not plan value and are not discounted.
+    // - DRAW: the hand must still be expected to need drawing
+    //   next turn (needDrawNext), not merely lack a draw source
+    //   right now.
+    // - SEARCH chain: an evolution gap persists on its own; an
+    //   Energy gap persists only when it is two or more units
+    //   deep, since next turn's hand attachment closes a
+    //   one-unit gap without any search.
+    // - ATTACH_ENERGY: the same two-unit rule.
+    // - FORCE_SWITCH: the readiness gate above already used
+    //   the computed first playable turn; the price takes the
+    //   same discount as every other delayed plan.
+    // - SWITCH and HEAL price board states that persist by
+    //   default; the discount covers the turn of drift.
+    // When no next turn can come (the deck is empty once the
+    // fetched card leaves it, so the next turn's draw fails
+    // before the card could ever be played), a delayed plan is
+    // worth nothing at all.
+    const chainNext=commands.includes('SEARCH_DECK')&&commands.includes('ADD_TO_HAND')&&
+      (evolutionGap||(energyGap&&maxShortage>=2))?22:0;
+    const attachNext=commands.includes('ATTACH_ENERGY')&&energyGap&&maxShortage>=2?16:0;
+    const nextBonus=(needDrawNext?drawBonus:0)+switchBonus+gustBonus+
+      chainNext+attachNext+healBonus;
+    planBonus=deckCount!=null&&deckCount<=0?0:nextBonus*0.7;
+   }
+   score=20+planBonus-copies*35;
   }
   scores.set(c,score);
  }
