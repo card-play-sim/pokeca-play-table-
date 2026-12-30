@@ -65,7 +65,7 @@ export async function proposal(db){
  // generation filter it never changed and every run short-circuited to
  // 'already-checked'.
  const input=hash(rows.map(r=>{
-  try{const p=typeof r==='string'?JSON.parse(r):JSON.parse(r?.payload??'{}');return p.matchId||'';}catch{return '';}
+  try{const p=typeof r==='string'?JSON.parse(r):JSON.parse(r?.payload??'{}');return (p.matchId||'')+':'+(r?.exactDigest||'');}catch{return '';}
  }).sort().join(','));
  const id=hash(JSON.stringify({baseline:baseline.version,candidate,input,gate:GATE}));
  return {state:'candidate',baseline,analysis,id,input};

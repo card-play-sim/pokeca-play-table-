@@ -25,6 +25,18 @@ export function storage(query,compat,onlineKey){
   const rows=[];
   rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? ORDER BY rowid DESC LIMIT 96',[regulation]));
   rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? AND engine_version=? AND ai_version=? ORDER BY rowid DESC LIMIT 48',[regulation,onlineKey,sha('human-online-v1')]));
+  // Same archive and same learner. Old installations continue to work
+  // until the additive table has actually been installed.
+  try{
+  const [table]=await query("SELECT name FROM sqlite_master WHERE type='table' AND name='learning_exact_evidence'",[]);
+  if(table){
+   const supplements=await query('SELECT m.payload,e.payload AS exactEvidence,e.digest AS exactDigest FROM learning_exact_evidence e JOIN learning_matches m ON m.client_id=e.client_id AND m.match_id=e.match_id WHERE m.regulation=? ORDER BY e.rowid DESC LIMIT 96',[regulation]);
+   const byPayload=new Map(supplements.map(r=>[r.payload,r]));
+   for(let i=0;i<rows.length;i++)if(byPayload.has(rows[i].payload)){rows[i]=byPayload.get(rows[i].payload);byPayload.delete(rows[i].payload);}
+   rows.push(...byPayload.values());
+   rows.exactReadStatus='ready';
+  }else rows.exactReadStatus='migration_required';
+  }catch{rows.exactReadStatus='read_failed';}
   return rows;
  }
  async function install(candidate,expected,report){

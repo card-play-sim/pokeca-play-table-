@@ -1,6 +1,6 @@
 import {continuations} from './pro-continuation.mjs';
 // Automatic private-group recording; data-only learning; no external endpoints.
-import {feature as attachFeature,safeObservation,describeMove} from './learning-policy-runtime.mjs';
+import {feature as attachFeature,safeObservation,describeMove,validMoveProfile} from './learning-policy-runtime.mjs';
 import {onlineLearningId} from './learning-online.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const safe=k=>!['__proto__','constructor','prototype'].includes(String(k));
@@ -444,10 +444,12 @@ export function openLearningStore(indexedDB){
   ack:id=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{if(q.result?.payload){const row=q.result,x=s.result;x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);}done(true);};}),
   stats:()=>tx('readonly',(t,done)=>{const r=t.objectStore('meta').get('total');r.onsuccess=()=>done(r.result);}),
   archive:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.blob??null);}),
-  tacticalPending:()=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+  tacticalPending:(exactEnabled=false)=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
    if(!c){done(legacy);return;}const row=c.value;
    if(row.blob&&row.tactical?.status==='pending'){done({id:row.id,blob:row.blob,tactical:row.tactical});return;}
-   if(row.blob&&!row.tactical&&!legacy)legacy={id:row.id,blob:row.blob,tactical:null};c.continue();};}),
+   if(row.blob&&(!row.tactical||exactEnabled&&row.tactical.status==='done'&&!row.tactical.exactEnabled)&&!legacy)legacy={id:row.id,blob:row.blob,tactical:row.tactical??null};c.continue();};}),
+  exactPending:()=>tx('readonly',(t,done)=>{const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){done(null);return;}const row=c.value,v=row.tactical;if(!row.payload&&v?.status==='done'&&v.exactPairs?.length&&!row.exactSent){done({id:row.id,pairs:v.exactPairs});return;}c.continue();};}),
+  exactAck:(id,status)=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),q=r.get(id);q.onsuccess=()=>{if(q.result){const row=q.result;row.exactSent=status;r.put(row);}done(true);};}),
   tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
    totals.onsuccess=()=>{const row=q.result,x=totals.result;if(!row||!same(row.tactical??null,expected??null)){done(false);return;}
@@ -479,10 +481,11 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function authorize(){
   if(!idle()||paused()){allowed=false;return false;}
-  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
+  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;if(allowed){exactEnabled=body?.exactEvidence===true;storage.setItem('pokeca-learning-exact-enabled',exactEnabled?'yes':'no');localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
   catch{allowed=false;last='接続待ち';return false;}
  }
  let stopReview=null,stopTactical=null,tacticalBusy=false,tacticalTimer=null;
+ let exactEnabled=storage.getItem('pokeca-learning-exact-enabled')==='yes',exactTry=0;
  const tacticalIdle=()=>idle()&&!paused()&&localAllowed&&(!globalThis.document||document.visibilityState==='visible');
  function stopTacticalWork(){clearTimeout(tacticalTimer);tacticalTimer=null;stopTactical?.();}
  function scheduleTactical(delay=5000){
@@ -491,12 +494,30 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function tacticalTick(){
   if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||flushing)return {status:'paused'};
-  tacticalBusy=true;let more=false;
+  tacticalBusy=true;let more=false,retryDelay=exactEnabled&&exactTry>now()?exactTry-now():0;
   try{
    const compat=await tacticalCompatibility();
    if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
    if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
-   const row=await store.tacticalPending();
+   if(exactEnabled&&store.exactPending&&now()>=exactTry){
+    const exact=await store.exactPending();
+    if(exact&&tacticalIdle()&&!flushing){
+     if(!await authorize()||!exactEnabled||!tacticalIdle())return {status:'exact_wait'};
+     const pairs=exact.pairs.filter(pair=>Array.isArray(pair)&&pair.length===3&&pair.slice(0,2).every(validMoveProfile));
+     if(!pairs.length||!/^[a-f0-9]{64}$/.test(exact.id)){await store.exactAck(exact.id,'invalid_local');more=true;return {status:'exact_held'};}
+     controller=new AbortController();
+     try{
+      const r=await request('exact-evidence',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify({version:1,matchId:exact.id,pairs:pairs.slice(0,32)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});
+      const b=await r.json();
+      if((r.status===200||r.status===201)&&['stored','duplicate'].includes(b.status)){
+       await store.exactAck(exact.id,b.status);more=true;return {status:'exact_sent'};
+      }
+      if(r.status===413||r.status===409){await store.exactAck(exact.id,r.status===413?'capacity_keep_local':'conflict_keep_local');more=true;return {status:'exact_held'};}
+     }catch{}finally{controller=null;}
+     exactTry=now()+3600000;retryDelay=3600000;
+    }
+   }
+   const row=await store.tacticalPending(exactEnabled);
    if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
    if(!row)return {status:'empty'};
    const result=await new Promise(resolve=>{
@@ -509,22 +530,22 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     const deadline=setTimeout(()=>finish({status:'error'}),180000);
     worker.onerror=()=>finish({status:'error'});
     worker.onmessage=({data})=>finish(data?.id===row.id?data:{status:'error'});
-    worker.postMessage({...compat,id:row.id,blob:row.blob,checkpoint:row.tactical?.checkpoint??null});
+    worker.postMessage({...compat,id:row.id,blob:row.blob,checkpoint:!!row.tactical?.exactEnabled===exactEnabled?row.tactical?.checkpoint??null:null,exactEnabled});
    });
    if(!result||!tacticalIdle()){more=tacticalIdle();return {status:'interrupted'};}
    let next;
    if(result.status==='held')next={status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
    else if(result.status==='shadow_only'&&result.approved===false&&Array.isArray(result.evidence)&&result.checkpoint){
     // Evidence retained locally; not the payload, not an approved rule.
-    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons}:
-      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected};
+    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons,...(exactEnabled?{exactEnabled:true,exactPairs:result.exactPairs??[]}: {})}:
+      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected,...(exactEnabled?{exactEnabled:true}:{})};
    }else{
     const failures=(row.tactical?.failures||0)+1;
     next=failures>=3?{status:'held',reason:'analysis_failed'}:{...(row.tactical??{}),status:'pending',failures};
    }
    const committed=await store.tacticalCommit(row.id,row.tactical,next);
    more=!!committed;return {status:committed?next.status:'retained'};
-  }finally{tacticalBusy=false;if(more)scheduleTactical(5000);}
+  }finally{tacticalBusy=false;if(more)scheduleTactical(5000);else if(retryDelay)scheduleTactical(retryDelay);}
  }
  function begin(session,engineVersion,aiVersion){
   stopReview?.();stopTacticalWork();

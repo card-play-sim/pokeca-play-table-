@@ -1,0 +1,62 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+import {storage} from '../research/shared-learning/pro-store.mjs';
+import {proposal} from '../research/shared-learning/pro-cycle.mjs';
+import {compat,onlineKey,hash} from '../research/shared-learning/pro-match.mjs';
+import {createLearningClient} from '../ui/learning-client.mjs';
+const db=new DatabaseSync(':memory:');
+const schema=fs.readFileSync('worker/learning-schema.sql','utf8'),migration=fs.readFileSync('worker/learning-exact-evidence.sql','utf8');
+assert(schema.endsWith(migration));db.exec(schema.slice(0,-migration.length));
+const ctx={module:{exports:{}},crypto,URL,TextEncoder,TextDecoder,Request,Response,Headers,console,setTimeout};
+vm.runInNewContext(fs.readFileSync('worker/gate.js','utf8').replace('export default','module.exports ='),ctx);
+const gate=ctx.module.exports,origin='https://pokeca-play-table.pages.dev';
+const env={GATE_PASSWORD:'fixture',LEARNING_ENABLED:'1',LEARNING_EXACT_ENABLED:'1',LEARNING_DB:{prepare(s){const q=db.prepare(s);return {bind:(...p)=>({first:async()=>q.get(...p),run:async()=>({meta:q.run(...p)})})}}}};
+const login=await gate.fetch(new Request(origin+'/__gate/login',{method:'POST',body:new URLSearchParams({password:env.GATE_PASSWORD})}),env);
+const cookie=login.headers.get('Set-Cookie').split(';')[0],device='a'.repeat(64);
+const fetcher=(u,o)=>gate.fetch(new Request(u,{...o,headers:{...o?.headers,Cookie:cookie,Origin:origin}}),env);
+const post=(path,body,headers={})=>fetcher(origin+'/api/learning/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':device,...headers},body:JSON.stringify(body)});
+const record=JSON.parse(fs.readFileSync('research/shared-learning/pro-review/feature-trial/training.jsonl','utf8').split('\n')[0]);
+record.engineVersion=compat.engineVersion;record.aiVersion=hash('pro:'+compat.engineVersion);record.matchId=hash('exact-bridge-fixture');
+assert.equal((await post('records',record)).status,201);
+const stored=db.prepare('SELECT payload,bytes FROM learning_matches').get();
+db.exec(migration);db.exec(migration); // additive and idempotent
+assert.deepEqual(db.prepare('SELECT payload,bytes FROM learning_matches').get(),stored);
+const before=await proposal(storage(async(s,p)=>db.prepare(s).all(...p),compat,onlineKey));
+const pair=[[2,3,2,1,2,1,3,0,0,0,0,0],[2,3,2,1,1,1,3,0,0,0,0,0],[[2,[[2,1,1]]],[2,[[2,1,1]]]]],body={version:1,matchId:record.matchId,pairs:[pair]};
+assert.equal((await post('exact-evidence',{...body,hand:[]})).status,400);
+assert.equal((await post('exact-evidence',{...body,approved:true})).status,400);
+assert.equal((await post('exact-evidence',{...body,pairs:[[pair[0],pair[1],[[2,[[0,0,-1]]],[2,[[0,0,1]]]]]]})).status,400);
+assert.equal((await post('exact-evidence',{...body,matchId:hash('missing')})).status,409);
+assert.equal((await post('exact-evidence',body,{'X-Pokeca-Learning-Device':'b'.repeat(64)})).status,409);
+assert.equal((await gate.fetch(new Request(origin+'/api/learning/exact-evidence',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,'X-Pokeca-Learning-Device':device},body:JSON.stringify(body)}),env)).status,401);
+assert.equal((await post('exact-evidence',{...body,pairs:[[pair[0].map((v,i)=>i===0?99:v),pair[1],pair[2]]]})).status,400);
+const adapter=storage(async(s,p)=>db.prepare(s).all(...p),compat,onlineKey);
+const local=new Map([['pokeca-learning-group-enabled','yes'],['pokeca-learning-device-v1',device]]);
+let idle=true,acked=null,calls=0;
+const client=createLearningClient({store:{exactPending:async()=>acked?null:{id:body.matchId,pairs:body.pairs},exactAck:async(id,status)=>{assert.equal(id,body.matchId);acked=status;},tacticalPending:async()=>null,tacticalCommit:async()=>false,pending:async()=>[],stats:async()=>({})},
+ storage:{getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)},origin,
+ fetcher:async(...args)=>{calls++;return fetcher(...args);},idle:()=>idle,tacticalCompatibility:async()=>({build:'267',engineVersion:'a'.repeat(64)})});
+assert(await client.authorize());
+idle=false;const oldCalls=calls;assert.equal((await client.tacticalTick()).status,'paused');assert.equal(calls,oldCalls);
+idle=true;assert.equal((await client.tacticalTick()).status,'exact_sent');assert.equal(acked,'stored');client.pause(true);
+assert.deepEqual(db.prepare('SELECT payload,bytes FROM learning_matches').get(),stored,'base record is immutable');
+assert.equal((await post('exact-evidence',body)).status,200);
+assert.equal((await post('exact-evidence',{...body,pairs:[pair,[pair[1],pair[0],pair[2]]]})).status,409);
+assert.equal(db.prepare('SELECT count(*) n FROM learning_exact_evidence').get().n,1);
+assert.equal(db.prepare('SELECT writes FROM learning_daily').get().writes,1);
+assert.equal(db.prepare('SELECT bytes FROM learning_usage').get().bytes,stored.bytes+db.prepare('SELECT bytes FROM learning_exact_evidence').get().bytes);
+const after=await proposal(adapter);assert.equal(after.analysis.audit.exactPairs,1);assert(after.analysis.audit.exactCandidates>0);assert.equal(after.state,'candidate');assert.notEqual(before.input,after.input);
+assert.equal(db.prepare('SELECT count(*) n FROM approved_learning_policy').get().n,0);
+// A parent already at the record cap stays unchanged; supplemental quota
+// errors cannot increase counters or replace the base summary.
+const capped={...record,matchId:hash('cap-fixture')};
+assert.equal((await post('records',capped)).status,201);
+db.prepare('UPDATE learning_matches SET bytes=32768 WHERE match_id=?').run(capped.matchId);
+assert.equal((await post('exact-evidence',{...body,matchId:capped.matchId})).status,413);
+assert.equal(db.prepare('SELECT count(*) n FROM learning_exact_evidence').get().n,1);
+const quota={...record,matchId:hash('quota-fixture')};assert.equal((await post('records',quota)).status,201);
+const currentBytes=db.prepare('SELECT bytes FROM learning_usage').get().bytes;
+db.prepare('UPDATE learning_usage SET bytes=max_bytes-1 WHERE id=1').run();
+assert.equal((await post('exact-evidence',{...body,matchId:quota.matchId})).status,507);
+db.prepare('UPDATE learning_usage SET bytes=? WHERE id=1').run(currentBytes);
+assert.equal(db.prepare('SELECT count(*) n FROM learning_exact_evidence').get().n,1);
+console.log(JSON.stringify({baseImmutable:true,clientAutomatic:true,exactRows:1,exactPairs:after.analysis.audit.exactPairs,candidates:after.analysis.audit.exactCandidates,duplicate:true,capacity:true,privateDataRejected:true,nextPolicy:'base',approved:0,fixture:true}));

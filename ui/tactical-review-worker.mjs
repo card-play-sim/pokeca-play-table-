@@ -28,10 +28,10 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function')self.onmessag
    engine=r.reader;packed=r.packed;recordId=r.recordId;version=data.engineVersion;
   }
   if(!engine||!packed||recordId!==data.id||version!==data.engineVersion)throw Error('archive not loaded');
-  const result=await analyzeTacticalArchive(engine.engine,engine,packed,{engineVersion:version,limit:12,chunk:1,checkpoint:data.checkpoint??null});
+  const result=await analyzeTacticalArchive(engine.engine,engine,packed,{engineVersion:version,limit:12,chunk:1,checkpoint:data.checkpoint??null,exactEnabled:!!data.exactEnabled});
   // Same-origin terminal storage only. Never post raw archive/state/action.
   self.postMessage({id:data.id,status:result.status,complete:result.complete,reason:result.reason??null,
    checkpoint:result.checkpoint??null,processed:result.processed??0,selected:result.selected??0,evidence:result.evidence??[],
-   counts:result.counts??{},reasons:result.reasons??{},approved:false});
+   counts:result.counts??{},reasons:result.reasons??{},...(data.exactEnabled?{exactPairs:result.exactPairs??[]}:{}),approved:false});
  }catch{self.postMessage({id:data?.id,status:'error',reason:'analysis_failed'});}
 };

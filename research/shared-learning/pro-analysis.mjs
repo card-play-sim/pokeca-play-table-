@@ -5,7 +5,7 @@ import {validate} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
-import {proBoard,validProModel,contextualVotes,contextualPreferences} from '../../ui/learning-policy-runtime.mjs';
+import {proBoard,validProModel,contextualVotes,contextualPreferences,validMoveProfile} from '../../ui/learning-policy-runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // Human highlight material: human-highlights-*.json files kept next to
@@ -112,7 +112,7 @@ function preferences(votes){
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
 export function analyze(rows,compat,activeVersion,previous=null){
- const votesByFeature=new Map(),jointVotes=new Map();
+ const votesByFeature=new Map(),jointVotes=new Map(),exactVotes=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map(),cooccur=new Map();
  const breakdown=new Map();
  function record(source,action,goal,basis,won,id,prizes,available){
@@ -247,6 +247,17 @@ export function analyze(rows,compat,activeVersion,previous=null){
   // version. Anything else is excluded with the reason recorded.
   if(p.aiVersion!==sha('pro:'+p.engineVersion)&&p.aiVersion!==activeVersion){excluded('lineage');continue;}
   seen.add(p.matchId);audit.pro++;
+  // Exact, relative comparisons are candidate material, never proof of
+  // approval. Require a structurally valid parent and numeric pairs.
+  try{
+   const x=typeof row.exactEvidence==='string'?JSON.parse(row.exactEvidence):row.exactEvidence;
+   if(x&&Object.keys(x).length===3&&x.version===1&&x.matchId===p.matchId&&Array.isArray(x.pairs)&&x.pairs.length<=32&&
+      x.pairs.every(pair=>Array.isArray(pair)&&pair.length===3&&pair.slice(0,2).every(validMoveProfile)&&pair[0][0]!==4&&Array.isArray(pair[2])&&pair[2].length===2&&pair[2].every(v=>Array.isArray(v)&&[1,2].includes(v[0])&&Array.isArray(v[1])&&(v[0]===1||v[1].some(m=>m[2]>0))))){
+    audit.exactRecords=(audit.exactRecords||0)+1;
+    audit.exactPairs=(audit.exactPairs||0)+x.pairs.length;
+    for(const [from,to] of x.pairs){contextualVotes(exactVotes,from,to,p.matchId);}
+   }
+  }catch{}
   bump(audit.generations,p.engineVersion.slice(0,8)+'/'+p.aiVersion.slice(0,8));
   // Detector pass over this record (see the det state above). Old
   // records without the full-information blocks are counted as
@@ -694,13 +705,23 @@ export function analyze(rows,compat,activeVersion,previous=null){
  });
  // A single observed comparison may propose an experiment but cannot
  // approve anything. The independent exact-move gate requires repetition.
- const contextualRules=contextualPreferences(jointVotes);
+ const exactRules=contextualPreferences(exactVotes);
+ // Prefer same-root evidence when present; a coarse outcome must not
+ // outvote a measured opposite preference. Independently replay both.
+ const contextualRules=exactRules.length?exactRules:contextualPreferences(jointVotes);
  const existing=previous?.schema===5?previous.rules:[];
  const ruleIdentity=r=>JSON.stringify(r.source?[r.source,r.target]:r);
  const used=new Set(existing.map(ruleIdentity));
- const combined=[...existing,...contextualRules.filter(r=>!used.has(ruleIdentity(r)))].slice(0,16);
- const contextCandidate=audit.pro>=3&&combined.length>existing.length?
+ const additions=contextualRules.filter(r=>!used.has(ruleIdentity(r)));
+ // A full incumbent must not freeze learning forever. Test replacing at
+ // most one slot rather than silently dropping old rules. The existing
+ // paired quality gate compares the actual composed model to incumbent.
+ const retained=additions.length&&exactRules.length&&existing.length===16?existing.slice(0,15):existing;
+ const combined=[...retained,...additions].slice(0,16);
+ const contextCandidate=(audit.pro>=3||exactRules.length>0)&&additions.some(r=>combined.includes(r))?
   {...model,schema:5,rules:combined}:null;
  audit.contextualCandidates=contextualRules.length;
+ audit.exactCandidates=exactRules.length;
+ audit.exactReadStatus=rows.exactReadStatus??'not_reported';
  return {audit,ranked:merged.slice(0,16),candidate,contextCandidate};
 }

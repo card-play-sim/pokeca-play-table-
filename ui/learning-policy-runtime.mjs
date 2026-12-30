@@ -219,6 +219,13 @@ export function contextualPreferences(votes){
   .map(({rule,matches})=>({...rule,weight:Math.min(48,Math.max(2,matches.size))}))
   .sort((a,b)=>b.weight-a.weight||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
+export function describeExactMove(o,a,engine){
+ const p=o.players.find(x=>x.id===o.turnPlayer),pre=p?.strategyDeckProfile?.prebattle;
+ const profile=describeMove(o,a,null,engine);
+ const target=pre?publicLearningIntent({observation:o,legalActions:[a]},a,null,engine):null;
+ if(pre&&target)profile[5]=target.role==='primary'?1:target.role==='backup'?2:0;
+ return profile;
+}
 const changeable=a=>prep.has(a?.type);
 function featureChoice(input,base,receipt,model,engine){
  const o=input.observation,menu=input.legalActions;
@@ -227,11 +234,12 @@ function featureChoice(input,base,receipt,model,engine){
  const source=profile(base);
  const matches=(pattern,actual)=>pattern.every((x,i)=>x===-1||x===actual[i]);
  const sourceKey=contextualProfile(source);
- const exact=model.rules.filter(r=>validContextRule(r)&&matches(r.source,sourceKey));
+ const archiveKey=model.rules.some(validContextRule)?contextualProfile(describeExactMove(o,base,engine)):sourceKey;
+ const exact=model.rules.filter(r=>validContextRule(r)&&(matches(r.source,sourceKey)||matches(r.source,archiveKey)));
  // Contextual rules have priority only if a unique eligible target is
  // present. Otherwise continue using the incumbent's legacy rules.
  const exactTargets=menu.filter(a=>a!==base&&changeable(a)&&
-  exact.some(r=>matches(r.target,contextualProfile(profile(a))))&&
+  exact.some(r=>matches(r.source,sourceKey)&&matches(r.target,contextualProfile(profile(a)))||matches(r.source,archiveKey)&&matches(r.target,contextualProfile(describeExactMove(o,a,engine))))&&
   strategicLearningGuard(input,base,a,receipt,engine).allow);
  if(exactTargets.length===1)return exactTargets[0];
  if(exactTargets.length>1){
