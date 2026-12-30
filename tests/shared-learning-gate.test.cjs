@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
 const sql=fs.readFileSync('worker/learning-schema.sql','utf8'),db=new DatabaseSync(':memory:');db.exec(sql);
-const sandbox={module:{exports:{}},crypto,TextEncoder,TextDecoder,URL,Request,Response,Headers,setTimeout,console};
+const sandbox={module:{exports:{}},crypto,TextEncoder,TextDecoder,URL,URLSearchParams,Request,Response,Headers,setTimeout,console};
 vm.runInNewContext(fs.readFileSync('worker/gate.js','utf8').replace('export default','module.exports ='),sandbox);
 const gate=sandbox.module.exports,origin='https://pokeca-play-table.pages.dev';
 let dbCalls=0;const env={GATE_PASSWORD:'fixture-only-password',LEARNING_ENABLED:'1',LEARNING_DB:{prepare(s){dbCalls++;let stmt=db.prepare(s);return{bind(...a){return{first:async()=>stmt.get(...a)||null,run:async()=>({meta:stmt.run(...a)})}}}}},ASSETS:{fetch:async()=>new Response('fixture')}};
@@ -66,5 +66,37 @@ const req=(path,{cookie,body,from=origin,device='c'.repeat(64),method=body?'POST
  assert.deepEqual(db.prepare('SELECT * FROM learning_usage').get(),beforeUsage);
  const unavailable=await gate.fetch(req(audit,{cookie}),{...env,LEARNING_DB:{prepare(){throw Error('private database error');}}});
  assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).error,'AUDIT_UNAVAILABLE');
- console.log('PASS protected same-origin shared learning and read-only aggregate audit (mock D1 only)');
+ // Signed grant is issued only by a logged-in app browser and cannot
+ // authenticate a normal game route or POST; both grant/session are scoped.
+ const grantPath='/__learning/audit-authorize',loginPath='/__learning/audit-login';
+ const post=(path,value,cookieValue=cookie,from=origin)=>new Request(origin+path,{method:'POST',headers:{Origin:from,'Content-Type':'application/x-www-form-urlencoded',...(cookieValue?{Cookie:cookieValue}:{})},body:new URLSearchParams(value)});
+ const callCount=dbCalls;
+ assert.equal((await gate.fetch(req(grantPath),env)).status,401);
+ assert.equal((await gate.fetch(post(grantPath,{},null),env)).status,401);
+ assert.equal((await gate.fetch(post(grantPath,{},cookie,'https://wrong.invalid'),env)).status,403);
+ assert.equal((await gate.fetch(req(grantPath,{cookie}),env)).status,200);
+ assert.equal((await gate.fetch(req(loginPath),{...env,LEARNING_ENABLED:'0'})).status,503);
+ const grantPage=await gate.fetch(post(grantPath,{}),env);assert.equal(grantPage.status,200);
+ const grant=(await grantPage.text()).match(/grant\.\d+\.[a-f0-9]{32}\.[a-f0-9]{64}/)[0];
+ assert.equal((await gate.fetch(req(audit,{cookie:'pokeca_audit_read='+grant}),env)).status,401);
+ const loginAudit=await gate.fetch(post(loginPath,{code:grant},null),env);assert.equal(loginAudit.status,302);
+ const rawCookie=loginAudit.headers.get('Set-Cookie');assert.match(rawCookie,/Path=\/api\/learning\/audit; Max-Age=604800; HttpOnly; Secure; SameSite=Strict/);
+ const readCookie=rawCookie.split(';')[0];
+ assert.equal((await gate.fetch(req('/sw.js',{cookie:readCookie}),env)).status,401);
+ assert.equal((await gate.fetch(req(status,{cookie:readCookie}),env)).status,401);
+ assert.equal((await gate.fetch(req(route,{cookie:readCookie,body:payload}),env)).status,401);
+ assert.equal((await gate.fetch(req(path,{cookie:readCookie}),env)).status,401);
+ assert.equal((await gate.fetch(req(grantPath,{cookie:readCookie}),env)).status,401);
+ assert.equal((await gate.fetch(req(audit,{cookie:readCookie,body:{}}),env)).status,405);
+ assert.equal((await gate.fetch(req(audit,{cookie:readCookie}),{...env,GATE_PASSWORD:'other-fixture'})).status,401);
+ assert.equal((await gate.fetch(req(audit,{cookie:readCookie.slice(0,-1)+'z'}),env)).status,401);
+ assert.equal(dbCalls,callCount);
+ const readAudit=await gate.fetch(req(audit,{cookie:readCookie}),env);assert.equal(readAudit.status,200);assert.deepEqual(await readAudit.json(),summary);
+ const originalNow=Date.now();sandbox.Date=class extends Date{static now(){return originalNow+8*86400000;}};
+ assert.equal((await gate.fetch(req(audit,{cookie:readCookie}),env)).status,401);
+ assert.equal((await gate.fetch(post(loginPath,{code:grant},null),env)).status,401);delete sandbox.Date;
+ assert.equal((await gate.fetch(post(loginPath,{code:'x'.repeat(513)},null),env)).status,400);
+ assert.deepEqual(db.prepare('SELECT * FROM learning_matches ORDER BY rowid').all(),beforeRows);
+ assert.deepEqual(db.prepare('SELECT * FROM learning_usage').get(),beforeUsage);
+ console.log('PASS protected shared learning, read-only aggregate audit and scoped grant (mock D1 only)');
 })().catch(e=>{console.error(e);process.exitCode=1});
