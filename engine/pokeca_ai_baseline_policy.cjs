@@ -57,6 +57,10 @@ function conditionalDamageAttack(attack){
  return /^BENCH_.*DAMAGE$/.test(mechanic)||/COUNTER_DAMAGE|COUNT_DAMAGE/.test(mechanic)
   ||String(attack?.damage??'').includes('×')||/数×\d+ダメージ/.test(attack?.text||'');
 }
+function reliablePrintedDamage(attack){
+ const chance=strategyModule()?.coinDamageProfile?.(attack);
+ return chance?chance.minimum:(Number.parseInt(attack?.damage,10)||0);
+}
 function attachmentScore(a,p,o){
  const c=p.hand?.[a.cardIndex],m=a.target==='active'?p.active:p.bench?.[a.target];
  if(!c||!m)return 0;
@@ -87,7 +91,7 @@ function attachmentScore(a,p,o){
    typed=attack.cost.filter(t=>t===c.energyType).length>(m.energyCards||[]).filter(e=>!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.energyType===c.energyType).length;
   }
   best=Math.max(best,(after===0?120:after===1?85:45)+(a.target==='active'?20:0)+(typed?10:0)-after);
-  const damage=Number.parseInt(attack.damage,10);
+  const damage=reliablePrintedDamage(attack);
   if(a.target==='active'&&after===0&&Number.isFinite(damage)&&o?.active&&damage>=hp(o.active))knockout=true;
  }
  // A wall/support Pokemon with only weak attacks and no known evolution
@@ -95,7 +99,7 @@ function attachmentScore(a,p,o){
  // for the main line. Disruption attacks, an Energy-gated Ability type
  // and a knockout this turn are exempt. Playtest 2026-12-21.
  const locks=['ITEM_LOCK','ATTACK_SUPPORTER_LOCK','ATTACK_HAND_ACTION_LOCK','ATTACK_LOCK_UNTIL_SWITCH','RETREAT_LOCK_ATTACK'];
- const bestDamage=Math.max(0,...(m.attacks||[]).map(x=>Number.parseInt(x.damage,10)||0));
+ const bestDamage=Math.max(0,...(m.attacks||[]).map(reliablePrintedDamage));
  const evolutionInHand=(p.hand||[]).some(x=>x.kind==='pokemon'&&x.evolvesFrom&&(x.evolvesFrom===(m.species||m.name)));
  const abilityType=(m.abilities||[]).some(x=>{
   if(special){
@@ -109,7 +113,7 @@ function attachmentScore(a,p,o){
  // Charging a Bench reserve on a turn the Active already takes a
  // knockout is useful preparation, not wall parking.
  const knockoutReady=a.target!=='active'&&p.active&&o?.active&&(p.active.attacks||[]).some(x=>
-  deficit(p.active,x)===0&&(Number.parseInt(x.damage,10)||0)>=hp(o.active));
+  deficit(p.active,x)===0&&reliablePrintedDamage(x)>=hp(o.active));
  if(bestDamage<80&&!knockout&&!knockoutReady&&!evolutionInHand&&!abilityType
   &&p.strategyDeckProfile?.evolutionLines&&!(p.strategyDeckProfile.evolutionLines[m.species||m.name]>0)
   &&!(m.attacks||[]).some(x=>locks.includes(x.plan?.mechanic)||conditionalDamageAttack(x)))best-=90;
@@ -142,18 +146,25 @@ function estimatePreview(g,p,o,a){
  const counts=typeof strategy.boardScaledCounts==='function'?strategy.boardScaledCounts(p,o,p.active,attack,referenceRuntimeOrNull()):null;
  const estimate=counts?strategy.printedDamageEstimate(attack,{counts,selfCounters:counts.selfCounters}):strategy.printedDamageEstimate(attack);
  if(estimate.kind==='none')return null;
- let damage;
- if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
- else{
-  damage=strategy.estimateDamageAgainst(g,p.active,target,attack,estimate.damage,referenceRuntimeOrNull());
-  if(target.referenceDamageReduction?.turn===g.turnNumber)damage=Math.max(0,damage-target.referenceDamageReduction.amount);
- }
- return {damage,exact:estimate.kind==='fixed'&&!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate};
+ const adjust=raw=>{
+  if(raw<=0||target.referenceProtection?.opponentTurn===g.turnNumber)return 0;
+  let value=strategy.estimateDamageAgainst(g,p.active,target,attack,raw,referenceRuntimeOrNull());
+  if(target.referenceDamageReduction?.turn===g.turnNumber)value=Math.max(0,value-target.referenceDamageReduction.amount);
+  return value;
+ };
+ const damage=adjust(estimate.damage);
+ // Chance is a separate tie-break / last resort, never added to the power
+ // used to choose a development line or reported as a proven KO.
+ const safeChance=estimate.coin&&!p.active.statusCondition&&!p.active.referenceNextCoinGate&&
+  !attack.plan?.initialRecoil&&!attack.plan?.recoil&&!attack.plan?.selectedTarget&&attack.plan?.mechanic!=='ATTACK_COIN_PER_TARGET';
+ const chanceToHit=safeChance?strategy.coinDamageChance(estimate.coin,1,adjust):null;
+ const chanceToKO=safeChance?strategy.coinDamageChance(estimate.coin,hp(target),adjust):null;
+ return {damage,exact:estimate.kind==='fixed'&&!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate,chanceToHit,chanceToKO};
 }
 function preview(g,p,o,a,{evaluateKnockout=false}={}){
  const unknown={damage:null,ko:false,win:false};
  if(!p.active||!o?.active)return unknown;
- let damage,exact,evaluated;
+ let damage,exact,evaluated,chanceToHit=null,chanceToKO=null;
  if(g.referenceEffectValidation){
   try{evaluated=referenceRuntime().previewAIAttack(g,p.id,a,{evaluateKnockout});({damage,exact}=evaluated);
   }catch(_){return unknown;}
@@ -163,16 +174,16 @@ function preview(g,p,o,a,{evaluateKnockout=false}={}){
    // shared estimate instead of letting it fall to a 1-damage swing in
    // the ranking below; the estimate never proves a knockout.
    const est=estimatePreview(g,p,o,a);
-   if(est){damage=est.damage;exact=false;}
+   if(est){damage=est.damage;exact=false;chanceToHit=est.chanceToHit;chanceToKO=est.chanceToKO;}
   }
  }else{
   const est=estimatePreview(g,p,o,a);
   if(!est)return unknown;
-  damage=est.damage;exact=est.exact;
+  damage=est.damage;exact=est.exact;chanceToHit=est.chanceToHit;chanceToKO=est.chanceToKO;
  }
  const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
- return {damage,ko,win:evaluateKnockout&&g.referenceEffectValidation?Boolean(evaluated?.win):win,prizes:evaluated?.prizes,revealCountUsed:evaluated?.revealCountUsed};
+ return {damage,ko,chanceToHit,chanceToKO,win:evaluateKnockout&&g.referenceEffectValidation?Boolean(evaluated?.win):win,prizes:evaluated?.prizes,revealCountUsed:evaluated?.revealCountUsed};
 }
 // Candidate only: choose resource preparation before ending the turn with an attack.
  // Inspect only public counts and the actor's visible cards, never hidden deck identities.
@@ -390,7 +401,7 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
  if(g.pendingPrizeSelection)return choosePrizeSelection(g,p,legalActions)||legalActions[0];
  if(g.pendingReferenceChoice)return legalActions[0];
  const actions=t=>legalActions.filter(a=>a.type===t);
- const ranked=actions('attack_turn').map(a=>({a,...preview(g,p,o,a)})).sort((a,b)=>Number(b.win)-Number(a.win)||Number(b.ko)-Number(a.ko)||((a.ko&&b.ko&&a.revealCountUsed!==undefined&&b.revealCountUsed!==undefined)?a.revealCountUsed-b.revealCountUsed:0)||(b.damage??1)-(a.damage??1));
+ const ranked=actions('attack_turn').map(a=>({a,...preview(g,p,o,a)})).sort((a,b)=>Number(b.win)-Number(a.win)||Number(b.ko)-Number(a.ko)||((a.ko&&b.ko&&a.revealCountUsed!==undefined&&b.revealCountUsed!==undefined)?a.revealCountUsed-b.revealCountUsed:0)||(b.damage??1)-(a.damage??1)||(b.chanceToKO??0)-(a.chanceToKO??0)||(b.chanceToHit??0)-(a.chanceToHit??0));
  const best=ranked[0];if(best?.win)return best.a;
  const followup=a=>{if(!g.referenceEffectValidation)return null;try{return referenceRuntime().previewAIFollowup(g,p.id,a);}catch(_){return null;}};
  // An immediately available winning attachment or retreat outranks setup.
@@ -431,6 +442,7 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
   const candidates=type==='attach_energy'?attachments.filter(a=>attachmentScore(a,p,o)>60)
    :type==='play_supporter'?actions(type).filter(a=>supporterEffectiveThisTurn(g,p,a,actions('attack_turn')))
    :actions(type);
+  if(type==='end_turn'&&best?.chanceToHit>0)return best.a;
   if(candidates.length)return candidates[0];
  }
  return best?.a||legalActions[0];
