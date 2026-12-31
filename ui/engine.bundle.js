@@ -16557,6 +16557,48 @@ chooseTeacherProCandidate.remember=function(g,action,receipt,prior){
     intent:{destination,route,target,lastInvestment:investment||prior?.lastInvestment}};
 };
 
+// Compare the same attack with and without a legal forced switch. Only
+// count prizes actually earned on a clone, never an average coin payoff.
+function raceReply(game,actor,q,normal,runtime,teacherMenu,execute,expired){
+  if(normal?.type!=='attack_turn'||game.pendingReferenceChoice||game.pendingPrizeSelection)return normal;
+  const own=q.observation.players.find(p=>p.id===actor);
+  const rival=q.observation.players.find(p=>p.id!==actor);
+  const move=cardAttacks(own.active,runtime)[normal.attackIndex];
+  if(!move||move.plan?.commands?.includes("COIN_FLIP")||coinDamageProfile(move))return normal;
+  const gusts=q.legalActions.filter(a=>{
+    if(a.type!=='play_supporter'||!a.selections?.bench?.length)return false;
+    const commands=effectPlan(own,a,runtime)?.commands;
+    return commands?.length&&commands.every(c=>c==='FORCE_SWITCH');
+  });
+  if(!gusts.length)return normal;
+  function earned(g,menu,a){
+    const action=menu.choices.get(JSON.stringify(a))?.action;
+    if(!action||!execute(g,actor,action).ok)return -1;
+    if(g.status==='finished')return g.winner===actor?100:-1;
+    const left=g.players.find(p=>p.id===actor).prizes;
+    return own.prizes-left+(g.pendingPrizeSelection?.playerId===actor?g.pendingPrizeSelection.count:0);
+  }
+  const copy=()=>JSON.parse(JSON.stringify(game));
+  let best=normal,score=earned(copy(),q,normal);
+  if(score<0)return normal;
+  const seen=new Set();
+  for(const gust of gusts){
+    if(score>=own.prizes||expired())break;
+    const key=gust.selections.bench[0];
+    if(seen.has(key)||!rival.bench.some(c=>id(c)===key))continue;
+    const g=copy(),action=q.choices.get(JSON.stringify(gust))?.action;
+    if(!action||!execute(g,actor,action).ok||g.turnPlayer!==actor||
+       g.pendingReferenceChoice||g.pendingPrizeSelection||g.status==='finished')continue;
+    seen.add(key);
+    const menu=teacherMenu(g,actor);
+    const hit=menu.legalActions.find(a=>a.type==='attack_turn'&&a.attackIndex===normal.attackIndex);
+    if(!hit)continue;
+    const value=earned(g,menu,hit);
+    if(value>score){best=gust;score=value;}
+  }
+  return best;
+}
+
 // Private, offline teacher only. Rebuild every continuation from the gateway's
 // current legal menu. Only action kinds and public route labels leave the tree.
 chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
@@ -16576,13 +16618,21 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
     if(a.type==='end_turn')return 'conserve';
     return a.type;
   }
-  const roots=[incumbent],seen=new Set([kind(incumbent)]);
+  function routeKey(a){
+    if(a.type==='attach_energy'){
+      const energy=own.hand[a.cardIndex]||own.hand.find(c=>id(c)===a.cardId);
+      return JSON.stringify([a.type,a.target,energy?.officialCardId||energy?.name||a.cardId||a.cardIndex]);
+    }
+    if(a.type==='evolve')return JSON.stringify([a.type,a.targetInstanceId,a.cardId]);
+    return kind(a);
+  }
+  const roots=[incumbent],seen=new Set([routeKey(incumbent)]);
   const ranked=input.legalActions.filter(a=>a!==incumbent&&a.type!=='end_turn').map(a=>({
     a,rank:a.type==='attack_turn'?150:preparationRank(g,own,enemy,a,strategy,runtime)
   })).sort((x,y)=>y.rank-x.rank);
   for(const {a,rank} of ranked){
-    if(rank<=0||seen.has(kind(a)))continue;
-    roots.push(a);seen.add(kind(a));
+    if(rank<=0||seen.has(routeKey(a)))continue;
+    roots.push(a);seen.add(routeKey(a));
     if(roots.length===2)break;
   }
   if(roots.length<2)return;
@@ -16614,8 +16664,9 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
       const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
       const q=i===0?menu:teacherMenu(game,actor);
       if(!q.legalActions.length||expired())break;
-      const a=i===0?first:q.legalActions.length===1?q.legalActions[0]:
+      let a=i===0?first:q.legalActions.length===1?q.legalActions[0]:
         chooseTacticalCandidate({observation:q.observation,legalActions:q.legalActions});
+      if(phase===1&&actor!==seat)a=raceReply(game,actor,q,a,runtime,teacherMenu,executeCanonicalAction,expired);
       const action=q.choices.get(JSON.stringify(a))?.action;
       if(!action||!executeCanonicalAction(game,actor,action).ok)break;
       steps[phase].push(a.type);
@@ -16623,6 +16674,10 @@ chooseTeacherProCandidate.compareLines=function(root,input,incumbent,expired){
       if(game.status==='finished'||game.turnNumber>g.turnNumber+2){complete=true;break;}
     }
     if(complete)snapshot(4);
+    // A finished game cannot improve at a later comparison boundary.
+    if(game.status==='finished'&&marks.has(4)){
+      for(let level=2;level<4;level++)if(!marks.has(level))marks.set(level,marks.get(4));
+    }
     lines.push({first,kind:kind(first),steps,complete,marks});
     if(!marks.size)return;
   }
