@@ -14726,6 +14726,10 @@ function chooseTacticalCandidateCore(input) {
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
   try{
+    if(chosen?.type==='retreat'&&rival.prizes<=3){
+      const guarded=choosePublicNextTurnSafety(input,chosen,runtime,()=>clock()-started>=850);
+      if(guarded!==chosen)return guarded;
+    }
     if(expired())return chosen;
     // The early evolution window must precede midgame spending.
     const expiring=chooseExpiringEvolutionAcceleration(input,chosen,runtime,expired);
@@ -15669,26 +15673,31 @@ function chooseReconBeforeClosing(input,normal,runtime,expired){
 }
 
 
-// A selected retreat also needs a terminal check. Veto only when every
-// enumerated closing action after it is proven losing and a legal direct
-// attack avoids the currently provable reply. Unknown routes never count
-// as loss; hands, stadiums and usable preparations stay outside this guard.
+// Retreat is irreversible for this turn. Even without a direct attack,
+// staying and passing can be better than promoting a Pokemon into a
+// proven multi-KO loss. Check the actual legal direct endings, rather than
+// assuming a weak attack always beats staying. Optional hand cards do not
+// make this check inapplicable; they are not assumed to resolve a threat.
+// A hidden/unknown continuation never counts as a proven loss.
 function guardPublicRetreatReply(input,normal,runtime,expired,forecast){
  const {observation:g,legalActions}=input,actor=g.turnPlayer;
- const own=g.players.find(p=>p.id===actor);
- if(expired()||own.hand.length||g.stadium||
-    legalActions.some(a=>!['retreat','attack_turn','end_turn'].includes(a.type)))return normal;
- const direct=legalActions.filter(a=>a.type==='attack_turn');
- if(!direct.length||direct.length>8)return normal;
+ if(expired())return normal;
+ const direct=legalActions.filter(a=>['attack_turn','end_turn'].includes(a.type));
+ if(!direct.length||direct.length>9)return normal;
  const next=runtime.previewAITransition(g,actor,normal,{tactical:true});
  if(expired()||!next)return normal;
  const side=next.players.find(p=>p.id===actor);
  if(!side?.active)return normal;
- const options=field(side).flatMap(c=>runtime.pokemonActions(next,actor,id(c)));
- if(expired()||options.some(o=>o.kind==='ability'||o.kind==='retreat'&&!runtime.preflight(next,actor,o.action).errors.length))return normal;
+ const options=runtime.pokemonActions(next,actor,id(side.active));
+ if(expired())return normal;
+ // Do not declare every ending losing if a payable selection attack
+ // cannot be completely evaluated. Check the canonical menu, including
+ // counter allocations, and treat an incomplete preview as unknown.
  const moves=options.filter(o=>o.kind==='attack'&&o.action.type==='attack_turn');
- if(moves.length>8||moves.some(o=>o.requests?.length))return normal;
- const endings=[...moves.map(o=>o.action).filter(a=>!runtime.preflight(next,actor,a).errors.length),{type:'end_turn'}];
+ if(moves.length>8||moves.some(o=>o.requests?.length&&
+   !runtime.preflight(next,actor,o.action).errors.includes('INSUFFICIENT_VERIFIED_ENERGY')))return normal;
+ const endings=[...moves.filter(o=>!o.requests?.length).map(o=>o.action)
+   .filter(a=>!runtime.preflight(next,actor,a).errors.length),{type:'end_turn'}];
  for(const a of endings){
   const v=forecast(next,a);
   if(expired()||!['win','loss'].includes(v))return normal;
@@ -15696,12 +15705,12 @@ function guardPublicRetreatReply(input,normal,runtime,expired,forecast){
  let best=null;
  for(const a of direct){
   const v=forecast(g,a);
-  if(expired())return normal;
+  if(expired())return best?.a||normal;
   if(v==='own_win')return a;
   if(v==='no_direct_win_found'){
    const p=runtime.previewAITerminal(g,actor,a);
-   const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
-   if(expired())return normal;
+   const hit=a.type==='attack_turn'?runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true}):null;
+   if(expired())return best?.a||normal;
    const rank=1000*(p?.taken||0)+(hit?.exact&&Number.isFinite(hit.damage)?hit.damage:0);
    if(!best||rank>best.rank)best={a,rank};
   }
@@ -15727,7 +15736,11 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false,trace
   const threat=runtime.previewAIReplyThreat(hit.reply,rival.id,{expired});
   return expired()?'unknown':threat;
  };
- if(normal.type==='retreat')return guardPublicRetreatReply(input,normal,runtime,expired,forecast);
+ if(normal.type==='retreat'){
+  const guarded=guardPublicRetreatReply(input,normal,runtime,expired,forecast);
+  if(trace&&guarded!==normal){trace.escape=true;trace.status='reply_avoided';trace.transitions++;trace.maxDepth=1;}
+  return guarded;
+ }
  const baseline=forecast(g,normal);
  if(trace&&baseline!=='win'&&baseline!=='loss')return normal;
  if(baseline!=='win'&&baseline!=='loss')return chooseConditionalGustAlternative(input,normal,runtime,expired,baseline);
@@ -16706,6 +16719,13 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   const urgent=input.observation.players.some(p=>p.prizes<=2||!p.bench?.length);
   expired=()=>safetyDeadline()||(!urgent&&clock()-started>=830);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
+  if(normal?.type==='retreat'&&input.observation.players.find(p=>p.id!==input.observation.turnPlayer)?.prizes<=3){
+    const guarded=choosePublicNextTurnSafety(input,normal,runtime,safetyDeadline,trace);
+    if(guarded!==normal){
+      onProgress(guarded,{reason:'public_next_turn_loss_avoidance',transitions:trace.transitions,depth:1});
+      return guarded;
+    }
+  }
   if(normal?.type==='use_ability'&&expiringEntryAbility(input.observation,
     input.observation.players.find(p=>p.id===input.observation.turnPlayer),[normal],runtime))return normal;
   if(normal?.type==='evolve'&&evolveActiveBeforeAttack(input.observation,
