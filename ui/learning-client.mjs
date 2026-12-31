@@ -435,40 +435,39 @@ export async function summarize(record,engine=globalThis.Pokeca){
  if(!decisions.length&&!payload.humanPublic?.actions.length)throw Error('共有できる判断記録がありません');
  return payload;
 }
-// Provisional exact-block caps (design-567-port §7.1 leaves the numbers
-// open; these are PR #582's verified implementation values, adopted
-// until the design fixes its own): at most 32 pairs and 4096 serialized
-// bytes per bundled block. Groups are packed whole, oldest first; a
-// single group that alone exceeds the byte cap is truncated pair by
-// pair (generation already prioritised incumbent-bad pairs when its
-// own caps bit, so the change evidence is what survives longest) and
-// its bad indexes are remapped.
+// Pack complete source groups, deferring a group that does not fit.
+// Only split a group if it cannot fit into an otherwise empty block.
+// Chunk boundaries are stable, so a duplicate receipt cannot advance the
+// acknowledgment past evidence it actually carried.
 export const EXACT_MAX_PAIRS=32,EXACT_MAX_BYTES=4096;
-export function fitExactGroups(entries){
- const groups=[];let pairs=0;const ids=[];
- for(const {id,group} of entries){
-  if(!group||!Array.isArray(group.pairs)||!group.pairs.length)continue;
-  let g=group;
-  if(pairs+g.pairs.length>EXACT_MAX_PAIRS){
-   const keep=EXACT_MAX_PAIRS-pairs;if(keep<1)break;
-   g={...g,pairs:g.pairs.slice(0,keep),bad:(g.bad||[]).filter(i=>i<keep)};
+const exactBlock=groups=>({v:1,groups});
+function exactChunks(group){
+ if(!group||!Array.isArray(group.pairs)||!group.pairs.length)return [];
+ const chunks=[];
+ for(let at=0;at<group.pairs.length;){
+  let end=Math.min(group.pairs.length,at+EXACT_MAX_PAIRS),chunk;
+  while(end>at){
+   const g={...group,pairs:group.pairs.slice(at,end),bad:(group.bad||[]).filter(i=>i>=at&&i<end).map(i=>i-at)};
+   if(bytes(exactBlock([g]))<=EXACT_MAX_BYTES){chunk=g;break;}
+   end--;
   }
-  if(bytes({v:1,groups:[...groups,g]})>EXACT_MAX_BYTES){
-   // Shrink this group until the block fits; drop it if even one pair
-   // cannot ride (cannot happen with the generation-side 3800-byte cap,
-   // but never let one group block the whole queue).
-   let shrunk=null;
-   for(let n=g.pairs.length;n>=1;n--){
-    const cand={...g,pairs:g.pairs.slice(0,n),bad:(g.bad||[]).filter(i=>i<n)};
-    if(bytes({v:1,groups:[...groups,cand]})<=EXACT_MAX_BYTES){shrunk=cand;break;}
-   }
-   if(!shrunk)continue;
-   g=shrunk;
-  }
-  groups.push(g);pairs+=g.pairs.length;ids.push(id);
-  if(pairs>=EXACT_MAX_PAIRS)break;
+  // Generation limits individual pairs well below the cap; leave a
+  // malformed oversized pair pending rather than pretending it was sent.
+  if(!chunk)return [];
+  chunks.push(chunk);at=end;
  }
- return groups.length?{block:{v:1,groups},ids}:null;
+ return chunks;
+}
+export function fitExactGroups(entries,reserved=[]){
+ const groups=[],ids=[];let pairs=0;
+ for(const {id,group,sent=[]} of entries){
+  for(const [index,g] of exactChunks(group).entries()){
+   if(sent.includes(index)||reserved.some(r=>same(r,g)))continue;
+   if(groups.length>=8||pairs+g.pairs.length>EXACT_MAX_PAIRS||bytes(exactBlock([...groups,g]))>EXACT_MAX_BYTES)continue;
+   groups.push(g);ids.push(id);pairs+=g.pairs.length;
+  }
+ }
+ return groups.length?{block:exactBlock(groups),ids}:null;
 }
 export function openLearningStore(indexedDB){
  const opening=new Promise((resolve,reject)=>{const r=indexedDB.open('pokeca-private-learning-v1',1);r.onupgradeneeded=()=>{const db=r.result;db.createObjectStore('records',{keyPath:'id'});db.createObjectStore('meta',{keyPath:'id'}).put({id:'total',archiveBytes:0,reserveBytes:0,pendingBytes:0,count:0,pending:0});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('別のタブを閉じてください'));});
@@ -483,21 +482,48 @@ export function openLearningStore(indexedDB){
     r.add({...row,tacticalBytes,reserve:overflow});if(overflow)x.reserveBytes=(x.reserveBytes||0)+localSize;else x.archiveBytes+=localSize;x.pendingBytes+=row.bytes;x.count++;x.pending++;m.put(x);done('queued');};
   }),
   pending:(limit=10)=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=limit){done(rows);return;}if(c.value.payload)rows.push({id:c.value.id,payload:c.value.payload,review:c.value.review});c.continue();};}),
-  ack:id=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{if(q.result?.payload){const row=q.result,x=s.result;x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);}done(true);};}),
+  // Freeze the final reviewed payload before its first network attempt.
+  // A lost response/restart must retry the identical digest, not another
+  // worker's recomputed summary. The review row already reserves 32 KiB.
+  freezeReview:(id,payload)=>tx('readwrite',(t,done)=>{
+   const r=t.objectStore('records'),q=r.get(id);q.onsuccess=()=>{
+    const row=q.result;if(!row?.payload){done(null);return;}
+    if(row.review&&payload.matchId===id&&bytes(payload)<=32768){row.payload=payload;row.review=false;r.put(row);}
+    done(row.review?null:row.payload);
+   };
+  }),
+  // The gate's stored and duplicate replies both prove the exact posted
+  // payload digest. Commit source evidence receipts in the same IDB
+  // transaction as clearing the acknowledged carrier.
+  ack:(id,exact)=>tx('readwrite',(t,done)=>{
+   const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');
+   s.onsuccess=()=>{
+    if(!q.result?.payload){done(true);return;}
+    const row=q.result,x=s.result;
+    if(!same(row.payload.exact,exact)){done(false);return;}
+    const groups=exact?.groups||[];
+    for(const src of new Set(groups.map(g=>g.src))){
+     const source=r.get(src);source.onsuccess=()=>{
+      const v=source.result;if(!v?.tactical?.exact||v.tactical.exactShared)return;
+      const chunks=exactChunks(v.tactical.exact);
+      const matches=chunks.map((chunk,i)=>groups.some(g=>same(chunk,g))?i:-1).filter(i=>i>=0);
+      if(!matches.length)return;
+      v.exactSent=[...new Set([...(v.exactSent||[]),...matches])];r.put(v);
+     };
+    }
+    x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);done(true);
+   };
+  }),
   stats:()=>tx('readonly',(t,done)=>{const r=t.objectStore('meta').get('total');r.onsuccess=()=>done(r.result);}),
   archive:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.blob??null);}),
   tacticalPending:(exactEnabled=false)=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
    if(!c){done(legacy);return;}const row=c.value;
    if(row.blob&&row.tactical?.status==='pending'){done({id:row.id,blob:row.blob,tactical:row.tactical});return;}
    if(row.blob&&(!row.tactical||exactEnabled&&row.tactical.status==='done'&&!row.tactical.exactEnabled)&&!legacy)legacy={id:row.id,blob:row.blob,tactical:row.tactical??null};c.continue();};}),
-  exactPending:()=>tx('readonly',(t,done)=>{const entries=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
-   if(!c){done(fitExactGroups(entries));return;}const row=c.value,v=row.tactical;
-   if(v?.status==='done'&&v.exact&&!v.exactShared)entries.push({id:row.id,group:v.exact});c.continue();};}),
-  exactAck:(ids)=>tx('readwrite',(t,done)=>{const r=t.objectStore('records');let left=ids.length;
-   if(!left){done(true);return;}
-   for(const id of ids){const q=r.get(id);q.onsuccess=()=>{const row=q.result;
-    if(row?.tactical?.exact&&!row.tactical.exactShared){row.tactical={...row.tactical,exactShared:true};r.put(row);}
-    if(--left===0)done(true);};q.onerror=()=>{if(--left===0)done(true);};}}),
+  exactPending:()=>tx('readonly',(t,done)=>{const entries=[],reserved=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+   if(!c){done(fitExactGroups(entries,reserved));return;}const row=c.value,v=row.tactical;
+   if(row.payload?.exact)reserved.push(...row.payload.exact.groups);
+   if(v?.status==='done'&&v.exact&&!v.exactShared)entries.push({id:row.id,group:v.exact,sent:row.exactSent||[]});c.continue();};}),
   tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
    totals.onsuccess=()=>{const row=q.result,x=totals.result;if(!row||!same(row.tactical??null,expected??null)){done(false);return;}
@@ -507,7 +533,7 @@ export function openLearningStore(indexedDB){
     const field=row.reserve?'reserveBytes':'archiveBytes',cap=row.reserve?PENDING_CAP:CAP;
     if(size>65536||(x[field]||0)-old+size>cap){value={status:'held',reason:'local_evidence_capacity'};size=enc.encode(JSON.stringify(value)).length;}
     if((x[field]||0)-old+size>cap){done(false);return;}
-    x[field]=(x[field]||0)-old+size;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
+    x[field]=(x[field]||0)-old+size;if(!same(row.tactical?.exact,value.exact))delete row.exactSent;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
    };
   }),
   tacticalStats:()=>tx('readonly',(t,done)=>{const counts={pending:0,done:0,held:0,materials:0},q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){done(counts);return;}
@@ -638,11 +664,10 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    const review=record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&
     typeof Worker!=='undefined'&&!!store.archive&&record.decisions.some(d=>d.legal.length>1);
    // Bundle exact evidence from earlier reviewed matches into this
-   // record. Groups are marked shared only after this record is stored
-   // with the block intact; a failed or thinned-out save leaves them
-   // pending for the next record.
+   // record. A queued carrier reserves its complete chunks; only a
+   // successful upload of the final worker payload acknowledges them.
    let exactBundle=null;
-   if(store.exactPending&&store.exactAck){try{exactBundle=await store.exactPending();}catch{exactBundle=null;}
+   if(store.exactPending){try{exactBundle=await store.exactPending();}catch{exactBundle=null;}
     if(exactBundle)record.exact=exactBundle.block;}
    const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null);
    const zip=()=>new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
@@ -652,7 +677,6 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    const tactical=store.tacticalCommit?(record.humanResearch&&!record.humanResearch.missing?{status:'pending'}:{status:'held',reason:record.humanResearch?.missing||'missing_archive'}):undefined;
    const result=await store.save({id:payload.matchId,blob,payload,review,bytes:review?32768:enc.encode(JSON.stringify(payload)).length,...(tactical?{tactical}:{})});
    if(result==='full'){last='端末容量上限・未保存記録あり';return;}
-   if(exactBundle&&payload.exact){try{await store.exactAck(exactBundle.ids);}catch{}}
    unsaved=null;last='端末保存済み';
   }catch(e){last='保存停止：'+String(e?.message||e);}
   finally{finishing=false;}
@@ -718,7 +742,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     if(row.review){
      const payload=await reviewRow(row);
      if(!payload||!idle()||paused())return {sent,status:'retained'};
-     row.payload=payload;
+     row.payload=store.freezeReview?await store.freezeReview(row.id,payload):payload;
+     if(!row.payload||!idle()||paused())return {sent,status:'retained'};
     }
     controller=new AbortController();
     let r;
@@ -728,7 +753,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     if((r.status===200||r.status===201)){
      let body;try{body=await r.json();}catch{return {sent,status:'retained'};}
      if(!['duplicate','stored'].includes(body?.status))return {sent,status:'retained'};
-     await store.ack(row.id);sent++;last='DB保存済み';continue;
+     const acknowledged=await store.ack(row.id,row.payload.exact);if(acknowledged===false)return {sent,status:'retained'};sent++;last='DB保存済み';continue;
     }
     if(r.status===429||r.status===507){nextTry=now()+3600000;last='DB上限・端末保持';}
     else if(r.status===401||r.status===403){allowed=false;last='認証待ち・端末保持';}

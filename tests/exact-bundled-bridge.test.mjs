@@ -141,6 +141,21 @@ const big=Array.from({length:20},(_,i)=>({src:'s'+i,decks:[],pairs:Array(4).fill
 const packedFit=fitExactGroups(big.map((g,i)=>({id:'id'+i,group:{src:'a'.repeat(64),eng:'b'.repeat(64),base:'c'.repeat(64),decks:['d'.repeat(64),'e'.repeat(64)],pairs:g.pairs,bad:g.bad}})));
 assert(packedFit&&JSON.stringify(packedFit.block).length<=EXACT_MAX_BYTES);
 assert(packedFit.block.groups.reduce((n,g)=>n+g.pairs.length,0)<=EXACT_MAX_PAIRS);
+// A group that cannot fit the remaining pair budget is deferred intact.
+const firstGroup=group(S,Array(30).fill(PAIR),[0,29]),lastGroup=group(C1,Array(4).fill(PAIR),[0,1,2,3]);
+const queued=[{id:S.matchId,group:firstGroup},{id:C1.matchId,group:lastGroup}];
+assert.deepEqual(fitExactGroups(queued).block.groups,[firstGroup]);
+assert.deepEqual(fitExactGroups(queued,[firstGroup]).block.groups,[lastGroup],'queued carrier reserves only its own group');
+assert.deepEqual(fitExactGroups([{...queued[0],sent:[0]},queued[1]]).block.groups,[lastGroup]);
+assert.equal(fitExactGroups(queued.map(e=>({...e,sent:[0]}))),null);
+// A single oversized group is split into reproducible chunks without
+// truncating its remaining bad indexes.
+const oversized=group(S,Array(32).fill(BIGPAIR),Array.from({length:32},(_,i)=>i));
+const chunked=fitExactGroups([{id:S.matchId,group:oversized}]);
+assert(chunked&&chunked.block.groups[0].pairs.length<32);
+const later=fitExactGroups([{id:S.matchId,group:oversized,sent:[0]}]);
+assert(later&&later.block.groups.every(g=>g.bad.length===g.pairs.length));
+assert.equal(chunked.block.groups.reduce((n,g)=>n+g.pairs.length,0)+later.block.groups.reduce((n,g)=>n+g.pairs.length,0),32);
 const P=(id,prizes)=>({id,prizes,bench:[],hand:[],deck:[],prizeCards:[]});
 const decision=()=>({actor:'ai',observation:{turnNumber:3,players:[P('you',6),P('ai',6)]},legal:[{type:'end_turn'}],selected:{type:'end_turn'},after:{players:[P('you',6),P('ai',6)]},reason:{phase:'exchange',reason:'unknown'}});
 const rec={matchId:'thin-fixture',engineVersion:'a'.repeat(64),aiVersion:'std:test',regulation:'H/I/J',winner:'ai',ending:'finished',
