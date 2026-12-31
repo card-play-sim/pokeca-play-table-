@@ -404,11 +404,18 @@ export async function summarize(record,engine=globalThis.Pokeca){
  if(decisions.length)payload.ids={card:idRows.map(r=>r[0]),target:idRows.map(r=>r[1]),priv:idRows.map(r=>r[2])};
  if(record.fullInfo?.opening)payload.opening=record.fullInfo.opening;
  if(record.fullInfo?.trace)payload.trace=record.fullInfo.trace;
- // Oversize reduction order: comparison detail first (detectors never use
- // it), then trace thinning (AI-turn starts only, then every other
- // snapshot), then the opening hands. The rest of opening and all of ids
- // are never dropped: they are the highest detection value per byte.
- // Preserve late-game decisions ahead of lower-priority branches.
+ // Exact same-board evidence measured on THIS terminal from earlier
+ // matches rides inside this ordinary record (design-567 port: bundled
+ // block, no dedicated route). It is evidence about other matches, so it
+ // is attached last and dropped first when the record is oversize.
+ if(record.exact)payload.exact=record.exact;
+ // Oversize reduction order: the exact block first (it must never eat the
+ // body of the record carrying it), then comparison detail (detectors
+ // never use it), then trace thinning (AI-turn starts only, then every
+ // other snapshot), then the opening hands. The rest of opening and all
+ // of ids are never dropped: they are the highest detection value per
+ // byte. Preserve late-game decisions ahead of lower-priority branches.
+ if(bytes(payload)>32768&&payload.exact)delete payload.exact;
  if(bytes(payload)>32768){
   for(const d of decisions){
    const c=d.comparison;
@@ -428,6 +435,40 @@ export async function summarize(record,engine=globalThis.Pokeca){
  if(!decisions.length&&!payload.humanPublic?.actions.length)throw Error('共有できる判断記録がありません');
  return payload;
 }
+// Pack complete source groups, deferring a group that does not fit.
+// Only split a group if it cannot fit into an otherwise empty block.
+// Chunk boundaries are stable, so a duplicate receipt cannot advance the
+// acknowledgment past evidence it actually carried.
+export const EXACT_MAX_PAIRS=32,EXACT_MAX_BYTES=4096;
+const exactBlock=groups=>({v:1,groups});
+function exactChunks(group){
+ if(!group||!Array.isArray(group.pairs)||!group.pairs.length)return [];
+ const chunks=[];
+ for(let at=0;at<group.pairs.length;){
+  let end=Math.min(group.pairs.length,at+EXACT_MAX_PAIRS),chunk;
+  while(end>at){
+   const g={...group,pairs:group.pairs.slice(at,end),bad:(group.bad||[]).filter(i=>i>=at&&i<end).map(i=>i-at)};
+   if(bytes(exactBlock([g]))<=EXACT_MAX_BYTES){chunk=g;break;}
+   end--;
+  }
+  // Generation limits individual pairs well below the cap; leave a
+  // malformed oversized pair pending rather than pretending it was sent.
+  if(!chunk)return [];
+  chunks.push(chunk);at=end;
+ }
+ return chunks;
+}
+export function fitExactGroups(entries,reserved=[]){
+ const groups=[],ids=[];let pairs=0;
+ for(const {id,group,sent=[]} of entries){
+  for(const [index,g] of exactChunks(group).entries()){
+   if(sent.includes(index)||reserved.some(r=>same(r,g)))continue;
+   if(groups.length>=8||pairs+g.pairs.length>EXACT_MAX_PAIRS||bytes(exactBlock([...groups,g]))>EXACT_MAX_BYTES)continue;
+   groups.push(g);ids.push(id);pairs+=g.pairs.length;
+  }
+ }
+ return groups.length?{block:exactBlock(groups),ids}:null;
+}
 export function openLearningStore(indexedDB){
  const opening=new Promise((resolve,reject)=>{const r=indexedDB.open('pokeca-private-learning-v1',1);r.onupgradeneeded=()=>{const db=r.result;db.createObjectStore('records',{keyPath:'id'});db.createObjectStore('meta',{keyPath:'id'}).put({id:'total',archiveBytes:0,reserveBytes:0,pendingBytes:0,count:0,pending:0});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('別のタブを閉じてください'));});
  async function tx(mode,fn){const db=await opening;return new Promise((resolve,reject)=>{const t=db.transaction(['records','meta'],mode);let v;fn(t,x=>v=x);t.oncomplete=()=>resolve(v);t.onabort=()=>reject(t.error||Error('保存停止'));t.onerror=()=>reject(t.error);});}
@@ -441,13 +482,48 @@ export function openLearningStore(indexedDB){
     r.add({...row,tacticalBytes,reserve:overflow});if(overflow)x.reserveBytes=(x.reserveBytes||0)+localSize;else x.archiveBytes+=localSize;x.pendingBytes+=row.bytes;x.count++;x.pending++;m.put(x);done('queued');};
   }),
   pending:(limit=10)=>tx('readonly',(t,done)=>{const rows=[],r=t.objectStore('records').openCursor();r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=limit){done(rows);return;}if(c.value.payload)rows.push({id:c.value.id,payload:c.value.payload,review:c.value.review});c.continue();};}),
-  ack:id=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');s.onsuccess=()=>{if(q.result?.payload){const row=q.result,x=s.result;x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);}done(true);};}),
+  // Freeze the final reviewed payload before its first network attempt.
+  // A lost response/restart must retry the identical digest, not another
+  // worker's recomputed summary. The review row already reserves 32 KiB.
+  freezeReview:(id,payload)=>tx('readwrite',(t,done)=>{
+   const r=t.objectStore('records'),q=r.get(id);q.onsuccess=()=>{
+    const row=q.result;if(!row?.payload){done(null);return;}
+    if(row.review&&payload.matchId===id&&bytes(payload)<=32768){row.payload=payload;row.review=false;r.put(row);}
+    done(row.review?null:row.payload);
+   };
+  }),
+  // The gate's stored and duplicate replies both prove the exact posted
+  // payload digest. Commit source evidence receipts in the same IDB
+  // transaction as clearing the acknowledged carrier.
+  ack:(id,exact)=>tx('readwrite',(t,done)=>{
+   const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),s=m.get('total');
+   s.onsuccess=()=>{
+    if(!q.result?.payload){done(true);return;}
+    const row=q.result,x=s.result;
+    if(!same(row.payload.exact,exact)){done(false);return;}
+    const groups=exact?.groups||[];
+    for(const src of new Set(groups.map(g=>g.src))){
+     const source=r.get(src);source.onsuccess=()=>{
+      const v=source.result;if(!v?.tactical?.exact||v.tactical.exactShared)return;
+      const chunks=exactChunks(v.tactical.exact);
+      const matches=chunks.map((chunk,i)=>groups.some(g=>same(chunk,g))?i:-1).filter(i=>i>=0);
+      if(!matches.length)return;
+      v.exactSent=[...new Set([...(v.exactSent||[]),...matches])];r.put(v);
+     };
+    }
+    x.pendingBytes-=row.bytes;x.pending--;row.payload=null;row.bytes=0;r.put(row);m.put(x);done(true);
+   };
+  }),
   stats:()=>tx('readonly',(t,done)=>{const r=t.objectStore('meta').get('total');r.onsuccess=()=>done(r.result);}),
   archive:id=>tx('readonly',(t,done)=>{const q=t.objectStore('records').get(id);q.onsuccess=()=>done(q.result?.blob??null);}),
-  tacticalPending:()=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+  tacticalPending:(exactEnabled=false)=>tx('readonly',(t,done)=>{let legacy=null;const q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
    if(!c){done(legacy);return;}const row=c.value;
    if(row.blob&&row.tactical?.status==='pending'){done({id:row.id,blob:row.blob,tactical:row.tactical});return;}
-   if(row.blob&&!row.tactical&&!legacy)legacy={id:row.id,blob:row.blob,tactical:null};c.continue();};}),
+   if(row.blob&&(!row.tactical||exactEnabled&&row.tactical.status==='done'&&!row.tactical.exactEnabled)&&!legacy)legacy={id:row.id,blob:row.blob,tactical:row.tactical??null};c.continue();};}),
+  exactPending:()=>tx('readonly',(t,done)=>{const entries=[],reserved=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+   if(!c){done(fitExactGroups(entries,reserved));return;}const row=c.value,v=row.tactical;
+   if(row.payload?.exact)reserved.push(...row.payload.exact.groups);
+   if(v?.status==='done'&&v.exact&&!v.exactShared)entries.push({id:row.id,group:v.exact,sent:row.exactSent||[]});c.continue();};}),
   tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
    totals.onsuccess=()=>{const row=q.result,x=totals.result;if(!row||!same(row.tactical??null,expected??null)){done(false);return;}
@@ -457,7 +533,7 @@ export function openLearningStore(indexedDB){
     const field=row.reserve?'reserveBytes':'archiveBytes',cap=row.reserve?PENDING_CAP:CAP;
     if(size>65536||(x[field]||0)-old+size>cap){value={status:'held',reason:'local_evidence_capacity'};size=enc.encode(JSON.stringify(value)).length;}
     if((x[field]||0)-old+size>cap){done(false);return;}
-    x[field]=(x[field]||0)-old+size;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
+    x[field]=(x[field]||0)-old+size;if(!same(row.tactical?.exact,value.exact))delete row.exactSent;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
    };
   }),
   tacticalStats:()=>tx('readonly',(t,done)=>{const counts={pending:0,done:0,held:0,materials:0},q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){done(counts);return;}
@@ -496,7 +572,12 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    const compat=await tacticalCompatibility();
    if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
    if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
-   const row=await store.tacticalPending();
+   // Exact pair generation is part of the terminal shadow review itself
+   // (always on locally, like the rest of the tactical review). The only
+   // switch is server-side: POKECA_EXACT_VOTES=off stops the research
+   // side from merging the votes; nothing here approves anything.
+   const exactEnabled=true;
+   const row=await store.tacticalPending(exactEnabled);
    if(!tacticalIdle()||flushing){more=tacticalIdle();return {status:'interrupted'};}
    if(!row)return {status:'empty'};
    const result=await new Promise(resolve=>{
@@ -509,16 +590,24 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     const deadline=setTimeout(()=>finish({status:'error'}),180000);
     worker.onerror=()=>finish({status:'error'});
     worker.onmessage=({data})=>finish(data?.id===row.id?data:{status:'error'});
-    worker.postMessage({...compat,id:row.id,blob:row.blob,checkpoint:row.tactical?.checkpoint??null});
+    worker.postMessage({...compat,id:row.id,blob:row.blob,exactEnabled,checkpoint:row.tactical?.exactEnabled===exactEnabled?row.tactical?.checkpoint??null:null});
    });
    if(!result||!tacticalIdle()){more=tacticalIdle();return {status:'interrupted'};}
    let next;
-   if(result.status==='held')next={status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
+   // A previously completed review is never downgraded by an exact
+   // re-run: if the re-run cannot complete, keep the stored evidence and
+   // only mark that exact generation was attempted for this archive.
+   if(result.status==='held')next=row.tactical?.status==='done'?{...row.tactical,exactEnabled}:
+    {status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
    else if(result.status==='shadow_only'&&result.approved===false&&Array.isArray(result.evidence)&&result.checkpoint){
     // Evidence retained locally; not the payload, not an approved rule.
-    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons}:
-      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected};
-   }else{
+    const exact=exactEnabled&&result.complete&&Array.isArray(result.exactPairs)&&result.exactPairs.length&&
+     Array.isArray(result.exactDecks)&&/^[a-f0-9]{64}$/.test(result.exactBase||'')&&/^[a-f0-9]{64}$/.test(result.exactEng||'')?
+     {exact:{src:row.id,decks:result.exactDecks,base:result.exactBase,eng:result.exactEng,pairs:result.exactPairs,bad:result.exactBad??[]}}:{};
+    next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons,...(exactEnabled?{exactEnabled}:{}),...exact}:
+      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected,...(exactEnabled?{exactEnabled}:{})};
+   }else if(row.tactical?.status==='done'){next={...row.tactical,exactEnabled};}
+   else{
     const failures=(row.tactical?.failures||0)+1;
     next=failures>=3?{status:'held',reason:'analysis_failed'}:{...(row.tactical??{}),status:'pending',failures};
    }
@@ -574,6 +663,12 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    // interruption, and a new game does not wait for a rollout.
    const review=record.aiVersion.startsWith('pro:')&&record.ending!=='concede'&&
     typeof Worker!=='undefined'&&!!store.archive&&record.decisions.some(d=>d.legal.length>1);
+   // Bundle exact evidence from earlier reviewed matches into this
+   // record. A queued carrier reserves its complete chunks; only a
+   // successful upload of the final worker payload acknowledges them.
+   let exactBundle=null;
+   if(store.exactPending){try{exactBundle=await store.exactPending();}catch{exactBundle=null;}
+    if(exactBundle)record.exact=exactBundle.block;}
    const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null);
    const zip=()=>new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
    let blob=await zip();
@@ -647,7 +742,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     if(row.review){
      const payload=await reviewRow(row);
      if(!payload||!idle()||paused())return {sent,status:'retained'};
-     row.payload=payload;
+     row.payload=store.freezeReview?await store.freezeReview(row.id,payload):payload;
+     if(!row.payload||!idle()||paused())return {sent,status:'retained'};
     }
     controller=new AbortController();
     let r;
@@ -657,7 +753,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     if((r.status===200||r.status===201)){
      let body;try{body=await r.json();}catch{return {sent,status:'retained'};}
      if(!['duplicate','stored'].includes(body?.status))return {sent,status:'retained'};
-     await store.ack(row.id);sent++;last='DB保存済み';continue;
+     const acknowledged=await store.ack(row.id,row.payload.exact);if(acknowledged===false)return {sent,status:'retained'};sent++;last='DB保存済み';continue;
     }
     if(r.status===429||r.status===507){nextTry=now()+3600000;last='DB上限・端末保持';}
     else if(r.status===401||r.status===403){allowed=false;last='認証待ち・端末保持';}
