@@ -51,10 +51,18 @@ import {validProModel} from '../../ui/learning-policy-runtime.mjs';
 // under this path on the next recorded match.
 const GATE_MODE=gateMode(process.env);
 const GATE=gateVersion(GATE_MODE);
-export async function proposal(db){
+export async function proposal(db,carry=true){
  const baseline=await db.current();
  const rows=await db.recent();
- const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model);
+ const history=await db.history();
+ const lineage=new Map(history.map(h=>[h.model.engineVersion,h.aiVersion]));
+ const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model,lineage);
+ // Only the proposal changes generation. Baseline, trial and CAS remain current-only.
+ if(carry&&!baseline.model&&history.length){
+  const source=history[0];
+  analysis.revalidate=source.version;
+  analysis.candidate={...source.model,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy};
+ }
  const {candidate}=analysis;
  if(!candidate)return {state:'insufficient',analysis};
  if(!validProModel(candidate,compat))throw Error('incompatible candidate');
@@ -66,7 +74,7 @@ export async function proposal(db){
  const input=hash(rows.map(r=>{
   try{const p=typeof r==='string'?JSON.parse(r):JSON.parse(r?.payload??'{}');return p.matchId||'';}catch{return '';}
  }).sort().join(','));
- const id=hash(JSON.stringify({baseline:baseline.version,candidate,input,gate:GATE}));
+ const id=hash(JSON.stringify({baseline:baseline.version,candidate,input,source:analysis.revalidate,gate:GATE}));
  return {state:'candidate',baseline,analysis,id,input};
 }
 function regressions(){
@@ -80,13 +88,17 @@ function save(file,data){
  writeFileSync(file+'.tmp',JSON.stringify(data,null,2)+'\n',{mode:0o600});
  renameSync(file+'.tmp',file);
 }
-async function proCycle(db,dir,activate=false){
- const p=await proposal(db);
+async function proCycle(db,dir,activate=false,carry=true){
+ const p=await proposal(db,carry);
  if(p.state!=='candidate')return p;
  const {baseline,id,analysis}=p;
  mkdirSync(dir,{recursive:true,mode:0o700});
  const target=join(dir,id+(activate?'.live':'.dry')+'.json');
- if(existsSync(target))return {state:'already-checked',id};
+ if(existsSync(target)){
+  // A rejected transfer must not starve ordinary proposals on the same input.
+  if(analysis.revalidate)return proCycle(db,dir,activate,false);
+  return {state:'already-checked',id};
+ }
  // One trial per (candidate, input set): the id fingerprints the records
  // the candidate was built from, so a rejected candidate is retried only
  // when the input actually changed. Do not accept a cached benchmark file
@@ -180,7 +192,7 @@ async function proCycle(db,dir,activate=false){
  let installed=null;
  if(activate&&(report.decision.adopt||report.partial)){
   regressions();
-  const latest=await proposal(db);
+  const latest=await proposal(db,carry);
   if(latest.id!==id||existsSync(join(dir,'PAUSE')))return {state:'stale'};
   installed=await db.install(installModel,baseline.version,report);
  }

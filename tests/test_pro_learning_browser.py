@@ -99,10 +99,12 @@ async def run(mode):
                 return await page.evaluate("""async()=>{
                   await PokecaMobile.prepareForUpdate();
                   const s=await PokecaStorage.createIndexedMatchStore(localStorage).read(PokecaMobile.port.getSessionId());
-                  return [s.localLearning.pin.version,s.localLearning.record.steps.length,s.game.turnNumber]
+                  return [s.localLearning.pin.version,s.localLearning.record.steps.length,s.game.turnNumber,s.uiAIPro.receipts.map(r=>r.learning)]
                 }""")
             before=await checkpoint()
             assert before[0]==approved[0] and before[1]>0,before
+            assert before[3] and all(t and t['policy']==approved[0] and t['rules']==1
+                                     and isinstance(t['candidates'],int) and t['reason'] for t in before[3]),before
             if mode=='reload':
                 await page.reload(wait_until='domcontentloaded')
             if mode=='reopen':
@@ -131,6 +133,7 @@ async def run(mode):
         assert len(posted)==1,(len(posted),queries)
         row=posted[0]
         assert row['schema']==2 and row['ending']==('win' if mode else 'concession') and row['decisions']
+        assert '"learning"' not in json.dumps(row)
         assert row['engineVersion']==key and row['aiVersion']==sha(('pro:'+key+(':'+approved[0] if mode else '')).encode())
         assert all(d['chosenType'] in d['legalTypes'] for d in row['decisions'])
         assert not any(k in json.dumps(row) for k in ['"privateRoot":','"referenceRngState":','"hand":','"prizeCards":','"officialCardId":','"strategyDeckProfile":'])

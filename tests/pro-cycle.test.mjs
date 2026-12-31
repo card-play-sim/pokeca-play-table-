@@ -407,3 +407,64 @@ const untipped=analyze(mixed,compat,compat.basePolicy);
 assert(!untipped.ranked.find(e=>e.rule.to==='play_supporter'&&e.rule.from==='play_item'));
 delete process.env.POKECA_AI_GOOD_VOTES;
 console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve attribution, decisive tip)');
+
+// Synthetic approval evidence only. Exercise the real offline proposal, Worker,
+// pin and bundled engine together across a generation boundary.
+{
+ const old=JSON.parse(fs.readFileSync(featureDir+'candidate.json'));
+ const prior=storage(async(sql,params)=>db.prepare(sql).all(...params),old,onlineKey);
+ const oldVersion=await prior.install(old,old.basePolicy,{...quickEvidence(old,quickGames),incumbent:old.basePolicy});
+ db.prepare('DELETE FROM approved_learning_policy WHERE engine_version=?').run(compat.engineVersion);
+ const next=await proposal(adapter);
+ assert.equal(next.analysis.revalidate,oldVersion);
+ assert.deepEqual(next.analysis.candidate,profile);
+ assert.equal(next.baseline.model,null);
+ assert.equal((await loadManifest(teacher)).status,204);
+ const record=JSON.parse(fs.readFileSync(featureDir+'training.jsonl','utf8').split('\n')[0]);
+ record.aiVersion=hash('pro:'+old.engineVersion+':'+oldVersion);
+ assert.equal(analyze([record],compat,compat.basePolicy).audit.pro,0);
+ const lineage=new Map((await adapter.history()).map(h=>[h.model.engineVersion,h.aiVersion]));
+ assert.equal(analyze([record],compat,compat.basePolicy,null,lineage).audit.pro,1);
+ assert.equal(analyze([{...record,engineVersion:hash('unrelated')}],compat,compat.basePolicy,null,lineage).audit.pro,0);
+ await assert.rejects(()=>adapter.install(profile,compat.basePolicy,quickEvidence(profile,nineOne)),/benchmark rejected/);
+ assert.equal((await loadManifest(teacher)).status,204);
+ const live=createApprovedRuntime({compatibility:teacher,loadManifest,idle:()=>true});
+ await live.refresh();live.begin('pending');
+ await adapter.install(next.analysis.candidate,compat.basePolicy,{...quickEvidence(profile,quickGames),analysis:next.analysis});
+ assert.equal((await prior.current()).version,oldVersion);
+ await live.refresh();
+ const E=Function('window',fs.readFileSync('ui/engine.bundle.js','utf8')+';return window.Pokeca;')({});
+ globalThis.Pokeca=E;
+ const decks=JSON.parse(fs.readFileSync('tests/fixtures/pro-private-tournament-decks.json'));
+ let n=1;
+ const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+ let {game}=E.createReferenceValidationMatch({decks},{rng,firstPlayer:'ai',firstDeck:0});
+ const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
+ assert(port.loadGame(game).ok);
+ let checked=false;
+ for(let i=0;i<3;i++){
+  const result=await E.chooseAndDispatch(port,game.turnPlayer,async q=>{
+   if(i<2)return E.chooseStrategicCandidate(q,false);
+   const tool=q.legalActions.find(a=>a.type==='attach_tool');
+   const bench=q.legalActions.find(a=>a.type==='bench_basic');
+   const hand=q.observation.players.find(p=>p.id===q.observation.turnPlayer).hand;
+   assert.equal(hand.find(c=>c.id===bench.cardId).name,'Nのゾロア');
+   assert(hand.some(c=>c.name==='Nのゾロアークex'));
+   assert.equal(live.choose('pending',q,tool,{}),tool);
+   live.finish('pending');live.begin('next');
+   const trace={};
+   const pick=live.choose('next',q,tool,{},trace);
+   assert.equal(pick,bench);
+   assert.equal(trace.reason,'applied');assert.equal(trace.policy,v5);
+   assert.equal(live.choose('next',q,bench,{}),bench);
+   assert.equal(live.choose('next',q,tool,{privateEvaluated:true}),tool);
+   assert.equal(live.choose('next',q,tool,{},trace,0),tool);
+   checked=true;
+   return pick;
+  });
+  assert(result.ok);
+ }
+ assert(checked);
+ delete globalThis.Pokeca;
+ console.log('PASS verified history, failed gate isolation, next-match evolution setup and retained good move');
+}
