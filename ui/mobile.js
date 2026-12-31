@@ -252,20 +252,22 @@ window.PokecaMobileBuild='267';
     if(session!==port.getSessionId()||config!==proConfig||game.status!=='active')throw Error('対戦が終了または切り替わりました');
     // The public terminal safety filter has already removed losing alternatives.
     // Never give the recorder a private snapshot or a raw Worker reply.
+    const learning={policy:null,rules:0,candidates:0,reason:'not_loaded'};
     if(teacherRuntime&&!onlineSession){
-      const input={observation,legalActions:candidates};
+      const input={observation,legalActions:candidates,priorStrategy:prior};
       try{
-        const picked=teacherRuntime.choose(session,input,action,receipt);
+        const picked=teacherRuntime.choose(session,input,action,receipt,learning,deadline);
         if(!cause&&performance.now()<deadline&&picked!==action&&candidates.includes(picked)){
           receipt={reason:'validated_experience',displaced:action.type,learningPolicy:teacherRuntime.version(session)};action=picked;
         }
+        else if(picked!==action)learning.reason='timeout';
         learningClient?.capture(session,input,action,learningModule.proLearningReason(input,action,receipt));
-      }catch(_){/* Observability and profile availability cannot stop a legal move. */}
+      }catch(_){if(learning.reason!=='applied')learning.reason='unavailable';}
     }
     const thinkMs=menuMs+performance.now()-started;
     config.thinkMs+=thinkMs-menuMs;
     const memory=teacher?.remember(observation,action,receipt,prior);
-    proReceipts.push({...memory,comparisonTurn:windowUsed?turnNumber:last?.comparisonTurn,turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs,...(windowOutcome?{window:windowOutcome}:{})});
+    proReceipts.push({...memory,comparisonTurn:windowUsed?turnNumber:last?.comparisonTurn,turnNumber,actionType:action.type,policy:proVersion,...receipt,learning,thinkMs,turnThinkMs:config.thinkMs,...(windowOutcome?{window:windowOutcome}:{})});
     return action;
   }
   let store=null,persistenceReady=false,storageUnavailable=false,saveQueue=Promise.resolve(),saveSequence=0;

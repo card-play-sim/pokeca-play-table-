@@ -111,7 +111,7 @@ function preferences(votes){
  }
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
-export function analyze(rows,compat,activeVersion,previous=null){
+export function analyze(rows,compat,activeVersion,previous=null,history=new Map()){
  const votesByFeature=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map(),cooccur=new Map();
  const breakdown=new Map();
@@ -244,9 +244,9 @@ export function analyze(rows,compat,activeVersion,previous=null){
   // (including the cross-generation comparison/profile format), and the
   // record must be pro lineage: either the base-policy identity of its
   // own generation (aiVersion = sha('pro:'+engineVersion), which the
-  // client only produces for Pro records) or the currently active policy
-  // version. Anything else is excluded with the reason recorded.
-  if(p.aiVersion!==sha('pro:'+p.engineVersion)&&p.aiVersion!==activeVersion){excluded('lineage');continue;}
+  // client only produces for Pro records) or a verified approval for that exact
+  // generation. Staged profiles do not establish lineage.
+  if(p.aiVersion!==sha('pro:'+p.engineVersion)&&!(p.engineVersion===compat.engineVersion&&p.aiVersion===activeVersion)&&history.get(p.engineVersion)!==p.aiVersion){excluded('lineage');continue;}
   seen.add(p.matchId);audit.pro++;
   bump(audit.generations,p.engineVersion.slice(0,8)+'/'+p.aiVersion.slice(0,8));
   // Detector pass over this record (see the det state above). Old

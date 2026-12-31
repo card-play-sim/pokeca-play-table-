@@ -14,6 +14,24 @@ export function storage(query,compat,onlineKey){
   if(!active)throw Error('incompatible current profile');
   return {version:r.policy_version,model:active.model,aiVersion:sha('pro:'+engineVersion+':'+r.policy_version)};
  }
+ // Offline only. A staged profile is never proof of approval.
+ async function history(){
+  const rows=await query(`SELECT a.engine_version,a.policy_version,a.evidence_sha,p.base_policy,p.model_json
+   FROM approved_learning_policy a JOIN learning_policy_profiles p
+   ON p.policy_version=a.policy_version AND p.regulation=a.regulation AND p.engine_version=a.engine_version
+   WHERE a.regulation=? AND a.approved=1 AND a.engine_version<>?
+   ORDER BY a.rowid DESC LIMIT 16`,[regulation,engineVersion]);
+  const verified=[];
+  for(const r of rows){
+   const old=r.engine_version;
+   if(r.base_policy!==sha('pro:'+old))continue;
+   const active=await verifyApprovedProfile({approved:true,regulation,engineVersion:old,
+    policyVersion:r.policy_version,evidenceSha:r.evidence_sha,modelJSON:r.model_json},
+    {regulation,engineVersion:old,basePolicy:r.base_policy,teacher:true});
+   if(active)verified.push({model:active.model,version:r.policy_version,aiVersion:sha('pro:'+old+':'+r.policy_version)});
+  }
+  return verified;
+ }
  async function recent(){
   // Read across engine generations: records stay usable as analysis input
   // after the app moves on, because analyze() re-validates every payload
@@ -81,7 +99,7 @@ export function storage(query,compat,onlineKey){
  // `query` is exposed so the standard side's store (standard-store.mjs)
  // can share the same guarded D1 channel; it writes only to the same
  // two policy tables, under the standard side's own engine-version key.
- return {current,recent,install,query};
+ return {current,history,recent,install,query};
 }
 
 // Explicitly enabled private computer only. Never use a production token in a PR job.

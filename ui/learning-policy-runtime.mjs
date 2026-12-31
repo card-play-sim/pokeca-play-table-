@@ -92,9 +92,10 @@ export function createApprovedRuntime({compatibility,loadManifest,idle,gate}){
    match=session;pinned=saved;return true;
   },
   finish(session){if(session===match){pinned=null;match=null;}},
-  choose(session,input,base,receipt){
+  choose(session,input,base,receipt,trace={},deadline=Infinity){
+   Object.assign(trace,{policy:session===match?pinned?.policyVersion??null:null,rules:session===match?pinned?.model.rules.length??0:0,candidates:0,reason:'not_loaded'});
    if(session!==match||!pinned)return base;
-   if(compatibility.teacher===true)return proChoice(input,base,receipt,pinned.model);
+   if(compatibility.teacher===true)return proChoice(input,base,receipt,pinned.model,globalThis.Pokeca,trace,deadline);
    return candidateChoice(input,base,receipt,pinned.model,gate,compatibility);
   },
   version(session){return session===match&&pinned?pinned.policyVersion:compatibility.basePolicy;}
@@ -189,7 +190,7 @@ export function featurePreferences(votes){
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
 const changeable=a=>prep.has(a?.type);
-function featureChoice(input,base,receipt,model,engine){
+function featureChoice(input,base,receipt,model,engine,trace){
  const o=input.observation,menu=input.legalActions;
  if(!changeable(base)||menu.length>128)return base;
  const profile=a=>describeMove(o,a,receipt?.strategy?.plan,engine);
@@ -202,6 +203,7 @@ function featureChoice(input,base,receipt,model,engine){
   const v=profile(a);
   let score=0;
   for(const r of applicable)if(v[r.axis]===r.to)score+=r.weight;
+  if(score>0)trace.candidates++;
   if(score>max){best=a;max=score;tie=false;}
   else if(score===max)tie=true;
  }
@@ -506,23 +508,45 @@ export function screenLocalExperience(input,base,receipt,model,E=globalThis.Poke
  }
  return result(base,options.length?'ambiguous_destination':'no_legal_destination');
 }
-export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca){
+export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca,trace={},deadline=Infinity){
  const {observation:o,legalActions:menu}=input;
- if(!model||!(model.schema===5?changeable(base):model.schema===4&&prep.has(base?.type))||!menu.includes(base)||!safeObservation(o,o.turnPlayer)||
-    receipt?.privateEvaluated||receipt?.interruptedBy||receipt?.fallbackReason||
-    ['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason))return base;
+ const stop=reason=>{trace.reason=reason;return base;};
+ const expired=()=>performance.now()>=deadline;
+ trace.candidates=0;
+ if(!model)return stop('not_loaded');
+ if(expired()||receipt?.interruptedBy||receipt?.fallbackReason)return stop('interrupted_or_timeout');
+ if(!menu.includes(base)||!safeObservation(o,o?.turnPlayer))return stop('unsafe');
+ if(receipt?.privateEvaluated)return stop('private_evaluation');
+ if(['public_terminal_win','public_next_turn_loss_avoidance','safe_legal_action'].includes(receipt?.reason)||
+    ['complete_attack','enable_retreat','activate_ability'].includes(receipt?.strategy?.attachment?.reason))return stop('protected');
+ if(!changeable(base)||menu.length>128)return stop('no_match');
  const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);
- if(me.prizes<=2||opp.prizes<=2||!(me.deckCount>5)||menu.some(a=>a.type==='attack_turn'))return base;
- const {race,space}=proBoard(me.prizes,opp.prizes,me.bench.length);
- // Preserve entry abilities, attack completion and unambiguous costs.
- if(base.type==='use_ability'||['complete_attack','enable_retreat','activate_ability'].includes(receipt?.strategy?.attachment?.reason))return base;
- if(model.schema===5)return featureChoice(input,base,receipt,model,engine);
- for(const r of model.rules){
-  if(r.from!==base.type||r.race!==race||r.space!==space)continue;
-  const alternatives=menu.filter(a=>a.type===r.to);
-  if(alternatives.length===1)return alternatives[0];
+ if(!(me.deckCount>5))return stop('deck_risk');
+ let proposal=base;
+ if(model.schema===5)proposal=featureChoice(input,base,receipt,model,engine,trace);
+ else if(model.schema===4){
+  const {race,space}=proBoard(me.prizes,opp.prizes,me.bench.length);
+  const options=menu.filter(a=>model.rules.some(r=>r.from===base.type&&r.race===race&&r.space===space&&r.to===a.type));
+  trace.candidates=options.length;
+  if(options.length===1)proposal=options[0];
  }
- return base;
+ if(proposal===base)return stop(trace.candidates?'ambiguous':'no_match');
+ if(!engine?.chooseStrategicCandidate){
+  // Legacy standalone feature analysis has no engine. Keep its conservative scope.
+  if(engine||me.prizes<=2||opp.prizes<=2||base.type==='use_ability'||menu.some(a=>a.type==='attack_turn'))return stop('unavailable');
+ }else{
+  if(expired())return stop('timeout');
+  if(!strategicLearningGuard(input,base,proposal,receipt,engine).allow)return stop('unsafe');
+  // Require agreement in both menu orders so first-action ties cannot displace a move.
+  for(const legalActions of [[base,proposal],[proposal,base]]){
+   if(expired())return stop('timeout');
+   const best=engine.chooseStrategicCandidate({...input,legalActions},false,expired);
+   if(expired())return stop('timeout');
+   if(best!==proposal)return stop('baseline_or_equal');
+  }
+ }
+ trace.reason='applied';
+ return proposal;
 }
 export async function proCompatibility(engine,worker){
  if(!validSha(engine)||!validSha(worker))return null;
