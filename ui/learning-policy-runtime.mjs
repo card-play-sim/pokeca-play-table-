@@ -536,7 +536,20 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca,trac
   if(engine||me.prizes<=2||opp.prizes<=2||base.type==='use_ability'||menu.some(a=>a.type==='attack_turn'))return stop('unavailable');
  }else{
   if(expired())return stop('timeout');
-  if(!strategicLearningGuard(input,base,proposal,receipt,engine).allow)return stop('unsafe');
+  const guard=strategicLearningGuard(input,base,proposal,receipt,engine);
+  if(!guard.allow){
+   // A future evolution may already have its energy while the current
+   // active still needs this basic energy to attack. Check printed costs
+   // on the actual board and require the same plan and energy card.
+   const held=me.active?.energyCards||[],card=me.hand?.[proposal.cardIndex];
+   const completes=guard.reason==='typed_route_progress_unproven'&&
+    base.type==='attach_energy'&&proposal.type==='attach_energy'&&
+    base.cardIndex===proposal.cardIndex&&base.target!=='active'&&proposal.target==='active'&&
+    guard.from?.role===guard.to?.role&&guard.to?.route?.evolutionSteps>0&&
+    printRoutes(me.active,engine).some(h=>publicCostGap(h.cost,held)?.total===1&&
+     publicCostGap(h.cost,[...held,card])?.total===0);
+   if(!completes)return stop('unsafe');
+  }
   // Require agreement in both menu orders so first-action ties cannot displace a move.
   for(const legalActions of [[base,proposal],[proposal,base]]){
    if(expired())return stop('timeout');
