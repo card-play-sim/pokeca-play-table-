@@ -3,6 +3,11 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {RESEARCH_SOURCE_VERSION,researchSourceVersion} from '../research/shared-learning/cycle-source-version.mjs';
+import {standardProposal} from '../research/shared-learning/standard-cycle.mjs';
 import vm from 'node:vm';
 import {storage} from '../research/shared-learning/pro-store.mjs';
 import {proposal} from '../research/shared-learning/pro-cycle.mjs';
@@ -419,6 +424,62 @@ console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve at
  assert.equal(next.analysis.revalidate,oldVersion);
  assert.deepEqual(next.analysis.candidate,profile);
  assert.equal(next.baseline.model,null);
+ // Real proposal from an isolated copy with exactly one research-only
+ // source edit. Neither the engine/worker, model, input rows, settings,
+ // previous approval nor tournament decks change. A completed result from
+ // the earlier code must not be found at the new candidate-id filename.
+ const temp=fs.mkdtempSync(join(tmpdir(),'pokeca-management-version-'));
+ const root=process.cwd(), copyResearch=join(temp,'research/shared-learning');
+ const originalStd=process.env.POKECA_STANDARD_CANDIDATE_DIR;
+ const originalAnchor=process.env.POKECA_ANCHOR_DIR;
+ try{
+  fs.mkdirSync(copyResearch,{recursive:true});
+  for(const name of fs.readdirSync('research/shared-learning'))
+   if(/\.(?:mjs|cjs)$/.test(name))fs.copyFileSync(join('research/shared-learning',name),join(copyResearch,name));
+  for(const name of ['ui','ops','tests'])fs.symlinkSync(join(root,name),join(temp,name),'dir');
+  fs.symlinkSync(join(root,'research/teacher-ai'),join(temp,'research/teacher-ai'),'dir');
+  fs.symlinkSync(join(root,'research/prebattle-input.json'),join(temp,'research/prebattle-input.json'));
+  assert.equal(researchSourceVersion({root:temp}),RESEARCH_SOURCE_VERSION);
+  fs.appendFileSync(join(copyResearch,'pro-detector.mjs'),'\n// detector revision fingerprint fixture\n');
+  const bumpedSource=researchSourceVersion({root:temp});
+  assert.notEqual(bumpedSource,RESEARCH_SOURCE_VERSION);
+  const imported=await import(pathToFileURL(join(copyResearch,'pro-cycle.mjs')).href);
+  const changed=await imported.proposal(adapter);
+  assert.equal(changed.baseline.version,next.baseline.version);
+  assert.equal(changed.input,next.input);
+  assert.deepEqual(changed.analysis.candidate,next.analysis.candidate);
+  assert.notEqual(changed.id,next.id);
+  fs.writeFileSync(join(temp,next.id+'.live.json'),'{}');
+  assert.equal(fs.existsSync(join(temp,changed.id+'.live.json')),false);
+  // The same source-only revision invalidates Standard's already-checked
+  // cache too, even when candidate/anchor/engine/baseline do not change.
+  const stdDir=join(temp,'std'),anchorDir=join(temp,'anchor');
+  fs.mkdirSync(stdDir);fs.mkdirSync(join(anchorDir,'ui'),{recursive:true});
+  fs.copyFileSync('ui/engine.bundle.js',join(anchorDir,'ui/engine.bundle.js'));
+  fs.writeFileSync(join(stdDir,'candidate.json'),JSON.stringify(stdModel));
+  process.env.POKECA_STANDARD_CANDIDATE_DIR=stdDir;
+  process.env.POKECA_ANCHOR_DIR=anchorDir;
+  const standardOld=await standardProposal(async(sql,params)=>db.prepare(sql).all(...params),temp);
+  const importedStandard=await import(pathToFileURL(join(copyResearch,'standard-cycle.mjs')).href);
+  const standardNew=await importedStandard.standardProposal(async(sql,params)=>db.prepare(sql).all(...params),temp);
+  assert.equal(standardNew.input,standardOld.input);
+  assert.deepEqual(standardNew.candidate,standardOld.candidate);
+  assert.equal(standardNew.current.version,standardOld.current.version);
+  assert.notEqual(standardNew.id,standardOld.id);
+  fs.writeFileSync(join(temp,'standard-'+standardOld.id+'.live.json'),'{}');
+  assert.equal(fs.existsSync(join(temp,'standard-'+standardNew.id+'.live.json')),false);
+  // Loaded code with a modified checkout is stopped, rather than using
+  // stale Node import cache while claiming it was the new version.
+  fs.appendFileSync(join(copyResearch,'pro-detector.mjs'),'\n// update while running\n');
+  await assert.rejects(()=>imported.proposal(adapter),/stop and restart/);
+  await assert.rejects(()=>importedStandard.standardProposal(async(sql,params)=>db.prepare(sql).all(...params),temp),/stop and restart/);
+  assert.equal((await prior.current()).version,oldVersion);
+  console.log('PASS research-only source change invalidates both live-result IDs; stale loaded code stops; previous approval preserved');
+ }finally{
+  if(originalStd===undefined)delete process.env.POKECA_STANDARD_CANDIDATE_DIR;else process.env.POKECA_STANDARD_CANDIDATE_DIR=originalStd;
+  if(originalAnchor===undefined)delete process.env.POKECA_ANCHOR_DIR;else process.env.POKECA_ANCHOR_DIR=originalAnchor;
+  fs.rmSync(temp,{recursive:true,force:true});
+ }
  assert.equal((await loadManifest(teacher)).status,204);
  const record=JSON.parse(fs.readFileSync(featureDir+'training.jsonl','utf8').split('\n')[0]);
  record.aiVersion=hash('pro:'+old.engineVersion+':'+oldVersion);

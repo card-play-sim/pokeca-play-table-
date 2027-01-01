@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {createHash} from 'node:crypto';
+import {reviewId,assertResearchSourcesCurrent} from './cycle-source-version.mjs';
 const hex=s=>createHash('sha256').update(s).digest('hex');
 const terminalPro=new Set(['insufficient','already-checked','rejected','eligible','installed']);
 const terminalStandard=new Set(['no-candidate','no-compatible-candidate','already-checked','rejected','eligible','installed']);
@@ -19,6 +20,7 @@ const approvalUpdate='UPDATE approved_learning_policy SET policy_version=?,evide
 // write would permit an expired worker to approve after its replacement starts.
 export function fencedQuery(query,regulation,owner){
  return async(sql,params=[])=>{
+  if(sql===approvalInsert||sql===approvalUpdate)assertResearchSourcesCurrent();
   if(sql===approvalInsert)return query(sql.replace('VALUES(?,?,?,?,1)','SELECT ?,?,?,?,1 WHERE '+leasePredicate),[...params,regulation,owner]);
   if(sql===approvalUpdate)return query(sql+' AND '+leasePredicate,[...params,regulation,owner]);
   if(/approved_learning_policy/i.test(sql)&&!/^\s*SELECT\s/i.test(sql))
@@ -107,8 +109,7 @@ function extraSignature(dir){
  try{files=readdirSync(std).filter(f=>f.endsWith('.json')).sort();}catch(e){if(e.code!=='ENOENT')throw e;}
  const signature=files.map(f=>[f,hex(readFileSync(join(std,f)))]);
  const anchor=process.env.POKECA_ANCHOR_DIR||'';
- return hex(JSON.stringify({signature,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null,
-  gate:process.env.POKECA_GATE_MODE||'quick',runner:'durable-v1'}));
+ return reviewId({signature,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null});
 }
 async function main(){
  const {d1Query,storage}=await import('./pro-store.mjs');
@@ -126,10 +127,14 @@ async function main(){
  const schema=checkpoint(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,mode:activate?'live':'dry'});
  await schema.control();await schema.progress();
  do{
+  // Node caches imports. Never tag a run from cached old code as a new
+  // version after files are replaced in place. The existing supervisor
+  // must start a fresh process against the updated checkout.
+  assertResearchSourcesCurrent();
   try{
    const r=await runDurableCycle(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,
     mode:activate?'live':'dry',extra:()=>extraSignature(dir),localPaused:()=>existsSync(join(dir,'PAUSE'))},
-    q=>cycle(storage(q,compat,onlineKey),dir,activate));
+    async q=>{const r=await cycle(storage(q,compat,onlineKey),dir,activate);assertResearchSourcesCurrent();return r;});
    if(!watch||!['unchanged','busy','paused'].includes(r.state))console.log(JSON.stringify(r));
   }catch(e){
    if(!watch)throw e;

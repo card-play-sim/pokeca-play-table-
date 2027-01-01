@@ -119,3 +119,25 @@ assert.equal(result.result.standard.state,'no-candidate');
 assert.equal((await runDurableCycle(q3,realOpts,invoke)).state,'unchanged');
 assert.equal(db3.prepare('SELECT COUNT(*) AS n FROM approved_learning_policy').get().n,0);
 console.log('durable cycle: original Pro/Standard store INSERT+UPDATE, stale-host reject, actual empty-cycle invocation and restart checkpoint passed');
+
+// Research-only changes must invalidate the *D1* completed-input watermark,
+// while the last recorded row, existing policy and engine generation stay put.
+import {RESEARCH_SOURCE_VERSION,researchSourceVersion,reviewId} from '../research/shared-learning/cycle-source-version.mjs';
+const newerResearch=researchSourceVersion({read:file=>file.endsWith('/pro-detector.mjs')?
+ Buffer.concat([readFileSync(file),Buffer.from('// detection update')]):readFileSync(file)});
+assert.notEqual(newerResearch,RESEARCH_SOURCE_VERSION);
+const oldExtra=reviewId({signature:[],anchor:null},RESEARCH_SOURCE_VERSION);
+const newExtra=reviewId({signature:[],anchor:null},newerResearch);
+assert.notEqual(oldExtra,newExtra);
+const beforeRows=total();
+const preservePolicy=db.prepare('SELECT policy_version FROM approved_learning_policy').get().policy_version;
+let sourceRuns=0;
+const sourceRun=async()=>{sourceRuns++;return runResult;};
+assert.equal((await runDurableCycle(query,{...opts,extra:()=>oldExtra},sourceRun)).state,'checked');
+assert.equal((await runDurableCycle(query,{...opts,extra:()=>oldExtra},sourceRun)).state,'unchanged');
+assert.equal((await runDurableCycle(query,{...opts,extra:()=>newExtra},sourceRun)).state,'checked');
+assert.equal((await runDurableCycle(query,{...opts,extra:()=>newExtra},sourceRun)).state,'unchanged');
+assert.equal(sourceRuns,2);
+assert.equal(total(),beforeRows);
+assert.equal(db.prepare('SELECT policy_version FROM approved_learning_policy').get().policy_version,preservePolicy);
+console.log('durable cycle: research-only source revision reopens unchanged database input without replacing approved policy');
