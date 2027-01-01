@@ -21,6 +21,8 @@
 // can aggregate pattern x mechanism material for the phase-2 line
 // (§5.3) without this module knowing the rule format.
 //
+// Outcome-only observations (a/b) are separate reviewFlags; no deduction
+// or confirmed bad-play vote may be derived from those.
 // Pattern ids are stable: the self-check's recurrence check
 // (learning-selfcheck.mjs, anomaly 4) accumulates match ids under
 // exactly these names.
@@ -162,7 +164,7 @@ export function detectRecord(p) {
   const target = i => ids.target?.[i] || null;
   const analysis = analysisMaps(p.opening);
   const labelsOf = print => analysis.effects.get(print)?.labels || [];
-  const flags = [];
+  const flags = [], reviewFlags = [];
   const unclassifiable = {c: 0};
   const skipped = {b: 0, d: 0};
   const privateUsage = {decisions: (ids.priv || []).length, evaluated: 0, changed: 0};
@@ -182,7 +184,7 @@ export function detectRecord(p) {
   });
 
   const trace = Array.isArray(p.trace) && p.trace.length ? p.trace : null;
-  if (!trace) return {format: 'no-trace', flags, privateUsage, unclassifiable, skipped};
+  if (!trace) return {format: 'no-trace', flags, reviewFlags, privateUsage, unclassifiable, skipped};
 
   const {individuals, occupant} = trackIndividuals(trace);
   // Turn-start snapshots by (turn, side). The first snapshot recorded
@@ -209,12 +211,26 @@ export function detectRecord(p) {
     if (ind.snaps < 2 && !ind.departedPrize) continue;        // appeared and vanished inside one boundary: no turn was spent on it
     if (ind.prints.some(pr => attackPrints.has(pr) || abilityPrints.has(pr))) continue;
     const firstPrint = ind.prints[0];
-    let contextIdx = decisions.findIndex((d, i) => d.chosenType === 'bench_basic' && card(i) === firstPrint);
-    let approx = null;
-    if (contextIdx < 0 && decisions.length) { contextIdx = 0; approx = 'opening'; }
-    flags.push({pattern: PATTERN_BENCHED_NO_WORK, print: firstPrint, turn: ind.firstTurn,
+    // Trace is sampled before each turn/actor boundary. Tie a bench event
+    // only to the interval in which this individual first appears, not
+    // the first play of the same print anywhere in the match.
+    const lower = ind.firstSnap > 0 ? trace[ind.firstSnap-1][0] : null;
+    const candidates = lower == null ? [] : decisions.flatMap((d,i) =>
+      d.chosenType === 'bench_basic' && card(i) === firstPrint &&
+      d.turn >= lower && d.turn <= ind.firstTurn ? [i] : []);
+    const contextIdx = candidates.length === 1 ? candidates[0] : -1;
+    const evolved = decisions.some((d,i) => d.chosenType === 'evolve' &&
+      target(i)?.[0] === AI && ind.prints.includes(target(i)[2]) &&
+      ind.prints.includes(card(i)) && target(i)[2] !== card(i) &&
+      d.turn >= ind.firstTurn && d.turn <= trace[ind.lastSnap][0]);
+    // A bench role can produce passive benefits, evolution or backup
+    // availability without a use_ability/attack. Fate is not a
+    // counterfactual of the decision to bench. Retain a review only.
+    reviewFlags.push({pattern: PATTERN_BENCHED_NO_WORK, print: firstPrint,
+      turn: contextIdx >= 0 ? decisions[contextIdx].turn : ind.firstTurn,
       contextIdx, contextType: 'bench_basic', commands: labelsOf(firstPrint),
-      ...(approx ? {approx} : {})});
+      reason: evolved ? 'evolution_observed' : 'passive_or_backup_role_unresolved',
+      ...(contextIdx < 0 ? {approx:'unresolved_placement'} : {})});
   }
 
   // Resolved attacks for (b): the attacking individual, identified by
@@ -241,8 +257,13 @@ export function detectRecord(p) {
         [...ind.printAt.keys()].some(s => s > snapIdx && occupant.get(s)?.get(0) === ind) &&
         decisions.some((d2, j) => j > i && d2.chosenType === 'attack_turn' && ind.prints.includes(card(j))));
     if (!attacked)
-      flags.push({pattern: PATTERN_WASTED_ENERGY, print: t[2], turn: d.turn,
-        contextIdx: i, contextType: 'attach_energy', commands: labelsOf(t[2])});
+      // An energy not spent attacking can be a correct preparation,
+      // retreat payment, ability requirement or future reserve. The
+      // summary does not carry the exact energy/alternative actions
+      // and cannot certify an inferior attachment.
+      reviewFlags.push({pattern: PATTERN_WASTED_ENERGY, print: t[2], turn: d.turn,
+        contextIdx: i, contextType: 'attach_energy', commands: labelsOf(t[2]),
+        reason:'unused_attack_energy_outcome_only'});
   });
 
   // ---- (d) a completed attacker stayed on the bench ----
@@ -266,11 +287,17 @@ export function detectRecord(p) {
       });
       if (!ready.length) continue;
       const endIdx = list.filter(([d]) => d.chosenType === 'end_turn').at(-1)[1];
-      flags.push({pattern: PATTERN_READY_ATTACKER, print: ready[0].print, turn,
+      // The final decision's legal action TYPES can confirm a retreat
+      // opportunity, not the precise target, typed Energy eligibility,
+      // attack locks or whether that sequence was strategically better.
+      // No legal retreat means the hypothesized sequence is unsupported.
+      const legalRetreat = (decisions[endIdx].legalTypes || []).includes('retreat');
+      reviewFlags.push({pattern: PATTERN_READY_ATTACKER, print: ready[0].print, turn,
         contextIdx: endIdx, contextType: 'end_turn', commands: labelsOf(ready[0].print),
-        readyPrints: ready.map(r => r.print)});
+        readyPrints: ready.map(r => r.print), legalRetreat,
+        reason: legalRetreat ? 'legal_retreat_opportunity_unverified_attack' : 'no_legal_retreat_at_end'});
     }
   }
 
-  return {format: 'full', flags, privateUsage, unclassifiable, skipped};
+  return {format: 'full', flags, reviewFlags, privateUsage, unclassifiable, skipped};
 }

@@ -52,8 +52,12 @@ on:
       - 'scripts/install-ci-chromium.sh'
       - 'tests/test_tactical_learning_browser.py'
       - 'tests/test_exact_transport_browser.py'
+      - 'tests/test_exact_supplement_browser.py'
+      - 'worker/learning-exact-supplements.sql'
       - 'tests/test_pro_learning_browser.py'
       - 'ui/tactical-review-worker.mjs'
+      - 'ui/release-identity.js'
+      - 'tests/test_new_match_exact_release_browser.py'
   workflow_dispatch:
 jobs:
   ui-effect-contract:
@@ -165,6 +169,7 @@ jobs:
                 POKECA_TEST_URL=http://127.0.0.1:8765/ python tests/test_release_delivery_browser.py
                 python tests/test_tactical_learning_browser.py
                 python tests/test_exact_transport_browser.py
+                python tests/test_exact_supplement_browser.py
                 python tests/test_pro_learning_browser.py --resume-tactical-only
                 ;;
             esac
@@ -190,9 +195,23 @@ jobs:
             artifacts/published-pwa-result.json
           if-no-files-found: warn
 
+  exact-new-match-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: bash scripts/install-ci-chromium.sh
+      - run: python tests/test_new_match_exact_release_browser.py
+
   # Keep the stable required-check name; success requires EVERY browser shard.
   chromium-gameplay:
-    needs: [chromium-suites]
+    needs: [chromium-suites, exact-new-match-release]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -200,8 +219,10 @@ jobs:
       - name: Fail unless all eight gameplay shards pass
         env:
           RESULT: ${{ needs.chromium-suites.result }}
+          EXACT_RELEASE_RESULT: ${{ needs.exact-new-match-release.result }}
         run: |
           test "$RESULT" = "success"
+          test "$EXACT_RELEASE_RESULT" = "success"
   installed-pwa-upgrade:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

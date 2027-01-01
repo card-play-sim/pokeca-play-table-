@@ -1,8 +1,14 @@
 // In-memory D1 adapter. Simulated gate results below only exercise the reject
 // paths and the next-match contract; never use this fixture as evidence.
 import assert from 'node:assert/strict';
+import {qualityRows} from './fixtures/pro-quality-store-fixture.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {RESEARCH_SOURCE_VERSION,researchSourceVersion} from '../research/shared-learning/cycle-source-version.mjs';
+import {standardProposal} from '../research/shared-learning/standard-cycle.mjs';
 import vm from 'node:vm';
 import {storage} from '../research/shared-learning/pro-store.mjs';
 import {proposal} from '../research/shared-learning/pro-cycle.mjs';
@@ -153,11 +159,11 @@ assert(!quickCheck(quickGames.map(g=>({...g,changes:0}))));
 const db2=new DatabaseSync(':memory:');
 db2.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
 const adapter2=storage(async(sql,params)=>db2.prepare(sql).all(...params),compat,onlineKey);
-const quickEvidence=(candidate,rows)=>({analysis:{candidate},start:0,games:rows,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'quick'}});
+const quickEvidence=(candidate,rows)=>({qualityGate:'required-v1',analysis:{candidate},start:0,games:qualityRows(rows),trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'quick'}});
 assert.equal(await adapter2.install(model,compat.basePolicy,quickEvidence(model,quickGames)),hash(JSON.stringify(model)));
 const nineOne=structuredClone(quickGames);nineOne[0].result='L';
 await assert.rejects(()=>adapter2.install(model,compat.basePolicy,quickEvidence(model,nineOne)),/benchmark rejected/);
-const evidence=candidate=>({analysis:{candidate},start:0,games,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true}});
+const evidence=candidate=>({qualityGate:'required-v1',analysis:{candidate},start:0,games:qualityRows(games),trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true}});
 await assert.rejects(()=>adapter.install(model,compat.basePolicy,{...evidence(model),games:games.slice(1)}),/benchmark rejected/);
 await assert.rejects(()=>adapter.install(model,compat.basePolicy,evidence(null)),/benchmark rejected/);
 const version=await adapter.install(model,compat.basePolicy,evidence(model));
@@ -238,7 +244,13 @@ const db3=new DatabaseSync(':memory:');
 db3.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
 const q3=async(sql,params)=>db3.prepare(sql).all(...params);
 const adapter3=storage(q3,compat,onlineKey);
-const safetyEvidence=(candidate,rows)=>({analysis:{candidate},start:0,games:rows,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'safety'}});
+const safetyEvidence=(candidate,rows)=>({qualityGate:'required-v1',analysis:{candidate},start:0,games:qualityRows(rows),trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'safety'}});
+for(const status of ['equal','unknown','regressed']){
+ const r={...safetyEvidence(model,nineOnePro),games:qualityRows(nineOnePro,'fixture',status)};
+ await assert.rejects(()=>adapter3.install(model,compat.basePolicy,r),/benchmark rejected/);
+}
+await assert.rejects(()=>adapter3.install(model,compat.basePolicy,{...safetyEvidence(model,nineOnePro),qualityGate:undefined}),/quality evidence required/);
+assert.equal((await adapter3.current()).version,compat.basePolicy);
 assert.equal(await adapter3.install(model,compat.basePolicy,safetyEvidence(model,nineOnePro)),hash(JSON.stringify(model)));
 const illegalPro=structuredClone(quickGames);illegalPro[0].illegal=1;
 await assert.rejects(()=>adapter3.install(model,compat.basePolicy,safetyEvidence(model,illegalPro)),/benchmark rejected/);
@@ -323,11 +335,12 @@ db4.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
 const adapter4=storage(async(sql,params)=>db4.prepare(sql).all(...params),compat,onlineKey);
 const origModel={schema:4,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules:[ruleA,ruleB]};
 const composedModel={...origModel,rules:[ruleA]};
-const partialReport={analysis:{candidate:origModel},start:0,bases:[0],games:quickGames,trainingIds:[hash('d'),hash('e')],
+const partialReport={qualityGate:'required-v1',analysis:{candidate:origModel},start:0,bases:[0],games:quickGames,trainingIds:[hash('d'),hash('e')],
  incumbent:compat.basePolicy,decision:{adopt:false,stage:'safety',failures:['pro: safety or latency']},
  partial:{keptKeys:[keyA],dropped:[{key:keyB,failures:['pro: rule never fired']}],
   ruleDecisions:{[keyA]:{adopt:true,stage:'rule-safety',rule:keyA}},
-  variants:{[keyA]:firedGames}}};
+  variants:{[keyA]:qualityRows(firedGames,keyA)},composedGames:qualityRows(firedGames,keyA)}};
+await assert.rejects(()=>adapter4.install(composedModel,compat.basePolicy,{...partialReport,partial:{...partialReport.partial,composedGames:qualityRows(firedGames,keyA,'equal')}}),/composed quality/);
 assert.equal(await adapter4.install(composedModel,compat.basePolicy,partialReport),hash(JSON.stringify(composedModel)));
 assert.equal((await adapter4.current()).version,hash(JSON.stringify(composedModel)));
 await assert.rejects(()=>adapter4.install(origModel,compat.basePolicy,partialReport),/benchmark rejected/);
@@ -419,6 +432,62 @@ console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve at
  assert.equal(next.analysis.revalidate,oldVersion);
  assert.deepEqual(next.analysis.candidate,profile);
  assert.equal(next.baseline.model,null);
+ // Real proposal from an isolated copy with exactly one research-only
+ // source edit. Neither the engine/worker, model, input rows, settings,
+ // previous approval nor tournament decks change. A completed result from
+ // the earlier code must not be found at the new candidate-id filename.
+ const temp=fs.mkdtempSync(join(tmpdir(),'pokeca-management-version-'));
+ const root=process.cwd(), copyResearch=join(temp,'research/shared-learning');
+ const originalStd=process.env.POKECA_STANDARD_CANDIDATE_DIR;
+ const originalAnchor=process.env.POKECA_ANCHOR_DIR;
+ try{
+  fs.mkdirSync(copyResearch,{recursive:true});
+  for(const name of fs.readdirSync('research/shared-learning'))
+   if(/\.(?:mjs|cjs)$/.test(name))fs.copyFileSync(join('research/shared-learning',name),join(copyResearch,name));
+  for(const name of ['ui','ops','tests'])fs.symlinkSync(join(root,name),join(temp,name),'dir');
+  fs.symlinkSync(join(root,'research/teacher-ai'),join(temp,'research/teacher-ai'),'dir');
+  fs.symlinkSync(join(root,'research/prebattle-input.json'),join(temp,'research/prebattle-input.json'));
+  assert.equal(researchSourceVersion({root:temp}),RESEARCH_SOURCE_VERSION);
+  fs.appendFileSync(join(copyResearch,'pro-detector.mjs'),'\n// detector revision fingerprint fixture\n');
+  const bumpedSource=researchSourceVersion({root:temp});
+  assert.notEqual(bumpedSource,RESEARCH_SOURCE_VERSION);
+  const imported=await import(pathToFileURL(join(copyResearch,'pro-cycle.mjs')).href);
+  const changed=await imported.proposal(adapter);
+  assert.equal(changed.baseline.version,next.baseline.version);
+  assert.equal(changed.input,next.input);
+  assert.deepEqual(changed.analysis.candidate,next.analysis.candidate);
+  assert.notEqual(changed.id,next.id);
+  fs.writeFileSync(join(temp,next.id+'.live.json'),'{}');
+  assert.equal(fs.existsSync(join(temp,changed.id+'.live.json')),false);
+  // The same source-only revision invalidates Standard's already-checked
+  // cache too, even when candidate/anchor/engine/baseline do not change.
+  const stdDir=join(temp,'std'),anchorDir=join(temp,'anchor');
+  fs.mkdirSync(stdDir);fs.mkdirSync(join(anchorDir,'ui'),{recursive:true});
+  fs.copyFileSync('ui/engine.bundle.js',join(anchorDir,'ui/engine.bundle.js'));
+  fs.writeFileSync(join(stdDir,'candidate.json'),JSON.stringify(stdModel));
+  process.env.POKECA_STANDARD_CANDIDATE_DIR=stdDir;
+  process.env.POKECA_ANCHOR_DIR=anchorDir;
+  const standardOld=await standardProposal(async(sql,params)=>db.prepare(sql).all(...params),temp);
+  const importedStandard=await import(pathToFileURL(join(copyResearch,'standard-cycle.mjs')).href);
+  const standardNew=await importedStandard.standardProposal(async(sql,params)=>db.prepare(sql).all(...params),temp);
+  assert.equal(standardNew.input,standardOld.input);
+  assert.deepEqual(standardNew.candidate,standardOld.candidate);
+  assert.equal(standardNew.current.version,standardOld.current.version);
+  assert.notEqual(standardNew.id,standardOld.id);
+  fs.writeFileSync(join(temp,'standard-'+standardOld.id+'.live.json'),'{}');
+  assert.equal(fs.existsSync(join(temp,'standard-'+standardNew.id+'.live.json')),false);
+  // Loaded code with a modified checkout is stopped, rather than using
+  // stale Node import cache while claiming it was the new version.
+  fs.appendFileSync(join(copyResearch,'pro-detector.mjs'),'\n// update while running\n');
+  await assert.rejects(()=>imported.proposal(adapter),/stop and restart/);
+  await assert.rejects(()=>importedStandard.standardProposal(async(sql,params)=>db.prepare(sql).all(...params),temp),/stop and restart/);
+  assert.equal((await prior.current()).version,oldVersion);
+  console.log('PASS research-only source change invalidates both live-result IDs; stale loaded code stops; previous approval preserved');
+ }finally{
+  if(originalStd===undefined)delete process.env.POKECA_STANDARD_CANDIDATE_DIR;else process.env.POKECA_STANDARD_CANDIDATE_DIR=originalStd;
+  if(originalAnchor===undefined)delete process.env.POKECA_ANCHOR_DIR;else process.env.POKECA_ANCHOR_DIR=originalAnchor;
+  fs.rmSync(temp,{recursive:true,force:true});
+ }
  assert.equal((await loadManifest(teacher)).status,204);
  const record=JSON.parse(fs.readFileSync(featureDir+'training.jsonl','utf8').split('\n')[0]);
  record.aiVersion=hash('pro:'+old.engineVersion+':'+oldVersion);
@@ -467,4 +536,87 @@ console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve at
  assert(checked);
  delete globalThis.Pokeca;
  console.log('PASS verified history, failed gate isolation, next-match evolution setup and retained good move');
+}
+
+// Outcome-only observations must never penalize a decision: even if
+// multiple different matches end with an unused Bench or Energy, there
+// was no legal alternative replay and the decision may be justified.
+{
+ const {detectRecord}=await import('../research/shared-learning/pro-detector.mjs');
+ const {readMatch}=await import('../research/shared-learning/pro-matchread.mjs');
+ const spec=[
+  {turn:1,type:'bench_basic',card:9001},
+  {turn:3,type:'bench_basic',card:9001},
+  {turn:3,type:'bench_basic',card:9002},
+  {turn:5,type:'evolve',card:9004,target:[1,3,9002]},
+  {turn:5,type:'attach_energy',card:9005,target:[1,0,9003]},
+ ];
+ const mk=id=>{
+  const p=gvRecord(id,spec,{ending:'loss'});
+  p.opening.analysis[1].effects.push([9002,0,['basic_pattern'],['ダメージ']]);
+  p.trace=[
+   [1,1,[6,[8001,0,0,0]],[6,[9003,0,0,0]]],
+   [2,0,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0]]],
+   [3,1,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0]]],
+   [4,0,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0],[9001,0,0,0],[9002,0,0,0]]],
+   [5,1,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0],[9001,0,0,0],[9002,0,0,0]]],
+   [6,0,[6,[8001,0,0,0]],[6,[9003,1,0,0],[9001,0,0,0],[9001,0,0,0],[9004,0,0,0]]],
+  ];
+  return p;
+ };
+ const a=mk('review-000000001'),b=mk('review-000000002');
+ const d=detectRecord(a);
+ assert.equal(d.flags.length,0);
+ assert.deepEqual(d.reviewFlags.filter(f=>f.print===9001).map(f=>f.contextIdx),[0,1]);
+ assert.equal(d.reviewFlags.find(f=>f.print===9002).reason,'evolution_observed');
+ assert.equal(d.reviewFlags.find(f=>f.print===9003).reason,'unused_attack_energy_outcome_only');
+ assert.equal(readMatch(a).counts.aiBad,0);
+ assert.equal(readMatch(a).counts.aiReview,4);
+ const audit=analyze([a,b],compat,compat.basePolicy).audit;
+ assert.equal(audit.pro,2);
+ assert.equal(audit.detector.deductions.totalWeight,0);
+ assert.equal(audit.detector.reviewByPattern.a_benched_no_work,6);
+ assert.equal(audit.detector.reviewByPattern.b_wasted_energy,2);
+ // An opening field occurrence without a matching decision is not
+ // attributed to decision zero. Keep confirmed independent flags.
+ const c=mk('review-000000003');
+ c.trace[0][3].push([9006,0,0,0]);
+ c.trace.slice(1).forEach(s=>s[3].push([9006,0,0,0]));
+ const opening=detectRecord(c).reviewFlags.find(f=>f.print===9006);
+ assert.equal(opening.contextIdx,-1);
+ const confirmed=gvRecord('review-000000004',[{turn:1,type:'play_supporter',card:9010}]);
+ confirmed.opening.analysis[1].effects.push([9010,0,['basic_pattern'],['ダメージ変更']]);
+ assert.equal(detectRecord(confirmed).flags[0].pattern,'c_zero_effect_supporter');
+ assert.equal(readMatch(confirmed).counts.aiBad,1);
+ console.log('PASS outcome-only Bench/energy review is separated from confirmed flags and deductions');
+}
+
+// A bench attacker with sufficient Energy COUNT is not proof that the
+// AI could retreat to it and legally attack. An observed retreat
+// opportunity remains visible, but cannot trigger deduction learning.
+{
+ const {detectRecord}=await import('../research/shared-learning/pro-detector.mjs');
+ const {readMatch}=await import('../research/shared-learning/pro-matchread.mjs');
+ const mk=(id,legalTypes)=> {
+  const p=gvRecord(id,[{turn:3,type:'end_turn',dec:{legalTypes}}],{ending:'loss'});
+  p.trace=[
+   [3,1,[6,[8001,0,0,0]],[6,[9001,0,0,0],[9003,1,0,0]]],
+   [4,0,[6,[8001,0,0,0]],[6,[9001,0,0,0],[9003,1,0,0]]]];
+  return p;
+ };
+ const immobile=mk('retreat-review-0001',['end_turn']);
+ const movable=mk('retreat-review-0002',['end_turn','retreat']);
+ for(const [p,legal,reason] of [[immobile,false,'no_legal_retreat_at_end'],[movable,true,'legal_retreat_opportunity_unverified_attack']]){
+  const result=detectRecord(p);
+  assert(!result.flags.some(f=>f.pattern==='d_ready_attacker_not_brought_out'));
+  const review=result.reviewFlags.find(f=>f.pattern==='d_ready_attacker_not_brought_out');
+  assert.equal(review?.legalRetreat,legal);
+  assert.equal(review?.reason,reason);
+  assert.equal(review?.contextIdx,0);
+  assert.equal(readMatch(p).counts.aiBad,0);
+ }
+ const audit=analyze([immobile,movable],compat,compat.basePolicy).audit;
+ assert.equal(audit.detector.reviewByPattern.d_ready_attacker_not_brought_out,2);
+ assert.equal(audit.detector.deductions.totalWeight,0);
+ console.log('PASS retreat availability is distinguished without claiming a legal attack');
 }

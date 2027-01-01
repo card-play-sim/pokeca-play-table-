@@ -28,8 +28,9 @@ for(const script of tests){
 }
 assert.match(section,/matrix:\s*shard:\s*\[0, 1, 2, 3, 4, 5, 6, 7\]/);
 assert.match(section,/shard" -lt 4/);
-assert.match(section,/chromium-gameplay:\s*needs: \[chromium-suites\]/);
+assert.match(section,/chromium-gameplay:\s*needs: \[chromium-suites, exact-new-match-release\]/);
 assert.match(section,/test "\$RESULT" = "success"/);
+assert.match(section,/test "\$EXACT_RELEASE_RESULT" = "success"/);
 assert.match(section,/candidate-gameplay-evidence-shard-/);
 assert.match(browser,/POKECA_BROWSER_SHARD_COUNT/);
 assert.match(browser,/POKECA_BROWSER_SHARD_INDEX/);

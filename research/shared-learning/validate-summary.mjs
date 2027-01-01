@@ -156,6 +156,9 @@ function validExact(x){
  }
  return JSON.stringify(x).length<=4096;
 }
+export function validateExactSupplement(o){
+ return !!keys(o,['kind','v','consent','chunk','group'])&&o.kind==='exact_supplement'&&o.v===1&&o.consent===true&&int(o.chunk,31)&&validExact({v:1,groups:[o.group]});
+}
 export function validate(o){
  if(o?.schema===3)return validateOnline(o);
  if(o?.schema===1)return validateV1(o);

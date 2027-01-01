@@ -124,6 +124,7 @@ function build(deckDef, setup) {
 async function captureInput(game) {
   let captured = null;
   const port = engine.createUIPort({ getGame: () => game, setGame: g => { Object.assign(game, g); } });
+  assert(port.loadGame(game).ok,'canonical load failed');
   const res = await engine.chooseAndDispatch(port, 'ai', async input => {
     captured = input;
     return input.legalActions.find(a => a.type === 'end_turn') || input.legalActions[0];
@@ -145,14 +146,15 @@ async function benchRank(deckDef, setup) {
   return strategy.preparationRank(input.observation, own, opp, action, strat, runtime);
 }
 
-async function playTurn(deckDef, setup) {
+async function playTurn(deckDef, setup, pro=false) {
   const { game, own } = build(deckDef, setup);
   const card = own.hand.find(c => c.kind === 'pokemon');
   const port = engine.createUIPort({ getGame: () => game, setGame: g => { Object.assign(game, g); } });
+  assert(port.loadGame(game).ok,'canonical load failed');
   const actions = [];
   for (let step = 0; step < 10; step++) {
     let last = null;
-    const res = await engine.chooseAndDispatch(port, 'ai', async input => { last = engine.chooseTacticalCandidate(input); return last; });
+    const res = await engine.chooseAndDispatch(port, 'ai', async input => { last = pro?engine.chooseTeacherProCandidate(input,{expired:()=>false,onProgress:()=>{},onEvaluate:()=>{}}):engine.chooseTacticalCandidate(input); return last; });
     assert(res.ok, 'dispatch failed: ' + JSON.stringify(res.errors || res).slice(0, 200));
     actions.push(last);
     if (last?.type === 'end_turn' || last?.type === 'attack_turn') break;
@@ -188,6 +190,14 @@ const scenes = [
     };
     const rank = await benchRank(deckC, setup);
     assert(rank < 0, 'S2: bench rank stays negative, got ' + rank);
+  }],
+  ['S8 duplicate zero-retreat passive has no extra job', async () => {
+    const setup = (o, take) => { stuckRaikou('ラティアスex')(o, take); o.hand = [take('ラティアスex')]; };
+    for(const pro of [false,true]){
+      const {card,actions}=await playTurn(deckA,setup,pro);
+      assert(!actions.some(a=>a?.type==='bench_basic'&&a.cardId===card.id),
+        'S8: '+(pro?'Pro':'Standard')+' duplicate stays in hand, actions: '+actions.map(a=>a?.type).join(','));
+    }
   }],
   // S3: the self-attach draw engine has a job in the light-Grass deck
   // when the Grass Energy it needs is in hand, even though its attack

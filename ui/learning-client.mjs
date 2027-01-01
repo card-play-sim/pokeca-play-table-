@@ -5,6 +5,7 @@ import {onlineLearningId} from './learning-online.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const safe=k=>!['__proto__','constructor','prototype'].includes(String(k));
 const clone=x=>JSON.parse(JSON.stringify(x));
+const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function diff(a,b,path=[],out=[]){
  if(same(a,b))return out;
@@ -523,7 +524,18 @@ export function openLearningStore(indexedDB){
   exactPending:()=>tx('readonly',(t,done)=>{const entries=[],reserved=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
    if(!c){done(fitExactGroups(entries,reserved));return;}const row=c.value,v=row.tactical;
    if(row.payload?.exact)reserved.push(...row.payload.exact.groups);
-   if(v?.status==='done'&&v.exact&&!v.exactShared)entries.push({id:row.id,group:v.exact,sent:row.exactSent||[]});c.continue();};}),
+   if(['done','held'].includes(v?.status)&&v.exact&&!v.exactShared)entries.push({id:row.id,group:v.exact,sent:row.exactSent||[]});c.continue();};}),
+  supplementPending:(excluded=[])=>tx('readonly',(t,done)=>{const entries=[],reserved=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
+   if(!c){for(const row of entries)for(const [chunk,group] of exactChunks(row.tactical.exact).entries()){
+    if(!(row.exactSent||[]).includes(chunk)&&!reserved.some(g=>same(g,group))){done({id:row.id,chunk,group});return;}
+   }done(null);return;}
+   const row=c.value,v=row.tactical;
+   if(row.payload?.exact)reserved.push(...row.payload.exact.groups);
+   if(!excluded.includes(row.id)&&!row.payload&&['done','held'].includes(v?.status)&&v.exact&&!v.exactShared)entries.push(row);c.continue();};}),
+  ackSupplement:(id,chunk,group)=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),q=r.get(id);q.onsuccess=()=>{
+   const row=q.result;if(!row||row.payload||!same(exactChunks(row.tactical?.exact)[chunk],group)){done(false);return;}
+   row.exactSent=[...new Set([...(row.exactSent||[]),chunk])];r.put(row);done(true);
+  };}),
   tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
    totals.onsuccess=()=>{const row=q.result,x=totals.result;if(!row||!same(row.tactical??null,expected??null)){done(false);return;}
@@ -531,7 +543,7 @@ export function openLearningStore(indexedDB){
     // The same existing archive/reserve budget includes compact evidence.
     // Never evict old records, create a new DB, or increase the shared cap.
     const field=row.reserve?'reserveBytes':'archiveBytes',cap=row.reserve?PENDING_CAP:CAP;
-    if(size>65536||(x[field]||0)-old+size>cap){value={status:'held',reason:'local_evidence_capacity'};size=enc.encode(JSON.stringify(value)).length;}
+    if(size>65536||(x[field]||0)-old+size>cap){value={...(row.tactical||{}),status:'held',reason:'local_evidence_capacity'};if(value.exactPartial&&!value.exact){value.exact=value.exactPartial;delete value.exactPartial;}size=enc.encode(JSON.stringify(value)).length;if(size>65536){done(false);return;}}
     if((x[field]||0)-old+size>cap){done(false);return;}
     x[field]=(x[field]||0)-old+size;if(!same(row.tactical?.exact,value.exact))delete row.exactSent;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
    };
@@ -547,7 +559,7 @@ function deviceId(storage){
 }
 export function createLearningClient({store,storage,origin,fetcher=fetch,idle,now=Date.now,tacticalCompatibility=null,tacticalWorkerFactory=(url,options)=>new Worker(url,options)}){
  let onlinePending=null,onlineUnsaved=null;
- let allowed=false,localAllowed=storage.getItem('pokeca-learning-group-enabled')==='yes',current=null,unsaved=null,finishing=false,flushing=false,tentative=null,controller=null,nextTry=0,last='準備中';
+ let supportsExactSupplement=false,everExactSupport=storage.getItem('pokeca-learning-exact-supplement')==='yes',allowed=false,localAllowed=storage.getItem('pokeca-learning-group-enabled')==='yes',current=null,unsaved=null,finishing=false,flushing=false,tentative=null,controller=null,nextTry=0,last='準備中';
  const paused=()=>storage.getItem('pokeca-learning-paused')==='yes';
  async function request(path,options={}){
   const u=new URL('/api/learning/'+path,origin);
@@ -555,11 +567,13 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function authorize(){
   if(!idle()||paused()){allowed=false;return false;}
-  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
-  catch{allowed=false;last='接続待ち';return false;}
+  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;supportsExactSupplement=allowed&&body?.exactSupplement===1;if(supportsExactSupplement){everExactSupport=true;storage.setItem('pokeca-learning-exact-supplement','yes');}if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
+  catch{supportsExactSupplement=false;allowed=false;last='接続待ち';return false;}
  }
- let stopReview=null,stopTactical=null,tacticalBusy=false,tacticalTimer=null;
+ let stopReview=null,stopTactical=null,tacticalBusy=false,tacticalTimer=null,supplementTimer=null;
  const tacticalIdle=()=>idle()&&!paused()&&localAllowed&&(!globalThis.document||document.visibilityState==='visible');
+ function stopSupplementTimer(){clearTimeout(supplementTimer);supplementTimer=null;}
+ function retrySupplement(delay=300000){if(supplementTimer||!tacticalIdle())return;supplementTimer=setTimeout(()=>{supplementTimer=null;void flush().catch(()=>{});},Math.max(delay,nextTry-now()));}
  function stopTacticalWork(){clearTimeout(tacticalTimer);tacticalTimer=null;stopTactical?.();}
  function scheduleTactical(delay=5000){
   if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||tacticalTimer)return;
@@ -567,7 +581,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function tacticalTick(){
   if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||flushing)return {status:'paused'};
-  tacticalBusy=true;let more=false;
+  clearTimeout(tacticalTimer);tacticalTimer=null;
+  tacticalBusy=true;let more=false,deliver=false,fast=false;
   try{
    const compat=await tacticalCompatibility();
    if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
@@ -594,29 +609,31 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    });
    if(!result||!tacticalIdle()){more=tacticalIdle();return {status:'interrupted'};}
    let next;
+   const recovered=Array.isArray(result.exactPairs)&&result.exactPairs.length&&Array.isArray(result.exactDecks)&&/^[a-f0-9]{64}$/.test(result.exactBase||'')&&/^[a-f0-9]{64}$/.test(result.exactEng||'')?
+    {src:row.id,decks:result.exactDecks,base:result.exactBase,eng:result.exactEng,pairs:result.exactPairs,bad:result.exactBad??[]}:null;
    // A previously completed review is never downgraded by an exact
    // re-run: if the re-run cannot complete, keep the stored evidence and
    // only mark that exact generation was attempted for this archive.
    if(result.status==='held')next=row.tactical?.status==='done'?{...row.tactical,exactEnabled}:
-    {status:'held',reason:String(result.reason||'missing_archive').slice(0,80)};
+    {...(row.tactical??{}),status:'held',reason:String(result.reason||'missing_archive').slice(0,80),...(recovered||row.tactical?.exactPartial?{exact:recovered||row.tactical.exactPartial}:{})};
    else if(result.status==='shadow_only'&&result.approved===false&&Array.isArray(result.evidence)&&result.checkpoint){
     // Evidence retained locally; not the payload, not an approved rule.
-    const exact=exactEnabled&&result.complete&&Array.isArray(result.exactPairs)&&result.exactPairs.length&&
+    const exact=exactEnabled&&Array.isArray(result.exactPairs)&&result.exactPairs.length&&
      Array.isArray(result.exactDecks)&&/^[a-f0-9]{64}$/.test(result.exactBase||'')&&/^[a-f0-9]{64}$/.test(result.exactEng||'')?
      {exact:{src:row.id,decks:result.exactDecks,base:result.exactBase,eng:result.exactEng,pairs:result.exactPairs,bad:result.exactBad??[]}}:{};
     next=result.complete?{status:'done',evidence:result.evidence,processed:result.processed,selected:result.selected,counts:result.counts,reasons:result.reasons,...(exactEnabled?{exactEnabled}:{}),...exact}:
-      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected,...(exactEnabled?{exactEnabled}:{})};
+      {status:'pending',checkpoint:result.checkpoint,processed:result.processed,selected:result.selected,...(exactEnabled?{exactEnabled}:{}),...(exact.exact||row.tactical?.exactPartial?{exactPartial:exact.exact||row.tactical.exactPartial}:{})};
    }else if(row.tactical?.status==='done'){next={...row.tactical,exactEnabled};}
    else{
     const failures=(row.tactical?.failures||0)+1;
-    next=failures>=3?{status:'held',reason:'analysis_failed'}:{...(row.tactical??{}),status:'pending',failures};
+    next=failures>=3?{...(row.tactical??{}),status:'held',reason:'analysis_failed',...(row.tactical?.exactPartial?{exact:row.tactical.exactPartial}:{})}:{...(row.tactical??{}),status:'pending',failures};
    }
    const committed=await store.tacticalCommit(row.id,row.tactical,next);
-   more=!!committed;return {status:committed?next.status:'retained'};
-  }finally{tacticalBusy=false;if(more)scheduleTactical(5000);}
+   more=!!committed;fast=!!committed&&result.status==='shadow_only';deliver=committed&&['done','held'].includes(next.status)&&!!next.exact;return {status:committed?next.status:'retained'};
+  }finally{tacticalBusy=false;if(more)scheduleTactical(fast?250:5000);if(deliver&&store.supplementPending&&tacticalIdle())void flush().catch(()=>{});}
  }
  function begin(session,engineVersion,aiVersion){
-  stopReview?.();stopTacticalWork();
+  stopReview?.();stopTacticalWork();stopSupplementTimer();
   controller?.abort();tentative=null;
   if(!localAllowed||paused()||unsaved||finishing||!session||!/^[a-f0-9]{64}$/.test(engineVersion||'')){current=null;return false;}
   current={schema:1,finished:false,matchId:session,engineVersion,aiVersion,regulation:'H/I/J',decisions:[],rawBytes:0};return true;
@@ -667,7 +684,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    // record. A queued carrier reserves its complete chunks; only a
    // successful upload of the final worker payload acknowledges them.
    let exactBundle=null;
-   if(record.aiVersion.startsWith('pro:')&&store.exactPending){try{exactBundle=await store.exactPending();}catch{exactBundle=null;}
+   if(!everExactSupport&&record.aiVersion.startsWith('pro:')&&store.exactPending){try{exactBundle=await store.exactPending();}catch{exactBundle=null;}
     if(exactBundle)record.exact=exactBundle.block;}
    const payload=await summarize(record,typeof Worker==='undefined'?globalThis.Pokeca:null);
    const zip=()=>new Response(new Blob([JSON.stringify(pack(record))]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
@@ -732,11 +749,11 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   });
  }
  async function flush(){
-  if(!idle()||flushing||paused()||now()<nextTry){scheduleTactical();return {sent:0,status:'paused'};}
+  if(!idle()||flushing||paused()||now()<nextTry){scheduleTactical();if(store.supplementPending&&now()<nextTry)retrySupplement(nextTry-now());return {sent:0,status:'paused'};}
   stopTacticalWork();flushing=true;let sent=0;
   try{
-   const pending=await store.pending();if(!pending.length)return {sent,status:'empty'};
-   if(!await authorize())return {sent,status:'not-authorized'};
+   const pending=await store.pending();const extra=store.supplementPending?await store.supplementPending():null;if(!pending.length&&!extra)return {sent,status:'empty'};
+   if(!await authorize()){if(extra)retrySupplement();return {sent,status:'not-authorized'};}
    for(const row of pending){
     if(!idle()||paused()||!allowed)return {sent,status:'paused'};
     if(row.review){
@@ -760,10 +777,34 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     else{nextTry=now()+300000;last='DB接続待ち・端末保持';}
     return {sent,status:'retained'};
    }
-   return {sent,status:'ok'};
+   let supplementSent=0;
+   if(supportsExactSupplement&&store.supplementPending&&store.ackSupplement){
+    const blocked=[];
+    for(let i=0;i<8;i++){
+     if(!tacticalIdle()||!allowed)break;
+     const x=await store.supplementPending(blocked);if(!x)break;
+     const payload={kind:'exact_supplement',v:1,consent:true,chunk:x.chunk,group:x.group};
+     const digest=await sha(JSON.stringify(stable(payload)));
+     if(!tacticalIdle()||!allowed)break;
+     let r;controller=new AbortController();
+     try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});}
+     catch{nextTry=now()+300000;retrySupplement();return {sent,supplementSent,status:'retained'};}
+     finally{controller=null;}
+     let body;try{body=await r.json();}catch{}
+     if([200,201].includes(r.status)&&body?.kind===payload.kind&&['stored','duplicate'].includes(body.status)&&body.digest===digest&&await store.ackSupplement(x.id,x.chunk,x.group)){supplementSent++;last='追加証拠保存済み';continue;}
+     if(r.status===409){blocked.push(x.id);last='追加証拠・元対戦照合待ち';continue;}
+     nextTry=now()+([429,507].includes(r.status)?3600000:300000);
+     if([401,403].includes(r.status))allowed=false;
+     last='追加証拠・端末保持';retrySupplement();return {sent,supplementSent,status:'retained'};
+    }
+    if(await store.supplementPending(blocked))retrySupplement(5000);
+    if(blocked.length)return {sent,supplementSent,status:'retained'};
+   }
+   if(everExactSupport&&!supportsExactSupplement&&extra)return {sent,status:'retained'};
+   return {sent,status:pending.length||supplementSent?'ok':'empty',...(supplementSent?{supplementSent}:{})};
   }finally{flushing=false;scheduleTactical();}
  }
- return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,tacticalTick,stats:async()=>({...await store.stats(),...(store.tacticalStats?{tactical:await store.tacticalStats()}:{}),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopTacticalWork();current=null;tentative=null;}else scheduleTactical();}});
+ return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,tacticalTick,stats:async()=>({...await store.stats(),...(store.tacticalStats?{tactical:await store.tacticalStats()}:{}),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopTacticalWork();stopSupplementTimer();current=null;tentative=null;}else scheduleTactical();}});
 }
 
 // Finished Pro matches only. Every branch is rebuilt from the same observation.

@@ -4548,7 +4548,7 @@ function chooseTacticalCandidate(input){
 function standardDecision(input){
  const action=chooseTacticalCandidateCore(input);
  strategicReceipts.delete(action);
- try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'));if(receipt)strategicReceipts.set(action,receipt);}catch{}
+ try{const receipt=strategicDecisionSummary(input,action,require('./pokeca_reference_effect_runtime'),decisionStrategies.freeAcceleration===action?'free_acceleration_before_closing':undefined);if(receipt)strategicReceipts.set(action,receipt);}catch{}
  return action;
 }
 // Two manual attachments can develop a line while its evolutions are still
@@ -4729,6 +4729,13 @@ function chooseTacticalCandidateCore(input) {
       }
     }
   }
+  // Resolve a genuinely free, proven development before the expensive
+  // tactical search can run out its clock. The terminal gate has already
+  // removed unsafe endings, and the ordinary plan is reconsidered after
+  // the Ability has executed.
+  const ending=input.legalActions.find(a=>a.type==='attack_turn')||input.legalActions.find(a=>a.type==='end_turn');
+  const freeAcceleration=chooseFreeAccelerationBeforeClosing(input,ending,runtime,expired);
+  if(freeAcceleration!==ending){decisionStrategies.freeAcceleration=freeAcceleration;return freeAcceleration;}
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
   try{
@@ -5672,6 +5679,90 @@ function chooseCounterAllocation(input,normal,runtime,expired){
  }
  return best;
 }
+// A deterministic once-per-turn basic-Energy recovery from the public
+// discard pile has no hand cost, no draw/coin outcome and does not end
+// the turn. Keep this deliberately narrow: other acceleration mechanics
+// can spend resources, change positions, or resolve uncertain effects.
+function freeDiscardAcceleration(plan){
+ return plan?.mechanic==='MASS_ENERGY_ROUTE'&&plan.zone==='discard'&&plan.limit===1&&
+   !plan.multi&&!plan.anyEnergy&&!plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&
+   !plan.repeated&&!plan.heal&&!plan.oneEach&&!plan.allHolders&&!plan.opponentEnergyLimit&&
+   plan.commands?.join(',')==='ATTACH_ENERGY';
+}
+function freeAccelerationValue(own,target,energy,runtime){
+ if(!target||energy?.kind!=='energy'||energy.isSpecial||!energy.energyType)return 0;
+ const before=resolvedUnits(target,runtime),gain=attachedEnergyGain(target,energy,runtime);
+ if(!gain.length)return 0;
+ const after=[...before,...gain];
+ const scoreAttacks=attacks=>Math.max(0,...attacks.filter(a=>Array.isArray(a.cost)&&!a.plan?.costOverride).map(a=>{
+   const prev=attackMissing(a.cost,before),next=attackMissing(a.cost,after);
+   if(next>=prev)return 0;
+   const damage=printedDamageEstimate(a).damage||0;
+   const lock=DISRUPTION_BASE[a.plan?.mechanic]||0;
+   return Math.max(damage,lock)*(next===0?1:0.45/(1+next));
+ }));
+ let value=scoreAttacks(cardAttacks(target,runtime));
+ const species=target.species||target.name;
+ for(const card of own.hand){
+   if(card.kind==='pokemon'&&card.evolvesFrom===species)
+     value=Math.max(value,scoreAttacks(cardAttacks(card,runtime))*.75);
+ }
+ const routes=own.strategyDeckProfile?.planningRoutes||own.strategyDeckProfile?.attackRoutes||[];
+ let names=new Set([species]);
+ for(let depth=1;depth<=2;depth++){
+   const next=routes.filter(r=>names.has(r.from)&&r.name&&!names.has(r.name));
+   for(const r of next)value=Math.max(value,scoreAttacks(r.attacks||[])*(depth===1?.5:.3));
+   names=new Set(next.map(r=>r.name));
+ }
+ if(gain.flat().some(t=>!before.some(u=>u.includes(t))&&cardPlans(target,runtime).some(p=>
+   p.mechanic==='ADRENA_BRAIN'&&t==='悪'||p.requiresEnergyType===t)))value=Math.max(value,65);
+ if(target===own.active&&retreatCostOf(target,runtime)>before.length&&
+    own.bench.some(b=>cardAttacks(b,runtime).some(a=>Array.isArray(a.cost)&&!attackMissing(a.cost,resolvedUnits(b,runtime))&&(printedDamageEstimate(a).damage||0)>=80)))
+   value=Math.max(value,after.length>=retreatCostOf(target,runtime)?100:38);
+ return value;
+}
+function chooseFreeAccelerationBeforeClosing(input,normal,runtime,expired){
+ const {observation:g,legalActions:menu}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+   !['attack_turn','end_turn'].includes(normal?.type)||!menu.includes(normal)||
+   Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2)return normal;
+ const candidates=[];
+ for(const a of menu){
+   if(a.type!=='use_ability'||!freeDiscardAcceleration(effectPlan(own,a,runtime)))continue;
+   const plan=effectPlan(own,a,runtime);
+   const energy=own.discard.find(c=>id(c)===a.selections?.energy?.[0]);
+   const target=field(own).find(c=>id(c)===(plan.target==='self'?a.sourceInstanceId:a.selections?.attachTo0?.[0]));
+   const value=freeAccelerationValue(own,target,energy,runtime);
+   if(value>=35)candidates.push({a,target,value});
+ }
+ if(!candidates.length)return normal;
+ const hit=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true}):null;
+ if(hit&&(!hit.exact||hit.win))return normal;
+ for(const {a,target} of candidates.sort((a,b)=>b.value-a.value)){
+   if(expired())return normal;
+   const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+   if(!next||expired())continue;
+   const side=next.players.find(p=>p.id===actor),changed=field(side).find(c=>id(c)===id(target));
+   if(!changed||id(side.active)!==id(own.active)||resolvedUnits(changed,runtime).length<=resolvedUnits(target,runtime).length||
+      side.hand.length!==own.hand.length||side.prizes!==own.prizes)continue;
+   if(hit){
+     const after=runtime.previewAIAttack(next,actor,normal,{evaluateKnockout:true});
+     if(!after?.exact||after.damage<hit.damage||(after.prizes||0)<(hit.prizes||0))continue;
+   }
+   // Preserve the existing terminal check; an added public attachment must
+   // not introduce a direct reply win where the old closing action had none.
+   const old=runtime.previewAITerminal(g,actor,normal,{includeReply:true});
+   const future=runtime.previewAITerminal(next,actor,normal,{includeReply:true});
+   if(expired()||old&&old.outcome!==future?.outcome||future?.outcome==='loss')continue;
+   if(old?.reply&&future?.reply&&runtime.previewAIReplyThreat(future.reply,enemy.id,{expired,limit:12})==='win'&&
+      runtime.previewAIReplyThreat(old.reply,enemy.id,{expired,limit:12})!=='win')continue;
+   if(!expired())return a;
+ }
+ return normal;
+}
+
 function chooseReconBeforeClosing(input,normal,runtime,expired){
   const g=input.observation,actor=g?.turnPlayer;
   if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
@@ -6733,6 +6824,9 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   const proven=require('./pokeca_ai_port').publicTerminalSafety(input.observation,input.observation.turnPlayer,direct);
   if(proven.win){onProgress(proven.win,{reason:'public_terminal_win',transitions:0,depth:0});return proven.win;}
   input=conserveProtectionBench(input,runtime);
+  const ending=input.legalActions.find(a=>a.type==='attack_turn')||input.legalActions.find(a=>a.type==='end_turn');
+  const earlyAcceleration=chooseFreeAccelerationBeforeClosing(input,ending,runtime,expired);
+  if(earlyAcceleration!==ending){onProgress(earlyAcceleration,{reason:'free_acceleration_before_closing',transitions:0,depth:0});return earlyAcceleration;}
   // Bound follow-up simulations after ranking every first move. Publish
   // that ranking before the outer deadline can force an unplanned pass.
   const rankingDeadline=()=>safetyDeadline()||clock()-started>=610;
@@ -6763,6 +6857,8 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
       return escape;
     }
   }
+  const freeAcceleration=chooseFreeAccelerationBeforeClosing(input,normal,runtime,expired);
+  if(freeAcceleration!==normal){onProgress(freeAcceleration,{reason:'free_acceleration_before_closing',transitions:0,depth:0});return freeAcceleration;}
   const expiring=chooseExpiringEvolutionAcceleration(input,normal,runtime,expired);
   if(expiring!==normal){onProgress(expiring,{reason:'expiring_evolution_acceleration',transitions:0,depth:0});return expiring;}
   // Evaluate free development searches before a non-winning attack or pass.
@@ -7113,6 +7209,6 @@ function rankSearchPool(pool, field, held, profile, {record, energyUnits, space,
  };
 }
 
-module.exports = { coinDamageProfile, coinDamageChance, applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, discardOpportunityCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, handResetProfile, retreatRankValue, retreatReleaseValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
+module.exports = { freeDiscardAcceleration, freeAccelerationValue, coinDamageProfile, coinDamageChance, applyWeaknessResistance, estimateDamageAgainst, previewDeck, analyzeDeck, classifyPrebattleEffect, rankSearchPool, strategicRoutePlan, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, discardOpportunityCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, boardScaledCounts, boardDamageEstimate, knownEvolutionAttachmentGain, preparationRank, disruptionValue, handResetProfile, retreatRankValue, retreatReleaseValue, benchThreat, publicExchange, attackPlanBonus, exchangeWithPlan, bestReplyHit, choosePublicReplacement,
 
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, chooseCounterAllocation, supporterEffectiveThisTurn, attachedEnergyGain, filterAttachments };

@@ -61,6 +61,24 @@ const mon = (print, energy = 0, dmg = 0) => [print, energy, dmg, 0];
   console.log('PASS synthetic verified_worse');
 }
 
+// Same action type, human immediately uses Energy, AI does not. Outcome-
+// only absence of work is not a verified timing advantage.
+{
+  const p={schema:2,matchId:'syn-bench-review',ending:'loss',
+    decisions:[dec(1,'bench_basic')],
+    opening:{analysis:[null,{effects:[]}]},ids:{card:[201],target:[null],priv:[0]},
+    humanPublic:{totalActions:2,actions:[act(1,2,'bench_basic',{card:300}),
+      act(2,2,'attach_energy',{card:301,targets:[[0,1,300]],effects:[['ATTACH_ENERGY',null,[0,1,300],1,0]]})]},
+    trace:[snap(1,1,side(6,mon(100)),side(6,mon(200))),
+      snap(2,0,side(6,mon(100)),side(6,mon(200),mon(201))),
+      snap(3,1,side(6,mon(100),mon(300,1)),side(6,mon(200),mon(201)))]};
+  const d=diffRecord(p).differences.find(d=>d.contextKey?.to==='bench_basic');
+  assert(d,'timing contrast retained');
+  assert.equal(d.verdict,'held');
+  assert.equal(d.heldReason,'outcome-only-bench-comparison');
+  console.log('PASS outcome-only human bench timing cannot cast a superiority vote');
+}
+
 // ---- held: ability with no recorded effects cannot be verified ----
 {
   const p = {schema: 2, matchId: 'syn-held', ending: 'loss',
@@ -128,8 +146,10 @@ if (fs.existsSync(evidencePath)) {
   //  (1) the held-back bench print that received energy the same
   //      turn and later worked (timing difference, bench_basic);
   //  (2) attacking immediately in the opening even/open context.
-  assert(better.some(d => d.contextKey.to === 'bench_basic' && d.aiCounterpart.detail),
-    'timing contrast (bench + immediate work) extracted');
+  assert(!better.some(d => d.contextKey.to === 'bench_basic' && d.aiCounterpart.detail),
+    'outcome-only timing does not prove a better bench decision');
+  assert(r.differences.some(d => d.heldReason==='outcome-only-bench-comparison'),
+    'timing contrast retained as review only');
   assert(better.some(d => d.contextKey.to === 'attack_turn'),
     'immediate-attack contrast extracted');
   // The same report's other contrasts (a dedicated rebuild turn, the
@@ -142,7 +162,7 @@ if (fs.existsSync(evidencePath)) {
     const d = diffRecord(row.payload); // every real record: no crash
     if (d?.eligible) assert.equal(d.summary.replayHeld, d.summary.differences);
   }
-  console.log('PASS real record rowid 35 contrasts (2 verified_better kinds, rest held)');
+  console.log('PASS real record rowid 35 contrasts (attack comparison preserved; outcome-only bench held)');
 } else {
   console.log('SKIP real-record section (evidence file not present)');
 }

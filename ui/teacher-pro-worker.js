@@ -487,7 +487,7 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
   });
   const incumbent=legalActions.includes(action)?action:best?.action||legalActions[0];
   const safetyReason=best?.receipt?.reason;
-  if(compare&&privateRoot.referenceEffectValidation&&!['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)){
+  if(compare&&privateRoot.referenceEffectValidation&&!['public_terminal_win','public_next_turn_loss_avoidance','free_acceleration_before_closing'].includes(safetyReason)){
    const line=Pokeca.chooseTeacherProCandidate.compareLines(privateRoot,{observation,legalActions,priorStrategy},incumbent,()=>performance.now()>=deadline-100);
    if(line&&legalActions.includes(line.action)){
     const {action,...receipt}=line;
@@ -495,7 +495,7 @@ self.onmessage=async ({data:{requestId,observation,privateRoot,legalActions,prio
     return;
    }
   }
-  const privateDecision=['public_terminal_win','public_next_turn_loss_avoidance'].includes(safetyReason)?null:await proPrivateChoice(privateRoot,legalActions,incumbent,deadline,requestId);
+  const privateDecision=['public_terminal_win','public_next_turn_loss_avoidance','free_acceleration_before_closing'].includes(safetyReason)?null:await proPrivateChoice(privateRoot,legalActions,incumbent,deadline,requestId);
   if(privateDecision&&legalActions.includes(privateDecision.action)&&performance.now()<deadline){
    const {action,...receipt}=privateDecision;
    self.postMessage({requestId,done:true,action,receipt:{...receipt,publicReason:best?.receipt?.reason||'public_tree_choice',...(action===incumbent&&best?.receipt?.strategy?{strategy:best.receipt.strategy}:{})}});

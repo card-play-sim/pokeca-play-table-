@@ -91,7 +91,38 @@ function enumerate(game,playerId,{maxCandidates=2000},Adapter){
  for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of Adapter.pokemonActions(game,playerId,idOf(pokemon))){
   if(!option.enabled)continue;
   if(game.referenceEffectValidation){
-   add(option.action,option.requests);
+   // Select the best visible basic discard Energy / target combination for
+   // an otherwise deterministic free acceleration. UI/manual selections
+   // are untouched; only the AI menu's default completion is replaced.
+   let preferred=option.action;
+   if(preferred.type==='use_ability'){
+    const policy=require('./pokeca_ai_strategy'),runtime=require('./pokeca_reference_effect_runtime');
+    const plan=option.referenceEffect?.plan;
+    if(policy.freeDiscardAcceleration(plan)){
+     const source=option.requests?.find(r=>r.key==='energy');
+     const dest=option.requests?.find(r=>r.key==='attachTo0');
+     if(source?.min===1&&source.max===1&&!source.hiddenUntilActivation&&
+        (plan.target==='self'||dest&&!dest.hiddenUntilActivation)){
+      let best=0;
+      const types=new Set();
+      for(const e of source.candidates){
+       const actual=p.discard.find(c=>idOf(c)===idOf(e));
+       if(!actual||actual.kind!=='energy'||actual.isSpecial||types.has(actual.energyType))continue;
+       types.add(actual.energyType);
+       for(const candidate of plan.target==='self'?[pokemon]:dest.candidates){
+        const target=ownField.find(c=>idOf(c)===idOf(candidate));
+        const value=policy.freeAccelerationValue(p,target,actual,runtime);
+        if(value<=best)continue;
+        const selections={...preferred.selections,energy:[idOf(actual)]};
+        if(plan.target!=='self')selections.attachTo0=[idOf(target)];
+        const action={...option.action,selections};
+        if(Adapter.accepts(game,playerId,action)){preferred=action;best=value;}
+       }
+      }
+     }
+    }
+   }
+   add(preferred,option.requests);
    if(option.action.type==='attack_turn'&&option.referenceEffect?.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC'){
     for(const candidate of require('./pokeca_reference_effect_runtime').publicFieldEnergyPayments(game,playerId,option.action))add(candidate,option.requests);
    }

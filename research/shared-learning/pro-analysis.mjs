@@ -1,12 +1,13 @@
 import {createHash} from 'node:crypto';
 import {readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {validate} from './validate-summary.mjs';
+import {validate,validateExactSupplement} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
 import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
 import {LEARNING_RULES} from './learning-rules.mjs';
+const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // Human highlight material: human-highlights-*.json files kept next to
@@ -112,7 +113,7 @@ function preferences(votes){
  }
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
-export function analyze(rows,compat,activeVersion,previous=null,history=new Map()){
+export function analyze(rows,compat,activeVersion,previous=null,history=new Map(),supplements=[]){
  // Require the same generation-bound identity for summaries, carriers and evidence.
  const proIdentity=(eng,version)=>version===sha('pro:'+eng)||
   (eng===compat.engineVersion&&version===activeVersion)||history.get(eng)===version;
@@ -139,7 +140,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  // match and context is capped at one unit, flags from matches the
  // AI won count half, and deductions only ever subtract — they
  // never propose what should have been played instead.
- const det={eligible:0,withBlocks:0,partialBlocks:0,undetectable:0,flagsByMatch:new Map(),patternCounts:{},
+ const det={eligible:0,withBlocks:0,partialBlocks:0,undetectable:0,flagsByMatch:new Map(),patternCounts:{},reviewCounts:{},
   byGeneration:{},byMechanism:new Map(),deductions:new Map(),
   privateUsage:{decisions:0,evaluated:0,changed:0},unclassifiable:{c:0},skipped:{b:0,d:0,dNoAnalysis:0}};
  // Per-match reader aggregation (pro-matchread.mjs): the system's
@@ -152,7 +153,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  // about the four patterns. The good-play side feeds the AI
  // good-play vote channel below; the one reader-only pattern stays
  // audit material (its own reason text says why).
- const mr={records:0,errors:0,aiBad:0,aiGood:0,humanNotable:0,byKind:{},
+ const mr={records:0,errors:0,aiBad:0,aiGood:0,aiReview:0,humanNotable:0,byKind:{},
   verification:{confirmed:0,supported:0,weakened:0,unverifiable:0},perRecord:[]};
  // AI good-play votes: the channel that lets the reader's verified
  // good plays enter learning as votes on the support map's own
@@ -264,6 +265,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
    else{
     if(found.format==='full')det.withBlocks++;else det.partialBlocks++;
     const gk=p.engineVersion.slice(0,8)+'/'+p.aiVersion.slice(0,8);
+    for(const f of found.reviewFlags||[])bump(det.reviewCounts,f.pattern);
     for(const f of found.flags){
      bump(det.patternCounts,f.pattern);
      const g=det.byGeneration[gk]||(det.byGeneration[gk]={});bump(g,f.pattern);
@@ -295,7 +297,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
    const rm=readMatch(p);
    if(rm?.eligible){
     mr.records++;
-    mr.aiBad+=rm.counts.aiBad;mr.aiGood+=rm.counts.aiGood;mr.humanNotable+=rm.counts.humanNotable;
+    mr.aiBad+=rm.counts.aiBad;mr.aiGood+=rm.counts.aiGood;mr.aiReview+=rm.counts.aiReview||0;mr.humanNotable+=rm.counts.humanNotable;
     const kinds=[];
     for(const j of [...rm.aiBad,...rm.aiGood,...rm.humanNotable]){
      kinds.push(j.kind);
@@ -526,6 +528,15 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
    byId.set(p.matchId,p);
    if(p.exact)for(const g of p.exact.groups)carried.push(g);
   }
+  ex.supplements=0;ex.rejectedSupplements=0;
+  for(const row of supplements){
+   try{
+    const o=JSON.parse(row.payload),p=JSON.parse(row.source_payload),g=o.group;
+    if(!validateExactSupplement(o)||sha(JSON.stringify(stable(o)))!==row.digest||!validate(p)||p.schema!==2||p.regulation!==compat.regulation||p.matchId!==g.src||p.engineVersion!==g.eng||p.aiVersion!==g.base||!proIdentity(g.eng,g.base)||!p.opening?.decks||
+       JSON.stringify(p.opening.decks.map(d=>sha(JSON.stringify(d))).sort())!==JSON.stringify([...g.decks].sort())){ex.rejectedSupplements++;continue;}
+    byId.set(p.matchId,p);carried.push(g);ex.supplements++;
+   }catch{ex.rejectedSupplements++;}
+  }
   // Rows arrive newest-first; read the carried groups oldest-first so
   // the first match that measured a rule is its learning source and
   // later matches are its confirmations.
@@ -750,7 +761,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  audit.matchread=mr;
  audit.detector={
   eligible:det.eligible,withBlocks:det.withBlocks,partialBlocks:det.partialBlocks,undetectable:det.undetectable,
-  flagsByPattern:det.patternCounts,
+  flagsByPattern:det.patternCounts,reviewByPattern:det.reviewCounts,
   flags:[...det.flagsByMatch].map(([matchId,patterns])=>({matchId,patterns:[...patterns].sort()})),
   byGeneration:det.byGeneration,
   byPatternMechanism:[...det.byMechanism.values()].map(e=>({pattern:e.pattern,mechanism:e.mechanism,matches:e.matches.size}))

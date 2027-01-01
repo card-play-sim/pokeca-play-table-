@@ -1,5 +1,6 @@
 // Only the offline operator has this adapter. No administrator route in the game.
 import {assess, assessRule} from './pro-evidence.mjs';
+import {assessLearnedQuality} from './pro-action-quality.mjs';
 import {ruleKey} from './learning-rules.mjs';
 import {createHash} from 'node:crypto';
 import {validProModel,verifyApprovedProfile} from '../../ui/learning-policy-runtime.mjs';
@@ -45,6 +46,11 @@ export function storage(query,compat,onlineKey){
   rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? AND engine_version=? AND ai_version=? ORDER BY rowid DESC LIMIT 48',[regulation,onlineKey,sha('human-online-v1')]));
   return rows;
  }
+ async function supplements(){
+  const [r]=await query("SELECT COUNT(*) AS n FROM sqlite_master WHERE (type='table' AND name='learning_exact_supplements') OR (type='trigger' AND name IN ('learning_exact_before_insert','learning_exact_after_insert'))",[]);
+  if(r?.n!==3)return [];
+  return query('SELECT s.digest,s.payload,m.payload AS source_payload FROM learning_exact_supplements s JOIN learning_matches m ON m.client_id=s.client_id AND m.match_id=s.match_id WHERE s.regulation=? ORDER BY s.rowid DESC LIMIT 96',[regulation]);
+ }
  async function install(candidate,expected,report){
   // Partial adoption (learning-rules.mjs): the bundle failed its
   // safety check, but a subset of its new rules passed their own
@@ -52,7 +58,8 @@ export function storage(query,compat,onlineKey){
   // recorded candidate minus the recorded dropped rules, and every
   // kept rule's recorded variant games are re-judged here — the
   // store trusts no verdict it cannot recompute.
-  const partial=report?.partial&&!report?.decision?.adopt?report.partial:null;
+  if(report?.qualityGate!=='required-v1')throw Error('benchmark rejected: quality evidence required');
+  const partial=report?.partial??null;
   if(partial){
    const orig=report.analysis?.candidate;
    const kept=partial.keptKeys,dropped=partial.dropped;
@@ -65,9 +72,13 @@ export function storage(query,compat,onlineKey){
      kept.some(k=>!origKeys.has(k)||droppedKeys.has(k)))throw Error('benchmark rejected');
    for(const key of kept){
     const games=partial.variants[key];
-    if(!games||!assessRule(games,report.trainingIds,report.bases??[report.start],key).adopt)
-     throw Error('benchmark rejected');
+    if(!games)throw Error('benchmark rejected');
+    const safety=assessRule(games,report.trainingIds,report.bases??[report.start],key);
+    if(!safety.adopt||!assessLearnedQuality(games,{safety,rule:key}).wouldAdopt)throw Error('benchmark rejected: rule quality');
    }
+   const safety=assess(partial.composedGames,report.trainingIds,report.bases??[report.start],'safety');
+   if(!safety.adopt||!assessLearnedQuality(partial.composedGames,{safety}).wouldAdopt)
+    throw Error('benchmark rejected: composed quality');
   }else{
    // Re-judge the evidence under the same gate that produced it: a
    // safety report (dual-delivery pro install: floors only, no
@@ -78,6 +89,8 @@ export function storage(query,compat,onlineKey){
    if(!report||report.incumbent!==expected||!report.decision?.adopt||
      JSON.stringify(report.analysis?.candidate)!==JSON.stringify(candidate)||
      !assess(report.games,report.trainingIds,report.bases??[report.start],stage).adopt)throw Error('benchmark rejected');
+   const safety=assess(report.games,report.trainingIds,report.bases??[report.start],stage);
+   if(!assessLearnedQuality(report.games.filter(g=>g.mode==='pro'),{safety}).wouldAdopt)throw Error('benchmark rejected: quality');
   }
   const evidenceSha=sha(JSON.stringify(report));
   if(!validProModel(candidate,compat)||!/^[a-f0-9]{64}$/.test(evidenceSha))throw Error('invalid profile');
@@ -99,7 +112,7 @@ export function storage(query,compat,onlineKey){
  // `query` is exposed so the standard side's store (standard-store.mjs)
  // can share the same guarded D1 channel; it writes only to the same
  // two policy tables, under the standard side's own engine-version key.
- return {current,history,recent,install,query};
+ return {current,history,recent,supplements,install,query};
 }
 
 // Explicitly enabled private computer only. Never use a production token in a PR job.

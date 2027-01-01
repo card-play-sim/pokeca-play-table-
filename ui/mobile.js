@@ -18,6 +18,7 @@ window.PokecaMobileBuild='267';
   let teacherRuntime=null,teacherKey=null,proDispatch=false;
   const proTag=(key,version)=>'pro:'+key.engineVersion+(version===key.basePolicy?'':':'+version);
   let learningRuntime=null,learningModule=null,learningWarm=null,learningEngine=null,learningClient=null,learningBasePolicy=null;
+  let teacherProfileRefresh='unavailable';
   const learningIdle=()=>!aiPracticeRunning&&!trainingBusy&&(emptyBoard||view().status!=='active');
   // Pages branch aliases and deployment hashes are generated under the same
   // project domain. Never authorize unrelated Pages projects or old hosts.
@@ -75,16 +76,52 @@ window.PokecaMobileBuild='267';
         // must not leave a previously loaded profile available.
         const enabled=await learningClient?.authorize();
         if(enabled&&learningIdle()){
-          await Promise.all([teacherRuntime?.refresh(),learningRuntime.refresh()]);
+          const [teacherResult]=await Promise.all([teacherRuntime?.refresh(),learningRuntime.refresh()]);
+          teacherProfileRefresh=teacherResult?.status||'unavailable';
           if(onlineSession?.pkg?.stage==='finished')void learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild).then(()=>learningClient.flush()).catch(()=>{});
           if(learningIdle())void learningClient.flush().catch(()=>{});
-        }else{learningRuntime.clearAvailable();teacherRuntime?.clearAvailable();}
-      }catch(_){/* optional research profile must not interrupt a match */}
+        }else{learningRuntime.clearAvailable();teacherRuntime?.clearAvailable();teacherProfileRefresh='unavailable';}
+      }catch(_){teacherProfileRefresh='unavailable';/* optional research profile must not interrupt a match */}
       finally{learningWarm=null;}
     })();
     return learningWarm;
   }
 
+  // Prepare a completely separate next-match runtime. A worker update,
+  // save or cancellation during the network wait must never overwrite
+  // the currently saved match's old pin/record. Adopt only after the
+  // exact-release gate succeeds and the new game actually loads.
+  async function warmForNewMatch(){
+    if(!learningOriginAllowed(location.origin))return null;
+    const state=window.PokecaUpdateStatus,files=Object.entries(state?.releaseFiles||{});
+    const engineVersion=files.find(([key])=>key.split('?')[0].endsWith('/engine.bundle.js'))?.[1];
+    const workerDigest=files.find(([key])=>key.split('?')[0].endsWith('/teacher-pro-worker.js'))?.[1];
+    if(!state?.coherent||!/^([a-f0-9]{64})$/.test(engineVersion||'')||!workerDigest)return null;
+    let preparing=true;
+    const idle=()=>preparing?(!aiPracticeRunning&&!trainingBusy):learningIdle();
+    try{
+      const module=await import('./learning-policy-runtime.mjs'),client=await import('./learning-client.mjs?build='+window.PokecaMobileBuild);
+      const basePolicy=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({engineVersion,policy:'chooseTacticalCandidate'})))),x=>x.toString(16).padStart(2,'0')).join('');
+      const teacher=await module.proCompatibility(engineVersion,workerDigest);
+      const recorder=client.createLearningClient({store:client.openLearningStore(indexedDB),storage:localStorage,origin:location.origin,idle,tacticalCompatibility:tacticalReleaseCompatibility});
+      const loadManifest=module.approvedProfileLoader(location,(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(1200)}));
+      const standard=module.createApprovedRuntime({compatibility:{regulation:'H/I/J',engineVersion,basePolicy},idle,loadManifest,
+        gate:(observation,actor,actions)=>{const t=performance.now();return Pokeca.publicTerminalSafety(observation,actor,actions,{expired:()=>performance.now()-t>=80});}});
+      const pro=teacher?module.createApprovedRuntime({compatibility:teacher,idle,loadManifest}):null;
+      let status='unavailable';
+      if(await recorder.authorize()&&idle()){
+        const [result]=await Promise.all([pro?.refresh(),standard.refresh()]);
+        status=result?.status||'unavailable';
+      }
+      return {learningModule:module,learningClient:recorder,learningRuntime:standard,learningEngine:engineVersion,learningBasePolicy:basePolicy,teacherRuntime:pro,teacherKey:teacher,teacherProfileRefresh:status};
+    }catch(_){return null;}
+    finally{preparing=false;}
+  }
+  function adoptNewMatchLearning(prepared){
+    // Do not label a new match using an old restored session's generation.
+    ({learningModule,learningClient,learningRuntime,learningEngine,learningBasePolicy,teacherRuntime,teacherKey,teacherProfileRefresh}=prepared||
+      {learningModule:null,learningClient:null,learningRuntime:null,learningEngine:null,learningBasePolicy:null,teacherRuntime:null,teacherKey:null,teacherProfileRefresh:'unavailable'});
+  }
   function standardChoice(input,session){
     if(standardReceiptSession!==session){standardReceiptSession=session;standardReceipts=[];}
     const last=standardReceipts.at(-1);
@@ -2814,7 +2851,7 @@ window.PokecaMobileBuild='267';
   async function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard()){
     lastReferenceMatch={manifest,firstDeck,referenceIds,aiProfile};
     if(!await protectBeforeNewMatch())return;
-    if(!validationUI)await Promise.race([warmLearningProfile(),new Promise(resolve=>setTimeout(resolve,1500))]);
+    if(window.PokecaUpdates&&!await window.PokecaUpdates.ensureLatestForNewMatch())return;
     // Diagnostic fixtures keep their explicit first-player behavior.
     if(validationUI)return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,'you');
     return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,null);
@@ -2827,7 +2864,7 @@ window.PokecaMobileBuild='267';
     const create=choices=>Pokeca.createReferenceValidationMatch(manifest,{referenceIds,rng:setupRng(seed),firstDeck,startingBench:{you:[]},...choices});
     let preview=null;
     battleSetupScreen({
-      title:'対戦準備',opponentLabel:'AI',
+      title:'対戦準備',opponentLabel:'AI',awaitDone:true,
       firstPlayerStep:firstPlayer===null,firstPlayer,
       coin:()=>(crypto.getRandomValues(new Uint32Array(1))[0]&1)===0,
       onCancel:()=>{},
@@ -2850,12 +2887,18 @@ window.PokecaMobileBuild='267';
       onDone:async({firstPlayer:fp,bonusDraw,placement})=>{
         if(aiPracticeRunning)return;
         try{
+          if(window.PokecaUpdates&&!await window.PokecaUpdates.ensureLatestForNewMatch()){closeSheet();render();return;}
+          const prepared=validationUI?null:await warmForNewMatch();
+          if(aiPracticeRunning){closeSheet();render();return;}
+          if(window.PokecaUpdates&&!await window.PokecaUpdates.ensureLatestForNewMatch()){closeSheet();render();return;}
+          if(aiPracticeRunning||trainingBusy){closeSheet();render();return;}
           const candidate=create({firstPlayer:fp,startingActive:{you:placement.active},startingBench:{you:placement.bench},bonusDraws:{you:bonusDraw}});
           if(!candidate.ok)throw Error(candidate.stage);
           fixedImageBoard=null;$('app').classList.remove('fixed-image-board');$('fixed-image-controls')?.remove();$('demo-open').disabled=false;
           selected=null;clearGesture();window.PokecaReferenceValidationStop=null;
           const config=aiProfile==='pro'?{version:proVersion,turnNumber:null,thinkMs:0}:null;
           const loaded=loadLiveGame(candidate.game);if(!loaded.ok)throw Error(loaded.errors.join(' / '));
+          if(!validationUI)adoptNewMatchLearning(prepared);
           if(!config&&!showAITraining){
             const match=port.getSessionId();learningRuntime?.begin(match);
             const policy=learningRuntime?.version(match),tag='standard:'+learningEngine+(policy&&policy!==learningBasePolicy?':'+policy:'');
@@ -2869,7 +2912,14 @@ window.PokecaMobileBuild='267';
             const tag=proTag(teacherKey,version);
             try{learningClient?.begin(match,teacherKey.engineVersion,tag);}catch(_){}
           }
-          if(config){proConfig=config;proSession=port.getSessionId();proReceipts=[];await saveSession(true);}
+          if(config){
+            const match=port.getSessionId();
+            const approved=!!teacherRuntime&&!!teacherKey&&teacherRuntime.version(match)!==teacherKey.basePolicy;
+            window.PokecaNewMatchLearning={match,engineVersion:teacherKey?.engineVersion||null,policyVersion:teacherRuntime?.version(match)||null,approved,refresh:teacherProfileRefresh};
+            if(learningOriginAllowed(location.origin)&&navigator.onLine!==false&&!approved)
+              toast('承認済みの学習を取得できませんでした。この対戦は基礎AIで開始します。次の対戦で再確認します。');
+            proConfig=config;proSession=match;proReceipts=[];await saveSession(true);
+          }
           else{try{aiTraining.setMatch(port.getSessionId(),aiProfile);}catch(e){toast('育成AI設定を保存できないため標準AIを使用します');}}
           aiAutoMode=true;closeSheet();render();
           resumeReferenceAI();
@@ -3392,7 +3442,9 @@ window.PokecaMobileBuild='267';
     if(learningClient)list.append(button('AI学習記録・共有状況',async()=>{
       try{
         const stats=await learningClient.stats();
-        openSheet('AI学習記録','<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p>'+(stats.tactical?'<p>判断解析（端末内） '+stats.tactical.done+'戦 ／ 待ち '+stats.tactical.pending+'戦 ／ 保留 '+stats.tactical.held+'戦<br>学習材料 '+stats.tactical.materials+'件（まだ承認前）</p>':'')+'<p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
+        const pin=isProMatch()?teacherRuntime?.checkpoint(port.getSessionId()):null;
+        const pinLabel=isProMatch()?'<p>現在のプロAI：'+(pin?.manifest?'承認済み学習を適用中':'承認済み学習なし・基礎AI')+'</p>':'';
+        openSheet('AI学習記録',pinLabel+'<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p>'+(stats.tactical?'<p>判断解析（端末内） '+stats.tactical.done+'戦 ／ 待ち '+stats.tactical.pending+'戦 ／ 保留 '+stats.tactical.held+'戦<br>学習材料 '+stats.tactical.materials+'件（まだ承認前）</p>':'')+'<p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
         const menu=$('shared-learning-menu');
         if(stats.unsaved)menu.append(button('未保存記録を書き出す',()=>{const blob=learningClient.exportUnsaved();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-learning-unsaved.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}));
         const paused=localStorage.getItem('pokeca-learning-paused')==='yes';
@@ -3806,9 +3858,18 @@ window.PokecaMobileBuild='267';
       host.innerHTML='<div class="setup-active">'+slotHtml(revealed?placement?.active:null,placement?'配置済み':'バトル場')+'</div><div class="setup-bench">'+Array.from({length:5},(_,i)=>slotHtml(revealed?bench[i]:null,(revealed||!placement)?'ベンチ':'配置済み')).join('')+'</div>';
     };
     const state={firstPlayer:cfg.firstPlayer||null,data:null,attemptIndex:0,declared:0,bonusDraw:0,activeId:null,benchIds:new Set(),mode:'active'};
+    let starting=false;
     const finish=()=>{
-      screen.remove();
-      cfg.onDone({firstPlayer:state.firstPlayer,mulligans:state.declared,bonusDraw:state.bonusDraw,placement:cfg.placementRequired===false?null:{active:state.activeId,bench:[...state.benchIds]}});
+      if(starting)return;
+      starting=true;
+      const setup={firstPlayer:state.firstPlayer,mulligans:state.declared,bonusDraw:state.bonusDraw,placement:cfg.placementRequired===false?null:{active:state.activeId,bench:[...state.benchIds]}};
+      if(!cfg.awaitDone){screen.remove();cfg.onDone(setup);return;}
+      // The previous match is still underneath while release/profile checks run.
+      // Keep it covered and prevent duplicate starts until the new match commits.
+      screen.setAttribute('aria-busy','true');
+      screen.querySelectorAll('button').forEach(button=>button.disabled=true);
+      el('setup-guide-text').textContent='最新版と学習内容を確認しています…';
+      Promise.resolve().then(()=>cfg.onDone(setup)).catch(error=>toast('対戦準備エラー：'+error.message)).finally(()=>screen.remove());
     };
     const steps=()=>{
       const list=[];

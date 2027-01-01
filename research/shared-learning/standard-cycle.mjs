@@ -28,6 +28,7 @@ import {LEARNING_RULES,standardGateVersion} from './learning-rules.mjs';
 import {assessStandardCheck} from './standard-evidence.mjs';
 import {standardStorage} from './standard-store.mjs';
 import {validModel} from '../../ui/learning-policy-runtime.mjs';
+import {reviewId,assertResearchSourcesCurrent} from './cycle-source-version.mjs';
 
 const GATE=standardGateVersion();
 function save(file,data){
@@ -35,6 +36,7 @@ function save(file,data){
  renameSync(file+'.tmp',file);
 }
 export async function standardProposal(query,dir){
+ assertResearchSourcesCurrent();
  const store=standardStorage(query);
  const current=await store.current();
  const candDir=process.env.POKECA_STANDARD_CANDIDATE_DIR||join(dir,'standard-candidates');
@@ -54,7 +56,9 @@ export async function standardProposal(query,dir){
  }
  if(!candidate)return {state:files.length?'no-compatible-candidate':'no-candidate',skipped,store,current};
  const input=hash(digests.join(','));
- const id=hash(JSON.stringify({side:'standard',baseline:current.version,candidate,input,gate:GATE}));
+ const anchorDir=process.env.POKECA_ANCHOR_DIR||'';
+ const anchorHash=anchorDir&&existsSync(join(anchorDir,'ui/engine.bundle.js'))?hash(readFileSync(join(anchorDir,'ui/engine.bundle.js'))):null;
+ const id=reviewId({side:'standard',baseline:current.version,candidate,input,gate:GATE,anchorHash});
  return {state:'candidate',store,current,candidate,candidateFile,id,input,skipped};
 }
 export async function standardCycle(db,dir,activate=false){
@@ -84,6 +88,7 @@ export async function standardCycle(db,dir,activate=false){
  if(activate&&decision.adopt){
   const latest=await standardProposal(query,dir);
   if(latest.id!==id||existsSync(join(dir,'PAUSE')))return {side:'standard',state:'stale',id};
+  assertResearchSourcesCurrent();
   installed=await store.install(candidate,current.version,report);
  }
  const result={side:'standard',id,evidence,decision,installed,state:installed?'installed':decision.adopt?'eligible':'rejected'};
