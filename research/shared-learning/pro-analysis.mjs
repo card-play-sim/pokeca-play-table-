@@ -1,12 +1,13 @@
 import {createHash} from 'node:crypto';
 import {readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {validate} from './validate-summary.mjs';
+import {validate,validateExactSupplement} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
 import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
 import {LEARNING_RULES} from './learning-rules.mjs';
+const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // Human highlight material: human-highlights-*.json files kept next to
@@ -112,7 +113,7 @@ function preferences(votes){
  }
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
-export function analyze(rows,compat,activeVersion,previous=null,history=new Map()){
+export function analyze(rows,compat,activeVersion,previous=null,history=new Map(),supplements=[]){
  // Require the same generation-bound identity for summaries, carriers and evidence.
  const proIdentity=(eng,version)=>version===sha('pro:'+eng)||
   (eng===compat.engineVersion&&version===activeVersion)||history.get(eng)===version;
@@ -526,6 +527,15 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
    if(byId.has(p.matchId))continue;
    byId.set(p.matchId,p);
    if(p.exact)for(const g of p.exact.groups)carried.push(g);
+  }
+  ex.supplements=0;ex.rejectedSupplements=0;
+  for(const row of supplements){
+   try{
+    const o=JSON.parse(row.payload),p=JSON.parse(row.source_payload),g=o.group;
+    if(!validateExactSupplement(o)||sha(JSON.stringify(stable(o)))!==row.digest||!validate(p)||p.schema!==2||p.regulation!==compat.regulation||p.matchId!==g.src||p.engineVersion!==g.eng||p.aiVersion!==g.base||!proIdentity(g.eng,g.base)||!p.opening?.decks||
+       JSON.stringify(p.opening.decks.map(d=>sha(JSON.stringify(d))).sort())!==JSON.stringify([...g.decks].sort())){ex.rejectedSupplements++;continue;}
+    byId.set(p.matchId,p);carried.push(g);ex.supplements++;
+   }catch{ex.rejectedSupplements++;}
   }
   // Rows arrive newest-first; read the carried groups oldest-first so
   // the first match that measured a rule is its learning source and

@@ -45,6 +45,11 @@ export function storage(query,compat,onlineKey){
   rows.push(...await query('SELECT payload FROM learning_matches WHERE regulation=? AND engine_version=? AND ai_version=? ORDER BY rowid DESC LIMIT 48',[regulation,onlineKey,sha('human-online-v1')]));
   return rows;
  }
+ async function supplements(){
+  const [r]=await query("SELECT COUNT(*) AS n FROM sqlite_master WHERE (type='table' AND name='learning_exact_supplements') OR (type='trigger' AND name IN ('learning_exact_before_insert','learning_exact_after_insert'))",[]);
+  if(r?.n!==3)return [];
+  return query('SELECT s.digest,s.payload,m.payload AS source_payload FROM learning_exact_supplements s JOIN learning_matches m ON m.client_id=s.client_id AND m.match_id=s.match_id WHERE s.regulation=? ORDER BY s.rowid DESC LIMIT 96',[regulation]);
+ }
  async function install(candidate,expected,report){
   // Partial adoption (learning-rules.mjs): the bundle failed its
   // safety check, but a subset of its new rules passed their own
@@ -99,7 +104,7 @@ export function storage(query,compat,onlineKey){
  // `query` is exposed so the standard side's store (standard-store.mjs)
  // can share the same guarded D1 channel; it writes only to the same
  // two policy tables, under the standard side's own engine-version key.
- return {current,history,recent,install,query};
+ return {current,history,recent,supplements,install,query};
 }
 
 // Explicitly enabled private computer only. Never use a production token in a PR job.

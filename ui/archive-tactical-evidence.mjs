@@ -169,9 +169,9 @@ export function tacticalPlan(E,steps,{limit=12}={}){
  }
  return {tasks,eligible};
 }
-export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limit=12,chunk=2,checkpoint=null,maxSteps=36,exactEnabled=false}={}){
+export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limit=12,chunk=2,checkpoint=null,maxSteps=36,exactEnabled=false,exactPassLimit=24}={}){
  if(typeof engineVersion!=='string'||!engineVersion||!Number.isInteger(limit)||limit<1||limit>64||
- !Number.isInteger(chunk)||chunk<1||chunk>16)throw Error('invalid research bounds');
+ !Number.isInteger(chunk)||chunk<1||chunk>16||!Number.isInteger(exactPassLimit)||exactPassLimit<1||exactPassLimit>24)throw Error('invalid research bounds');
  if(!packed||packed.version!==1||packed.missing||!packed.initial)return {complete:true,approved:false,status:'held',reason:packed?.missing||'missing_archive',evidence:[]};
  let steps;try{steps=[...humanResearchSteps(packed,true)];}catch{return {complete:true,approved:false,status:'held',reason:'invalid_archive',evidence:[]};}
  const planned=tacticalPlan(E,steps,{limit}),tasks=planned.tasks;
@@ -223,15 +223,14 @@ export async function analyzeTacticalArchive(E,reader,packed,{engineVersion,limi
   // deliberately absent. Only digest and abstract fields are returned.
   for(const e of report.evidence){if(!cp.evidence.some(x=>eq(x,e)))cp.evidence.push(e);}
  }
- // Exact phase: runs in the same invocation once the tactical stream is
- // complete, so a match's review still completes on the same tick it
- // always did. Each sampled position is driven to completion in a
- // bounded number of chunk passes per invocation; a position needing
- // more passes resumes from the checkpoint on a later tick instead of
- // blocking the tactical record.
+ // Exact phase starts only after completing the unchanged tactical stream.
+ // Production workers use one comparison pass per durable checkpoint;
+ // the optional offline batch size does not affect sampling, labels or
+ // checkpoint keys. The aggregate resumes without repeating prior passes.
+
  if(exactEnabled&&cp.cursor===tasks.length){
   let passes=0;
-  while(cp.exactCursor<moveTasks.length&&passes<24){
+  while(cp.exactCursor<moveTasks.length&&passes<exactPassLimit){
    const r=await reviewRecordedMoveChunk(E,steps[moveTasks[cp.exactCursor]],{maxSteps,maxAlternatives:2,previous:cp.moveProgress??null});
    passes++;
    const list=cp.exactPairs??(cp.exactPairs=[]),bad=cp.exactBad??(cp.exactBad=[]);

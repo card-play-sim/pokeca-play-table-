@@ -36,7 +36,9 @@ export function checkpoint(query,{regulation,engineVersion,mode='live',leaseSeco
   // rowid reuse after an authorized administrative retirement. A changed local
   // standard candidate/anchor signature also requests a fresh verification.
   const [r]=await query('SELECT rowid AS pos,digest FROM learning_matches WHERE regulation=? ORDER BY rowid DESC LIMIT 1',[regulation]);
-  return hex(JSON.stringify([r?.pos??0,r?.digest??'',extra]));
+  const [schema]=await query("SELECT COUNT(*) AS n FROM sqlite_master WHERE (type='table' AND name='learning_exact_supplements') OR (type='trigger' AND name IN ('learning_exact_before_insert','learning_exact_after_insert'))",[]);
+  const [supplement]=schema?.n===3?await query('SELECT rowid AS pos,digest FROM learning_exact_supplements WHERE regulation=? ORDER BY rowid DESC LIMIT 1',[regulation]):[];
+  return hex(JSON.stringify([r?.pos??0,r?.digest??'',extra,...(supplement?[supplement.pos,supplement.digest]:[])]));
  };
  const progress=async()=> (await query('SELECT watermark,result_state,checked_at FROM learning_cycle_progress WHERE regulation=? AND mode=? AND engine_version=?',[regulation,mode,engineVersion]))[0]||null;
  const owns=async(owner)=>{

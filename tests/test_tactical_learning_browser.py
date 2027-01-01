@@ -35,7 +35,7 @@ try:
   page.evaluate('window.isIdle=false')
   assert page.evaluate('client.tacticalTick()')['status']=='paused'
   page.evaluate('window.isIdle=true')
-  first=page.evaluate('client.tacticalTick()')
+  first=page.evaluate('async()=>{const r=await client.tacticalTick();window.isIdle=false;return r;}')
   assert first['status']=='pending',first
   details=page.evaluate('async()=>{const r=await store.tacticalPending();return {status:r.tactical.status,processed:r.tactical.processed,selected:r.tactical.selected,evidence:r.tactical.checkpoint.evidence};}')
   assert details['processed']==1 and details['selected']==2 and details['evidence'][0]['kind']=='relative_order',details
@@ -43,8 +43,22 @@ try:
   # engine. Only one candidate: duplicate restart cannot produce another.
   page.reload()
   assert page.evaluate(init,fixture)
-  second=page.evaluate('client.tacticalTick()')
-  assert second['status']=='done',second
+  # Each exact comparison pass persists; prove monotonic advancement of
+  # the completed-position cursor or the current position's legal offset.
+  cursor=(details['processed'],0,0)
+  passes=0;restarted=False
+  while True:
+   second=page.evaluate('async()=>{window.isIdle=true;const r=await client.tacticalTick();window.isIdle=false;return r;}')
+   assert second['status'] in ('pending','done'),second
+   passes+=1;assert passes<500
+   if second['status']=='done':break
+   current=page.evaluate("async()=> (await store.tacticalPending()).tactical")
+   cp=current['checkpoint'];next_cursor=(cp['cursor'],cp.get('exactCursor',0),cp.get('moveProgress',{}).get('nextOffset',0))
+   assert next_cursor>cursor,(cursor,next_cursor);cursor=next_cursor
+   if not restarted and cp.get('moveProgress'):
+    page.reload();assert page.evaluate(init,fixture);restarted=True
+  assert restarted and passes>1
+  page.evaluate('window.isIdle=true')
   stats=page.evaluate('client.stats()')
   assert stats['pending']==0 and stats['count']==1 and stats['tactical']=={'pending':0,'done':1,'held':0,'materials':1},stats
   assert page.evaluate('client.tacticalTick()')['status']=='empty'
@@ -54,6 +68,6 @@ try:
   value=json.dumps(saved,ensure_ascii=False)
   assert 'reference-' not in value and '"hand"' not in value and '"deck"' not in value and '"beforeState"' not in value and saved['evidence'][0]['approved'] is False,saved
   browser.close()
- print(json.dumps({'browser':'Chromium Pixel 5','realWorker':True,'archiveRestart':True,'evidence':1,'duplicate':0,'DBWrites':0,'approved':0},ensure_ascii=False))
+ print(json.dumps({'browser':'Chromium Pixel 5','realWorker':True,'archiveRestart':True,'midExactRestart':restarted,'partialCheckpoints':passes,'evidence':1,'duplicate':0,'DBWrites':0,'approved':0},ensure_ascii=False))
 finally:
  server.terminate();server.wait(timeout=10)
