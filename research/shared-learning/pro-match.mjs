@@ -16,6 +16,7 @@ import {summarize} from '../../ui/learning-client.mjs';
 import * as policy from '../../ui/learning-policy-runtime.mjs';
 import {ruleKey} from './learning-rules.mjs';
 import board from '../teacher-ai/teacher-board-value.cjs';
+import {auditChangedActions} from './pro-action-quality.mjs';
 const read=p=>fs.readFileSync(p,'utf8');
 export const hash=x=>createHash('sha256').update(x).digest('hex');
 const bundle=read('ui/engine.bundle.js'),worker=read('ui/teacher-pro-worker.js');
@@ -29,7 +30,7 @@ const fingerprint=d=>hash(JSON.stringify(d.cards.map(c=>[c.referenceOfficialCard
 for(const deck of [...train,a,b])assert(deck.source==='tournament'&&deck.cards.reduce((v,c)=>v+c.count,0)===60);
 assert.equal(new Set([...train,a,b].map(fingerprint)).size,4);
 const evaluate=(g,id)=>{try{return board.evaluateTeacherBoard(g,id).value;}catch{return 0;}};
-export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0}){
+export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,qualityAudit=false}){
  let n=seed;
  const decks=training?train:matchup?[a,a]:[a,b];
  const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
@@ -40,13 +41,13 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
  assert(port.loadGame(game).ok);
  const spent=new Map(),plans=new Map(),decisions=[],ms=[],otherMs=[],totalMs=[],otherTotal=[];
- const ruleStats={};
+ const ruleStats={},qualityCaptures=[];
  let steps=0,changes=0,timeouts=0,otherTimeouts=0;
  while(game.status==='active'){
   assert(++steps<=600,'turn loop');
   const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
   const trial=actor===seat,key=game.turnNumber+actor;
-  let sample;
+  let sample,qualitySample;
   const r=await E.chooseAndDispatch(port,actor,async input=>{
    const start=performance.now(),o=input.observation;
    assert(!Object.hasOwn(o,'referenceRngState')&&o.players.every(p=>!p.deck?.length&&!p.prizeCards?.length&&(p.id===actor||(!p.hand?.length&&!p.strategyDeckProfile))));
@@ -75,11 +76,16 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
     const old=pick(previous),choice=trial?pick(candidate):old;
     timedOut=performance.now()-t>=budget;
     if(!timedOut&&choice!==old)changes++;
-    if(trial&&candidate&&choice!==action)
-     for(const [k,v] of attributeRuleChanges(pick,action,choice,old,candidate,timedOut)){
+    const attributed=trial&&candidate&&choice!==action?
+      attributeRuleChanges(pick,action,choice,old,candidate,timedOut):new Map();
+    for(const [k,v] of attributed){
       const cur=ruleStats[k]||(ruleStats[k]={fired:0,changed:0,firedTimeouts:0});
       cur.fired+=v.fired;cur.changed+=v.changed;cur.firedTimeouts+=v.firedTimeouts;
-     }
+    }
+    // Capture the exact root of an actually applied change; perform all
+    // rollouts AFTER the match and outside the existing timing arrays.
+    if(qualityAudit&&trial&&!timedOut&&choice!==old)
+     qualitySample={root,actor,seq:steps,before:old,after:choice,rules:[...attributed].filter(([,v])=>v.changed).map(([k])=>k)};
     if(!timedOut&&choice!==action)receipt={reason:'validated_experience',displaced:action.type};
     action=timedOut?latest:choice;
    }else if(mode==='pro'&&menu.length>1)timedOut=true;
@@ -96,12 +102,14 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    return action;
   });
   assert(r.ok,JSON.stringify(r.errors));
+  if(qualitySample)qualityCaptures.push(qualitySample);
   if(sample)decisions.push({...sample,after:{players:game.players.map(p=>({id:p.id,prizes:p.prizes}))}});
  }
  assert.equal(game.status,'finished');
  if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
+ const actionQuality=qualityAudit&&mode==='pro'?await auditChangedActions(E,qualityCaptures,changes):undefined;
  return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
-  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats};
+  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,...(actionQuality?{actionQuality}:{})};
 }
 // Per-rule attribution for one decision where the candidate model
 // displaced the public incumbent action (fullPick !== base). A rule
