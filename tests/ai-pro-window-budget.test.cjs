@@ -44,19 +44,17 @@ function partB(){
   assert(partial.action===pass||partial.gain>=partial.margin,'an overturn respects the margin');
   if(partial.gain>=0&&partial.gain<96)
     assert.equal(partial.action,pass,'a sub-96 partial gain never overturns the public choice');
+  calls=0;
+  const deeper=compare(game,q,pass,()=>++calls>37);
+  assert(deeper && deeper.partial && deeper.phase===2,'original budget now reaches the second shared phase');
+  assert(deeper.margin>=96);
+  assert(deeper.action===pass||deeper.gain>=deeper.margin);
   console.log('PASS B partial line comparison',{gain:partial.gain,margin:partial.margin,route:partial.route});
 }
-// Calibrated against compareLines' expired() polling: limits 35-39 all
-// yield a phase-1 partial verdict (the first line completes, the second
-// line has resolved its first action but nothing deeper). 37 sits in
-// the middle of that stable window. (Recalibrated for H12: repricing
-// the two hand-reset supporters in this fixture's opening hand — the
-// own-hand reset no longer collects a disruption bonus and the
-// both-player reset is priced from the redraw — widened the line
-// exploration before the second line resolves, moving the window from
-// 26-33 to 35-39. The verdict itself is unchanged: phase 1, partial,
-// same gain.)
-const PARTIAL_LIMIT=37;
+// On the integrated policy this opening reaches phase 1 at polls
+// 29–33, phase 2 at 34–37 and phase 3 at 38. Exercise both the
+// middle of the first window and the original 37-poll budget.
+const PARTIAL_LIMIT=31;
 
 /* ---------------- Part A: window deferral in chooseProAction ---------------- */
 async function partA(){
