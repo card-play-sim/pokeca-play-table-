@@ -35,20 +35,11 @@ try:
    return client.authorize();
   }"""
   assert page.evaluate(init)
-  assert page.evaluate("""async()=>{
-   const cards=off=>Array.from({length:60},(_,i)=>({officialCardId:off+Math.floor(i/3),kind:'energy'}));
-   const P=(id,off)=>{const c=cards(off);return {id,prizes:6,bench:[],hand:c.slice(6,13),deck:c.slice(13),prizeCards:c.slice(0,6),deckCount:47};};
-   const state={status:'active',referenceEffectValidation:true,turnPlayer:'ai',turnNumber:2,players:[P('you',1000),P('ai',2000)]};
-   const a={type:'end_turn'},log={matchId:'source-test',initialState:state,steps:[{sequence:1,playerId:'ai',beforeState:state,afterState:state,action:a,result:{ok:true},legality:'LEGAL'}]};
-   if(!client.begin(log.matchId,'c'.repeat(64),'pro:'+'c'.repeat(64)))throw Error('begin');
-   const observation={...state,players:state.players.map(p=>({...p,deck:[],prizeCards:[],hand:p.id==='ai'?p.hand:[]}))};
-   isIdle=false;client.capture(log.matchId,{observation,legalActions:[a]},a,{phase:'exchange',reason:'unknown'});
-   client.confirmed(log.matchId,a,{ok:true},observation);
-   if((await client.flush()).status!=='paused')throw Error('battle upload');
-   await client.finish(log.matchId,{status:'finished',winner:'ai',history:[{type:'concede'}]},()=>log);
-   isIdle=true;return (await store.pending()).length===1;
-  }""")
-  assert page.evaluate('client.flush()')['sent']==1
+  assert page.evaluate("async()=> (await import('/tests/exact-supplement-source-fixture.mjs')).finishSource(client,store,value=>window.isIdle=value)")
+  source=page.evaluate("store.pending()")[0]['payload']
+  assert source['trace'][0][0]==2,source['trace']
+  flushed=page.evaluate('client.flush()')
+  assert flushed['sent']==1,{'flush':flushed,'details':page.evaluate('client.stats()'),'db':db()}
   first=db();assert first['matches']==first['writes']==1 and not first['supplements'],first
   page.evaluate('window.dropReply=true')
   assert page.evaluate('client.tacticalTick()')['status']=='done'
