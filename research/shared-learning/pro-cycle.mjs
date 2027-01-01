@@ -56,9 +56,10 @@ export async function proposal(db,carry=true){
  assertResearchSourcesCurrent();
  const baseline=await db.current();
  const rows=await db.recent();
+ const supplements=await db.supplements?.()??[];
  const history=await db.history();
  const lineage=new Map(history.map(h=>[h.model.engineVersion,h.aiVersion]));
- const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model,lineage);
+ const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model,lineage,supplements);
  // Only the proposal changes generation. Baseline, trial and CAS remain current-only.
  if(carry&&!baseline.model&&history.length){
   const source=history[0];
@@ -79,7 +80,7 @@ export async function proposal(db,carry=true){
    // the same match without it: the block's arrival must re-enter an
    // already-checked candidate, exactly like a new record does.
    return (p.matchId||'')+(p.exact?':'+hash(JSON.stringify(p.exact)).slice(0,16):'');}catch{return '';}
- }).sort().join(','));
+ }).concat(supplements.map(r=>'exact:'+r.digest)).sort().join(','));
  const id=reviewId({baseline:baseline.version,candidate,input,source:analysis.revalidate,gate:GATE});
  return {state:'candidate',baseline,analysis,id,input};
 }

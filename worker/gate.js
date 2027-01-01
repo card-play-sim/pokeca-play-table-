@@ -343,12 +343,39 @@ async function boundedBody(req,limit=32768){
  const all=new Uint8Array(bytes);let at=0;for(const x of chunks){all.set(x,at);at+=x.byteLength;}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all));
 }
+// Absence or partial migration is safe: no supplement writes are attempted.
+async function supportsExact(env){
+ try{const r=await env.LEARNING_DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE (type='table' AND name='learning_exact_supplements') OR (type='trigger' AND name IN ('learning_exact_before_insert','learning_exact_after_insert'))").bind().first();return r?.n===3;}catch{return false;}
+}
+async function saveExactSupplement(o,client,env){
+ if(!keys(o,['kind','v','consent','chunk','group'])||o.kind!=='exact_supplement'||o.v!==1||o.consent!==true||!int(o.chunk,31)||!validExact({v:1,groups:[o.group]}))return response(400,{error:'INVALID_OR_UNCONSENTED_DATA'});
+ if(!await supportsExact(env))return response(503,{error:'EXACT_UNAVAILABLE_KEEP_LOCAL'});
+ const db=env.LEARNING_DB,g=o.group,payload=JSON.stringify(stable(o)),bytes=new TextEncoder().encode(payload).length;
+ if(bytes>4352)return response(413,{error:'SIZE'});
+ const digest=await hash(payload),day=new Date().toISOString().slice(0,10);
+ const lookup=()=>db.prepare('SELECT digest FROM learning_exact_supplements WHERE client_id=? AND match_id=? AND chunk_index=?').bind(client,g.src,o.chunk).first();
+ const receipt=status=>response(status==='stored'?201:200,{kind:o.kind,status,digest});
+ try{
+  const source=await db.prepare('SELECT regulation,engine_version,ai_version,payload FROM learning_matches WHERE client_id=? AND match_id=?').bind(client,g.src).first();
+  if(!source||source.engine_version!==g.eng||source.ai_version!==g.base)return response(409,{error:'EXACT_SOURCE'});
+  const p=JSON.parse(source.payload);
+  if(!validate(p)||p.schema!==2||p.matchId!==g.src||p.engineVersion!==g.eng||p.aiVersion!==g.base||!p.opening?.decks)return response(409,{error:'EXACT_SOURCE'});
+  const decks=await Promise.all(p.opening.decks.map(d=>hash(JSON.stringify(d))));
+  if(JSON.stringify(decks.sort())!==JSON.stringify([...g.decks].sort()))return response(409,{error:'EXACT_SOURCE_DECKS'});
+  const old=await lookup();
+  if(old)return old.digest===digest?receipt('duplicate'):response(409,{error:'EXACT_CONFLICT'});
+  const result=await db.prepare('INSERT INTO learning_exact_supplements(client_id,match_id,chunk_index,digest,regulation,engine_version,ai_version,payload,pair_count,bytes,created_day) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(client,g.src,o.chunk,digest,source.regulation,g.eng,g.base,payload,g.pairs.length,bytes,day).run();
+  if(result.meta?.changes===1)return receipt('stored');
+  const again=await lookup();return again?.digest===digest?receipt('duplicate'):response(409,{error:'EXACT_CONFLICT'});
+ }catch(e){const s=String(e?.message||e);if(s.includes('LEARNING_CAP'))return response(507,{error:'CAPACITY_PAUSE_KEEP_LOCAL'});if(s.includes('LEARNING_DAILY_CAP'))return response(429,{error:'DAILY_PAUSE_KEEP_LOCAL'});if(s.includes('EXACT_'))return response(409,{error:'EXACT_CONFLICT'});return response(503,{error:'EXACT_UNAVAILABLE_KEEP_LOCAL'});}
+}
 async function handleLearningRequest(req,env){
  if(req.method!=='POST')return response(405,{error:'POST_ONLY'});
  if(!env.LEARNING_DB)return response(503,{error:'NOT_CONFIGURED'});
  const client=await identity(req,env);if(!client)return response(401,{error:'AUTH_REQUIRED'});
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return response(415,{error:'JSON_ONLY'});
  let o;try{o=await boundedBody(req);}catch(e){return response(e.message==='SIZE'?413:400,{error:'INVALID_PAYLOAD'});}
+ if(o?.kind==='exact_supplement')return saveExactSupplement(o,client,env);
  if(!validate(o))return response(400,{error:'INVALID_OR_UNCONSENTED_DATA'});
  const payload=JSON.stringify(stable(o)),bytes=new TextEncoder().encode(payload).length;if(bytes>32768)return response(413,{error:'SIZE'});
  const digest=await hash(payload),day=new Date().toISOString().slice(0,10);
@@ -365,7 +392,7 @@ async function handleLearningRequest(req,env){
  }catch(e){const s=String(e?.message||e);if(s.includes('LEARNING_CAP'))return response(507,{error:'CAPACITY_PAUSE_KEEP_LOCAL'});if(s.includes('LEARNING_DAILY_CAP'))return response(429,{error:'DAILY_PAUSE_KEEP_LOCAL'});return response(503,{error:'SAVE_UNAVAILABLE_KEEP_LOCAL'});}
 }
 
- return {handleLearningRequest};
+ return {handleLearningRequest,supportsExact};
  })();
  const profiles=(()=>{
 const validSha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -425,6 +452,7 @@ async function readApprovedProfile(req,env,authenticate){
  })();
  return {
   records:records.handleLearningRequest,
+  supportsExact:records.supportsExact,
   policy:profiles.readApprovedProfile
  };
 })();
@@ -454,6 +482,12 @@ async function learningAudit(request,env,url){
   if(!usage||!writes||!registry)return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});
   const count=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:null;
   const out={auditVersion:1,dayUTC:day,storedCounter:count(writes.total),todayCounter:count(writes.today,1000),usedBytes:count(usage.bytes),maxBytes:count(usage.max_bytes),registryApproved:count(registry.approved),latest:null,localTacticalAnalysis:'not_shared'};
+  if(await sharedLearningAPI.supportsExact(env)){
+   const matches=await env.LEARNING_DB.prepare('SELECT COUNT(*) AS total,COALESCE(SUM(created_day=?),0) AS today FROM learning_matches').bind(day).first();
+   const exact=await env.LEARNING_DB.prepare('SELECT COUNT(*) AS total,COALESCE(SUM(created_day=?),0) AS today FROM learning_exact_supplements').bind(day).first();
+   out.writeCounter=out.storedCounter;out.todayWriteCounter=out.todayCounter;out.storedCounter=count(matches.total);out.todayCounter=count(matches.today,1000);
+   out.exactSupplementCounter=count(exact.total);out.todayExactSupplementCounter=count(exact.today,1000);out.localTacticalAnalysis='supplement_supported';
+  }
   if(latest){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(latest.day)||![1,2,3].includes(latest.schema))return learningResponse(503,{error:'AUDIT_UNAVAILABLE'});
     out.latest={dayUTC:latest.day,sequence:count(latest.sequence),schema:latest.schema,decisions:count(latest.decisions,300),humanActions:count(latest.humanActions,300),compared:count(latest.compared,300),learningMarked:count(latest.learningMarked,300)};
@@ -516,7 +550,7 @@ async function handleLearningRoute(request,env,url,authenticated){
  const origin=request.headers.get('Origin');
  if((origin&&origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site'||(request.method==='POST'&&origin!==url.origin))
   return learningResponse(403,{error:'SAME_ORIGIN_REQUIRED'});
- if(url.pathname==='/api/learning/status')return request.method==='GET'?learningResponse(200,{enabled:true,schema:2}):learningResponse(405,{error:'READ_ONLY'});
+ if(url.pathname==='/api/learning/status')return request.method==='GET'?learningResponse(200,{enabled:true,schema:2,...(await sharedLearningAPI.supportsExact(env)?{exactSupplement:1}:{})}):learningResponse(405,{error:'READ_ONLY'});
  if(url.pathname==='/api/learning/audit')return learningAudit(request,env,url);
  if(url.pathname==='/api/learning/records')return sharedLearningAPI.records(request,env);
  if(url.pathname==='/api/learning/policy')return sharedLearningAPI.policy(request,env,async()=>authenticated);

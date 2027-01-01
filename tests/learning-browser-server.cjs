@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),http=require('node:http'),{DatabaseSync}=require('node:sqlite');
 const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const exactFixture=process.env.POKECA_EXACT_SUPPLEMENT_FIXTURE==='1';if(exactFixture)db.exec(fs.readFileSync('worker/learning-exact-supplements.sql','utf8'));
 const sandbox={module:{exports:{}},crypto,TextEncoder,TextDecoder,URL,Request,Response,Headers,setTimeout,console};
 vm.runInNewContext(fs.readFileSync('worker/gate.js','utf8').replace('export default','module.exports ='),sandbox);
 const gate=sandbox.module.exports;
@@ -9,7 +10,7 @@ if(['/ui/learning-client.mjs','/ui/learning-policy-runtime.mjs','/ui/learning-on
 return new Response('not found',{status:404});}}};
 const server=http.createServer(async(req,res)=>{try{
  // Test-only inspection endpoint bound to loopback. Never copied into app dist.
- if(req.url==='/__fixture_state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({matches:db.prepare('SELECT count(*) n FROM learning_matches').get().n,payloads:db.prepare('SELECT payload FROM learning_matches').all(),usage:db.prepare('SELECT * FROM learning_usage').get()}));return;}
+ if(req.url==='/__fixture_state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({matches:db.prepare('SELECT count(*) n FROM learning_matches').get().n,payloads:db.prepare('SELECT payload,digest FROM learning_matches').all(),...(exactFixture?{supplements:db.prepare('SELECT payload,digest FROM learning_exact_supplements').all(),writes:db.prepare('SELECT COALESCE(SUM(writes),0) AS n FROM learning_daily').get().n}:{}),usage:db.prepare('SELECT * FROM learning_usage').get()}));return;}
  const chunks=[];for await(const c of req)chunks.push(c);
  const result=await gate.fetch(new Request('http://'+req.headers.host+req.url,{method:req.method,headers:req.headers,...(chunks.length?{body:Buffer.concat(chunks)}:{})}),env);
  res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));

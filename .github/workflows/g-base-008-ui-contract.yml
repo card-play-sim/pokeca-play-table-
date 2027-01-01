@@ -52,6 +52,8 @@ on:
       - 'scripts/install-ci-chromium.sh'
       - 'tests/test_tactical_learning_browser.py'
       - 'tests/test_exact_transport_browser.py'
+      - 'tests/test_exact_supplement_browser.py'
+      - 'worker/learning-exact-supplements.sql'
       - 'tests/test_pro_learning_browser.py'
       - 'ui/tactical-review-worker.mjs'
       - 'ui/release-identity.js'
@@ -167,6 +169,7 @@ jobs:
                 POKECA_TEST_URL=http://127.0.0.1:8765/ python tests/test_release_delivery_browser.py
                 python tests/test_tactical_learning_browser.py
                 python tests/test_exact_transport_browser.py
+                python tests/test_exact_supplement_browser.py
                 python tests/test_pro_learning_browser.py --resume-tactical-only
                 ;;
             esac
