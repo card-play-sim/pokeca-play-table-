@@ -1,6 +1,7 @@
 // In-memory D1 adapter. Simulated gate results below only exercise the reject
 // paths and the next-match contract; never use this fixture as evidence.
 import assert from 'node:assert/strict';
+import {qualityRows} from './fixtures/pro-quality-store-fixture.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import {join} from 'node:path';
@@ -158,11 +159,11 @@ assert(!quickCheck(quickGames.map(g=>({...g,changes:0}))));
 const db2=new DatabaseSync(':memory:');
 db2.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
 const adapter2=storage(async(sql,params)=>db2.prepare(sql).all(...params),compat,onlineKey);
-const quickEvidence=(candidate,rows)=>({analysis:{candidate},start:0,games:rows,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'quick'}});
+const quickEvidence=(candidate,rows)=>({qualityGate:'required-v1',analysis:{candidate},start:0,games:qualityRows(rows),trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'quick'}});
 assert.equal(await adapter2.install(model,compat.basePolicy,quickEvidence(model,quickGames)),hash(JSON.stringify(model)));
 const nineOne=structuredClone(quickGames);nineOne[0].result='L';
 await assert.rejects(()=>adapter2.install(model,compat.basePolicy,quickEvidence(model,nineOne)),/benchmark rejected/);
-const evidence=candidate=>({analysis:{candidate},start:0,games,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true}});
+const evidence=candidate=>({qualityGate:'required-v1',analysis:{candidate},start:0,games:qualityRows(games),trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true}});
 await assert.rejects(()=>adapter.install(model,compat.basePolicy,{...evidence(model),games:games.slice(1)}),/benchmark rejected/);
 await assert.rejects(()=>adapter.install(model,compat.basePolicy,evidence(null)),/benchmark rejected/);
 const version=await adapter.install(model,compat.basePolicy,evidence(model));
@@ -243,7 +244,13 @@ const db3=new DatabaseSync(':memory:');
 db3.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
 const q3=async(sql,params)=>db3.prepare(sql).all(...params);
 const adapter3=storage(q3,compat,onlineKey);
-const safetyEvidence=(candidate,rows)=>({analysis:{candidate},start:0,games:rows,trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'safety'}});
+const safetyEvidence=(candidate,rows)=>({qualityGate:'required-v1',analysis:{candidate},start:0,games:qualityRows(rows),trainingIds:[hash('d'),hash('e')],incumbent:compat.basePolicy,decision:{adopt:true,stage:'safety'}});
+for(const status of ['equal','unknown','regressed']){
+ const r={...safetyEvidence(model,nineOnePro),games:qualityRows(nineOnePro,'fixture',status)};
+ await assert.rejects(()=>adapter3.install(model,compat.basePolicy,r),/benchmark rejected/);
+}
+await assert.rejects(()=>adapter3.install(model,compat.basePolicy,{...safetyEvidence(model,nineOnePro),qualityGate:undefined}),/quality evidence required/);
+assert.equal((await adapter3.current()).version,compat.basePolicy);
 assert.equal(await adapter3.install(model,compat.basePolicy,safetyEvidence(model,nineOnePro)),hash(JSON.stringify(model)));
 const illegalPro=structuredClone(quickGames);illegalPro[0].illegal=1;
 await assert.rejects(()=>adapter3.install(model,compat.basePolicy,safetyEvidence(model,illegalPro)),/benchmark rejected/);
@@ -328,11 +335,12 @@ db4.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
 const adapter4=storage(async(sql,params)=>db4.prepare(sql).all(...params),compat,onlineKey);
 const origModel={schema:4,regulation:compat.regulation,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,rules:[ruleA,ruleB]};
 const composedModel={...origModel,rules:[ruleA]};
-const partialReport={analysis:{candidate:origModel},start:0,bases:[0],games:quickGames,trainingIds:[hash('d'),hash('e')],
+const partialReport={qualityGate:'required-v1',analysis:{candidate:origModel},start:0,bases:[0],games:quickGames,trainingIds:[hash('d'),hash('e')],
  incumbent:compat.basePolicy,decision:{adopt:false,stage:'safety',failures:['pro: safety or latency']},
  partial:{keptKeys:[keyA],dropped:[{key:keyB,failures:['pro: rule never fired']}],
   ruleDecisions:{[keyA]:{adopt:true,stage:'rule-safety',rule:keyA}},
-  variants:{[keyA]:firedGames}}};
+  variants:{[keyA]:qualityRows(firedGames,keyA)},composedGames:qualityRows(firedGames,keyA)}};
+await assert.rejects(()=>adapter4.install(composedModel,compat.basePolicy,{...partialReport,partial:{...partialReport.partial,composedGames:qualityRows(firedGames,keyA,'equal')}}),/composed quality/);
 assert.equal(await adapter4.install(composedModel,compat.basePolicy,partialReport),hash(JSON.stringify(composedModel)));
 assert.equal((await adapter4.current()).version,hash(JSON.stringify(composedModel)));
 await assert.rejects(()=>adapter4.install(origModel,compat.basePolicy,partialReport),/benchmark rejected/);

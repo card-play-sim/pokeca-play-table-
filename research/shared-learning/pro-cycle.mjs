@@ -31,8 +31,7 @@ import {reviewId,assertResearchSourcesCurrent} from './cycle-source-version.mjs'
 // longer judged on wins at all. Its 10 games against the incumbent
 // are a safety check (stage 'safety' in pro-evidence.mjs): schema
 // validity plus the structural floors — zero illegal actions, no
-// latency degradation, at least one changed decision — and then it
-// installs. The 10-0 sweep requirement moved to the standard side,
+// latency degradation, at least one changed decision — and the quality audit below must prove improvement before installation. The 10-0 sweep requirement moved to the standard side,
 // whose delivery (standard-cycle.mjs) runs as part of every cycle()
 // below and installs only on a clean sweep against the frozen
 // anchor. The staged mode is unchanged and remains a pro-only
@@ -52,7 +51,7 @@ import {reviewId,assertResearchSourcesCurrent} from './cycle-source-version.mjs'
 // meaning, and per-game input changes re-enter a rejected candidate
 // under this path on the next recorded match.
 const GATE_MODE=gateMode(process.env);
-const GATE=gateVersion(GATE_MODE);
+const GATE=gateVersion(GATE_MODE)+':quality-required-v1';
 export async function proposal(db,carry=true){
  assertResearchSourcesCurrent();
  const baseline=await db.current();
@@ -88,7 +87,7 @@ export async function proposal(db,carry=true){
 function regressions(){
  for(const args of [['scripts/build-pwa-release.cjs','--check'],['scripts/build-teacher-browser.cjs','--check'],
   ...['ai-pro-private-observation.test.cjs','ai-pro-turn-budget.test.cjs','ai-standard-only.test.cjs',
-   'online-learning.test.mjs','learning-client-integration.test.mjs','pro-cycle.test.mjs'].map(s=>['tests/'+s])]){
+   'online-learning.test.mjs','learning-client-integration.test.mjs','pro-cycle.test.mjs','pro-action-quality.test.mjs'].map(s=>['tests/'+s])]){
   execFileSync(process.execPath,args,{stdio:'pipe',timeout:180000});
  }
 }
@@ -128,7 +127,7 @@ async function proCycle(db,dir,activate=false,carry=true){
  // matchups. One stage only; assessSafety judges the structural
  // floors alone — the win/loss record is recorded, never judged, so
  // a schema-valid candidate that plays legally and changes decisions
- // installs without a sweep. The count comes from learning-rules.mjs
+ // can install only after the same-board quality gate passes, without a sweep. The count comes from learning-rules.mjs
  // (pro.candidateInstall.safetyCheck).
  const playQuick=async(base,cand=candidate)=>{
   const out=[];
@@ -159,14 +158,21 @@ async function proCycle(db,dir,activate=false,carry=true){
    const games=await playQuick(start,variant);
    if(!games)return 'paused';
    const d=assessRule(games,trainingIds,[start],key);
-   variants[key]=games;ruleDecisions[key]={...d,qualityProposal:assessLearnedQuality(games,{safety:d,rule:key})};
-   if(d.adopt)keptKeys.push(key);else dropped.push({key,failures:d.failures});
+   const quality=assessLearnedQuality(games,{safety:d,rule:key});
+   variants[key]=games;ruleDecisions[key]={...d,qualityProposal:quality};
+   if(d.adopt&&quality.wouldAdopt)keptKeys.push(key);else dropped.push({key,failures:[...d.failures,...quality.failures]});
   }
   if(!keptKeys.length)return null;
   const droppedKeys=new Set(dropped.map(d=>d.key));
   const composed={...candidate,rules:candidate.rules.filter(r=>!droppedKeys.has(ruleKey(r)))};
   if(!composed.rules.length||!validProModel(composed,compat))return null;
-  return {record:{keptKeys,dropped,ruleDecisions,variants},composed};
+  // A collection of individually improved rules can interact badly.
+  const composedGames=await playQuick(start,composed);
+  if(!composedGames)return 'paused';
+  const composedSafety=assess(composedGames,trainingIds,[start],'safety');
+  const composedQuality=assessLearnedQuality(composedGames,{safety:composedSafety});
+  return {record:{keptKeys,dropped,ruleDecisions,variants,composedGames,composedSafety,composedQuality},composed,
+   adopt:composedSafety.adopt&&composedQuality.wouldAdopt};
  };
  let report,installModel=candidate;
  if(GATE_MODE==='quick'){
@@ -174,10 +180,10 @@ async function proCycle(db,dir,activate=false,carry=true){
   if(!games)return {state:'paused'};
   const decision=assess(games,trainingIds,[start],'safety');
   report={id,start,bases:[start],gate:GATE,analysis,incumbent:baseline.version,trainingIds,games,decision};
-  if(!decision.adopt){
+  if(!decision.adopt||!assessLearnedQuality(games,{safety:decision}).wouldAdopt){
    const partial=await verifyPartial(start);
    if(partial==='paused')return {state:'paused'};
-   if(partial){report.partial=partial.record;installModel=partial.composed;}
+   if(partial){report.partial=partial.record;if(partial.adopt)installModel=partial.composed;}
   }
  }else{
   // Staged verification: 96 games screen out clear regressions, then a
@@ -195,24 +201,28 @@ async function proCycle(db,dir,activate=false,carry=true){
   }
   report={id,start,start2,bases:start2?[start,start2]:[start],gate:GATE,analysis,incumbent:baseline.version,trainingIds,games,decision,screen};
  }
- // Shadow judgement only. The existing installation gate below is
- // deliberately unchanged; no approval is inferred from this proposal.
+ // Quality is mandatory for every newly installed candidate. Keep
+ // the historical safety verdict distinct so old evidence stays readable.
  report.qualityProposal=assessLearnedQuality(report.games.filter(g=>g.mode==='pro'),{safety:report.decision});
+ const fullAccept=report.decision.adopt&&report.qualityProposal.wouldAdopt;
+ const partialAccept=!!(report.partial?.composedSafety.adopt&&report.partial?.composedQuality.wouldAdopt);
  if(report.partial)report.qualityProposal.partial={variants:Object.fromEntries(Object.entries(report.partial.ruleDecisions).map(([k,d])=>[k,d.qualityProposal])),
-  composedWouldAdopt:null,reason:'composed_candidate_requires_its_own_quality_trial'};
+  composedWouldAdopt:partialAccept};
+ const eligible=fullAccept||partialAccept;
+ report.qualityGate='required-v1';
  const evidence=hash(JSON.stringify(report));
  save(target+'.evidence',report);
  let installed=null;
- if(activate&&(report.decision.adopt||report.partial)){
+ if(activate&&eligible){
   regressions();
   const latest=await proposal(db,carry);
   if(latest.id!==id||existsSync(join(dir,'PAUSE')))return {state:'stale'};
   assertResearchSourcesCurrent();
   installed=await db.install(installModel,baseline.version,report);
  }
- const result={id,evidence,decision:report.decision,qualityProposal:report.qualityProposal,installed,
+ const result={id,evidence,decision:report.decision,qualityGate:report.qualityGate,qualityProposal:report.qualityProposal,installed,
   partial:report.partial?{kept:report.partial.keptKeys,dropped:report.partial.dropped.map(d=>d.key)}:null,
-  state:installed?'installed':(report.decision.adopt||report.partial)?'eligible':'rejected'};
+  state:installed?'installed':eligible?'eligible':'rejected'};
  save(target,result);
  return result;
 }

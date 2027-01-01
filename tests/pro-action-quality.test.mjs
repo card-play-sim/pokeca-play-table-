@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {auditChangedActions,assessLearnedQuality,QUALITY_VERSION} from '../research/shared-learning/pro-action-quality.mjs';
 import {assess} from '../research/shared-learning/pro-evidence.mjs';
-import {hash,trainingIds} from '../research/shared-learning/pro-match.mjs';
+import {hash,trainingIds,compat,onlineKey} from '../research/shared-learning/pro-match.mjs';
+import {DatabaseSync} from 'node:sqlite';
+import {storage} from '../research/shared-learning/pro-store.mjs';
 const E=Function('window',fs.readFileSync('ui/engine.bundle.js','utf8')+';return window.Pokeca;')({});
 const decks=JSON.parse(fs.readFileSync('tests/fixtures/pro-private-tournament-decks.json'));
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c.id??c.cardId;
@@ -86,3 +88,20 @@ assert.equal(proposed(mixed).counts.improved,1);assert.equal(proposed(mixed).cou
 console.log(JSON.stringify({positive:positive.rows[0].status,negative:negative.rows[0].status,
  equal:proposed(swap(equal)).counts,unknown:proposed(swap(invalid)).counts,legacySafety:old.adopt,
  proposed:proposed(fixtures),mixedAdopt:proposed(mixed).wouldAdopt}));
+
+// Pass the actual fixed-board proof through the same store used by the
+// automatic runner. No production database or authorization is contacted.
+const db=new DatabaseSync(':memory:');
+db.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));
+const store=storage(async(sql,args)=>db.prepare(sql).all(...args),compat,onlineKey);
+const model={schema:4,...compat,approved:false,rules:[{race:'even',space:'open',from:'play_item',to:'bench_basic'}]};
+const report=rows=>({qualityGate:'required-v1',analysis:{candidate:model},incumbent:compat.basePolicy,
+ games:rows,trainingIds,start:0,decision:assess(rows,trainingIds,[0],'safety')});
+for(const bad of [swap(equal),swap(negative),swap(invalid),swap(undefined),mixed])
+ await assert.rejects(()=>store.install(model,compat.basePolicy,report(bad)),/benchmark rejected/);
+assert.equal((await store.current()).version,compat.basePolicy);
+assert.equal(db.prepare('SELECT COUNT(*) n FROM approved_learning_policy').get().n,0);
+const profile=await store.install(model,compat.basePolicy,report(fixtures));
+assert.equal((await store.current()).version,profile);
+assert.equal(db.prepare('SELECT COUNT(*) n FROM approved_learning_policy').get().n,1);
+console.log('PASS measured quality through actual approval store; all-loss safe fixture proves no win requirement');

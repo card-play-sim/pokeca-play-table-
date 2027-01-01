@@ -1,3 +1,4 @@
+import {qualityRows} from './fixtures/pro-quality-store-fixture.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
@@ -80,7 +81,7 @@ const makeGames=mode=>Array.from({length:5},(_,seed)=>['ai','you'].map(seat=>({
 }))).flat();
 const fnEvidence=(candidate,baseline,mode,stage)=>({
  analysis:{candidate},start:0,incumbent:baseline,trainingIds:[hash('fixture-c'),hash('fixture-d')],
- games:makeGames(mode),decision:{adopt:true,stage}
+ games:qualityRows(makeGames(mode)),qualityGate:'required-v1',decision:{adopt:true,stage}
 });
 const proModel={schema:4,regulation:reg,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy,approved:false,
  rules:[{race:'even',space:'open',from:'play_item',to:'bench_basic'}]};
