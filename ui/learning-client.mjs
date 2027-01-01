@@ -581,7 +581,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function tacticalTick(){
   if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||flushing)return {status:'paused'};
-  tacticalBusy=true;let more=false,deliver=false;
+  clearTimeout(tacticalTimer);tacticalTimer=null;
+  tacticalBusy=true;let more=false,deliver=false,fast=false;
   try{
    const compat=await tacticalCompatibility();
    if(!compat?.engineVersion||!compat?.build)return {status:'unavailable'};
@@ -628,8 +629,8 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     next=failures>=3?{...(row.tactical??{}),status:'held',reason:'analysis_failed',...(row.tactical?.exactPartial?{exact:row.tactical.exactPartial}:{})}:{...(row.tactical??{}),status:'pending',failures};
    }
    const committed=await store.tacticalCommit(row.id,row.tactical,next);
-   more=!!committed;deliver=committed&&['done','held'].includes(next.status)&&!!next.exact;return {status:committed?next.status:'retained'};
-  }finally{tacticalBusy=false;if(more)scheduleTactical(5000);if(deliver&&store.supplementPending&&tacticalIdle())void flush().catch(()=>{});}
+   more=!!committed;fast=!!committed&&result.status==='shadow_only';deliver=committed&&['done','held'].includes(next.status)&&!!next.exact;return {status:committed?next.status:'retained'};
+  }finally{tacticalBusy=false;if(more)scheduleTactical(fast?250:5000);if(deliver&&store.supplementPending&&tacticalIdle())void flush().catch(()=>{});}
  }
  function begin(session,engineVersion,aiVersion){
   stopReview?.();stopTacticalWork();stopSupplementTimer();

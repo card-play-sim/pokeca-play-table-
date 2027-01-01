@@ -44,7 +44,7 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function')self.onmessag
   }
   if(!engine||!packed||recordId!==data.id||version!==data.engineVersion)throw Error('archive not loaded');
   const exactEnabled=data.exactEnabled===true;
-  const result=await analyzeTacticalArchive(engine.engine,engine,packed,{engineVersion:version,limit:12,chunk:1,checkpoint:data.checkpoint??null,exactEnabled});
+  const result=await analyzeTacticalArchive(engine.engine,engine,packed,{engineVersion:version,limit:12,chunk:1,exactPassLimit:1,checkpoint:data.checkpoint??null,exactEnabled});
   // Same-origin terminal storage only. Never post raw archive/state/action.
   self.postMessage({id:data.id,status:result.status,complete:result.complete,reason:result.reason??null,
    checkpoint:result.checkpoint??null,processed:result.processed??0,selected:result.selected??0,evidence:result.evidence??[],
