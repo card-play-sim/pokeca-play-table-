@@ -287,9 +287,15 @@ export function detectRecord(p) {
       });
       if (!ready.length) continue;
       const endIdx = list.filter(([d]) => d.chosenType === 'end_turn').at(-1)[1];
-      flags.push({pattern: PATTERN_READY_ATTACKER, print: ready[0].print, turn,
+      // The final decision's legal action TYPES can confirm a retreat
+      // opportunity, not the precise target, typed Energy eligibility,
+      // attack locks or whether that sequence was strategically better.
+      // No legal retreat means the hypothesized sequence is unsupported.
+      const legalRetreat = (decisions[endIdx].legalTypes || []).includes('retreat');
+      reviewFlags.push({pattern: PATTERN_READY_ATTACKER, print: ready[0].print, turn,
         contextIdx: endIdx, contextType: 'end_turn', commands: labelsOf(ready[0].print),
-        readyPrints: ready.map(r => r.print)});
+        readyPrints: ready.map(r => r.print), legalRetreat,
+        reason: legalRetreat ? 'legal_retreat_opportunity_unverified_attack' : 'no_legal_retreat_at_end'});
     }
   }
 

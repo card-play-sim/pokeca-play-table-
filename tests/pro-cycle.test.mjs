@@ -521,3 +521,33 @@ console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve at
  assert.equal(readMatch(confirmed).counts.aiBad,1);
  console.log('PASS outcome-only Bench/energy review is separated from confirmed flags and deductions');
 }
+
+// A bench attacker with sufficient Energy COUNT is not proof that the
+// AI could retreat to it and legally attack. An observed retreat
+// opportunity remains visible, but cannot trigger deduction learning.
+{
+ const {detectRecord}=await import('../research/shared-learning/pro-detector.mjs');
+ const {readMatch}=await import('../research/shared-learning/pro-matchread.mjs');
+ const mk=(id,legalTypes)=> {
+  const p=gvRecord(id,[{turn:3,type:'end_turn',dec:{legalTypes}}],{ending:'loss'});
+  p.trace=[
+   [3,1,[6,[8001,0,0,0]],[6,[9001,0,0,0],[9003,1,0,0]]],
+   [4,0,[6,[8001,0,0,0]],[6,[9001,0,0,0],[9003,1,0,0]]]];
+  return p;
+ };
+ const immobile=mk('retreat-review-0001',['end_turn']);
+ const movable=mk('retreat-review-0002',['end_turn','retreat']);
+ for(const [p,legal,reason] of [[immobile,false,'no_legal_retreat_at_end'],[movable,true,'legal_retreat_opportunity_unverified_attack']]){
+  const result=detectRecord(p);
+  assert(!result.flags.some(f=>f.pattern==='d_ready_attacker_not_brought_out'));
+  const review=result.reviewFlags.find(f=>f.pattern==='d_ready_attacker_not_brought_out');
+  assert.equal(review?.legalRetreat,legal);
+  assert.equal(review?.reason,reason);
+  assert.equal(review?.contextIdx,0);
+  assert.equal(readMatch(p).counts.aiBad,0);
+ }
+ const audit=analyze([immobile,movable],compat,compat.basePolicy).audit;
+ assert.equal(audit.detector.reviewByPattern.d_ready_attacker_not_brought_out,2);
+ assert.equal(audit.detector.deductions.totalWeight,0);
+ console.log('PASS retreat availability is distinguished without claiming a legal attack');
+}

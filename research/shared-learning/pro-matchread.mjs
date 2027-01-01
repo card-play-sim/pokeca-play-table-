@@ -119,6 +119,11 @@ export function readMatch(p) {
       aiReview.push(J('ai','review',f.pattern,f.turn,f.contextIdx,f.print,
         'その後攻撃しなかったが、エネルギーの貼り先が悪かったかは判定できない',
         'low',unverifiable('後続育成・逃げ・特性の目的と代替手は比較できない')));
+    } else if (f.pattern === PATTERN_READY_ATTACKER) {
+      aiReview.push(J('ai','review',f.pattern,f.turn,f.contextIdx,f.print,
+        f.legalRetreat ? '番終了時ににげるが合法だったが、対象と攻撃可否は確認できない'
+          : '番終了時ににげるが合法候補になく、ベンチから攻撃する機会があったとは判定できない',
+        'low',unverifiable('エネルギーの種類・ワザの制限・交代先と代替手を確認できない')));
     }
   }
   for (const f of det.flags) {
@@ -126,24 +131,7 @@ export function readMatch(p) {
       aiBad.push(J('ai', 'bad', f.pattern, f.turn, f.contextIdx, f.print,
         'その番の攻撃を強くするサポートを使ったのに、その番に攻撃せず、効果が消えた',
         'high', confirmed('同じ番に攻撃の判断が無いことが記録で確認できる')));
-    } else if (f.pattern === PATTERN_READY_ATTACKER) {
-      // Self-verification: what did the AI do on its next turn?
-      const next = byTurn.get(f.turn + 2) || [];
-      const nextAttack = next.find(([d]) => d.chosenType === 'attack_turn');
-      let verification, confidence;
-      if (nextAttack && card(nextAttack[1]) === f.print) {
-        verification = weakened('次の自分の番にはそのポケモンを前に出して攻撃していた（1番遅れた）');
-        confidence = 'medium';
-      } else if (nextAttack && nextAttack[0].nextOwnPrizes < nextAttack[0].ownPrizes) {
-        verification = weakened('次の自分の番は別のポケモンの攻撃できぜつを取っていた');
-        confidence = 'medium';
-      } else {
-        verification = confirmed('次の自分の番もそのポケモンでは攻撃しておらず、番を無駄にした');
-        confidence = 'high';
-      }
-      aiBad.push(J('ai', 'bad', f.pattern, f.turn, f.contextIdx, f.print,
-        '攻撃できる状態のポケモンがベンチにいたのに前に出さず、攻撃せずに番を終えた',
-        confidence, verification));
+
     }
   }
   // Reader-only pattern (e): the Active itself could attack and the
@@ -154,7 +142,7 @@ export function readMatch(p) {
     for (const [turn, list] of byTurn) {
       const types = new Set(list.map(([d]) => d.chosenType));
       if (!types.has('end_turn') || types.has('attack_turn') || types.has('retreat')) continue;
-      if (det.flags.some(f => f.pattern === PATTERN_READY_ATTACKER && f.turn === turn)) continue;
+      if ([...det.flags,...(det.reviewFlags || [])].some(f => f.pattern === PATTERN_READY_ATTACKER && f.turn === turn)) continue;
       const snapIdx = turnStart.get(turn + ':' + AI);
       if (snapIdx == null) continue;
       const active = sideMons(trace[snapIdx], AI)[0];
