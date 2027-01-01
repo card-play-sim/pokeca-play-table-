@@ -98,6 +98,8 @@ async def main():
    await ready(target)
    assert await page.evaluate('PokecaMobile.port.getSessionId()')==old_session
    assert await page.evaluate('PokecaMobile.port.getSnapshot()')==old_saved[0]
+   restored_pin=await page.evaluate('async()=>{const s=await PokecaStorage.createIndexedMatchStore(localStorage).read(PokecaMobile.port.getSessionId());return s.localLearning.pin}')
+   assert restored_pin==old_saved[1],restored_pin
    assert await page.evaluate('localStorage.getItem(PokecaSavedDecks.key)')==saved_decks
    await page.evaluate('manifest=>PokecaMobile.startSavedDeck(manifest)',manifest)
    await finish_opening(page,bench=False)
