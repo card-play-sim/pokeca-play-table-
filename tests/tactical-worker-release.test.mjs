@@ -4,7 +4,7 @@ import {createLearningClient} from '../ui/learning-client.mjs';
 // real UI reload/reopen cases also exercise this through the production page.
 const mobile=fs.readFileSync(new URL('../ui/mobile.js',import.meta.url),'utf8');
 const creation=mobile.split('\n').filter(line=>/(?:learningClient|recorder)=client\.createLearningClient/.test(line));
-assert.equal(creation.length,2);
+assert.equal(creation.length,3); // warm, next-match preparation, and restored recorder
 assert(creation.every(line=>line.includes('tacticalCompatibility:tacticalReleaseCompatibility')));
 const f=JSON.parse(execFileSync(process.execPath,['tests/tactical-browser-fixture.mjs'],{encoding:'utf8',maxBuffer:5_000_000}));
 let row={id:'tactical-fixture',blob:new Blob([Buffer.from(f.blob,'base64')]),tactical:null},writes=0,idle=true,fetches=0;

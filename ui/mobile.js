@@ -2864,7 +2864,7 @@ window.PokecaMobileBuild='267';
     const create=choices=>Pokeca.createReferenceValidationMatch(manifest,{referenceIds,rng:setupRng(seed),firstDeck,startingBench:{you:[]},...choices});
     let preview=null;
     battleSetupScreen({
-      title:'対戦準備',opponentLabel:'AI',
+      title:'対戦準備',opponentLabel:'AI',awaitDone:true,
       firstPlayerStep:firstPlayer===null,firstPlayer,
       coin:()=>(crypto.getRandomValues(new Uint32Array(1))[0]&1)===0,
       onCancel:()=>{},
@@ -3858,9 +3858,18 @@ window.PokecaMobileBuild='267';
       host.innerHTML='<div class="setup-active">'+slotHtml(revealed?placement?.active:null,placement?'配置済み':'バトル場')+'</div><div class="setup-bench">'+Array.from({length:5},(_,i)=>slotHtml(revealed?bench[i]:null,(revealed||!placement)?'ベンチ':'配置済み')).join('')+'</div>';
     };
     const state={firstPlayer:cfg.firstPlayer||null,data:null,attemptIndex:0,declared:0,bonusDraw:0,activeId:null,benchIds:new Set(),mode:'active'};
+    let starting=false;
     const finish=()=>{
-      screen.remove();
-      cfg.onDone({firstPlayer:state.firstPlayer,mulligans:state.declared,bonusDraw:state.bonusDraw,placement:cfg.placementRequired===false?null:{active:state.activeId,bench:[...state.benchIds]}});
+      if(starting)return;
+      starting=true;
+      const setup={firstPlayer:state.firstPlayer,mulligans:state.declared,bonusDraw:state.bonusDraw,placement:cfg.placementRequired===false?null:{active:state.activeId,bench:[...state.benchIds]}};
+      if(!cfg.awaitDone){screen.remove();cfg.onDone(setup);return;}
+      // The previous match is still underneath while release/profile checks run.
+      // Keep it covered and prevent duplicate starts until the new match commits.
+      screen.setAttribute('aria-busy','true');
+      screen.querySelectorAll('button').forEach(button=>button.disabled=true);
+      el('setup-guide-text').textContent='最新版と学習内容を確認しています…';
+      Promise.resolve().then(()=>cfg.onDone(setup)).catch(error=>toast('対戦準備エラー：'+error.message)).finally(()=>screen.remove());
     };
     const steps=()=>{
       const list=[];

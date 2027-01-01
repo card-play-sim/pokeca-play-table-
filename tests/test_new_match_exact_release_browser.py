@@ -103,6 +103,12 @@ async def main():
    assert await page.evaluate('localStorage.getItem(PokecaSavedDecks.key)')==saved_decks
    await page.evaluate('manifest=>PokecaMobile.startSavedDeck(manifest)',manifest)
    await finish_opening(page,bench=False)
+   # The previous board is still beneath the confirmation screen during
+   # the delayed profile fetch. It must not become interactive early.
+   await page.locator('#battle-setup-screen[aria-busy="true"]').wait_for()
+   assert await page.locator('#battle-setup-screen button:enabled').count()==0
+   assert await page.evaluate('PokecaMobile.port.getSessionId()')==old_session
+   await page.locator('#battle-setup-screen').wait_for(state='hidden',timeout=60000)
    assert await page.evaluate("""async ([old,engine,worker])=>{
     const m=await import('./ui/learning-policy-runtime.mjs');
     const compat=await m.proCompatibility(engine,worker);
