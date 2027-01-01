@@ -139,7 +139,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  // match and context is capped at one unit, flags from matches the
  // AI won count half, and deductions only ever subtract — they
  // never propose what should have been played instead.
- const det={eligible:0,withBlocks:0,partialBlocks:0,undetectable:0,flagsByMatch:new Map(),patternCounts:{},
+ const det={eligible:0,withBlocks:0,partialBlocks:0,undetectable:0,flagsByMatch:new Map(),patternCounts:{},reviewCounts:{},
   byGeneration:{},byMechanism:new Map(),deductions:new Map(),
   privateUsage:{decisions:0,evaluated:0,changed:0},unclassifiable:{c:0},skipped:{b:0,d:0,dNoAnalysis:0}};
  // Per-match reader aggregation (pro-matchread.mjs): the system's
@@ -152,7 +152,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  // about the four patterns. The good-play side feeds the AI
  // good-play vote channel below; the one reader-only pattern stays
  // audit material (its own reason text says why).
- const mr={records:0,errors:0,aiBad:0,aiGood:0,humanNotable:0,byKind:{},
+ const mr={records:0,errors:0,aiBad:0,aiGood:0,aiReview:0,humanNotable:0,byKind:{},
   verification:{confirmed:0,supported:0,weakened:0,unverifiable:0},perRecord:[]};
  // AI good-play votes: the channel that lets the reader's verified
  // good plays enter learning as votes on the support map's own
@@ -264,6 +264,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
    else{
     if(found.format==='full')det.withBlocks++;else det.partialBlocks++;
     const gk=p.engineVersion.slice(0,8)+'/'+p.aiVersion.slice(0,8);
+    for(const f of found.reviewFlags||[])bump(det.reviewCounts,f.pattern);
     for(const f of found.flags){
      bump(det.patternCounts,f.pattern);
      const g=det.byGeneration[gk]||(det.byGeneration[gk]={});bump(g,f.pattern);
@@ -295,7 +296,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
    const rm=readMatch(p);
    if(rm?.eligible){
     mr.records++;
-    mr.aiBad+=rm.counts.aiBad;mr.aiGood+=rm.counts.aiGood;mr.humanNotable+=rm.counts.humanNotable;
+    mr.aiBad+=rm.counts.aiBad;mr.aiGood+=rm.counts.aiGood;mr.aiReview+=rm.counts.aiReview||0;mr.humanNotable+=rm.counts.humanNotable;
     const kinds=[];
     for(const j of [...rm.aiBad,...rm.aiGood,...rm.humanNotable]){
      kinds.push(j.kind);
@@ -750,7 +751,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  audit.matchread=mr;
  audit.detector={
   eligible:det.eligible,withBlocks:det.withBlocks,partialBlocks:det.partialBlocks,undetectable:det.undetectable,
-  flagsByPattern:det.patternCounts,
+  flagsByPattern:det.patternCounts,reviewByPattern:det.reviewCounts,
   flags:[...det.flagsByMatch].map(([matchId,patterns])=>({matchId,patterns:[...patterns].sort()})),
   byGeneration:det.byGeneration,
   byPatternMechanism:[...det.byMechanism.values()].map(e=>({pattern:e.pattern,mechanism:e.mechanism,matches:e.matches.size}))

@@ -241,7 +241,7 @@ export function diffRecord(p) {
   let benchFlags = [];
   try {
     const det = detectRecord(p);
-    if (det) benchFlags = det.flags.filter(f => f.pattern === PATTERN_BENCHED_NO_WORK);
+    if (det) benchFlags = (det.reviewFlags || []).filter(f => f.pattern === PATTERN_BENCHED_NO_WORK);
   } catch { benchFlags = []; }
   for (const a of p.humanPublic.actions) {
     const t = normType(a.type);
@@ -264,8 +264,8 @@ export function diffRecord(p) {
       // Same type exists on the AI side. One timing difference is
       // still decidable: a human bench_basic whose subject was given
       // immediate work in the SAME turn (energy attached to it, or
-      // its ability used), while the detector flagged an AI
-      // bench_basic in this match as benched-and-never-worked.
+      // its ability used), while the AI has an outcome-only Bench
+      // review. The contrast is AUDIT ONLY, not a superiority vote.
       if (t === 'bench_basic' && benchFlags.length && a.card) {
         const turnActions = byTurn.get(a.turn) || [];
         const immediate = turnActions.some(x => x.seq > a.seq &&
@@ -281,14 +281,14 @@ export function diffRecord(p) {
               humanAction: {seq: a.seq, turn: a.turn, type: t, card: a.card || 0, targetKind: targetKind(a),
                 effectKinds: [...new Set((a.effects || []).map(e => e[0]))],
                 orderInTurn: turnActions.indexOf(a), actionsInTurn: turnActions.length},
-              aiCounterpart: {type: 'bench_basic', detail: 'detector flagged an AI benched print in this match as never having worked',
+              aiCounterpart: {type: 'bench_basic', detail: 'review observed no recorded attack/activated ability for an AI benched print',
                 flaggedPrints: benchFlags.map(f => f.print)},
-              verdict: 'verified_better', heldReason: null,
+              verdict: 'held', heldReason: 'outcome-only-bench-comparison',
               facts: ['human benched a print and gave it immediate same-turn work (attach/ability)',
                 ...hw.facts.map(f => 'human: ' + f),
-                'ai: detector pattern a_benched_no_work fired in this match for print(s) ' + benchFlags.map(f => f.print).join(',')],
-              inference: 'the contrast is timing of work, not action type; the flagged AI print is not necessarily the same print',
-              confidence: 'medium',
+                'ai: outcome-only bench review for print(s) ' + benchFlags.map(f => f.print).join(',')],
+              inference: 'the AI print may have a passive or reserve role; timing and alternative utility cannot be compared from these summaries',
+              confidence: 'low',
               replay: {status: 'held', reason: REPLAY_HELD_REASON},
               humanWon,
             });

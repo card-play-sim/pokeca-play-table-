@@ -456,7 +456,7 @@ export function strategicLearningGuard(input,base,alternative,receipt,E=globalTh
 export function screenLocalExperience(input,base,receipt,model,E=globalThis.Pokeca){
  const budgetEnd=performance.now()+(model?.schema==='device-purpose-v1'?60:1000);
  const result=(after,reason)=>{
-  if(after!==base){if(performance.now()>=budgetEnd)return {after:base,reason:'learning_budget'};const guard=strategicLearningGuard(input,base,after,receipt,E);if(!guard.allow)return {after:base,reason:guard.reason,strategic:guard,blockedProposal:after};return {after,reason,strategic:guard};}
+  if(after!==base){if(receipt?.reason==='free_acceleration_before_closing'&&['attack_turn','end_turn'].includes(after.type))return {after:base,reason:'preserve_free_acceleration'};if(performance.now()>=budgetEnd)return {after:base,reason:'learning_budget'};const guard=strategicLearningGuard(input,base,after,receipt,E);if(!guard.allow)return {after:base,reason:guard.reason,strategic:guard,blockedProposal:after};return {after,reason,strategic:guard};}
   return {after,reason};
  };
  const {observation:o,legalActions:menu}=input;
@@ -543,6 +543,7 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca,trac
   if(options.length===1)proposal=options[0];
  }
  if(proposal===base)return stop(trace.candidates?'ambiguous':'no_match');
+ if(receipt?.reason==='free_acceleration_before_closing'&&['attack_turn','end_turn'].includes(proposal.type))return stop('preserve_free_acceleration');
  if(!engine?.chooseStrategicCandidate){
   // Legacy standalone feature analysis has no engine. Keep its conservative scope.
   if(engine||me.prizes<=2||opp.prizes<=2||base.type==='use_ability'||menu.some(a=>a.type==='attack_turn'))return stop('unavailable');
@@ -585,7 +586,7 @@ const publicGoals={
  public_control_route:'disrupt',public_item_lock_preservation:'maintain_item_lock',
  public_counter_before_attack:'prepare_attack',public_counter_engine:'prepare_attack',
  expiring_evolution_acceleration:'develop_evolution',draw_before_evolution:'draw_before_evolution',
- typed_main_attack_development:'develop_attack',free_stadium_development:'develop_board',
+ free_acceleration_before_closing:'develop_energy_route',typed_main_attack_development:'develop_attack',free_stadium_development:'develop_board',
  public_mid_retreat:'compare_retreat_exchange',protection_role_retreat:'enable_retreat',
  early_recon_before_attachment:'prepare_energy',free_information_before_spending:'gather_information',
  free_recon_before_closing:'gather_information',validated_experience:'validated_experience'

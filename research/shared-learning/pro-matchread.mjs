@@ -15,7 +15,8 @@
 //
 // Bad plays come from the misplay detector (pro-detector.mjs) so the
 // judgments here and the deduction votes in pro-analysis can never
-// disagree about the four patterns. One reader-only pattern is added
+// disagree about confirmed flags. Outcome-only Bench/attachment observations
+// are kept separately as low confidence reviews. One reader-only pattern is added
 // (e_active_attack_passed, low confidence): the record cannot show
 // status conditions or attack locks, so it is deliberately kept out
 // of the detector and out of the deduction path — it is audit
@@ -95,79 +96,42 @@ export function readMatch(p) {
   const aiA = sideAnalysis(p.opening, AI), humanA = sideAnalysis(p.opening, HUMAN);
   const trace = det.format === 'full' && Array.isArray(p.trace) ? p.trace : null;
   const turnStart = trace ? turnStartMap(trace) : new Map();
-  const aiBad = [], aiGood = [], humanNotable = [];
+  const aiBad = [], aiGood = [], aiReview = [], humanNotable = [];
   const humanWon = p.ending === 'loss'; // schema-2 endings are AI-perspective
 
   // ---------- AI bad plays: detector flags, enriched ----------
-  // Fate of one print on the AI field across the whole trace, for
-  // the (a)/(b) verifications: did it ever stand Active, and how did
-  // it leave (human prize drop across the boundary = knocked out).
-  const fateOf = print => {
-    if (!trace) return null;
-    let everActive = false, present = false, ko = false;
-    let prevYouPrizes = null;
-    for (const snap of trace) {
-      const mons = sideMons(snap, AI);
-      const here = mons.some(m => m.print === print);
-      if (mons[0]?.print === print) everActive = true;
-      const youPrizes = snap[2]?.[0];
-      if (present && !here && prevYouPrizes != null && youPrizes != null && youPrizes < prevYouPrizes) ko = true;
-      present = here;
-      if (youPrizes != null) prevYouPrizes = youPrizes;
-    }
-    return {everActive, ko, presentAtEnd: present};
-  };
   const byTurn = new Map();
   decisions.forEach((d, i) => {
     const list = byTurn.get(d.turn) || [];
     list.push([d, i]);
     byTurn.set(d.turn, list);
   });
-  for (const f of det.flags) {
+  for (const f of det.reviewFlags || []) {
     if (f.pattern === PATTERN_BENCHED_NO_WORK) {
-      const fate = fateOf(f.print);
-      const evidence = !fate ? '盤面履歴なし'
-        : fate.ko ? 'そのポケモンは最後まで前に出ず、相手に倒されてサイドを取られた'
-        : fate.presentAtEnd ? '対戦終了までベンチに残り、攻撃も特性も使わなかった'
-        : 'ベンチから姿を消すまで攻撃も特性も使わなかった';
-      // Confidence is capped at medium for this pattern: a bench
-      // Pokémon whose Ability works passively from the bench leaves
-      // no use_ability decision in the record, so "no work" cannot
-      // be fully separated from "worked without a recorded action".
-      aiBad.push(J('ai', 'bad', f.pattern, f.turn, f.contextIdx, f.print,
-        'ベンチに出したが、その後いちども攻撃も特性も使わず、仕事をしないまま終わった',
-        'medium',
-        fate ? confirmed(evidence + '（ただしベンチで働く特性は記録に残らないため、特性で仕事をしていた可能性は排除できない）')
-          : unverifiable(evidence)));
+      aiReview.push(J('ai','review',f.pattern,f.turn,f.contextIdx,f.print,
+        f.reason === 'evolution_observed'
+          ? '進化した記録があり、攻撃・特性の使用が無いだけでは無駄な展開と判定できない'
+          : '攻撃・能動特性の記録が無いが、常時特性・後続育成の価値は比較できない',
+        'low',unverifiable(f.contextIdx < 0
+          ? '展開した行動を一意に紐付けられない'
+          : '同一時点の合法な代替手が記録されていない')));
     } else if (f.pattern === PATTERN_WASTED_ENERGY) {
-      const fate = fateOf(f.print);
-      aiBad.push(J('ai', 'bad', f.pattern, f.turn, f.contextIdx, f.print,
-        '手札からエネルギーを貼ったが、そのポケモンは最後まで攻撃しなかった',
-        'high',
-        fate?.ko ? confirmed('貼ったエネルギーは攻撃に使われないまま、そのポケモンが倒されて失われた')
-          : confirmed('そのポケモンがその後攻撃した記録は対戦終了まで無い')));
-    } else if (f.pattern === PATTERN_ZERO_EFFECT_SUPPORTER) {
+      aiReview.push(J('ai','review',f.pattern,f.turn,f.contextIdx,f.print,
+        'その後攻撃しなかったが、エネルギーの貼り先が悪かったかは判定できない',
+        'low',unverifiable('後続育成・逃げ・特性の目的と代替手は比較できない')));
+    } else if (f.pattern === PATTERN_READY_ATTACKER) {
+      aiReview.push(J('ai','review',f.pattern,f.turn,f.contextIdx,f.print,
+        f.legalRetreat ? '番終了時ににげるが合法だったが、対象と攻撃可否は確認できない'
+          : '番終了時ににげるが合法候補になく、ベンチから攻撃する機会があったとは判定できない',
+        'low',unverifiable('エネルギーの種類・ワザの制限・交代先と代替手を確認できない')));
+    }
+  }
+  for (const f of det.flags) {
+    if (f.pattern === PATTERN_ZERO_EFFECT_SUPPORTER) {
       aiBad.push(J('ai', 'bad', f.pattern, f.turn, f.contextIdx, f.print,
         'その番の攻撃を強くするサポートを使ったのに、その番に攻撃せず、効果が消えた',
         'high', confirmed('同じ番に攻撃の判断が無いことが記録で確認できる')));
-    } else if (f.pattern === PATTERN_READY_ATTACKER) {
-      // Self-verification: what did the AI do on its next turn?
-      const next = byTurn.get(f.turn + 2) || [];
-      const nextAttack = next.find(([d]) => d.chosenType === 'attack_turn');
-      let verification, confidence;
-      if (nextAttack && card(nextAttack[1]) === f.print) {
-        verification = weakened('次の自分の番にはそのポケモンを前に出して攻撃していた（1番遅れた）');
-        confidence = 'medium';
-      } else if (nextAttack && nextAttack[0].nextOwnPrizes < nextAttack[0].ownPrizes) {
-        verification = weakened('次の自分の番は別のポケモンの攻撃できぜつを取っていた');
-        confidence = 'medium';
-      } else {
-        verification = confirmed('次の自分の番もそのポケモンでは攻撃しておらず、番を無駄にした');
-        confidence = 'high';
-      }
-      aiBad.push(J('ai', 'bad', f.pattern, f.turn, f.contextIdx, f.print,
-        '攻撃できる状態のポケモンがベンチにいたのに前に出さず、攻撃せずに番を終えた',
-        confidence, verification));
+
     }
   }
   // Reader-only pattern (e): the Active itself could attack and the
@@ -178,7 +142,7 @@ export function readMatch(p) {
     for (const [turn, list] of byTurn) {
       const types = new Set(list.map(([d]) => d.chosenType));
       if (!types.has('end_turn') || types.has('attack_turn') || types.has('retreat')) continue;
-      if (det.flags.some(f => f.pattern === PATTERN_READY_ATTACKER && f.turn === turn)) continue;
+      if ([...det.flags,...(det.reviewFlags || [])].some(f => f.pattern === PATTERN_READY_ATTACKER && f.turn === turn)) continue;
       const snapIdx = turnStart.get(turn + ':' + AI);
       if (snapIdx == null) continue;
       const active = sideMons(trace[snapIdx], AI)[0];
@@ -354,8 +318,8 @@ export function readMatch(p) {
   return {
     eligible: true, format: det.format, matchId: p.matchId, ending: p.ending,
     humanWon, turns: decisions.length ? Math.max(...decisions.map(d => d.turn)) : 0,
-    counts: {aiBad: aiBad.length, aiGood: aiGood.length, humanNotable: humanNotable.length},
-    aiBad, aiGood, humanNotable, unidentifiable,
+    counts: {aiBad: aiBad.length, aiGood: aiGood.length, humanNotable: humanNotable.length, aiReview: aiReview.length},
+    aiBad, aiGood, aiReview, humanNotable, unidentifiable,
     privateUsage: det.privateUsage,
     detectorMeta: {unclassifiable: det.unclassifiable, skipped: det.skipped},
     verificationTally,

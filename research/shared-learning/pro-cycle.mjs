@@ -10,6 +10,7 @@ import {LEARNING_RULES, gateMode, gateVersion, ruleKey} from './learning-rules.m
 import {compat,hash,onlineKey,play,trainingIds} from './pro-match.mjs';
 import {storage,d1Query} from './pro-store.mjs';
 import {validProModel} from '../../ui/learning-policy-runtime.mjs';
+import {reviewId,assertResearchSourcesCurrent} from './cycle-source-version.mjs';
 
 // Gate semantics are versioned into the candidate id: changing the gate
 // re-verifies existing candidates instead of trusting an old verdict.
@@ -52,6 +53,7 @@ import {validProModel} from '../../ui/learning-policy-runtime.mjs';
 const GATE_MODE=gateMode(process.env);
 const GATE=gateVersion(GATE_MODE);
 export async function proposal(db,carry=true){
+ assertResearchSourcesCurrent();
  const baseline=await db.current();
  const rows=await db.recent();
  const history=await db.history();
@@ -78,7 +80,7 @@ export async function proposal(db,carry=true){
    // already-checked candidate, exactly like a new record does.
    return (p.matchId||'')+(p.exact?':'+hash(JSON.stringify(p.exact)).slice(0,16):'');}catch{return '';}
  }).sort().join(','));
- const id=hash(JSON.stringify({baseline:baseline.version,candidate,input,source:analysis.revalidate,gate:GATE}));
+ const id=reviewId({baseline:baseline.version,candidate,input,source:analysis.revalidate,gate:GATE});
  return {state:'candidate',baseline,analysis,id,input};
 }
 function regressions(){
@@ -198,6 +200,7 @@ async function proCycle(db,dir,activate=false,carry=true){
   regressions();
   const latest=await proposal(db,carry);
   if(latest.id!==id||existsSync(join(dir,'PAUSE')))return {state:'stale'};
+  assertResearchSourcesCurrent();
   installed=await db.install(installModel,baseline.version,report);
  }
  const result={id,evidence,decision:report.decision,installed,
@@ -230,6 +233,7 @@ async function main(){
  const watch=process.argv.includes('--watch'),activate=process.argv.includes('--activate');
  if(activate&&env.POKECA_PRO_APPROVAL!=='enabled')throw Error('approval disabled');
  do{
+  assertResearchSourcesCurrent();
   if(!existsSync(join(dir,'PAUSE'))){
    const db=storage(await d1Query(env),compat,onlineKey);
    console.log(JSON.stringify(await cycle(db,dir,activate)));
