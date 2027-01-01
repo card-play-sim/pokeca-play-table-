@@ -79,7 +79,7 @@ window.PokecaMobileBuild='267';
           const [teacherResult]=await Promise.all([teacherRuntime?.refresh(),learningRuntime.refresh()]);
           teacherProfileRefresh=teacherResult?.status||'unavailable';
           if(onlineSession?.pkg?.stage==='finished')void learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild).then(()=>learningClient.flush()).catch(()=>{});
-          if(learningIdle())void learningClient.flush().catch(()=>{});
+          if(!openingProfileRefresh&&learningIdle())void learningClient.flush().catch(()=>{});
         }else{learningRuntime.clearAvailable();teacherRuntime?.clearAvailable();teacherProfileRefresh='unavailable';}
       }catch(_){teacherProfileRefresh='unavailable';/* optional research profile must not interrupt a match */}
       finally{learningWarm=null;}
@@ -2884,7 +2884,7 @@ window.PokecaMobileBuild='267';
           if(config){
             const match=port.getSessionId();
             const approved=!!teacherRuntime&&!!teacherKey&&teacherRuntime.version(match)!==teacherKey.basePolicy;
-            window.PokecaNewMatchLearning={engineVersion:teacherKey?.engineVersion||null,policyVersion:teacherRuntime?.version(match)||null,approved,refresh:teacherProfileRefresh};
+            window.PokecaNewMatchLearning={match,engineVersion:teacherKey?.engineVersion||null,policyVersion:teacherRuntime?.version(match)||null,approved,refresh:teacherProfileRefresh};
             if(learningOriginAllowed(location.origin)&&navigator.onLine!==false&&!approved)
               toast('承認済みの学習を取得できませんでした。この対戦は基礎AIで開始します。次の対戦で再確認します。');
             proConfig=config;proSession=match;proReceipts=[];await saveSession(true);
@@ -3411,7 +3411,9 @@ window.PokecaMobileBuild='267';
     if(learningClient)list.append(button('AI学習記録・共有状況',async()=>{
       try{
         const stats=await learningClient.stats();
-        openSheet('AI学習記録','<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p>'+(stats.tactical?'<p>判断解析（端末内） '+stats.tactical.done+'戦 ／ 待ち '+stats.tactical.pending+'戦 ／ 保留 '+stats.tactical.held+'戦<br>学習材料 '+stats.tactical.materials+'件（まだ承認前）</p>':'')+'<p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
+        const pin=isProMatch()?teacherRuntime?.checkpoint(port.getSessionId()):null;
+        const pinLabel=isProMatch()?'<p>現在のプロAI：'+(pin?.manifest?'承認済み学習を適用中':'承認済み学習なし・基礎AI')+'</p>':'';
+        openSheet('AI学習記録',pinLabel+'<p>端末保存 '+stats.count+'戦 ／ '+Math.ceil((stats.archiveBytes+(stats.reserveBytes||0))/1024)+'KB</p><p>未同期 '+stats.pending+'戦 ／ '+Math.ceil(stats.pendingBytes/1024)+'KB</p>'+(stats.tactical?'<p>判断解析（端末内） '+stats.tactical.done+'戦 ／ 待ち '+stats.tactical.pending+'戦 ／ 保留 '+stats.tactical.held+'戦<br>学習材料 '+stats.tactical.materials+'件（まだ承認前）</p>':'')+'<p>'+esc(stats.last)+'</p><div class="menu-list" id="shared-learning-menu"></div>');
         const menu=$('shared-learning-menu');
         if(stats.unsaved)menu.append(button('未保存記録を書き出す',()=>{const blob=learningClient.exportUnsaved();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-learning-unsaved.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}));
         const paused=localStorage.getItem('pokeca-learning-paused')==='yes';

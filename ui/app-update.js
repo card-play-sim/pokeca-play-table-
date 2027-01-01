@@ -7,8 +7,9 @@
  if(!isSecureContext||!('serviceWorker' in navigator)){status.state='unsupported';return;}
  let knownController=navigator.serviceWorker.controller;
  let refreshing=false,inFlight=null,registrationPromise=null,retryTimer=null,retries=0,userCheck=false,updateFailed=false;
+ function pageIdentityValid(){return Boolean(loaded&&status.htmlBuild===loaded.build&&status.mobileBuild===loaded.build&&window.PokecaMobile?.features?.manualOpening===true);}
  function matchesLoaded(info){
-  return Boolean(loaded&&info?.build===loaded.build&&info.cacheName===loaded.cacheName&&
+  return Boolean(pageIdentityValid()&&info?.build===loaded.build&&info.cacheName===loaded.cacheName&&
    info.files?.['./ui/engine.bundle.js?build='+loaded.build]===loaded.engineVersion&&
    info.files?.['./ui/teacher-pro-worker.js?build='+loaded.build]===loaded.teacherDigest);
  }
@@ -37,7 +38,7 @@
    if(offline&&matchesLoaded(info)&&controller===navigator.serviceWorker.controller&&!refreshing)return true;
    const target=await latestRelease();
    status.networkRelease=target.cacheName;
-   if(target.cacheName===loaded?.cacheName&&controller===navigator.serviceWorker.controller&&!refreshing&&
+   if(pageIdentityValid()&&target.cacheName===loaded.cacheName&&controller===navigator.serviceWorker.controller&&!refreshing&&
       (matchesLoaded(info)||!controller)){
     if(controller){status.releaseFiles=info.files;status.cacheName=info.cacheName;status.controllerBuild=info.build;status.state='ready';status.coherent=true;}
     return true;

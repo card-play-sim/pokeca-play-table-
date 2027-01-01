@@ -24,7 +24,7 @@ teacher='./ui/teacher-pro-worker.js?build='+build
 identity='./ui/release-identity.js?build='+build
 old_engine=(ROOT/'ui/engine.bundle.js').read_bytes()+b'\n// same-build predecessor fixture\n'
 old_files=dict(files);old_files.pop(identity);old_files[engine]=sha(old_engine)
-old_cache='pokeca-first-playable-v'+build+'-'+sha(json.dumps(old_files,ensure_ascii=False,separators=(',',':')).encode())[:16]
+old_cache='pokeca-first-playable-v'+build+'-'+sha(json.dumps(old_files,ensure_ascii=False,separators=(',',':')).encode()+(ROOT/'scripts/pwa-worker-template.js').read_bytes())[:16]
 old_identity=('// fixture\nwindow.PokecaLoadedRelease=Object.freeze('+json.dumps(dict(build=build,cacheName=old_cache,engineVersion=old_files[engine],teacherDigest=old_files[teacher]),separators=(',',':'))+');\n').encode()
 old_files[identity]=sha(old_identity)
 old_sw=sw.replace(target,old_cache).replace(json.dumps(files,ensure_ascii=False,indent=2),json.dumps(old_files,ensure_ascii=False,indent=2)).encode()
