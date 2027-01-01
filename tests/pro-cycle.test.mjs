@@ -468,3 +468,56 @@ console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve at
  delete globalThis.Pokeca;
  console.log('PASS verified history, failed gate isolation, next-match evolution setup and retained good move');
 }
+
+// Outcome-only observations must never penalize a decision: even if
+// multiple different matches end with an unused Bench or Energy, there
+// was no legal alternative replay and the decision may be justified.
+{
+ const {detectRecord}=await import('../research/shared-learning/pro-detector.mjs');
+ const {readMatch}=await import('../research/shared-learning/pro-matchread.mjs');
+ const spec=[
+  {turn:1,type:'bench_basic',card:9001},
+  {turn:3,type:'bench_basic',card:9001},
+  {turn:3,type:'bench_basic',card:9002},
+  {turn:5,type:'evolve',card:9004,target:[1,3,9002]},
+  {turn:5,type:'attach_energy',card:9005,target:[1,0,9003]},
+ ];
+ const mk=id=>{
+  const p=gvRecord(id,spec,{ending:'loss'});
+  p.opening.analysis[1].effects.push([9002,0,['basic_pattern'],['ダメージ']]);
+  p.trace=[
+   [1,1,[6,[8001,0,0,0]],[6,[9003,0,0,0]]],
+   [2,0,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0]]],
+   [3,1,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0]]],
+   [4,0,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0],[9001,0,0,0],[9002,0,0,0]]],
+   [5,1,[6,[8001,0,0,0]],[6,[9003,0,0,0],[9001,0,0,0],[9001,0,0,0],[9002,0,0,0]]],
+   [6,0,[6,[8001,0,0,0]],[6,[9003,1,0,0],[9001,0,0,0],[9001,0,0,0],[9004,0,0,0]]],
+  ];
+  return p;
+ };
+ const a=mk('review-000000001'),b=mk('review-000000002');
+ const d=detectRecord(a);
+ assert.equal(d.flags.length,0);
+ assert.deepEqual(d.reviewFlags.filter(f=>f.print===9001).map(f=>f.contextIdx),[0,1]);
+ assert.equal(d.reviewFlags.find(f=>f.print===9002).reason,'evolution_observed');
+ assert.equal(d.reviewFlags.find(f=>f.print===9003).reason,'unused_attack_energy_outcome_only');
+ assert.equal(readMatch(a).counts.aiBad,0);
+ assert.equal(readMatch(a).counts.aiReview,4);
+ const audit=analyze([a,b],compat,compat.basePolicy).audit;
+ assert.equal(audit.pro,2);
+ assert.equal(audit.detector.deductions.totalWeight,0);
+ assert.equal(audit.detector.reviewByPattern.a_benched_no_work,6);
+ assert.equal(audit.detector.reviewByPattern.b_wasted_energy,2);
+ // An opening field occurrence without a matching decision is not
+ // attributed to decision zero. Keep confirmed independent flags.
+ const c=mk('review-000000003');
+ c.trace[0][3].push([9006,0,0,0]);
+ c.trace.slice(1).forEach(s=>s[3].push([9006,0,0,0]));
+ const opening=detectRecord(c).reviewFlags.find(f=>f.print===9006);
+ assert.equal(opening.contextIdx,-1);
+ const confirmed=gvRecord('review-000000004',[{turn:1,type:'play_supporter',card:9010}]);
+ confirmed.opening.analysis[1].effects.push([9010,0,['basic_pattern'],['ダメージ変更']]);
+ assert.equal(detectRecord(confirmed).flags[0].pattern,'c_zero_effect_supporter');
+ assert.equal(readMatch(confirmed).counts.aiBad,1);
+ console.log('PASS outcome-only Bench/energy review is separated from confirmed flags and deductions');
+}
