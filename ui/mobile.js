@@ -18,7 +18,8 @@ window.PokecaMobileBuild='267';
   let teacherRuntime=null,teacherKey=null,proDispatch=false;
   const proTag=(key,version)=>'pro:'+key.engineVersion+(version===key.basePolicy?'':':'+version);
   let learningRuntime=null,learningModule=null,learningWarm=null,learningEngine=null,learningClient=null,learningBasePolicy=null;
-  const learningIdle=()=>!aiPracticeRunning&&!trainingBusy&&(emptyBoard||view().status!=='active');
+  let openingProfileRefresh=false,teacherProfileRefresh='unavailable';
+  const learningIdle=()=>!aiPracticeRunning&&!trainingBusy&&(openingProfileRefresh||emptyBoard||view().status!=='active');
   // Pages branch aliases and deployment hashes are generated under the same
   // project domain. Never authorize unrelated Pages projects or old hosts.
   function learningOriginAllowed(origin){
@@ -75,16 +76,24 @@ window.PokecaMobileBuild='267';
         // must not leave a previously loaded profile available.
         const enabled=await learningClient?.authorize();
         if(enabled&&learningIdle()){
-          await Promise.all([teacherRuntime?.refresh(),learningRuntime.refresh()]);
+          const [teacherResult]=await Promise.all([teacherRuntime?.refresh(),learningRuntime.refresh()]);
+          teacherProfileRefresh=teacherResult?.status||'unavailable';
           if(onlineSession?.pkg?.stage==='finished')void learningClient.finishOnline(onlineSession.pkg,window.PokecaMobileBuild).then(()=>learningClient.flush()).catch(()=>{});
           if(learningIdle())void learningClient.flush().catch(()=>{});
-        }else{learningRuntime.clearAvailable();teacherRuntime?.clearAvailable();}
-      }catch(_){/* optional research profile must not interrupt a match */}
+        }else{learningRuntime.clearAvailable();teacherRuntime?.clearAvailable();teacherProfileRefresh='unavailable';}
+      }catch(_){teacherProfileRefresh='unavailable';/* optional research profile must not interrupt a match */}
       finally{learningWarm=null;}
     })();
     return learningWarm;
   }
 
+  // The previous match has already been persisted. Refresh only while
+  // finalizing a new opening, before a new session exists or AI can run.
+  // Existing sessions keep their immutable pinned model on cancellation.
+  async function warmForNewMatch(){
+    openingProfileRefresh=true;teacherProfileRefresh='checking';
+    try{await warmLearningProfile();}finally{openingProfileRefresh=false;}
+  }
   function standardChoice(input,session){
     if(standardReceiptSession!==session){standardReceiptSession=session;standardReceipts=[];}
     const last=standardReceipts.at(-1);
@@ -2814,7 +2823,8 @@ window.PokecaMobileBuild='267';
   async function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard()){
     lastReferenceMatch={manifest,firstDeck,referenceIds,aiProfile};
     if(!await protectBeforeNewMatch())return;
-    if(!validationUI)await Promise.race([warmLearningProfile(),new Promise(resolve=>setTimeout(resolve,1500))]);
+    if(window.PokecaUpdates&&!await window.PokecaUpdates.ensureLatestForNewMatch())return;
+    if(!validationUI)await warmLearningProfile();
     // Diagnostic fixtures keep their explicit first-player behavior.
     if(validationUI)return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,'you');
     return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,null);
@@ -2850,6 +2860,8 @@ window.PokecaMobileBuild='267';
       onDone:async({firstPlayer:fp,bonusDraw,placement})=>{
         if(aiPracticeRunning)return;
         try{
+          if(!validationUI)await warmForNewMatch();
+          if(window.PokecaUpdates&&!await window.PokecaUpdates.ensureLatestForNewMatch()){closeSheet();render();return;}
           const candidate=create({firstPlayer:fp,startingActive:{you:placement.active},startingBench:{you:placement.bench},bonusDraws:{you:bonusDraw}});
           if(!candidate.ok)throw Error(candidate.stage);
           fixedImageBoard=null;$('app').classList.remove('fixed-image-board');$('fixed-image-controls')?.remove();$('demo-open').disabled=false;
@@ -2869,7 +2881,14 @@ window.PokecaMobileBuild='267';
             const tag=proTag(teacherKey,version);
             try{learningClient?.begin(match,teacherKey.engineVersion,tag);}catch(_){}
           }
-          if(config){proConfig=config;proSession=port.getSessionId();proReceipts=[];await saveSession(true);}
+          if(config){
+            const match=port.getSessionId();
+            const approved=!!teacherRuntime&&!!teacherKey&&teacherRuntime.version(match)!==teacherKey.basePolicy;
+            window.PokecaNewMatchLearning={engineVersion:teacherKey?.engineVersion||null,policyVersion:teacherRuntime?.version(match)||null,approved,refresh:teacherProfileRefresh};
+            if(learningOriginAllowed(location.origin)&&navigator.onLine!==false&&!approved)
+              toast('承認済みの学習を取得できませんでした。この対戦は基礎AIで開始します。次の対戦で再確認します。');
+            proConfig=config;proSession=match;proReceipts=[];await saveSession(true);
+          }
           else{try{aiTraining.setMatch(port.getSessionId(),aiProfile);}catch(e){toast('育成AI設定を保存できないため標準AIを使用します');}}
           aiAutoMode=true;closeSheet();render();
           resumeReferenceAI();
