@@ -189,6 +189,18 @@ export function featurePreferences(votes){
  }
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
+// Exact-review profile (PR #582 parts port): describeMove with the
+// target-role axis taken from the prebattle deck profile when the
+// observation carries one, so terminal same-board comparisons describe
+// both sides in the same 12-axis space as the recorded votes. Purely
+// additive: no existing describer or rule application changes.
+export function describeExactMove(o,a,engine){
+ const p=o.players.find(x=>x.id===o.turnPlayer),pre=p?.strategyDeckProfile?.prebattle;
+ const profile=describeMove(o,a,null,engine);
+ const target=pre?publicLearningIntent({observation:o,legalActions:[a]},a,null,engine):null;
+ if(pre&&target)profile[5]=target.role==='primary'?1:target.role==='backup'?2:0;
+ return profile;
+}
 const changeable=a=>prep.has(a?.type);
 function featureChoice(input,base,receipt,model,engine,trace){
  const o=input.observation,menu=input.legalActions;

@@ -128,15 +128,44 @@ function validTrace(t){
  const side=s=>Array.isArray(s)&&s.length>=2&&s.length<=10&&int(s[0],6)&&s.slice(1).every(mon);
  return t.every(s=>Array.isArray(s)&&s.length===4&&int(s[0],500)&&int(s[1],1)&&side(s[2])&&side(s[3]));
 }
+function validExactProfile(v){const limits=[10,4,15,3,5,2,3,3,1,1,2,1];return Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>int(n,limits[i]));}
+function validExactPair(pair){
+ if(!Array.isArray(pair)||pair.length!==3)return false;
+ const [from,to,proof]=pair;
+ if(!validExactProfile(from)||!validExactProfile(to))return false;
+ if(from[0]<1||from[0]>8||from[0]===4||to[0]<1||to[0]>8||JSON.stringify(from)===JSON.stringify(to))return false;
+ if(!Array.isArray(proof)||proof.length!==2)return false;
+ return proof.every(s=>Array.isArray(s)&&s.length===2&&[1,2].includes(s[0])&&Array.isArray(s[1])&&s[1].length<=6&&
+  s[1].every(m=>Array.isArray(m)&&m.length===3&&int(m[0],10)&&int(m[1],1)&&Number.isSafeInteger(m[2])&&m[2]!==0&&Math.abs(m[2])<=10000)&&
+  (s[0]!==2||s[1].some(m=>m[2]>0)));
+}
+// Bundled exact-evidence block (design-567 port): same-board comparison
+// pairs measured on the terminal from earlier matches, carried inside an
+// ordinary schema-2 record. No dedicated route or table. The numeric
+// caps are provisional (design §7.1): 32 pairs and 4096 serialized bytes
+// per block, the values verified in PR #582.
+function validExact(x){
+ if(!keys(x,['v','groups'])||x.v!==1||!Array.isArray(x.groups)||!x.groups.length||x.groups.length>8)return false;
+ let pairs=0;
+ for(const g of x.groups){
+  if(!keys(g,['src','eng','base','decks','pairs','bad'])||!hex.test(g.src)||!hex.test(g.eng)||!hex.test(g.base))return false;
+  if(!Array.isArray(g.decks)||g.decks.length!==2||!g.decks.every(d=>hex.test(d)))return false;
+  if(!Array.isArray(g.pairs)||!g.pairs.length||!g.pairs.every(validExactPair))return false;
+  if(!Array.isArray(g.bad)||new Set(g.bad).size!==g.bad.length||!g.bad.every(i=>int(i,g.pairs.length-1)))return false;
+  pairs+=g.pairs.length;if(pairs>32)return false;
+ }
+ return JSON.stringify(x).length<=4096;
+}
 export function validate(o){
  if(o?.schema===3)return validateOnline(o);
  if(o?.schema===1)return validateV1(o);
  const human=Object.hasOwn(o||{},'humanPublic');
- const extra=['opening','ids','trace'].filter(k=>Object.hasOwn(o||{},k));
+ const extra=['opening','ids','trace','exact'].filter(k=>Object.hasOwn(o||{},k));
  if(o?.schema!==2||!keys(o,['schema','consent','completed','matchId','regulation','engineVersion','aiVersion','ending','decisions',...(human?['humanPublic']:[]),...extra])||!Array.isArray(o.decisions)||o.decisions.length>300||human&&!validHumanPublic(o.humanPublic))return false;
  if(extra.includes('opening')&&!validOpening(o.opening))return false;
  if(extra.includes('ids')&&!validIds(o.ids,o.decisions.length))return false;
  if(extra.includes('trace')&&!validTrace(o.trace))return false;
+ if(extra.includes('exact')&&!validExact(o.exact))return false;
  const base=[];
  for(const x of o.decisions){
   if(!keys(x,['phase','turn','ownPrizes','opponentPrizes','ownBench','opponentBench','legalTypes','chosenType','nextOwnPrizes','nextOpponentPrizes','resultWindow','reasonCode','attachment',...(Object.hasOwn(x||{},'priority')?['priority']:[]),...(Object.hasOwn(x||{},'comparison')?['comparison']:[])])||!reasons.has(x.reasonCode))return false;
@@ -147,6 +176,6 @@ export function validate(o){
   }
   const {reasonCode,attachment,comparison,priority,...d}=x;base.push(d);
  }
- const {humanPublic,opening,ids,trace,...legacy}=o;
+ const {humanPublic,opening,ids,trace,exact,...legacy}=o;
  return validateV1({...legacy,schema:1,decisions:base},!!humanPublic?.actions.length);
 }

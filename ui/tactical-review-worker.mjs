@@ -3,7 +3,7 @@
 import {analyzeTacticalArchive} from './archive-tactical-evidence.mjs';
 import {buildRoleReader} from './opponent-target-evidence.mjs';
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-let engine=null,version=null,packed=null,recordId=null;
+let engine=null,version=null,packed=null,recordId=null,exactBase=null,exactEng=null;
 export async function prepareTacticalArchive({blob,build,engineVersion,proVersion,id},fetcher=fetch){
  if(!blob||blob.size>4_000_000||!/^\d+$/.test(build||'')||!/^([a-f0-9]{64})$/.test(engineVersion||''))return {held:'invalid_archive'};
  const archive=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json(),h=archive.header;
@@ -18,20 +18,26 @@ export async function prepareTacticalArchive({blob,build,engineVersion,proVersio
  const bytes=await res.arrayBuffer();
  if(await hash(bytes)!==engineVersion)throw Error('engine release hash mismatch');
  const reader=buildRoleReader(new TextDecoder().decode(bytes));
- return {reader,packed:h.humanResearch,recordId:id};
+ // Exact-evidence provenance of the source match: the policy identity its
+ // recorded decisions were made under (same sha form the summary stores)
+ // and its engine generation. Hashes only; no raw archive values leave.
+ const exactBase=await hash(new TextEncoder().encode(h.aiVersion));
+ return {reader,packed:h.humanResearch,recordId:id,exactBase,exactEng:h.engineVersion};
 }
 if(typeof self!=='undefined'&&typeof self.postMessage==='function')self.onmessage=async({data})=>{
  try{
   if(data.blob){
    const r=await prepareTacticalArchive(data);
    if(r.held){self.postMessage({id:data.id,status:'held',reason:r.held});return;}
-   engine=r.reader;packed=r.packed;recordId=r.recordId;version=data.engineVersion;
+   engine=r.reader;packed=r.packed;recordId=r.recordId;version=data.engineVersion;exactBase=r.exactBase;exactEng=r.exactEng;
   }
   if(!engine||!packed||recordId!==data.id||version!==data.engineVersion)throw Error('archive not loaded');
-  const result=await analyzeTacticalArchive(engine.engine,engine,packed,{engineVersion:version,limit:12,chunk:1,checkpoint:data.checkpoint??null});
+  const exactEnabled=data.exactEnabled===true;
+  const result=await analyzeTacticalArchive(engine.engine,engine,packed,{engineVersion:version,limit:12,chunk:1,checkpoint:data.checkpoint??null,exactEnabled});
   // Same-origin terminal storage only. Never post raw archive/state/action.
   self.postMessage({id:data.id,status:result.status,complete:result.complete,reason:result.reason??null,
    checkpoint:result.checkpoint??null,processed:result.processed??0,selected:result.selected??0,evidence:result.evidence??[],
-   counts:result.counts??{},reasons:result.reasons??{},approved:false});
+   counts:result.counts??{},reasons:result.reasons??{},approved:false,
+   ...(exactEnabled?{exactPairs:result.exactPairs??[],exactBad:result.exactBad??[],exactDecks:result.exactDecks??null,exactBase,exactEng}:{})});
  }catch{self.postMessage({id:data?.id,status:'error',reason:'analysis_failed'});}
 };

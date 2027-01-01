@@ -6,6 +6,7 @@ import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
 import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
+import {LEARNING_RULES} from './learning-rules.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // Human highlight material: human-highlights-*.json files kept next to
@@ -112,6 +113,9 @@ function preferences(votes){
  return result.sort((a,b)=>b.weight-a.weight||a.axis-b.axis||JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
 export function analyze(rows,compat,activeVersion,previous=null,history=new Map()){
+ // Require the same generation-bound identity for summaries, carriers and evidence.
+ const proIdentity=(eng,version)=>version===sha('pro:'+eng)||
+  (eng===compat.engineVersion&&version===activeVersion)||history.get(eng)===version;
  const votesByFeature=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map(),cooccur=new Map();
  const breakdown=new Map();
@@ -246,7 +250,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
   // own generation (aiVersion = sha('pro:'+engineVersion), which the
   // client only produces for Pro records) or a verified approval for that exact
   // generation. Staged profiles do not establish lineage.
-  if(p.aiVersion!==sha('pro:'+p.engineVersion)&&!(p.engineVersion===compat.engineVersion&&p.aiVersion===activeVersion)&&history.get(p.engineVersion)!==p.aiVersion){excluded('lineage');continue;}
+  if(!proIdentity(p.engineVersion,p.aiVersion)){excluded('lineage');continue;}
   seen.add(p.matchId);audit.pro++;
   bump(audit.generations,p.engineVersion.slice(0,8)+'/'+p.aiVersion.slice(0,8));
   // Detector pass over this record (see the det state above). Old
@@ -493,6 +497,88 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
     if(!hlSeen.has(info))audit.highlights.unmatched.push({file:hlEntry.file,playId:info.playId,rank:info.rank,seq:info.seq,turn:info.turn,type:info.type,reason:'no-matching-record-action'});
   }
  }
+ // Exact same-board evidence (design-567-port §2.2/§2.3; parts ported
+ // from PR #582, transport redesigned to the bundled record block).
+ // Pairs measured on the terminal from earlier matches ride inside
+ // ordinary records as payload.exact. Intake is a separate pre-pass:
+ // a group must not depend on the carrying record's own result, and
+ // qualification is cross-match, so it is settled here — after every
+ // record was read, before any support or preference is computed.
+ // Provenance stays separate until the merge points below: feature
+ // votes join votesByFeature through the same contrast() as detector
+ // pairs, and board support joins supportStats as exactSupport.
+ // Nothing here changes the pro adoption gate, and exact votes are
+ // never signed by a match outcome: the pair itself is the verified
+ // improvement (class fullGood when a proof scenario is a terminal
+ // outcome, relativeGood when it is metric dominance in both).
+ const exactOps=['bench_basic','attach_energy','evolve','use_ability','play_item','play_supporter','play_stadium','attach_tool','retreat','end_turn'];
+ const exactSupportMap=new Map();
+ const ex={enabled:process.env[LEARNING_RULES.exact.killSwitchEnv]!=='off',groups:0,pairs:0,qualifiedRules:0,votesCast:0,
+  disqualified:{reverse:0,staleBase:0,deckMismatch:0,insufficient:0},qualified:[]};
+ if(ex.enabled){
+  const byId=new Map(),carried=[];
+  for(const row of rows){
+   let p=row.payload??row;
+   try{if(typeof p==='string')p=JSON.parse(p);}catch{continue;}
+   if(!validate(p)||p.schema!==2||p.regulation!==compat.regulation)continue;
+   if(!proIdentity(p.engineVersion,p.aiVersion))continue;
+   if(byId.has(p.matchId))continue;
+   byId.set(p.matchId,p);
+   if(p.exact)for(const g of p.exact.groups)carried.push(g);
+  }
+  // Rows arrive newest-first; read the carried groups oldest-first so
+  // the first match that measured a rule is its learning source and
+  // later matches are its confirmations.
+  const obs=new Map(),seenGroup=new Set();
+  for(const g of [...carried].reverse()){
+   const gk=g.src+'|'+g.base+'|'+JSON.stringify(g.pairs);
+   if(seenGroup.has(gk))continue;seenGroup.add(gk);
+   // Never mix policy generations (§5.3): the measured decisions must
+   // belong to the incumbent identity of their own generation or to
+   // the currently active policy.
+   if(!proIdentity(g.eng,g.base)){ex.disqualified.staleBase++;continue;}
+   // Deck fingerprints are recomputed from the source record's opening
+   // block when that record is part of this input (§7.2); a mismatch
+   // voids the group instead of trusting the carried values.
+   const srcRec=byId.get(g.src);
+   if(srcRec&&(srcRec.engineVersion!==g.eng||srcRec.aiVersion!==g.base)){ex.disqualified.staleBase++;continue;}
+   if(srcRec?.opening?.decks){
+    const recomputed=srcRec.opening.decks.map(d=>sha(JSON.stringify(d)));
+    if(JSON.stringify([...recomputed].sort())!==JSON.stringify([...g.decks].sort())){ex.disqualified.deckMismatch++;continue;}
+   }
+   ex.groups++;ex.pairs+=g.pairs.length;
+   g.pairs.forEach((pair,i)=>{
+    const [from,to,proof]=pair;
+    const cls=proof.some(s=>s[0]===1)?'fullGood':'relativeGood';
+    const changed=g.bad.includes(i);
+    const key=JSON.stringify([from,to]);
+    let o=obs.get(key);
+    if(!o){o={from,to,sourceSrc:g.src,sourceDecks:new Set(g.decks),conf:new Map()};obs.set(key,o);return;}
+    if(g.src===o.sourceSrc||[...g.decks].some(d=>o.sourceDecks.has(d)))return;
+    const c=o.conf.get(g.src)||{decks:new Set(),changed:false,classes:new Set()};
+    for(const d of g.decks)c.decks.add(d);
+    if(changed)c.changed=true;
+    c.classes.add(cls);o.conf.set(g.src,c);
+   });
+  }
+  const q=LEARNING_RULES.exact.qualification;
+  for(const [key,o] of obs){
+   if(obs.has(JSON.stringify([o.to,o.from]))){ex.disqualified.reverse++;continue;}
+   const conf=[...o.conf.entries()].filter(([,c])=>c.changed);
+   const decks=new Set();for(const [,c] of conf)for(const d of c.decks)decks.add(d);
+   if(conf.length<q.minConfirmationMatches||decks.size<q.minConfirmationDecks){ex.disqualified.insufficient++;continue;}
+   ex.qualifiedRules++;ex.votesCast+=conf.length;
+   ex.qualified.push({rule:key,matches:conf.length,decks:decks.size,
+    classes:[...new Set(conf.flatMap(([,c])=>[...c.classes]))].sort()});
+   const type=exactOps[o.to[0]-1];
+   const boardKey=type&&type!=='end_turn'?JSON.stringify({race:['even','ahead','behind'][o.to[10]],space:o.to[9]?'crowded':'open',to:type}):null;
+   for(const [src] of conf){
+    contrast(votesByFeature,o.from,o.to,src);
+    if(boardKey){const s=exactSupportMap.get(boardKey)||new Set();s.add(src);exactSupportMap.set(boardKey,s);}
+   }
+  }
+ }
+ audit.exact=ex;
  const hlAll=loadHighlights();
  audit.highlights.files=hlAll.files;
  audit.highlights.loadNotes=hlAll.notes;
@@ -534,19 +620,25 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
   for(const e of m.values())s+=e.strength*(e.won?1:-1);
   return {matches:m.size,net:Math.max(-HUMAN_DIFF_CAP,Math.min(HUMAN_DIFF_CAP,HUMAN_DIFF_WEIGHT*s))};
  };
+ // Exact-evidence side of one support key: one unit per qualified
+ // confirmation match, deliberately unsigned — the pair is the
+ // verified improvement, so the carrying matches' outcomes do not
+ // sign it (unlike the win/loss-signed channels above).
+ const exactFor=key=>{const m=exactSupportMap.get(key);return {matches:m?m.size:0,net:m?m.size:0};};
  const supportStats=key=>{
   const stat=human.get(key);
   const ded=deductionFor(key);
   const ai=aiNetFor(key);
   const hdiff=hdNetFor(key);
-  if(!stat)return (ded.weight||ai.net||hdiff.net||aiGoodMap.has(key)||humanDiffMap.has(key))?
-   {W:0,L:0,matches:Math.max(ai.matches,hdiff.matches),net:ai.net+hdiff.net-ded.weight,deductionMatches:ded.matches,deductionWeight:ded.weight,
-    aiMatches:ai.matches,aiNet:ai.net,humanMatches:0,humanNet:-ded.weight,hdMatches:hdiff.matches,hdNet:hdiff.net}:null;
+  const exa=exactFor(key);
+  if(!stat)return (ded.weight||ai.net||hdiff.net||exa.net||aiGoodMap.has(key)||humanDiffMap.has(key))?
+   {W:0,L:0,matches:Math.max(ai.matches,hdiff.matches,exa.matches),net:ai.net+hdiff.net-ded.weight+exa.net,deductionMatches:ded.matches,deductionWeight:ded.weight,
+    aiMatches:ai.matches,aiNet:ai.net,humanMatches:0,humanNet:-ded.weight,hdMatches:hdiff.matches,hdNet:hdiff.net,exactMatches:exa.matches,exactNet:exa.net}:null;
   let W=0,L=0;const real=new Set();
   for(const [id,v] of stat){if(v===null)continue;real.add(String(id).split('#')[0]);if(v)W++;else L++;}
-  const all=new Set([...real,...(aiGoodMap.get(key)?.keys()||[]),...(humanDiffMap.get(key)?.keys()||[])]);
-  return {W,L,matches:all.size,net:W-L-ded.weight+ai.net+hdiff.net,deductionMatches:ded.matches,deductionWeight:ded.weight,
-   aiMatches:ai.matches,aiNet:ai.net,humanMatches:real.size,humanNet:W-L-ded.weight,hdMatches:hdiff.matches,hdNet:hdiff.net};
+  const all=new Set([...real,...(aiGoodMap.get(key)?.keys()||[]),...(humanDiffMap.get(key)?.keys()||[]),...(exactSupportMap.get(key)||[])]);
+  return {W,L,matches:all.size,net:W-L-ded.weight+ai.net+hdiff.net+exa.net,deductionMatches:ded.matches,deductionWeight:ded.weight,
+   aiMatches:ai.matches,aiNet:ai.net,humanMatches:real.size,humanNet:W-L-ded.weight,hdMatches:hdiff.matches,hdNet:hdiff.net,exactMatches:exa.matches,exactNet:exa.net};
  };
  const prepTypes=new Set(['attach_energy','evolve','bench_basic','use_ability','play_item','play_supporter','play_stadium','attach_tool']);
  const ranked=[];
@@ -566,7 +658,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
   // Human support now moves the score by its counted margin instead of
   // a flat +1, so heavier (highlight-weighted) support ranks higher.
   const score=losses.size+wins.size+(st?st.net:0)-(reverse?.wins.size||0)-(reverse?.losses.size||0);
-  if(score>0&&!reverse&&new Set([...wins,...losses]).size>=2)ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport,aiGoodSupport,aiGoodNet:st?st.aiNet:0,humanDiffSupport:!!st&&(st.hdNet||0)>0,humanDiffNet:st?st.hdNet||0:0});
+  if(score>0&&!reverse&&new Set([...wins,...losses]).size>=2)ranked.push({rule,score,losses:losses.size,wins:wins.size,humanSupport,aiGoodSupport,aiGoodNet:st?st.aiNet:0,humanDiffSupport:!!st&&(st.hdNet||0)>0,humanDiffNet:st?st.hdNet||0:0,exactSupport:!!st&&(st.exactNet||0)>0,exactNet:st?st.exactNet||0:0});
  }
  // Board rules derived from the support map alone. The pair path above
  // is empty whenever recorded comparisons carry feature profiles —
@@ -597,6 +689,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
   derived.push({rule,score:st.net+st.matches,losses:0,wins:0,humanSupport:humanBacked,
    aiGoodSupport:!humanBacked&&(st.aiNet||0)>0,aiGoodNet:st.aiNet||0,aiGoodOnly:st.humanMatches===0&&st.aiNet>0,
    humanDiffSupport:(st.hdNet||0)>0,humanDiffNet:st.hdNet||0,humanDiffMatches:st.hdMatches||0,
+   exactSupport:(st.exactNet||0)>0,exactNet:st.exactNet||0,
    supportDerived:true,supportMatches:st.matches,supportNet:st.net});
  }
  // Merge: a derived rule that duplicates a pair rule adds its support
@@ -609,6 +702,8 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
   if(existing){existing.score+=d.score;existing.humanSupport=existing.humanSupport||d.humanSupport;
    if(d.aiGoodSupport)existing.aiGoodSupport=true;
    if(d.humanDiffSupport)existing.humanDiffSupport=true;
+   if(d.exactSupport)existing.exactSupport=true;
+   existing.exactNet=Math.max(existing.exactNet||0,d.exactNet||0);
    existing.supportDerived=true;existing.supportMatches=d.supportMatches;existing.supportNet=d.supportNet;continue;}
   const reverse=byRule.get(rev);
   if(reverse&&reverse.score>=d.score)continue;
@@ -617,7 +712,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  }
  const merged=[...byRule.values()];
  merged.sort((a,b)=>b.score-a.score||JSON.stringify(a.rule).localeCompare(JSON.stringify(b.rule)));
- const supportBackedKeys=new Set(merged.filter(e=>e.humanSupport||e.aiGoodSupport||e.supportDerived).map(e=>JSON.stringify(e.rule)));
+ const supportBackedKeys=new Set(merged.filter(e=>e.humanSupport||e.aiGoodSupport||e.supportDerived||e.exactSupport).map(e=>JSON.stringify(e.rule)));
  const key=r=>[r.race,r.space,r.from].join('/');
  const old=previous?.rules||[];
  const selectedSupport=[];
