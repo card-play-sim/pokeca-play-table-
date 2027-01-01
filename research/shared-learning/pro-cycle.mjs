@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {analyze} from './pro-analysis.mjs';
 import {assess, assessRule} from './pro-evidence.mjs';
+import {assessLearnedQuality} from './pro-action-quality.mjs';
 import {LEARNING_RULES, gateMode, gateVersion, ruleKey} from './learning-rules.mjs';
 import {compat,hash,onlineKey,play,trainingIds} from './pro-match.mjs';
 import {storage,d1Query} from './pro-store.mjs';
@@ -118,7 +119,7 @@ async function proCycle(db,dir,activate=false,carry=true){
   for(const mode of ['pro','standard'])for(let i=0;i<24;i++)for(const seat of ['ai','you']){
    if(existsSync(join(dir,'PAUSE')))return null;
    out.push(await play({mode,seat,seed:base+i,matchup:i%2,
-    candidate:mode==='pro'?candidate:null,previous:mode==='pro'?baseline.model:null}));
+    candidate:mode==='pro'?candidate:null,previous:mode==='pro'?baseline.model:null,qualityAudit:mode==='pro'}));
   }
   return out;
  };
@@ -135,7 +136,7 @@ async function proCycle(db,dir,activate=false,carry=true){
   for(let i=0;i<pairs;i++)for(const seat of ['ai','you']){
    if(existsSync(join(dir,'PAUSE')))return null;
    out.push(await play({mode:'pro',seat,seed:base+i,matchup:i%2,
-    candidate:cand,previous:baseline.model}));
+    candidate:cand,previous:baseline.model,qualityAudit:true}));
   }
   return out;
  };
@@ -158,7 +159,7 @@ async function proCycle(db,dir,activate=false,carry=true){
    const games=await playQuick(start,variant);
    if(!games)return 'paused';
    const d=assessRule(games,trainingIds,[start],key);
-   variants[key]=games;ruleDecisions[key]=d;
+   variants[key]=games;ruleDecisions[key]={...d,qualityProposal:assessLearnedQuality(games,{safety:d,rule:key})};
    if(d.adopt)keptKeys.push(key);else dropped.push({key,failures:d.failures});
   }
   if(!keptKeys.length)return null;
@@ -194,6 +195,11 @@ async function proCycle(db,dir,activate=false,carry=true){
   }
   report={id,start,start2,bases:start2?[start,start2]:[start],gate:GATE,analysis,incumbent:baseline.version,trainingIds,games,decision,screen};
  }
+ // Shadow judgement only. The existing installation gate below is
+ // deliberately unchanged; no approval is inferred from this proposal.
+ report.qualityProposal=assessLearnedQuality(report.games.filter(g=>g.mode==='pro'),{safety:report.decision});
+ if(report.partial)report.qualityProposal.partial={variants:Object.fromEntries(Object.entries(report.partial.ruleDecisions).map(([k,d])=>[k,d.qualityProposal])),
+  composedWouldAdopt:null,reason:'composed_candidate_requires_its_own_quality_trial'};
  const evidence=hash(JSON.stringify(report));
  save(target+'.evidence',report);
  let installed=null;
@@ -204,7 +210,7 @@ async function proCycle(db,dir,activate=false,carry=true){
   assertResearchSourcesCurrent();
   installed=await db.install(installModel,baseline.version,report);
  }
- const result={id,evidence,decision:report.decision,installed,
+ const result={id,evidence,decision:report.decision,qualityProposal:report.qualityProposal,installed,
   partial:report.partial?{kept:report.partial.keptKeys,dropped:report.partial.dropped.map(d=>d.key)}:null,
   state:installed?'installed':(report.decision.adopt||report.partial)?'eligible':'rejected'};
  save(target,result);
