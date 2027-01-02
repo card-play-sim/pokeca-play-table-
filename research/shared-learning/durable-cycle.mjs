@@ -113,7 +113,17 @@ export async function runDurableCycle(query,options,run){
 
 // Detect changes in Standard's existing private candidate input without
 // uploading candidate files, notes or metadata. It retains its own anchor gate.
-async function extraSignature(dir,query,regulation,hasSelfplay){
+// An approval changes the incumbent against which the same recorded
+// games are analyzed. Carry-over restoration is not completion of fresh
+// candidate analysis: reopen exactly once for a new approved version.
+// This is only an input cursor; the approval/evidence gate is unchanged.
+export async function approvedVersionCursor(query,regulation,engineVersion){
+ const [r]=await query('SELECT policy_version FROM approved_learning_policy WHERE regulation=? AND engine_version=? AND approved=1',[regulation,engineVersion]);
+ if(!r)return '';
+ if(!/^[a-f0-9]{64}$/.test(r.policy_version||''))throw Error('invalid active approval cursor');
+ return r.policy_version;
+}
+async function extraSignature(dir,query,regulation,engineVersion,hasSelfplay){
  const std=process.env.POKECA_STANDARD_CANDIDATE_DIR||join(dir,'standard-candidates');
  let files=[];
  try{files=readdirSync(std).filter(f=>f.endsWith('.json')).sort();}catch(e){if(e.code!=='ENOENT')throw e;}
@@ -125,7 +135,8 @@ async function extraSignature(dir,query,regulation,hasSelfplay){
  // This lets another bounded run continue on the same day, and ensures a
  // zero-new-games run can verify already recorded compatible evidence.
  const [batch]=hasSelfplay?await query("SELECT batch_id,json_array_length(payload,'$.rows') AS games FROM learning_selfplay_checkpoint WHERE regulation=?",[regulation]):[];
- return reviewId({signature,selfplay:hasSelfplay?{games:selfplayGames,day:selfplayGames>0?selfplayDay:null,batch:batch?.batch_id??'',completed:batch?.games??0}:null,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null});
+ const approved=await approvedVersionCursor(query,regulation,engineVersion);
+ return reviewId({signature,approved,selfplay:hasSelfplay?{games:selfplayGames,day:selfplayGames>0?selfplayDay:null,batch:batch?.batch_id??'',completed:batch?.games??0}:null,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null});
 }
 async function main(){
  const {d1Query,storage}=await import('./pro-store.mjs');
@@ -154,7 +165,7 @@ async function main(){
   assertResearchSourcesCurrent();
   try{
    const r=await runDurableCycle(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,
-    mode:activate?'live':'dry',checkpointSecret:env.CLOUDFLARE_API_TOKEN,extra:()=>extraSignature(dir,query,compat.regulation,hasSelfplay),localPaused:()=>existsSync(join(dir,'PAUSE'))},
+    mode:activate?'live':'dry',checkpointSecret:env.CLOUDFLARE_API_TOKEN,extra:()=>extraSignature(dir,query,compat.regulation,compat.engineVersion,hasSelfplay),localPaused:()=>existsSync(join(dir,'PAUSE'))},
     async (q,{owner,verification})=>{
      const db=storage(q,compat,onlineKey);
      db.verification=verification;

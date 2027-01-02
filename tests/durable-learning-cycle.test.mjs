@@ -2,7 +2,7 @@ import {qualityRows} from './fixtures/pro-quality-store-fixture.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {checkpoint,fencedQuery,runDurableCycle} from '../research/shared-learning/durable-cycle.mjs';
+import {checkpoint,fencedQuery,runDurableCycle,approvedVersionCursor} from '../research/shared-learning/durable-cycle.mjs';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync('worker/learning-schema.sql','utf8'));
 db.exec(readFileSync('worker/learning-cycle-runner.sql','utf8'));
@@ -151,3 +151,28 @@ assert.equal((await runDurableCycle(query,batchOpts,async()=>{runsWithBatch++;re
 assert.equal((await runDurableCycle(query,batchOpts,async()=>{runsWithBatch++;return runResult;})).state,'unchanged');
 assert.equal(runsWithBatch,2);
 console.log('durable cycle: same-day selfplay progress triggers one additional verification');
+
+
+// A completed carry-over approval changes the incumbent. The old input
+// proof must not suppress fresh analysis of the same recorded matches.
+// Simulated SQL writes below exercise only the cursor and lease.
+const db4=new DatabaseSync(':memory:');
+db4.exec(readFileSync('worker/learning-schema.sql','utf8'));
+db4.exec(readFileSync('worker/learning-cycle-runner.sql','utf8'));
+const q4=async(sql,p=[])=>db4.prepare(sql).all(...p);
+const nextVersion='c'.repeat(64),cursorOpts={regulation:reg,engineVersion:engine,mode:'live',extra:()=>approvedVersionCursor(q4,reg,engine)};
+let followupRuns=0;
+const follow=async q=>{
+ followupRuns++;
+ if(followupRuns===1){await q(insert,[reg,engine,nextVersion,'fixture']);return {state:'installed',standard:{state:'no-candidate'}};}
+ return {state:'insufficient',standard:{state:'no-candidate'}};
+};
+assert.equal(await approvedVersionCursor(q4,reg,engine),'');
+assert.equal((await runDurableCycle(q4,cursorOpts,follow)).state,'checked');
+assert.equal(await approvedVersionCursor(q4,reg,engine),nextVersion);
+assert.equal((await runDurableCycle(q4,cursorOpts,follow)).state,'checked');
+assert.equal((await runDurableCycle(q4,cursorOpts,follow)).state,'unchanged');
+assert.equal(followupRuns,2);
+assert.equal(db4.prepare('SELECT COUNT(*) AS n FROM learning_matches').get().n,0);
+assert.equal(db4.prepare('SELECT COUNT(*) AS n FROM approved_learning_policy').get().n,1);
+console.log('durable cycle: new approved incumbent triggers fresh candidate analysis once without another match');
