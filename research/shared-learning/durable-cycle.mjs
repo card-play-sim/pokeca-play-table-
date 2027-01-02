@@ -152,7 +152,7 @@ async function main(){
       const start=1000000+parseInt(reviewId({selfplayPeriod:period,engine:compat.engineVersion}).slice(0,6),16);
       const batch=await collectSelfplayBatch({directory:dir,start,games:96,maxNewGames:selfplayGames,
        checkpointStore:databaseSelfplayCheckpoint(q,{regulation:compat.regulation,owner})});
-      db.selfplay=async()=>({candidate:batch.summary.candidate,digest:batch.digest});
+      db.selfplay=async()=>({candidate:batch.summary.candidate,targetCandidate:batch.summary.targetCandidate,digest:batch.digest});
      }
      const r=await cycle(db,dir,activate);assertResearchSourcesCurrent();return r;
     });

@@ -407,10 +407,15 @@ const prep=new Set(['attach_energy','evolve','bench_basic','use_ability','play_i
 const validPairedProfile=v=>Array.isArray(v)&&v.length===5&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[8,4,15,3,1][i])&&v[0]>0;
 const validPairedRule=r=>exactKeys(r,['from','to','weight'])&&validPairedProfile(r.from)&&validPairedProfile(r.to)&&r.from[0]!==4&&
  JSON.stringify(r.from)!==JSON.stringify(r.to)&&r.from[4]===r.to[4]&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
+const targetOperation=new Set([4,5,6,7]);
+const validTargetProfile=v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[7,2,255,3,8,3,4,2,1,3][i])&&targetOperation.has(v[0])&&v[1]>0;
+const validTargetRule=r=>exactKeys(r,['from','to','weight'])&&validTargetProfile(r.from)&&validTargetProfile(r.to)&&
+ r.from[0]===r.to[0]&&r.from[1]===r.to[1]&&r.from[7]===r.to[7]&&r.from[8]===r.to[8]&&JSON.stringify(r.from)!==JSON.stringify(r.to)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
 function validProModel(m,c){
- return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5,6].includes(m.schema)&&m.approved===false&&
+ return exactKeys(m,m?.schema===7?['schema','regulation','engineVersion','basePolicy','rules','approved','fallback']:['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5,6,7].includes(m.schema)&&m.approved===false&&
+  (m.schema!==7||m.fallback===null||([4,5,6].includes(m.fallback?.schema)&&validProModel(m.fallback,c)))&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
-  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===6?validPairedRule(r):m.schema===5?
+  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===7?validTargetRule(r):m.schema===6?validPairedRule(r):m.schema===5?
    exactKeys(r,['axis','from','to','context','when','weight'])&&
    [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
    r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
@@ -419,7 +424,7 @@ function validProModel(m,c){
    prep.has(r.from)&&prep.has(r.to)&&r.from!==r.to);
 }
 function validModel(model,compatibility){
- if([4,5,6].includes(model?.schema))return validProModel(model,compatibility);
+ if([4,5,6,7].includes(model?.schema))return validProModel(model,compatibility);
  return exactKeys(model,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&model.schema===1&&model.approved===false&&
   model.regulation===compatibility.regulation&&model.engineVersion===compatibility.engineVersion&&model.basePolicy===compatibility.basePolicy&&
   validSha(model.engineVersion)&&validSha(model.basePolicy)&&Array.isArray(model.rules)&&model.rules.length<=32&&

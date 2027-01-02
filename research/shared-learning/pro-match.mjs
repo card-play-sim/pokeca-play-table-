@@ -97,10 +97,13 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    if(counterfactualTraining&&trial&&study.length<6&&(!study.length||study.at(-1).root.turnNumber!==o.turnNumber)&&menu.length>1&&!['public_terminal_win','public_next_turn_loss_avoidance','free_acceleration_before_closing'].includes(receipt.reason)&&
        ['play_item','play_supporter','attach_energy','evolve','bench_basic','retreat'].includes(action?.type)){
      const options=menu.filter(a=>a!==action&&['play_item','play_supporter','attach_energy','evolve','bench_basic'].includes(a.type));
-     const alternative=options.length?E.chooseStrategicCandidate({...q,legalActions:options},false):null;
+     const targets=options.filter(a=>policy.sameSwitchAction(o,action,a,E)&&JSON.stringify(policy.describeTargetMove(o,action,E))!==JSON.stringify(policy.describeTargetMove(o,a,E)));
+     const compare=targets.length?targets:options;
+     const alternative=compare.length?E.chooseStrategicCandidate({...q,legalActions:compare},false):null;
      if(alternative&&menu.includes(alternative)&&alternative!==action&&['play_item','play_supporter','attach_energy','evolve','bench_basic'].includes(alternative.type)){
        const root=port.getSnapshot();delete root.referenceRngState;
-       study.push({root,actor,seq:steps,before:action,after:alternative,profiles:[policy.describeMove(o,action,receipt?.strategy?.plan,E),policy.describeMove(o,alternative,receipt?.strategy?.plan,E)],rules:['selfplay_counterfactual']});
+       const targetPair=policy.sameSwitchAction(o,action,alternative,E)?[policy.describeTargetMove(o,action,E),policy.describeTargetMove(o,alternative,E)]:null;
+       study.push({root,actor,seq:steps,before:action,after:alternative,profiles:[policy.describeMove(o,action,receipt?.strategy?.plan,E),policy.describeMove(o,alternative,receipt?.strategy?.plan,E)],targetPair:targetPair?.every(Boolean)?targetPair:null,rules:['selfplay_counterfactual']});
      }
    }
    const end=performance.now(),total=end-start+input.menuMs;
@@ -122,7 +125,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  assert.equal(game.status,'finished');
  if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
  const actionQuality=qualityAudit&&mode==='pro'?await auditChangedActions(E,qualityCaptures,changes):undefined;
- if(counterfactualTraining){const review=await auditChangedActions(E,study,study.length);return {seed,seat,mode,decks:decks.map(fingerprint),steps,result:game.winner==null?'D':game.winner===seat?'W':'L',review,profiles:study.map(s=>({seq:s.seq,from:s.profiles[0],to:s.profiles[1]}))};}
+ if(counterfactualTraining){const review=await auditChangedActions(E,study,study.length);return {seed,seat,mode,decks:decks.map(fingerprint),steps,result:game.winner==null?'D':game.winner===seat?'W':'L',review,profiles:study.map(s=>({seq:s.seq,from:s.profiles[0],to:s.profiles[1],...(s.targetPair?{targetFrom:s.targetPair[0],targetTo:s.targetPair[1]}:{})}))};}
  return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
   steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,learningReasonCounts,...(actionQuality?{actionQuality}:{})};
 }

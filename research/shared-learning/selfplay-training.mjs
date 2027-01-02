@@ -6,8 +6,8 @@ import {pathToFileURL} from 'node:url';
 import {play,compat,trainingIds,hash} from './pro-match.mjs';
 import {RESEARCH_SOURCE_VERSION,assertResearchSourcesCurrent} from './cycle-source-version.mjs';
 import {assessLearnedQuality} from './pro-action-quality.mjs';
-import {pairedFeatureVotes,pairedFeaturePreferences,validMoveProfile,validProModel} from '../../ui/learning-policy-runtime.mjs';
-const tag='counterfactual-tournament-training-v1';
+import {pairedFeatureVotes,pairedFeaturePreferences,targetFeatureVotes,targetFeaturePreferences,validTargetRule,validTargetProfile,validMoveProfile,validProModel} from '../../ui/learning-policy-runtime.mjs';
+const tag='counterfactual-tournament-training-v2';
 const key=(seed,seat)=>`${seed}:${seat}`;
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function validateGame(g,seed,seat,expectedDecks){
@@ -17,24 +17,26 @@ function validateGame(g,seed,seat,expectedDecks){
  const q=assessLearnedQuality([{...g,changes:g.review.expected,actionQuality:g.review}],{safety:{adopt:true}});
  if(q.measured!==q.expected||q.unmeasured||q.failures.some(x=>x!=='no_verified_improvement'&&x!=='verified_regression'))throw Error('invalid measured comparison');
  const ids=new Set(g.review.rows.map(r=>r.seq));
- if(new Set(g.profiles.map(p=>p.seq)).size!==g.profiles.length||g.profiles.some(p=>!ids.has(p.seq)||!validMoveProfile(p.from)||!validMoveProfile(p.to)))throw Error('invalid selfplay feature pair');
+ if(new Set(g.profiles.map(p=>p.seq)).size!==g.profiles.length||g.profiles.some(p=>!ids.has(p.seq)||!validMoveProfile(p.from)||!validMoveProfile(p.to)||((Object.hasOwn(p,'targetFrom')||Object.hasOwn(p,'targetTo'))&&(!validTargetProfile(p.targetFrom)||!validTargetProfile(p.targetTo)||(JSON.stringify(p.targetFrom)!==JSON.stringify(p.targetTo)&&!validTargetRule({from:p.targetFrom,to:p.targetTo,weight:2}))))))throw Error('invalid selfplay feature pair');
  // Retain only deliberately enumerated fields; no full state, action or private hand.
  const review={version:g.review.version,expected:g.review.expected,rows:g.review.rows.map(r=>({seq:r.seq,turn:r.turn,actor:r.actor,from:r.from,to:r.to,rootDigest:r.rootDigest,rules:r.rules,status:r.status,reason:r.reason,
   outcomes:r.outcomes.map(o=>o.error?{error:o.error}:{direction:o.direction,reasons:o.reasons,changes:o.changes?.map(c=>({axis:c.axis,phase:c.phase,delta:c.delta}))??[]})}))};
- return {seed,seat,mode:g.mode,decks:g.decks,steps:g.steps,result:g.result,review,profiles:g.profiles.map(p=>({seq:p.seq,from:p.from,to:p.to}))};
+ return {seed,seat,mode:g.mode,decks:g.decks,steps:g.steps,result:g.result,review,profiles:g.profiles.map(p=>({seq:p.seq,from:p.from,to:p.to,...(p.targetFrom&&p.targetTo&&validTargetRule({from:p.targetFrom,to:p.targetTo,weight:2})?{targetFrom:p.targetFrom,targetTo:p.targetTo}:{})}))};
 }
 export function summarizeTraining(games,compatibility=compat){
- const votes=new Map(),quality={improved:0,regressed:0,equal:0,unknown:0};
+ const votes=new Map(),targetVotes=new Map(),quality={improved:0,regressed:0,equal:0,unknown:0};
  for(const g of games){
   for(const row of g.review.rows){quality[row.status]++;const p=g.profiles.find(x=>x.seq===row.seq);if(!p)throw Error('missing profile');
    // Two seats sharing a seed are not two independent observations.
    if(row.status==='improved')pairedFeatureVotes(votes,p.from,p.to,String(g.seed));
    if(row.status==='regressed')pairedFeatureVotes(votes,p.to,p.from,String(g.seed));
+   if(p.targetFrom&&p.targetTo){if(row.status==='improved')targetFeatureVotes(targetVotes,p.targetFrom,p.targetTo,String(g.seed));if(row.status==='regressed')targetFeatureVotes(targetVotes,p.targetTo,p.targetFrom,String(g.seed));}
   }
  }
- const rules=pairedFeaturePreferences(votes).slice(0,16),candidate=rules.length?{schema:6,...compatibility,approved:false,rules}:null;
- if(candidate&&!validProModel(candidate,compatibility))throw Error('invalid training candidate');
- return {games:games.length,quality,observed:votes.size,corroborated:rules.length,candidate,approved:false};
+ const targetRules=targetFeaturePreferences(targetVotes).slice(0,16),rules=pairedFeaturePreferences(votes).slice(0,16);
+ const targetCandidate=targetRules.length?{schema:7,...compatibility,approved:false,rules:targetRules,fallback:null}:null,candidate=rules.length?{schema:6,...compatibility,approved:false,rules}:null;
+ for(const m of [targetCandidate,candidate])if(m&&!validProModel(m,compatibility))throw Error('invalid training candidate');
+ return {games:games.length,quality,observed:votes.size,targetObserved:targetVotes.size,targetCorroborated:targetRules.length,corroborated:rules.length,candidate,targetCandidate,approved:false};
 }
 // This private D1 adapter uses the existing durable cycle lease. It is not
 // a new approval route or an independent scheduler. One bounded row per
