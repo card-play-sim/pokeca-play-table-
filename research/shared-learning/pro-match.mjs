@@ -10,6 +10,7 @@
 // adoption split (learning-rules.mjs, pro partialAdoption) reads.
 // Keep the rest of this file in step with the repository original.
 import fs from 'node:fs';
+import {setImmediate as yieldToEventLoop} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {summarize} from '../../ui/learning-client.mjs';
@@ -45,6 +46,9 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  const ruleStats={},qualityCaptures=[],learningReasonCounts={},study=[],targetStudy=[],energyStudy=[];
  let steps=0,changes=0,timeouts=0,otherTimeouts=0;
  while(game.status==='active'){
+  // Management lease/transport timers must run while the offline CPU-heavy
+  // game is simulated. Yield outside the measured decision budget.
+  await yieldToEventLoop();
   assert(++steps<=600,'turn loop');
   const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
   const trial=actor===seat,key=game.turnNumber+actor;
