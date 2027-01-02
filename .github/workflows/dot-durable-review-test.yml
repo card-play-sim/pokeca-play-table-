@@ -16,6 +16,6 @@ jobs:
       - run: |
           node --check research/shared-learning/pro-cycle.mjs
           node --check research/shared-learning/durable-cycle.mjs
-          node tests/review-progress.test.mjs
+          POKECA_REAL_CHECKPOINT_TEST=1 node tests/review-progress.test.mjs
           node tests/pro-cycle.test.mjs
           node tests/pro-action-quality.test.mjs
