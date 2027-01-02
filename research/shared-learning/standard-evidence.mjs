@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {LEARNING_RULES} from './learning-rules.mjs';
+import {validTrainingDecks} from './pro-evidence.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 // Anchor gate for the standard side (ホタさん, 2026-12-28 13:03 JST:
@@ -18,7 +19,7 @@ const G=LEARNING_RULES.standard.candidateGate, GAMES=G.games, PAIRS=GAMES/2, F=G
 export function assessStandardCheck(games,training,start){
  const bases=(Array.isArray(start)?start:[start]).filter(Number.isSafeInteger);
  const failures=[];
- if(!Array.isArray(games)||bases.length!==1||games.length!==GAMES||!Array.isArray(training)||training.length!==2||!training.every(digest))
+ if(!Array.isArray(games)||bases.length!==1||games.length!==GAMES||!validTrainingDecks(training))
   return {adopt:false,failures:['incomplete'],stage:'anchor'};
  const base=bases[0];
  const pairs=new Map(),fixtures=new Map(),matchups=new Set();
