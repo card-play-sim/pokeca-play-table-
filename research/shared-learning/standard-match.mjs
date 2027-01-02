@@ -25,6 +25,7 @@
 // receipt for its chosen action, which it does not for anchor-chosen
 // actions.
 import fs from 'node:fs';
+import {setImmediate as yieldToEventLoop} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
@@ -52,6 +53,8 @@ async function playStandardGame({seed,seat,matchup,candidate,compat,anchorEngine
  const plans=new Map(),ms=[],otherMs=[],totalMs=[],otherTotal=[];
  let steps=0,changes=0;
  while(game.status==='active'){
+  // Let the management lease renew outside the measured decision budget.
+  await yieldToEventLoop();
   assert(++steps<=600,'turn loop');
   const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
   const trial=actor===seat;
