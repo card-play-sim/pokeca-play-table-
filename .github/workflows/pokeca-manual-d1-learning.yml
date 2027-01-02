@@ -1,0 +1,101 @@
+name: Pokeca D1 learning cycle (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Verify the free D1 connection, or run the existing learning cycle'
+        type: choice
+        options: [verify, learn]
+        default: verify
+      selfplay_games:
+        description: 'Bounded extra self-play games (learn mode only)'
+        type: choice
+        options: ['0', '6']
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: pokeca-production-d1-learning
+  cancel-in-progress: false
+jobs:
+  existing-cycle:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pokeca-learning-production
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check source and test the existing approval fence
+        run: |
+          node tests/durable-learning-cycle.test.mjs
+          node scripts/build-pwa-release.cjs --check
+      - name: Verify connection and run requested existing learning operation
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.POKECA_D1_ONLY_TOKEN }}
+          POKECA_D1_ID: ${{ secrets.POKECA_D1_DATABASE_ID }}
+          POKECA_FREE_D1: '1'
+          POKECA_PRO_APPROVAL: enabled
+          POKECA_SELFPLAY_GAMES: ${{ inputs.selfplay_games }}
+          LEARNING_MODE: ${{ inputs.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export POKECA_EVIDENCE_DIR="$(mktemp -d "$RUNNER_TEMP/pokeca-learning.XXXXXX")"
+          trap 'rm -rf -- "$POKECA_EVIDENCE_DIR"' EXIT
+          # Public Actions logs may contain aggregate counts ONLY. No raw
+          # records, policies, private benchmark evidence, or credential values.
+          aggregate() {
+            node --input-type=module <<'JS'
+          import {d1Query} from './research/shared-learning/pro-store.mjs';
+          import {compat} from './research/shared-learning/pro-match.mjs';
+          try {
+            const q=await d1Query(process.env);
+            const [r]=await q(`SELECT
+              (SELECT COUNT(*) FROM learning_matches) AS matches,
+              (SELECT COUNT(*) FROM approved_learning_policy WHERE approved=1) AS approvals,
+              (SELECT COUNT(*) FROM approved_learning_policy WHERE approved=1 AND regulation=? AND engine_version=?) AS current,
+              (SELECT COUNT(*) FROM learning_cycle_control) AS controls,
+              (SELECT COUNT(*) FROM learning_cycle_progress) AS cycles,
+              (SELECT COUNT(*) FROM learning_selfplay_checkpoint) AS selfplay`,[compat.regulation,compat.engineVersion]);
+            const result={};for(const k of ['matches','approvals','current','controls','cycles','selfplay']) {
+              if(!Number.isSafeInteger(r?.[k])||r[k]<0)throw Error('invalid count');result[k]=r[k];
+            }
+            console.log(JSON.stringify({connection:'verified',...result}));
+          } catch {console.error('D1 connection/aggregate verification failed');process.exitCode=1;}
+          JS
+          }
+          aggregate
+          case "$LEARNING_MODE" in
+            verify) exit 0 ;;
+            learn) ;;
+            *) exit 1 ;;
+          esac
+          case "$POKECA_SELFPLAY_GAMES" in 0|6) ;; *) exit 1 ;; esac
+          # Keep the exact existing lease, candidate quality gate and approval
+          # process. This is a bounded manual invocation, not a new scheduler.
+          result="$POKECA_EVIDENCE_DIR/cycle-output.json"
+          if sh ops/start-durable-learning-watch.sh >"$result" 2>&1; then
+            node --input-type=module - "$result" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const last=readFileSync(process.argv[2],'utf8').trim().split('\n').at(-1);
+          const value=JSON.parse(last);
+          const states=new Set(['paused','busy','unchanged','retry','lease-lost','checked']);
+          const outcomes=new Set(['insufficient','already-checked','rejected','eligible','installed','no-candidate','no-compatible-candidate','paused','stale']);
+          if(!states.has(value.state))throw Error('unrecognized learning state');
+          const safe=v=>outcomes.has(v)?v:'other';
+          console.log(JSON.stringify({cycle:value.state,pro:safe(value.result?.state),standard:safe(value.result?.standard?.state)}));
+          JS
+          else
+            echo 'Existing learning process stopped; no raw evidence or error payload was published.'
+            aggregate
+            exit 1
+          fi
+          aggregate
