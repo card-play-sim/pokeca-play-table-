@@ -147,5 +147,16 @@ assert.deepEqual([...new Set(spread.decisions.map(d=>d.turn))],[2,4,6,8,10,12,14
 assert.equal(spread.humanPublic.actions.length,40);
 assert(spread.decisions.every((d,i)=>spread.ids.priv[i]===Math.floor((d.turn-2)/2)%3));
 console.log('PASS C full-turn representation',JSON.stringify({bytes:bytesOf(spread),retained:spread.decisions.length,turns:[...new Set(spread.decisions.map(d=>d.turn))],human:spread.humanPublic.actions.length}));
+// Preserve explicit overrides even when their attachment purpose is
+// independently present, and retain turns beyond the old 300-row cutoff.
+const learnedFixture=await summarize({...baseRecord,matchId:'learned-coverage',decisions:Array.from({length:360},(_,i)=>{
+ const d=mkDecision(0);d.observation.turnNumber=2+2*Math.floor(i/30);
+ if([5,150,355].includes(i))d.reason={phase:'exchange',reason:'validated_experience',attachment:{reason:'develop_attack'}};
+ return d;
+}),fullInfo:{opening:structuredClone(openingB),trace:structuredClone(heavyTrace)}});
+assert(validate(learnedFixture));assert(bytesOf(learnedFixture)<=32768);
+assert.deepEqual([...new Set(learnedFixture.decisions.map(d=>d.turn))],[2,4,6,8,10,12,14,16,18,20,22,24]);
+assert.equal(learnedFixture.decisions.filter(d=>d.reasonCode==='validated_experience').length,3,'confirmed overrides retained, not merely loaded profiles');
+console.log('PASS explicit learned decisions and late-turn coverage',JSON.stringify({retained:learnedFixture.decisions.length,learned:3,bytes:bytesOf(learnedFixture)}));
 console.log('PASS B trimming order + priv flags',JSON.stringify({moderate:bytesOf(moderate),heavy:bytesOf(heavy),heavyDecisions:heavy.decisions.length}));
 console.log('PASS learning-record-full: real match blocks, gate/runner validation, duplicates, trimming order');
