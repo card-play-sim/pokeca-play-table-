@@ -2,7 +2,7 @@ name: Dot role-chain generated artifacts
 on:
   push:
     branches: [dot/ai-role-attack-chain-20270102]
-    paths: ['engine/**', 'tests/ai-search-to-attack-chain.test.cjs', 'tests/ai-splash-retreat-loss.test.cjs']
+    paths: ['engine/**', 'tests/ai-search-to-attack-chain.test.cjs', 'tests/ai-splash-retreat-loss.test.cjs', 'tests/ai-retreat-cost-effective.test.cjs', '.github/workflows/dot-regenerate-role-chain.yml']
 permissions:
   contents: write
 jobs:
