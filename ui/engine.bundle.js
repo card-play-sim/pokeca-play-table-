@@ -10941,10 +10941,12 @@ function pointlessSacrificeAttachment(input,own,a,runtime,p){
  if(['complete_attack','enable_retreat','activate_ability'].includes(p.reason))return false;
  const profile=own.strategyDeckProfile;
  const name=target.species||target.name;
- if(profile.prebattle?.primary===name||profile.prebattle?.second===name||profile.evolutionLines?.[name]>0||
-    own.hand.some(c=>c.evolvesFrom===name))return false;
+ if(profile.evolutionLines?.[name]>0||own.hand.some(c=>c.evolvesFrom===name))return false;
  const before=resolvedUnits(target,runtime),after=resolvedUnits({...target,energyCards:[...(target.energyCards||[]),energy]},runtime);
- if(cardAttacks(target,runtime).some(m=>Array.isArray(m.cost)&&attackMissing(m.cost.filter(t=>!colorless(t)),after)<attackMissing(m.cost.filter(t=>!colorless(t)),before)))return false;
+ if(cardAttacks(target,runtime).some(m=>Array.isArray(m.cost)&&(
+    attackMissing(m.cost.filter(t=>!colorless(t)),after)<attackMissing(m.cost.filter(t=>!colorless(t)),before)||
+    (profile.prebattle?.primary===name||profile.prebattle?.second===name)&&typedShortfall(m.cost,before,own)===0&&
+    attackMissing(m.cost,after)<attackMissing(m.cost,before))))return false;
  // A visible transfer card or usable energy-gated ability may give the
  // attached unit independent value; avoid suppressing a genuine combo.
  if([...field(own),...own.hand].some(c=>{
@@ -10952,7 +10954,7 @@ function pointlessSacrificeAttachment(input,own,a,runtime,p){
   return [r?.mainPlan,...(r?.abilities||[]).map(x=>x.plan),...(r?.attacks||[]).map(x=>x.plan)].some(x=>x?.commands?.includes('MOVE_ENERGY'));
  }))return false;
  const enemy=g.players.find(p=>p.id!==own.id);
- if(a.target==='active'&&enemy?.active&&retreatAccessShortage(g,own,enemy,runtime,input.legalActions)>0&&after.length>before.length)return false;
+ if(a.target==='active'&&enemy?.active&&after.length>=retreatCostOf(target,runtime)&&retreatAccessShortage(g,own,enemy,runtime,input.legalActions)>0&&after.length>before.length)return false;
  return true;
 }
 function filterAttachments(input,runtime){
