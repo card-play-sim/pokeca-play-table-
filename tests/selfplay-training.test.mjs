@@ -40,6 +40,23 @@ try{
  assert.equal(database.prepare('SELECT count(*) AS n FROM learning_selfplay_checkpoint').get().n,1);
  assert.equal((await second.read(done.identity)).rows.length,4);
  assert(!JSON.stringify(await second.read(done.identity)).includes('beforeState'));
+ // Management code/deck batches must not delete earlier measured games.
+ const oldBatch=await second.read(done.identity);
+ const newer=await collectSelfplayBatch({...opts,directory:pathB,checkpointStore:second,sourceVersion:'test-v2',start:800,maxNewGames:2,run:async p=>fixture(p)});
+ assert.equal(newer.summary.games,2);assert.deepEqual(await second.read(done.identity),oldBatch);
+ const active=await second.latestIdentity();assert.deepEqual(active,newer.identity);
+ const before=database.prepare('SELECT payload FROM learning_selfplay_checkpoint').get().payload;
+ const noNew=await collectSelfplayBatch({...opts,directory:pathB,checkpointStore:second,sourceVersion:'test-v2',start:800,maxNewGames:0,run:async()=>{throw Error('read-only must not run');}});
+ assert.equal(noNew.summary.games,2);assert.equal(database.prepare('SELECT payload FROM learning_selfplay_checkpoint').get().payload,before);
+ await assert.rejects(()=>second.save(done.identity,oldBatch.rows.slice(0,1)),/overwrite measured evidence/);
+ assert.equal(database.prepare('SELECT payload FROM learning_selfplay_checkpoint').get().payload,before);
+ assert.deepEqual(await second.read(done.identity),oldBatch);
+ // Read old incompatible generation without relabeling its evidence.
+ const absent=await collectSelfplayBatch({...opts,directory:pathB,checkpointStore:second,sourceVersion:'test-v3',start:800,maxNewGames:0,run:async()=>{throw Error('read-only must not run');}});
+ assert.equal(absent.summary.games,0);assert.equal(absent.summary.candidate,null);
+ assert.equal(database.prepare('SELECT payload FROM learning_selfplay_checkpoint').get().payload,before);
+ await assert.rejects(()=>second.save({...newer.identity,start:801},[{fixture:'x'.repeat(1048576)}]),/capacity; existing evidence retained/);
+ assert.equal(database.prepare('SELECT payload FROM learning_selfplay_checkpoint').get().payload,before);
  console.log('PASS database checkpoint: different machine directory, prior work retained, expired manager rejected, single bounded row');
 }finally{rmSync(pathA,{recursive:true,force:true});rmSync(pathB,{recursive:true,force:true});database.close();}
 import {proposal} from '../research/shared-learning/pro-cycle.mjs';import {compat as actualCompat} from '../research/shared-learning/pro-match.mjs';
