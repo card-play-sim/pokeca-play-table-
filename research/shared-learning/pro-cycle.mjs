@@ -60,6 +60,12 @@ export async function proposal(db,carry=true,family=null){
  const history=await db.history();
  const lineage=new Map(history.map(h=>[h.model.engineVersion,h.aiVersion]));
  const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model,lineage,supplements);
+ const synthetic=await db.selfplay?.()??null;
+ const selfplayModel=synthetic?.candidate;
+ if(selfplayModel&&validProModel(selfplayModel,compat)&&JSON.stringify(selfplayModel)!==JSON.stringify(baseline.model)){
+  analysis.alternatives.selfplay=selfplayModel;
+  if(!analysis.candidate)analysis.candidate=selfplayModel;
+ }
  if(family)analysis.candidate=analysis.alternatives?.[family]??null;
  // Only the proposal changes generation. Baseline, trial and CAS remain current-only.
  if(!family&&carry&&!baseline.model&&history.length){
@@ -81,7 +87,7 @@ export async function proposal(db,carry=true,family=null){
    // the same match without it: the block's arrival must re-enter an
    // already-checked candidate, exactly like a new record does.
    return (p.matchId||'')+(p.exact?':'+hash(JSON.stringify(p.exact)).slice(0,16):'');}catch{return '';}
- }).concat(supplements.map(r=>'exact:'+r.digest)).sort().join(','));
+ }).concat(supplements.map(r=>'exact:'+r.digest),synthetic?.digest&&candidate===selfplayModel?['selfplay:'+synthetic.digest]:[]).sort().join(','));
  const id=reviewId({baseline:baseline.version,candidate,input,source:analysis.revalidate,gate:GATE});
  return {state:'candidate',baseline,analysis,id,input};
 }
@@ -238,7 +244,7 @@ async function proCycle(db,dir,activate=false,carry=true,family=null){
 export async function evaluateFamilies(first,lookup,run){
  let result=await first();const attempts=[{id:result.id,state:result.state}];
  const seen=new Set(result.id?[result.id]:[]);
- for(const family of ['paired','feature','board']){
+ for(const family of ['paired','feature','board','selfplay']){
   if(!['rejected','already-checked','insufficient'].includes(result.state))break;
   const p=await lookup(family);if(p.state!=='candidate'||seen.has(p.id))continue;
   seen.add(p.id);result=await run(family);attempts.push({family,id:result.id,state:result.state});

@@ -30,9 +30,10 @@ const fingerprint=d=>hash(JSON.stringify(d.cards.map(c=>[c.referenceOfficialCard
 for(const deck of [...train,a,b])assert(deck.source==='tournament'&&deck.cards.reduce((v,c)=>v+c.count,0)===60);
 assert.equal(new Set([...train,a,b].map(fingerprint)).size,4);
 const evaluate=(g,id)=>{try{return board.evaluateTeacherBoard(g,id).value;}catch{return 0;}};
-export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,qualityAudit=false}){
+export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,qualityAudit=false,counterfactualTraining=false}){
+ if(counterfactualTraining&&(training||candidate||previous||mode!=='pro'))throw Error('counterfactual training must use the unmodified tournament baseline');
  let n=seed;
- const decks=training?train:matchup?[a,a]:[a,b];
+ const decks=training?train:counterfactualTraining?(matchup?[train[0],train[0]]:train):matchup?[a,a]:[a,b];
  const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
  const created=E.createReferenceValidationMatch({decks},{rng,firstPlayer:seed%2?'ai':'you',firstDeck:(seed>>1)&1});
  assert(created.ok);
@@ -41,7 +42,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
  assert(port.loadGame(game).ok);
  const spent=new Map(),plans=new Map(),decisions=[],ms=[],otherMs=[],totalMs=[],otherTotal=[];
- const ruleStats={},qualityCaptures=[];
+ const ruleStats={},qualityCaptures=[],learningReasonCounts={},study=[];
  let steps=0,changes=0,timeouts=0,otherTimeouts=0;
  while(game.status==='active'){
   assert(++steps<=600,'turn loop');
@@ -73,7 +74,9 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
      if(alt){receipt={...alt,strategy:action===alt.action?receipt.strategy:undefined};action=alt.action;}
     }
     const pick=model=>model?policy.proChoice(q,action,receipt,model,E,{},t+budget):action;
-    const old=pick(previous),choice=trial?pick(candidate):old;
+    const learningTrace={};
+    const old=pick(previous),choice=trial?(candidate?policy.proChoice(q,action,receipt,candidate,E,learningTrace,t+budget):action):old;
+    if(trial&&candidate){const why=learningTrace.reason??'unreported';learningReasonCounts[why]=(learningReasonCounts[why]||0)+1;}
     timedOut=performance.now()-t>=budget;
     if(!timedOut&&choice!==old)changes++;
     const attributed=trial&&candidate&&choice!==action?
@@ -89,6 +92,17 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
     if(!timedOut&&choice!==action)receipt={reason:'validated_experience',displaced:action.type};
     action=timedOut?latest:choice;
    }else if(mode==='pro'&&menu.length>1)timedOut=true;
+   // Offline research only: compare alternative legal preparation on the
+   // same canonical position; never change the live action in this pass.
+   if(counterfactualTraining&&trial&&study.length<6&&(!study.length||study.at(-1).root.turnNumber!==o.turnNumber)&&menu.length>1&&!['public_terminal_win','public_next_turn_loss_avoidance','free_acceleration_before_closing'].includes(receipt.reason)&&
+       ['play_item','play_supporter','attach_energy','evolve','bench_basic','retreat'].includes(action?.type)){
+     const options=menu.filter(a=>a!==action&&['play_item','play_supporter','attach_energy','evolve','bench_basic'].includes(a.type));
+     const alternative=options.length?E.chooseStrategicCandidate({...q,legalActions:options},false):null;
+     if(alternative&&menu.includes(alternative)&&alternative!==action&&['play_item','play_supporter','attach_energy','evolve','bench_basic'].includes(alternative.type)){
+       const root=port.getSnapshot();delete root.referenceRngState;
+       study.push({root,actor,seq:steps,before:action,after:alternative,profiles:[policy.describeMove(o,action,receipt?.strategy?.plan,E),policy.describeMove(o,alternative,receipt?.strategy?.plan,E)],rules:['selfplay_counterfactual']});
+     }
+   }
    const end=performance.now(),total=end-start+input.menuMs;
    spent.set(key,prior+total);
    if(timedOut){if(trial)timeouts++;else otherTimeouts++;}
@@ -108,8 +122,9 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  assert.equal(game.status,'finished');
  if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
  const actionQuality=qualityAudit&&mode==='pro'?await auditChangedActions(E,qualityCaptures,changes):undefined;
+ if(counterfactualTraining){const review=await auditChangedActions(E,study,study.length);return {seed,seat,mode,decks:decks.map(fingerprint),steps,result:game.winner==null?'D':game.winner===seat?'W':'L',review,profiles:study.map(s=>({seq:s.seq,from:s.profiles[0],to:s.profiles[1]}))};}
  return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
-  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,...(actionQuality?{actionQuality}:{})};
+  steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,learningReasonCounts,...(actionQuality?{actionQuality}:{})};
 }
 // Per-rule attribution for one decision where the candidate model
 // displaced the public incumbent action (fullPick !== base). A rule

@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';import {tmpdir} from 'node:os';
+import {collectSelfplayBatch,summarizeTraining} from '../research/shared-learning/selfplay-training.mjs';
+import {qualityRows} from './fixtures/pro-quality-store-fixture.mjs';
+const dir=mkdtempSync(join(tmpdir(),'pokeca-selfplay-'));
+const compatibility={regulation:'H/I/J',engineVersion:'a'.repeat(64),basePolicy:'b'.repeat(64)};
+const decks=['x','y'];const from=[5,0,12,1,5,0,0,0,0,0,0,0],to=[1,3,1,1,1,0,2,0,0,0,0,0];
+const fixture=(p,status='improved')=>({seed:p.seed,seat:p.seat,mode:'pro',decks,steps:15,result:'L',review:qualityRows([{mode:'pro',seat:p.seat,changes:1}],'fixture',status)[0].actionQuality,profiles:[{seq:1,from,to}]});
+const opts={directory:dir,start:80,games:4,compatibility,sourceVersion:'test-v1',expectedDecks:decks,checkSource:()=>{}};
+let calls=[];
+try{
+ await assert.rejects(()=>collectSelfplayBatch({...opts,run:async p=>{calls.push([p.seed,p.seat]);if(calls.length===3)throw Error('interrupted');return fixture(p);}}),/interrupted/);
+ assert.deepEqual(calls,[[80,'ai'],[80,'you'],[81,'ai']]);calls=[];
+ const r=await collectSelfplayBatch({...opts,run:async p=>{calls.push([p.seed,p.seat]);return fixture(p);}});
+ assert.deepEqual(calls,[[81,'ai'],[81,'you']]);assert.equal(r.summary.games,4);assert.equal(r.summary.quality.improved,4);assert.equal(r.summary.candidate.schema,6);assert.equal(r.summary.candidate.rules[0].weight,2);assert.equal(r.summary.approved,false);
+ const rows=JSON.parse(readFileSync(r.checkpoint)).rows;
+ assert.equal(summarizeTraining(rows.slice(0,2),compatibility).candidate,null,'paired seats are one independent seed');
+ assert.equal(summarizeTraining([...rows,fixture({seed:82,seat:'ai'},'regressed')],compatibility).candidate,null,'reverse proof vetoes');
+ const repeated=await collectSelfplayBatch({...opts,run:async()=>{throw Error('already completed game must not run');}});assert.equal(repeated.summary.games,4);
+ const fresh=await collectSelfplayBatch({...opts,sourceVersion:'test-v2',games:2,run:async p=>fixture(p)});assert.equal(fresh.summary.games,2);assert.notEqual(fresh.checkpoint,r.checkpoint);assert.equal(fresh.summary.candidate,null);
+ await assert.rejects(()=>collectSelfplayBatch({...opts,sourceVersion:'test-v3',games:2,run:async p=>({...fixture(p),decks:['holdout','y']})}),/incompatible/);
+ console.log('PASS selfplay resume, source identity, seed independence, inverse veto, candidate-only, holdout protection');
+}finally{rmSync(dir,{recursive:true,force:true});}
+import {DatabaseSync} from 'node:sqlite';
+import {databaseSelfplayCheckpoint} from '../research/shared-learning/selfplay-training.mjs';
+const database=new DatabaseSync(':memory:');database.exec(readFileSync('worker/learning-cycle-runner.sql','utf8'));database.exec(readFileSync('worker/learning-selfplay-checkpoint.sql','utf8'));
+database.prepare("INSERT INTO learning_cycle_control(regulation,owner,lease_until) VALUES('H/I/J','first',unixepoch()+90)").run();
+const query=async(sql,params)=>database.prepare(sql).all(...params);
+const pathA=mkdtempSync(join(tmpdir(),'pokeca-remote-a-')),pathB=mkdtempSync(join(tmpdir(),'pokeca-remote-b-'));
+const first=databaseSelfplayCheckpoint(query,{regulation:'H/I/J',owner:'first'});
+try{
+ const r=await collectSelfplayBatch({...opts,directory:pathA,checkpointStore:first,maxNewGames:2,run:async p=>fixture(p)});assert.equal(r.summary.games,2);assert.equal(r.complete,false);
+ const prior=await first.read(r.identity);assert.equal(prior.rows.length,2);
+ database.prepare("UPDATE learning_cycle_control SET owner='second',lease_until=unixepoch()+90 WHERE regulation='H/I/J'").run();
+ const second=databaseSelfplayCheckpoint(query,{regulation:'H/I/J',owner:'second'});const resumed=[];
+ const done=await collectSelfplayBatch({...opts,directory:pathB,checkpointStore:second,maxNewGames:2,run:async p=>{resumed.push([p.seed,p.seat]);return fixture(p);}});
+ assert.deepEqual(resumed,[[81,'ai'],[81,'you']]);assert(done.complete);assert.equal(done.summary.candidate.rules[0].weight,2);
+ await assert.rejects(()=>first.save(done.identity,prior.rows),/lease lost/);
+ assert.equal(database.prepare('SELECT count(*) AS n FROM learning_selfplay_checkpoint').get().n,1);
+ assert.equal((await second.read(done.identity)).rows.length,4);
+ assert(!JSON.stringify(await second.read(done.identity)).includes('beforeState'));
+ console.log('PASS database checkpoint: different machine directory, prior work retained, expired manager rejected, single bounded row');
+}finally{rmSync(pathA,{recursive:true,force:true});rmSync(pathB,{recursive:true,force:true});database.close();}
+import {proposal} from '../research/shared-learning/pro-cycle.mjs';import {compat as actualCompat} from '../research/shared-learning/pro-match.mjs';
+const gamePair=[fixture({seed:80,seat:'ai'}),fixture({seed:81,seat:'ai'})];
+const model=summarizeTraining(gamePair,actualCompat).candidate;assert(model);
+const base={version:actualCompat.basePolicy,model:null,aiVersion:actualCompat.basePolicy};
+const db={current:async()=>base,recent:async()=>[],history:async()=>[],selfplay:async()=>({candidate:model,digest:'fixture-one'})};
+const p=await proposal(db,false,'selfplay');assert.equal(p.state,'candidate');assert.deepEqual(p.analysis.candidate,model);
+assert.equal((await proposal(db,false)).id,p.id);
+const different=await proposal({...db,selfplay:async()=>({candidate:model,digest:'fixture-two'})},false,'selfplay');assert.notEqual(different.id,p.id);
+assert.equal((await proposal(db,false,'board')).state,'insufficient');
+console.log('PASS selfplay uses the existing proposal identity and cannot bypass approval');
