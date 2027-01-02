@@ -119,12 +119,13 @@ const heavyTrace=Array.from({length:96},(_,i)=>[Math.floor(i/2)+1,i%2,heavySide,
 const openingB=structuredClone(payload.opening);
 const mkDecision=priv=>({actor:'ai',observation:{referenceEffectValidation:true,status:'active',turnPlayer:'ai',turnNumber:3,players:[{id:'ai',prizes:6,bench:[],hand:[],active:null},{id:'you',prizes:6,bench:[],hand:[],active:null}]},legal:[{type:'end_turn'}],selected:{type:'end_turn'},reason:{phase:'exchange',priv},after:{players:[{id:'ai',prizes:6},{id:'you',prizes:6}]}});
 const baseRecord={schema:1,matchId:'trim-fixture',regulation:'H/I/J',engineVersion:'a'.repeat(64),aiVersion:'standard:fixture',winner:'ai',ending:'finished'};
-// Moderate overflow: trace thins to AI-turn starts, hands survive, and no
+// Moderate overflow: trace thins across both players, hands survive, and no
 // decision is cut.
 const moderate=await summarize({...baseRecord,decisions:Array.from({length:60},()=>mkDecision(0)),fullInfo:{opening:structuredClone(openingB),trace:structuredClone(heavyTrace)}});
 assert(bytesOf(moderate)<=32768);
 assert(moderate.opening.hands,'hands should survive moderate trimming');
-assert(moderate.trace.every(s=>s[1]===1),'first thinning keeps AI-turn starts only');
+assert.deepEqual([...new Set(moderate.trace.map(s=>s[1]))],[0,1],'thinning preserves both sides');
+assert.deepEqual(moderate.trace[0],heavyTrace[0]);assert.deepEqual(moderate.trace.at(-1),heavyTrace.at(-1));
 assert.equal(moderate.decisions.length,60);
 assert(validate(moderate));
 // Heavy overflow: hands are dropped before decisions, opening and ids stay.
@@ -133,7 +134,18 @@ assert(bytesOf(heavy)<=32768);
 assert(heavy.opening,'opening must never be dropped');
 assert(!heavy.opening.hands,'hands are dropped before decisions are cut');
 assert(heavy.ids&&heavy.ids.card.length===heavy.decisions.length&&heavy.decisions.length<300);
-assert.deepEqual([...new Set(heavy.ids.priv)],[0,1,2]);
+assert.deepEqual([...new Set(heavy.ids.priv)].sort(),[0,1,2]);
 assert(validate(heavy));
+// 20-turn loss with a crowded record and human public moves. Even
+// when the 32KiB cap is reached, never erase all late-game decisions.
+const spread=await summarize({...baseRecord,matchId:'long-turn-coverage',decisions:Array.from({length:300},(_,i)=>{
+ const d=mkDecision(Math.floor(i/30)%3);d.observation.turnNumber=2+2*Math.floor(i/30);return d;
+}),fullInfo:{opening:structuredClone(openingB),trace:structuredClone(heavyTrace.slice(0,20))},
+humanPublic:{totalActions:40,actions:Array.from({length:40},(_,i)=>({seq:i+1,turn:1+Math.floor(i/2),type:'end_turn',card:0,move:null,targets:[],effectCount:0,effects:[]}))}});
+assert(validate(spread));assert(bytesOf(spread)<=32768);
+assert.deepEqual([...new Set(spread.decisions.map(d=>d.turn))],[2,4,6,8,10,12,14,16,18,20]);
+assert.equal(spread.humanPublic.actions.length,40);
+assert(spread.decisions.every((d,i)=>spread.ids.priv[i]===Math.floor((d.turn-2)/2)%3));
+console.log('PASS C full-turn representation',JSON.stringify({bytes:bytesOf(spread),retained:spread.decisions.length,turns:[...new Set(spread.decisions.map(d=>d.turn))],human:spread.humanPublic.actions.length}));
 console.log('PASS B trimming order + priv flags',JSON.stringify({moderate:bytesOf(moderate),heavy:bytesOf(heavy),heavyDecisions:heavy.decisions.length}));
 console.log('PASS learning-record-full: real match blocks, gate/runner validation, duplicates, trimming order');

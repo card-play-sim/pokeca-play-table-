@@ -161,9 +161,40 @@ export function extractHumanPublic(log){
  return {totalActions,actions};
 }
 const bytes=o=>enc.encode(JSON.stringify(o)).length;
+// Remove the aligned identity rows at the same instant as their decision.
+// Never retain just the opening turns of a long match to meet the cap.
+function thinDecision(payload){
+ const rows=payload.decisions;if(rows.length<=1)return false;
+ const counts=new Map();for(const d of rows)counts.set(d.turn,(counts.get(d.turn)||0)+1);
+ const repeated=rows.some(d=>counts.get(d.turn)>1);
+ const priority=d=>(d.comparison?.paths?4:0)+(['attack_turn','attach_energy','evolve'].includes(d.chosenType)?3:0)+(d.chosenType==='end_turn'?1:0);
+ let pick=-1,best=Infinity;
+ for(let i=0;i<rows.length;i++){
+  if(repeated&&counts.get(rows[i].turn)<=1)continue;
+  if(!repeated&&rows.length>2&&(i===0||i===rows.length-1))continue;
+  // Keep at least one choice per turn before losing a whole turn.
+  // Spread a hard-cap fallback across the match; prefer keeping real
+  // attack/attachment/evolution and measured comparisons.
+  const gap=Math.min(i,rows.length-1-i);
+  const score=priority(rows[i])*100-counts.get(rows[i].turn)*20+gap/rows.length;
+  if(score<best){pick=i;best=score;}
+ }
+ if(pick<0)pick=rows.length-1;
+ rows.splice(pick,1);
+ if(payload.ids)for(const k of ['card','target','priv'])payload.ids[k].splice(pick,1);
+ return true;
+}
+// A comparison with no genuinely distinct continuation cannot drive the
+// pro verdict. Its source archive still contains every legal action.
+// Prefer dropping that optional detail before dropping any actual decision.
+function compactComparisons(payload,limit){
+ const distinct=p=>Array.isArray(p)&&p.some(pair=>pair&&JSON.stringify(pair[0])!==JSON.stringify(pair[1]));
+ for(const d of payload.decisions){
+  if(bytes(payload)<=limit)return;
+  if(d.comparison&&!distinct(d.comparison.paths))delete d.comparison;
+ }
+}
 function fitHuman(payload,full){
- // Reserve up to half of the envelope for human actions when AI comparisons
- // compete for space. Keep both ends of the match, not just opening turns.
  const human={totalActions:full.totalActions,actions:[]};payload.humanPublic=human;
  const available=full.actions;
  const indices=Array.from({length:Math.min(300,available.length)},(_,i)=>i%2===0?Math.floor(i/2):available.length-1-Math.floor(i/2));
@@ -172,17 +203,23 @@ function fitHuman(payload,full){
   if(bytes(payload)<=32768)return;
   human.actions=[];
  }
- while(available.length&&payload.decisions.length>1&&bytes(payload)>16384)payload.decisions.pop();
- // First retain action identity and public targets. Only then fill the
- // remaining bytes with effects, so an unusually complex turn cannot
- // crowd out the other turns. Effect count explicitly marks partial rows.
+ // Budget the actual public action identities, rather than forcing the
+ // entire AI record below 16KiB even for a short human record. Preserve both
+ // ends of the match. Fill the remaining envelope with effects afterward.
+ const chosen=[],identityBudget=payload.decisions.length?16384:26000;
  for(const i of indices){
   human.actions.push({...available[i],effects:[]});
-  if(bytes(payload)>26000&&human.actions.length>1){human.actions.pop();break;}
+  if(bytes(human)>identityBudget&&human.actions.length>1){human.actions.pop();break;}
+  chosen.push(i);
  }
+ compactComparisons(payload,32768);
+ while(bytes(payload)>32768&&thinDecision(payload)){}
+ // In pathological matches the opening blocks alone can take most of
+ // the envelope. Keep the same balanced ordering for any identity trim.
+ while(bytes(payload)>32768&&human.actions.length>1){human.actions.pop();chosen.pop();}
  for(let j=0;j<human.actions.length;j++){
   const entry=human.actions[j];
-  for(const effect of available[indices[j]].effects){
+  for(const effect of available[chosen[j]].effects){
    entry.effects.push(effect);
    if(bytes(payload)>32768){entry.effects.pop();break;}
   }
@@ -412,10 +449,11 @@ export async function summarize(record,engine=globalThis.Pokeca){
  if(record.exact)payload.exact=record.exact;
  // Oversize reduction order: the exact block first (it must never eat the
  // body of the record carrying it), then comparison detail (detectors
- // never use it), then trace thinning (AI-turn starts only, then every
- // other snapshot), then the opening hands. The rest of opening and all
+ // never use it), then balanced trace thinning (each side's turn-start
+ // snapshots), then the opening hands. The rest of opening and all
  // of ids are never dropped: they are the highest detection value per
- // byte. Preserve late-game decisions ahead of lower-priority branches.
+ // byte. Remove non-decisive comparison details first; preserve turns
+ // across the whole match and keep decision/identity arrays aligned.
  if(bytes(payload)>32768&&payload.exact)delete payload.exact;
  if(bytes(payload)>32768){
   for(const d of decisions){
@@ -423,12 +461,20 @@ export async function summarize(record,engine=globalThis.Pokeca){
    if(c?.paths){c.alternatives.splice(2);c.paths.splice(3);c.profiles?.splice(3);}
   }
  }
- if(bytes(payload)>32768&&payload.trace){payload.trace=payload.trace.filter(s=>s[1]===1);if(!payload.trace.length)delete payload.trace;}
- if(bytes(payload)>32768&&payload.trace){payload.trace=payload.trace.filter((_,i,arr)=>i%2===0||i===arr.length-1);if(!payload.trace.length)delete payload.trace;}
+ compactComparisons(payload,32768);
+ if(bytes(payload)>32768&&payload.trace){
+  // Keep both sides' turn-start contexts; taking every other snapshot
+  // from an alternating sequence systematically erases one player's turns.
+  const halve=trace=>{
+   const sideSeen=[0,0],last=[trace.findLastIndex(s=>s[1]===0),trace.findLastIndex(s=>s[1]===1)];
+   return trace.filter((s,i)=>sideSeen[s[1]]++%2===0||i===last[s[1]]);
+  };
+  for(let i=0;i<2&&bytes(payload)>32768&&payload.trace.length>4;i++)payload.trace=halve(payload.trace);
+ }
  if(bytes(payload)>32768&&payload.opening?.hands)delete payload.opening.hands;
- while(decisions.length&&bytes(payload)>32768)decisions.pop();
+ while(bytes(payload)>32768&&thinDecision(payload)){}
  if(record.humanPublic)fitHuman(payload,record.humanPublic);
- while(decisions.length&&bytes(payload)>32768)decisions.pop();
+ while(bytes(payload)>32768&&thinDecision(payload)){}
  if(payload.ids){
   if(!decisions.length)delete payload.ids;
   else for(const k of ['card','target','priv'])payload.ids[k].length=decisions.length;
