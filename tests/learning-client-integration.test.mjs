@@ -49,5 +49,44 @@ releasePending();assert.equal((await oldFlush).status,'empty');
 for(let i=0;i<40&&(await client.stats()).pending;i++)await new Promise(resolve=>setTimeout(resolve,100));
 assert.equal((await client.stats()).pending,0,'terminal record must drain without next match or render');
 assert.equal(db.prepare('SELECT count(*) n FROM learning_matches').get().n,2);
+// Pro optional comparison errors must not block the ordinary immutable
+// record. Simulate Worker failure, actual gate storage, lost response,
+// and a mobile transport delay beyond the old 2.5s deadline.
+globalThis.Worker=class {};
+store.archive=async id=>rows.get(id)?.blob??null;
+store.freezeReview=async(id,payload)=>{const row=rows.get(id);if(row.review){row.payload=payload;row.review=false;}return row.payload;};
+let posts=[],failReceipt=true,reviewMode='fail',reviewCalls=0,started;
+const transport=async(u,options)=>{
+ if(options.method==='POST'){
+  posts.push(options.body);
+  if(failReceipt)await new Promise(r=>setTimeout(r,3100));
+  assert(!options.signal.aborted,'old mobile timeout would have aborted this POST');
+  const result=await fetcher(u,options);
+  if(failReceipt){failReceipt=false;throw Error('response lost');}
+  return result;
+ }
+ return fetcher(u,options);
+};
+const proClient=()=>createLearningClient({store,storage,origin,fetcher:transport,idle:()=>idle,now:()=>clock,
+ continuationWorkerFactory:()=>({terminate(){},postMessage(){reviewCalls++;if(reviewMode==='interrupt'){started();return;}queueMicrotask(()=>this.onerror());}})});
+client=proClient();assert(await client.authorize());
+assert(client.begin('pro-queue','a'.repeat(64),'pro:'+'a'.repeat(64)));
+client.capture('pro-queue',{observation:o,legalActions:[base,alt]},base,receipt);
+client.confirmed('pro-queue',base,{ok:true},o);
+await client.finish('pro-queue',{status:'finished',winner:'you',history:[]});
+const original=(await store.pending())[0],originalJson=JSON.stringify(original.payload);
+assert(original.review);reviewMode='interrupt';
+const reached=new Promise(r=>started=r),interrupted=client.flush();await reached;idle=false;
+assert.equal((await interrupted).status,'retained');assert.equal(posts.length,0);assert(original.review);
+idle=true;reviewMode='fail';client=proClient();
+assert.equal((await client.flush()).sent,0);
+assert(!original.review);assert.equal(posts[0],originalJson);
+assert.equal(db.prepare('SELECT count(*) n FROM learning_matches').get().n,3);
+assert.equal((await client.flush()).status,'paused');
+clock+=46000;
+assert.equal((await client.flush()).sent,1);assert.equal(posts[0],posts[1]);assert.equal(reviewCalls,2);
+assert(original.blob.size>0);assert.equal((await client.stats()).pending,0);
+assert.equal(db.prepare('SELECT count(*) n FROM learning_matches').get().n,3);
+assert(!posts[0].includes('PRIVATE_SHOULD_NOT_UPLOAD'));
 client.pause(true);assert(!client.begin('new-session','a'.repeat(64),'standard'));
-console.log('PASS integration checks including concurrent finish/flush recovery: actual client -> gate -> mock D1, reason + alternative, paused during battle, retained offline, sync after restart. Memory storage adapter, not real browser IDB.');
+console.log('PASS integration checks including Pro slow mobile transport, interrupted review, fallback and lost receipt (3 records, 0 duplicates), concurrent finish/flush recovery: actual client -> gate -> mock D1, reason + alternative, paused during battle, retained offline, sync after restart. Memory storage adapter, not real browser IDB.');
