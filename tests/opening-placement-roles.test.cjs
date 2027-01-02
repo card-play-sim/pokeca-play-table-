@@ -195,3 +195,24 @@ console.log('PASS bundle reference match applies role-based opening placement');
     toImported(manifest.decks[0]), toImported(manifest.decks[1]), Object.values(records), facade, { rng: rng(seed), firstPlayer: 'you' }));
 }
 console.log('PASS fixed-120 and imported adapters apply role-based opening placement');
+
+// Both lines have equal printed power; the deck's analyzed primary line
+// starts first. A second-axis duplicate without a known evolution stays
+// in hand when the first copy and primary reserve already have jobs.
+{
+ const mk=(name)=>({id:'line'+seq++,name,species:name,kind:'pokemon',basic:true,hp:70,prizeCount:1,retreatCost:1,attacks:[],abilities:[]});
+ const p={energy:{炎:3,超:3},evolutionLines:{主たね:3,副たね:2},planningRoutes:[
+  {name:'主たね',from:null,attacks:[]},{name:'主中間',from:'主たね',attacks:[]},{name:'主力',from:'主中間',attacks:[{damage:200,cost:['炎','超']}]},
+  {name:'副たね',from:null,attacks:[]},{name:'副中間',from:'副たね',attacks:[]},{name:'副力',from:'副中間',attacks:[{damage:200,cost:['炎','超']}]}
+ ],prebattle:{primary:'主力',second:'副力'}};
+ for(const first of [true,false]){
+  const seven=[mk('副たね'),mk('副たね'),mk('主たね'),mk('主たね'),energy('炎'),energy('超'),item('検索')];
+  const ch=chooseOpeningPlacement(seven,p,first);
+  assert.equal(names(seven,[ch.activeId])[0],'主たね');
+  assert.equal(names(seven,ch.benchIds).filter(x=>x==='副たね').length,1);
+  assert(names(seven,ch.benchIds).includes('主たね'));
+ }
+ const only=[mk('副たね'),mk('副たね'),energy('炎'),energy('超'),item('検索'),item('別の検索'),item('入替')];
+ assert.equal(chooseOpeningPlacement(only,p,true).benchIds.length,1,'sole line reserve still placed');
+ console.log('PASS opening primary line and reserve, no excess secondary duplicate');
+}

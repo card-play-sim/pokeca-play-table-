@@ -74,6 +74,17 @@ const expired = () => false;
   assert.equal(rank(bulkyWeak), rank(bulky),
     'A4 (preservation): doubled damage that still cannot KO earns no penalty');
   console.log('PASS A3/A4 exposure preservation');
+  // Paying Energy to move into an equally unready holder is not progress.
+  // Preserve paid retreat if it unlocks a meaningful attack, or a
+  // verifiable defensive escape from a lethal visible reply.
+  const inert=mon('攻撃不能',{hp:250,energy:[],attacks:[{damage:120,cost:['超','炎'],plan:{mechanic:'VANILLA_DAMAGE'}}]});
+  const ready=mon('攻撃可能',{hp:250,attacks:[{damage:120,cost:['炎'],plan:{mechanic:'VANILLA_DAMAGE'}}]});
+  const paid=(rep,f=foe)=>retreatRankValue(own,f,strat,runtime,rep,1,state);
+  assert.equal(paid(inert),rank(inert)-16-45);
+  assert.equal(paid(ready),rank(ready)-16);
+  assert.equal(paid(inert,foe160),rank(inert,foe160)-16);
+  console.log('PASS paid retreat needs attack or verified defensive escape');
+
 }
 
 // ------------------------------------------------------------------

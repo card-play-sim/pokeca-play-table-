@@ -6920,8 +6920,8 @@ function completeAction(g,actor,option){
    let matched=0;for(let i=0;i<typed.length;i++)if(place(i,new Set()))matched++;
    return typed.length-matched+Math.max(0,cost.length-typed.length-(units.length-matched));
   };
-  const attachScore=(target,type)=>{
-   const units=energyUnits(target),after=[...units,[type]];
+  const attachScore=(target,type,previous=[])=>{
+   const units=[...energyUnits(target),...previous.map(t=>[t])],after=[...units,[type]];
    const attacks=[...(record(target)?.attacks||[])];
    for(const h of p.hand)if(h.kind==='pokemon'&&h.evolvesFrom===(target.species||target.name))
     attacks.push(...(record(h)?.attacks||[]));
@@ -6934,6 +6934,10 @@ function completeAction(g,actor,option){
     if(before===0&&(damage>=80||lock))payable=true;
     if(missing<before)score=Math.max(score,(damage||(lock?68:20))*(missing===0?1:0.55)/(1+missing));
    }
+   // Same common typed-route evaluation used for every deck profile:
+   // a low-power draw attack on the Basic is not the planned win route.
+   const future=require('./pokeca_ai_strategy').futureTypedEnergyValue(p,target,units,after);
+   score=Math.max(score,future);
    if(payable)score-=60;
    const bestDamage=Math.max(0,...attacks.map(a=>strategyDamageEstimate(a).damage||0));
    if(record(target)?.abilities?.some(a=>a.plan?.selfKnockout===true)&&bestDamage<80)score-=80;
@@ -6971,7 +6975,7 @@ function completeAction(g,actor,option){
    for(const target of field(p)){
     const attach=attachScore(target,attachType);
     const score=attach
-     +0.35*Math.max(0,...field(p).map(t=>attachScore(t,handType)));
+     +0.35*Math.max(0,...field(p).map(t=>attachScore(t,handType,t===target?[attachType]:[])));
     if(!best||score>best.score)best={score,attach,attachType,handType,target};
    }
   }
