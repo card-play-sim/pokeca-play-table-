@@ -35,6 +35,7 @@ jobs:
         run: |
           node tests/d1-transport-retry.test.mjs
           node tests/durable-learning-cycle.test.mjs
+          node tests/learning-lease-heartbeat.test.mjs
           node tests/pro-action-quality.test.mjs
           node scripts/build-pwa-release.cjs --check
       - name: Verify connection and run requested existing learning operation
