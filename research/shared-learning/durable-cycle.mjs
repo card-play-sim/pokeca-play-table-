@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {createHash} from 'node:crypto';
 import {reviewId,assertResearchSourcesCurrent} from './cycle-source-version.mjs';
+import {isPartialReview,verificationProgress} from './review-progress.mjs';
 const hex=s=>createHash('sha256').update(s).digest('hex');
 const terminalPro=new Set(['insufficient','already-checked','rejected','eligible','installed']);
 const terminalStandard=new Set(['no-candidate','no-compatible-candidate','already-checked','rejected','eligible','installed']);
@@ -63,19 +64,21 @@ export function checkpoint(query,{regulation,engineVersion,mode='live',leaseSeco
     SELECT ?,?,?,?,unixepoch(),? WHERE ${leasePredicate}
     ON CONFLICT(regulation,mode,engine_version) DO UPDATE SET watermark=excluded.watermark,checked_at=excluded.checked_at,result_state=excluded.result_state`,
     [regulation,mode,engineVersion,watermark,state,regulation,owner]);
-  return (await progress())?.watermark===watermark;
+  const readback=await progress();
+  return readback?.watermark===watermark&&readback.result_state===state&&await owns(owner);
  };
  return {control,cursor,progress,acquire,renew,owns,release,finish};
 }
 
 export async function runDurableCycle(query,options,run){
  const {regulation,engineVersion,mode='live',leaseSeconds=1800,heartbeatMs=60000,
-  extra=()=>'',owner=randomUUID(),localPaused=()=>false}=options;
+  extra=()=>'',owner=randomUUID(),localPaused=()=>false,checkpointSecret=null}=options;
  if(!Number.isInteger(heartbeatMs)||heartbeatMs<1000||heartbeatMs>=leaseSeconds*1000)throw Error('invalid lease heartbeat');
  const store=checkpoint(query,{regulation,engineVersion,mode,leaseSeconds});
+ const completed=async watermark=>{const p=await store.progress();return p?.watermark===watermark&&!isPartialReview(p.result_state);};
  if(localPaused()||(await store.control())?.paused)return {state:'paused'};
  let watermark=await store.cursor(await extra());
- if((await store.progress())?.watermark===watermark)return {state:'unchanged'};
+ if(await completed(watermark))return {state:'unchanged'};
  if(!await store.acquire(owner))return {state:'busy'};
  let lost=false, renewing=null;
  const heartbeat=setInterval(()=>{
@@ -87,8 +90,13 @@ export async function runDurableCycle(query,options,run){
   if(localPaused()||!await store.owns(owner))return {state:'paused'};
   // Another host could have completed between the idle check and lease.
   watermark=await store.cursor(await extra());
-  if((await store.progress())?.watermark===watermark)return {state:'unchanged'};
-  const result=await run(fencedQuery(query,regulation,owner),{owner,watermark});
+  if(await completed(watermark))return {state:'unchanged'};
+  const previous=await store.progress();
+  const verification=checkpointSecret?verificationProgress(checkpointSecret,{regulation,engineVersion,mode},previous?.result_state,async payload=>{
+   if(lost||localPaused()||!await store.owns(owner))return false;
+   return store.finish(owner,watermark,payload);
+  }):null;
+  const result=await run(fencedQuery(query,regulation,owner),{owner,watermark,verification});
   if(lost||localPaused()||!await store.owns(owner))return {state:'lease-lost',result};
   // Store the watermark of the input at the beginning, never that of a new
   // match which arrived during the benchmark. Next poll picks up that match.
@@ -146,9 +154,10 @@ async function main(){
   assertResearchSourcesCurrent();
   try{
    const r=await runDurableCycle(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,
-    mode:activate?'live':'dry',extra:()=>extraSignature(dir,query,compat.regulation,hasSelfplay),localPaused:()=>existsSync(join(dir,'PAUSE'))},
-    async (q,{owner})=>{
+    mode:activate?'live':'dry',checkpointSecret:env.CLOUDFLARE_API_TOKEN,extra:()=>extraSignature(dir,query,compat.regulation,hasSelfplay),localPaused:()=>existsSync(join(dir,'PAUSE'))},
+    async (q,{owner,verification})=>{
      const db=storage(q,compat,onlineKey);
+     db.verification=verification;
      if(hasSelfplay){
       const {collectSelfplayBatch,databaseSelfplayCheckpoint}=await import('./selfplay-training.mjs');
       const checkpoints=databaseSelfplayCheckpoint(q,{regulation:compat.regulation,owner});
