@@ -4,6 +4,7 @@
 // contains action kinds, aggregate metrics, rule keys and a root digest.
 // The legacy gate remains authoritative until a different gate is approved.
 import {createHash} from 'node:crypto';
+import {setImmediate as yieldToEventLoop} from 'node:timers/promises';
 import {validateTrial} from '../../ui/human-exact-review.mjs';
 export const QUALITY_VERSION='pro-same-board-quality-v1';
 const statuses=['improved','regressed','equal','unknown'];
@@ -29,6 +30,8 @@ function classify(outcomes){
 export async function auditChangedActions(E,captures,expected,{maxSteps=36,compare=validateTrial}={}){
  const rows=[],started=performance.now();
  for(const c of captures){
+  // The offline exact comparison can be CPU-heavy; don't starve lease I/O.
+  await yieldToEventLoop();
   let outcomes=[],reason=null;
   try{
    const v=await compare(E,{beforeState:c.root,playerId:c.actor,liveCoins:true},{changed:true,before:c.before,after:c.after},{maxSteps});
