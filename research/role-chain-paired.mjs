@@ -55,7 +55,7 @@ async function gameOne(seed,seat){
  // Both contestants receive the same original opening cards and own registered deck.
  opening(game,seat,firstPlayer);
  const port=E.createUIPort({getGame:()=>game,setGame:g=>game=g});assert(port.loadGame(game).ok);
- const ms=[[],[]],timeouts=[0,0],plans=new Map(),spent=new Map(),captures=[];let steps=0,compared=0,changed=0;
+ const ms=[[],[]],timeouts=[0,0],plans=new Map(),spent=new Map(),captures=[],replay=[];let steps=0,compared=0,changed=0;
  while(game.status==='active'){
   assert(++steps<=600,'game not finished');
   const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
@@ -82,11 +82,17 @@ async function gameOne(seed,seat){
      captures.push({root:snapshot,actor,seq:steps,before:alt.action,after:res.action,rules:['role-chain']});
     }
    }
+   replay.push({actor,action:res.action});
    return res.action;
   });
   assert(r.ok&&!r.aiDiagnostic?.truncated,JSON.stringify(r.errors));
  }
  const quality=await auditChangedActions(E,captures,changed);
+ // Emit only deterministic synthetic tournament action recipes, never a
+ // snapshot of either player's hidden zones. Exact changed selections and
+ // the preceding legal choices permit a same-root replay independent of
+ // CPU timing.
+ for(const row of quality.rows){const c=captures.find(x=>x.seq===row.seq&&x.actor===row.actor);if(c){row.beforeAction=c.before;row.afterAction=c.after;if(row.status==='regressed')row.replayPrefix=replay.slice(0,row.seq-1);}}
  return {seed,seat,mode,pair:+pair,result:game.winner==null?'D':game.winner===seat?'W':'L',steps,ms,timeouts,compared,changed,quality,illegal:0};
 }
 for(let i=+shard;i<12;i+=3)for(const seat of ['ai','you'])console.log(JSON.stringify(await gameOne(982003+i*104729,seat)));
