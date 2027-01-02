@@ -5,7 +5,7 @@ on:
       mode:
         description: 'Verify the free D1 connection, or run the existing learning cycle'
         type: choice
-        options: [verify, learn]
+        options: [verify, learn, diagnose]
         default: verify
       selfplay_games:
         description: 'Bounded extra self-play games (learn mode only)'
@@ -76,6 +76,66 @@ jobs:
           aggregate
           case "$LEARNING_MODE" in
             verify) exit 0 ;;
+            diagnose)
+              # Read-only reproduction of the failure AFTER the completed,
+              # rejected carry-over review. No DB writes, no activation,
+              # no change to the normal source version or candidate seeds.
+              node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {d1Query,storage} from './research/shared-learning/pro-store.mjs';
+          import {compat,onlineKey} from './research/shared-learning/pro-match.mjs';
+          import {proposal,cycle} from './research/shared-learning/pro-cycle.mjs';
+          const allowed=new Set(['AssertionError','TypeError','ReferenceError','RangeError','SyntaxError','TimeoutError','AbortError','Error']);
+          const code=e=>{
+            const m=String(e?.message??'');
+            if(m==='turn loop')return 'turn_loop';
+            if(m==='illegal action')return 'illegal_action';
+            if(/D1 unavailable: (401|403|404|429|500|502|503|504)\b/.test(m))return 'd1_http_'+m.match(/D1 unavailable: (\d{3})/)[1];
+            if(m.includes('D1 query failed'))return 'd1_query_failed';
+            if(m.includes('D1 rejected request'))return 'd1_rejected_request';
+            if(m.includes('fetch failed'))return 'fetch_failed';
+            if(m.includes('incompatible candidate'))return 'candidate_incompatible';
+            if(m.includes('management learning sources changed'))return 'source_version_changed';
+            if(m.includes('benchmark rejected'))return 'benchmark_rejected';
+            if(m.includes('ETIMEDOUT'))return 'validation_timeout';
+            if(m.includes('Cannot read properties of undefined'))return 'undefined_property';
+            if(m.includes('Cannot read properties of null'))return 'null_property';
+            if(m.includes('is not a function'))return 'not_a_function';
+            if(m.startsWith('readonly diagnostic refused'))return 'diagnostic_write_refused';
+            return 'other';
+          };
+          const where=e=>String(e?.stack??'').split('\n').flatMap(l=>{
+            const m=l.match(/\/(research\/shared-learning\/(?:pro-cycle|pro-match|pro-analysis|pro-store|pro-evidence|pro-action-quality|durable-cycle|standard-cycle|standard-store|standard-match|cycle-source-version)\.mjs|ui\/(?:learning-policy-runtime|human-exact-review)\.mjs):(\d+):(\d+)/);
+            return m?[m[1]+':'+m[2]+':'+m[3]]:[];
+          }).slice(0,6);
+          let phase='connect';
+          try{
+            const connection=await d1Query(process.env);
+            const q=(sql,params)=>{if(!/^\s*SELECT\s/i.test(sql))throw Error('readonly diagnostic refused');return connection(sql,params);};
+            const db=storage(q,compat,onlineKey);
+            db.install=async()=>{throw Error('readonly diagnostic refused');};
+            phase='carry_lookup';
+            const original=await proposal(db);
+            if(original.state==='candidate')writeFileSync(join(process.env.POKECA_EVIDENCE_DIR,original.id+'.dry.json'),'{}',{mode:0o600});
+            console.log(JSON.stringify({diagnostic:'carry_skipped_for_reproduction',candidate:original.state==='candidate'}));
+            phase='family_lookup';
+            for(const family of ['paired','feature','board','selfplayTarget','selfplay']){
+              phase='lookup_'+family;
+              const p=await proposal(db,false,family);
+              console.log(JSON.stringify({diagnostic:'family_lookup',family,candidate:p.state==='candidate',rules:p.analysis?.candidate?.rules?.length??0}));
+            }
+            phase='post_carry_cycle';
+            const result=await cycle(db,process.env.POKECA_EVIDENCE_DIR,false);
+            const states=new Set(['insufficient','already-checked','rejected','eligible','no-candidate','no-compatible-candidate','paused','stale','error']);
+            const state=v=>states.has(v)?v:'other';
+            console.log(JSON.stringify({diagnostic:'completed',pro:state(result.state),standard:state(result.standard?.state),attempts:result.attempts?.map(a=>({family:['paired','feature','board','selfplayTarget','selfplay'].includes(a.family)?a.family:'carry',state:state(a.state)}))??[]}));
+          }catch(e){
+            console.log(JSON.stringify({diagnostic:'failed',phase,kind:allowed.has(e?.name)?e.name:'Other',cause:code(e),where:where(e)}));
+            process.exitCode=1;
+          }
+          JS
+              exit $? ;;
             learn) ;;
             *) exit 1 ;;
           esac
