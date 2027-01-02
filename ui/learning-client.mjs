@@ -167,7 +167,8 @@ function thinDecision(payload){
  const rows=payload.decisions;if(rows.length<=1)return false;
  const counts=new Map();for(const d of rows)counts.set(d.turn,(counts.get(d.turn)||0)+1);
  const repeated=rows.some(d=>counts.get(d.turn)>1);
- const priority=d=>(d.comparison?.paths?4:0)+(['attack_turn','attach_energy','evolve'].includes(d.chosenType)?3:0)+(d.chosenType==='end_turn'?1:0);
+ const learned=d=>d.reasonCode==='validated_experience'||d.reasonCode==='verified_experience'||d.priority?.[0]==='approved_order';
+ const priority=d=>(learned(d)?30:0)+(d.comparison?.paths?4:0)+(['attack_turn','attach_energy','evolve'].includes(d.chosenType)?3:0)+(d.chosenType==='end_turn'?1:0);
  let pick=-1,best=Infinity;
  for(let i=0;i<rows.length;i++){
   if(repeated&&counts.get(rows[i].turn)<=1)continue;
@@ -415,7 +416,26 @@ export function buildFullInfo(log,engine){
 }
 export async function summarize(record,engine=globalThis.Pokeca){
  const decisions=[],idRows=[];
- for(const d of record.decisions){
+ // The shared envelope accepts at most 300 rows. Sample the full match
+ // before costly post-action comparisons rather than stopping at the
+ // first 300 moves. Recent and early turns are represented; exact
+ // local archives remain unchanged.
+ let selectedDecisions=record.decisions;
+ if(selectedDecisions.length>300){
+  const marked=selectedDecisions.map((d,i)=>({d,i})),turns=new Map();
+  const learned=d=>d.reason?.reason==='validated_experience'||d.reason?.reason==='verified_experience'||d.reason?.basis==='approved_order';
+  const score=d=>(learned(d)?30:0)+(['attack_turn','attach_energy','evolve'].includes(d.selected?.type)?3:0)+(d.selected?.type==='end_turn'?1:0);
+  for(const x of marked){const t=x.d.observation?.turnNumber;if(!turns.has(t)||score(x.d)>score(turns.get(t).d))turns.set(t,x);}
+  const chosen=new Set();
+  const add=x=>{if(chosen.size<300)chosen.add(x.i);};
+  const representatives=[...turns.values()];
+  // Spread if more turns than the hard row cap (normally far fewer).
+  for(let i=0;i<representatives.length;i++)add(representatives[i%2===0?i/2:representatives.length-1-Math.floor(i/2)]);
+  for(const x of marked)if(learned(x.d))add(x);
+  for(const x of marked.sort((a,b)=>score(b.d)-score(a.d)||a.i-b.i))add(x);
+  selectedDecisions=[...chosen].sort((a,b)=>a-b).map(i=>record.decisions[i]);
+ }
+ for(const d of selectedDecisions){
   const o=d.observation,actor=d.actor,own=o.players.find(p=>p.id===actor),other=o.players.find(p=>p.id!==actor);
   // Decision rows use sanitized observations only, in both modes; neither
   // opponent hand/deck/prizes nor RNG may leave through a decision row.
@@ -426,7 +446,12 @@ export async function summarize(record,engine=globalThis.Pokeca){
   if(!legalTypes.includes(chosenType)||!after)continue;
   const a=after.find(p=>p.id===actor),b=after.find(p=>p.id!==actor);
   const phase=phases.has(d.reason?.phase)?d.reason.phase:'unknown';
-  const reason=d.reason?.attachment?.reason||d.reason?.reason;
+  const receiptReason=d.reason?.reason;
+  // Preserve an actual approved override even when an attachment also
+  // has a useful strategic purpose. The attachment block retains the
+  // latter independently; neither a loaded profile nor an idle guess
+  // is treated as a changed selection.
+  const reason=receiptReason==='validated_experience'||receiptReason==='verified_experience'||d.reason?.basis==='approved_order'?'validated_experience':d.reason?.attachment?.reason||receiptReason;
   const base={phase,turn:o.turnNumber,ownPrizes:own.prizes,opponentPrizes:other.prizes,ownBench:own.bench?.length||0,opponentBench:other.bench?.length||0,legalTypes,chosenType,nextOwnPrizes:a?.prizes,nextOpponentPrizes:b?.prizes,resultWindow:'immediate'};
   if(!int(base.turn,500)||!['ownPrizes','opponentPrizes','nextOwnPrizes','nextOpponentPrizes'].every(k=>int(base[k],6))||!int(base.ownBench,8)||!int(base.opponentBench,8))continue;
   const selected=chosenType==='attach_energy'?attachFeature(o,actor,d.selected,d.reason):null;
