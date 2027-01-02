@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {auditChangedActions} from './shared-learning/pro-action-quality.mjs';
+import {replayPolicyOptions} from '../ui/human-exact-review.mjs';
 import board from './teacher-ai/teacher-board-value.cjs';
 const read=p=>fs.readFileSync(p,'utf8');
 function load(bundle,worker){
@@ -47,6 +48,29 @@ async function select(policy,q,root,actor,prior,seq,budget){
  assert(menu.includes(action),'illegal candidate');
  return {action,receipt,ms,timedOut};
 }
+async function describeBranch(root,id,chosen,seed){
+ const mapped=await replayPolicyOptions(E,root,id);
+ const idx=mapped.legalActions.findIndex(a=>JSON.stringify(a)===JSON.stringify(chosen));
+ const raw=mapped.representatives[idx];if(!raw)return {error:'unmapped'};
+ let g=JSON.parse(JSON.stringify(root));g.referenceRngState=seed;
+ const port=E.createUIPort({getGame:()=>g,setGame:x=>g=x});
+ if(!port.loadGame(g).ok||!port.dispatch(id,raw).ok)return {error:'dispatch'};
+ const info=()=>({turn:g.turnNumber,status:g.status,winner:g.winner,players:g.players.map(p=>({id:p.id,active:p.active?.name,prizes:p.prizes,energy:p.active?.energyCards?.map(e=>e.energyType),hp:p.active?.hp-(p.active?.damage||0),bench:p.bench.map(c=>[c.name,c.hp-(c.damage||0),c.energyCards?.map(e=>e.energyType)])}))});
+ let trace=[{first:chosen,...info()}];
+ for(let step=1;g.status==='active'&&step<36&&g.turnNumber<root.turnNumber+3;step++){
+  const who=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
+  let action,label;
+  const r=await E.chooseAndDispatch(port,who,q=>{
+   action=E.chooseStrategicCandidate(q,false);
+   const own=q.observation.players.find(p=>p.id===who);
+   label=action.cardId?own.hand.find(c=>c.id===action.cardId)?.name:action.type==='attach_energy'?own.hand[action.cardIndex]?.name:action.type==='attack_turn'?own.active?.attacks?.[action.attackIndex]?.name:undefined;
+   return action;
+  });
+  trace.push({who,action,label,...info()});
+  if(!r.ok||r.aiDiagnostic?.truncated)return {error:'continuation',trace};
+ }
+ return {trace};
+}
 async function gameOne(seed,seat){
  let n=seed;const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
  const firstPlayer=seed%2?'ai':'you';
@@ -76,6 +100,10 @@ async function gameOne(seed,seat){
     const own=o.players.find(p=>p.id===actor),enemy=o.players.find(p=>p.id!==actor);
     const mon=c=>({id:c.id,name:c.name,hp:c.hp,damage:c.damage,energy:c.energyCards?.map(e=>e.energyType||e.name),attacks:c.attacks?.map(x=>[x.name,x.cost,x.damage])});
     const describe=(r)=>({action:r.action,card:own.hand[r.action.cardIndex]?.name,target:r.action.type==='attach_energy'?(r.action.target==='active'?own.active?.name:own.bench[r.action.target]?.name):undefined,reason:r.receipt.reason,plan:r.receipt.strategy?.plan,receipt:r.receipt.strategy});
+    if(alt.action.type==='attach_energy'&&res.action.type==='attach_energy'&&JSON.stringify(alt.action)!==JSON.stringify(res.action)){
+     const snapshot=port.getSnapshot();delete snapshot.referenceRngState;
+     for(const seed of [173,941])console.log('ATTACH_PATH '+JSON.stringify({seed,old:await describeBranch(snapshot,actor,alt.action,seed),next:await describeBranch(snapshot,actor,res.action,seed)}));
+    }
     if(res.action.type==='attach_energy'||alt.action.type==='attach_energy')console.log('ATTACH_DIAG '+JSON.stringify({seed,seat,turn:game.turnNumber,steps,prior:q.priorStrategy,old:describe(alt),next:describe(res),hand:own.hand.map(c=>({id:c.id,name:c.name,type:c.energyType})),own:{active:mon(own.active),bench:own.bench.map(mon),prizes:own.prizes},enemy:{active:mon(enemy.active),bench:enemy.bench.map(mon),prizes:enemy.prizes},legal:q.legalActions.filter(a=>a.type==='attach_energy')}));
    }
    // Compare a bounded sample of actual changed decisions. The comparison
