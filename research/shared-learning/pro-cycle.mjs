@@ -2,7 +2,9 @@
 import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {execFileSync} from 'node:child_process';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+const runRegression=promisify(execFile);
 import {setTimeout as sleep} from 'node:timers/promises';
 import {analyze} from './pro-analysis.mjs';
 import {assess, assessRule} from './pro-evidence.mjs';
@@ -97,11 +99,12 @@ export async function proposal(db,carry=true,family=null){
  const id=reviewId({baseline:baseline.version,candidate,input,source:analysis.revalidate,gate:GATE});
  return {state:'candidate',baseline,analysis,id,input};
 }
-function regressions(){
+async function regressions(){
  for(const args of [['scripts/build-pwa-release.cjs','--check'],['scripts/build-teacher-browser.cjs','--check'],
   ...['ai-pro-private-observation.test.cjs','ai-pro-turn-budget.test.cjs','ai-standard-only.test.cjs',
    'online-learning.test.mjs','learning-client-integration.test.mjs','pro-cycle.test.mjs','pro-action-quality.test.mjs'].map(s=>['tests/'+s])]){
-  execFileSync(process.execPath,args,{stdio:'pipe',timeout:180000});
+  // Keep the fenced D1 lease heartbeat alive while regression subprocesses run.
+  await runRegression(process.execPath,args,{timeout:180000,maxBuffer:1024*1024});
  }
 }
 function save(file,data){
@@ -123,7 +126,7 @@ async function proCycle(db,dir,activate=false,carry=true,family=null){
  // as authority to approve.
  const start=1000000+parseInt(id.slice(0,7),16);
  const candidate=analysis.candidate;
- regressions();
+ await regressions();
  const play96=async base=>{
   const out=[];
   for(const mode of ['pro','standard'])for(let i=0;i<24;i++)for(const seat of ['ai','you']){
@@ -226,7 +229,7 @@ async function proCycle(db,dir,activate=false,carry=true,family=null){
  save(target+'.evidence',report);
  let installed=null;
  if(activate&&eligible){
-  regressions();
+  await regressions();
   const latest=await proposal(db,carry,family);
   if(latest.id!==id||existsSync(join(dir,'PAUSE')))return {state:'stale'};
   assertResearchSourcesCurrent();
