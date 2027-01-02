@@ -25,15 +25,19 @@ const privateChoice=Function('self',worker+';return proPrivateChoice;')({});
 const engineVersion=hash('pro-cycle-v1:'+hash(bundle)+':'+hash(worker));
 export const compat={regulation:'H/I/J',engineVersion,basePolicy:hash('pro:'+engineVersion)};
 const train=JSON.parse(read('research/prebattle-input.json')).decks;
+const extraTrain=JSON.parse(read('research/shared-learning/training-tournament-decks.json'));
 const [a,b]=JSON.parse(read('tests/fixtures/pro-private-tournament-decks.json'));
+const allTrain=[...train,...extraTrain];
+const pairings=[[0,1],[2,3],[0,2],[1,3],[2,2],[3,3],[0,0],[1,1],[0,3],[1,2]].map(([i,j])=>[allTrain[i],allTrain[j]]);
+export const selfplayMatchupCount=pairings.length;
 const fingerprint=d=>hash(JSON.stringify(d.cards.map(c=>[c.referenceOfficialCardId,c.count]).sort()));
-for(const deck of [...train,a,b])assert(deck.source==='tournament'&&deck.cards.reduce((v,c)=>v+c.count,0)===60);
-assert.equal(new Set([...train,a,b].map(fingerprint)).size,4);
+for(const deck of [...allTrain,a,b])assert(deck.source==='tournament'&&deck.cards.reduce((v,c)=>v+c.count,0)===60);
+assert.equal(new Set([...allTrain,a,b].map(fingerprint)).size,allTrain.length+2);
 const evaluate=(g,id)=>{try{return board.evaluateTeacherBoard(g,id).value;}catch{return 0;}};
 export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,qualityAudit=false,counterfactualTraining=false}){
  if(counterfactualTraining&&(training||candidate||previous||mode!=='pro'))throw Error('counterfactual training must use the unmodified tournament baseline');
  let n=seed;
- const decks=training?train:counterfactualTraining?(matchup===1?[train[0],train[0]]:matchup===2?[train[1],train[1]]:train):matchup?[a,a]:[a,b];
+ const decks=training?train:counterfactualTraining?pairings[matchup%pairings.length]:matchup?[a,a]:[a,b];
  const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
  const created=E.createReferenceValidationMatch({decks},{rng,firstPlayer:seed%2?'ai':'you',firstDeck:(seed>>1)&1});
  assert(created.ok);
@@ -162,5 +166,5 @@ export function attributeRuleChanges(pick,base,fullPick,prevPick,candidate,timed
  if(!credited)credit('joint');
  return out;
 }
-export const trainingIds=train.map(fingerprint);
+export const trainingIds=allTrain.map(fingerprint);
 export const onlineKey=hash('online:'+E.onlineBattle.ENGINE_CONTRACT+':'+E.onlineBattle.catalogDigest());

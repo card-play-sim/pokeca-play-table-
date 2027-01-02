@@ -19,6 +19,7 @@ export function researchSourceVersion({root=DEFAULT_ROOT,read=readFileSync,list=
   ...sources('ui',/[.]mjs$/),
   'research/teacher-ai/teacher-board-value.cjs',
   'research/prebattle-input.json',
+  'research/shared-learning/training-tournament-decks.json',
   'tests/fixtures/pro-private-tournament-decks.json',
   'ops/start-durable-learning-watch.sh'
  ].sort();
