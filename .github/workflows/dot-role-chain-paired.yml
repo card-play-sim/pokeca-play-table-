@@ -1,0 +1,32 @@
+name: Dot role-chain authentic tournament comparison
+on:
+  push:
+    branches: [dot/ai-role-attack-chain-20270102]
+    paths: ['.github/workflows/dot-role-chain-paired.yml','research/role-chain-paired.mjs']
+permissions:
+  contents: read
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [standard, pro]
+        pair: [0, 1]
+        shard: [0, 1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify generated files and load unchanged baseline
+        run: |
+          set -euo pipefail
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git fetch --depth=1 origin ad33667c5a5de41b6af37513bcd011a38709fd68
+          git show FETCH_HEAD:ui/engine.bundle.js >/tmp/base-engine.js
+          git show FETCH_HEAD:ui/teacher-pro-worker.js >/tmp/base-worker.js
+      - name: Same-seed paired tournament games and sampled action quality
+        run: node research/role-chain-paired.mjs ${{ matrix.mode }} ${{ matrix.pair }} ${{ matrix.shard }}
