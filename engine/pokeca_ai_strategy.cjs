@@ -847,6 +847,48 @@ function pointlessSacrificeAttachment(input,own,a,runtime,p){
  if(a.target==='active'&&enemy?.active&&after.length>=retreatCostOf(target,runtime)&&retreatAccessShortage(g,own,enemy,runtime,input.legalActions)>0&&after.length>before.length)return false;
  return true;
 }
+// A complete evolution route does not need another basic Energy merely
+// because the current Pokemon can evolve. Preserve actual cost progress,
+// energy-sensitive attacks, visible transfer effects and unknown routes.
+function redundantEvolutionAttachment(own,a,runtime,p){
+ if(p?.reason!=='develop_evolution'||a.target==='active')return false;
+ const target=own.bench[a.target],energy=own.hand[a.cardIndex],profile=own.strategyDeckProfile||{};
+ if(!target||!energy||energy.isSpecial)return false;
+ const routes=profile.planningRoutes||profile.attackRoutes||[];
+ const name=target.species||target.name,before=resolvedUnits(target,runtime),after=resolvedUnits({...target,energyCards:[...(target.energyCards||[]),energy]},runtime);
+ const current=cardAttacks(target,runtime).filter(x=>Array.isArray(x.cost));
+ if(!current.length||!current.some(x=>attackMissing(x.cost,before)===0))return false;
+ let names=[name],future=[],seen=new Set(names);
+ for(let depth=0;depth<2;depth++){
+  const next=routes.filter(r=>names.includes(r.from)&&r.name&&!seen.has(r.name));
+  future.push(...next.flatMap(r=>r.attacks||[]));names=[...new Set(next.map(r=>r.name))];names.forEach(n=>seen.add(n));
+ }
+ if(!future.length)return false;
+ const energyDependent=x=>!Array.isArray(x.cost)||x.plan?.costOverride||/energy/i.test(x.plan?.metric||'')||
+  /ENERGY_(?:DAMAGE|DISCARD|COINS)|ATTACHED_ENERGY|RETURN_ENERGY|ENERGY_MOVE/.test(x.plan?.mechanic||'')||
+  /エネルギー.*(?:数×|枚×|個×|追加ダメージ)/.test(x.text||'');
+ if([...current,...future].some(energyDependent)||current.some(x=>attackMissing(x.cost,after)<attackMissing(x.cost,before)))return false;
+ const progressed=future.filter(x=>attackMissing(x.cost,after)<attackMissing(x.cost,before));
+ if(progressed.length){
+  // An already-payable high-power evolution attack is the route to
+  // deploy. Do not pour extra units into its lower-power optional
+  // second attack while another main/backup evolution still needs
+  // the same typed unit. Keep lock routes and stronger alternatives.
+  const ready=Math.max(0,...future.filter(x=>attackMissing(x.cost,before)===0).map(x=>printedDamageEstimate(x).damage||0));
+  if(ready<100||progressed.some(x=>(printedDamageEstimate(x).damage||0)>ready||DISRUPTION_BASE[x.plan?.mechanic]))return false;
+  const competing=own.bench.some(c=>{
+   if(c===target)return false;
+   const b=resolvedUnits(c,runtime),n=resolvedUnits({...c,energyCards:[...(c.energyCards||[]),energy]},runtime);
+   return futureTypedEnergyValue(own,c,b,n)>0;
+  });
+  if(!competing)return false;
+ }
+ if([...field(own),...own.hand].some(c=>{
+  const r=runtime.record(c);
+  return [r?.mainPlan,...(r?.abilities||[]).map(x=>x.plan),...(r?.attacks||[]).map(x=>x.plan)].some(x=>x?.commands?.includes('MOVE_ENERGY'));
+ }))return false;
+ return true;
+}
 function filterAttachments(input,runtime){
  const g=input.observation;
  if(!g?.referenceEffectValidation||!input.legalActions.some(a=>a.type==='end_turn')||
@@ -858,7 +900,7 @@ function filterAttachments(input,runtime){
    const energyCard=own.hand[a.cardIndex];
    if(!energyCard?.isSpecial){
     const p=attachmentPlan(own,a,runtime);
-    return !pointlessSacrificeAttachment(input,own,a,runtime,p)&&(!p||!['reserve_for_typed_cost','excess'].includes(p.reason));
+    return !pointlessSacrificeAttachment(input,own,a,runtime,p)&&!redundantEvolutionAttachment(own,a,runtime,p)&&(!p||!['reserve_for_typed_cost','excess'].includes(p.reason));
    }
    // A Special Energy attachment is judged by what it adds on this
    // holder: nothing added (a team Energy off its team) is filtered
@@ -2220,6 +2262,7 @@ function supporterPrizeBonusApplies(g, own, opponent, plan, runtime) {
 function supporterEffectiveThisTurn(g, own, opponent, action, runtime) {
   const plan = effectPlan(own, action, runtime);
   if (!plan) return true;
+  if (plan.mechanic === 'ROSA' && Array.isArray(action.selections?.cards))return action.selections.cards.length>0;
   if (plan.mechanic === 'TRAINER_ATTACK_PRIZE_BONUS')
     return supporterPrizeBonusApplies(g, own, opponent, plan, runtime);
   const commands = [...new Set(plan.commands || [])];
@@ -2534,21 +2577,6 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
     }
   }
   if (reply >= hp(replacement)) score -= prizes(replacement) >= 2 ? 22 : 8;
-  if(energyCostCount>0&&opponent?.active){
-    const ready=cardAttacks(replacement,runtime).some(a=>Array.isArray(a.cost)&&
-      attackMissing(a.cost,resolvedUnits(replacement,runtime))===0&&
-      (DISRUPTION_BASE[a.plan?.mechanic]||estimateDamageAgainst(state,replacement,opponent.active,a,
-        boardDamageEstimate(own,opponent,replacement,a,runtime).damage||0,runtime)>=Math.min(80,hp(opponent.active))));
-    if(!ready){
-      const units=resolvedUnits(opponent.active,runtime);
-      const currentReply=Math.max(0,...cardAttacks(opponent.active,runtime)
-        .filter(a=>Array.isArray(a.cost)&&attackMissing(a.cost,units)===0)
-        .map(a=>estimateDamageAgainst(state,opponent.active,own.active,a,boardDamageEstimate(opponent,own,opponent.active,a,runtime).damage||0,runtime)));
-      // Paying to promote another unready Pokemon has no purpose, except
-      // preserving a visibly threatened Active or reducing a loss of Prizes.
-      if(!(currentReply>=hp(own.active)&&(reply<hp(replacement)||prizes(replacement)<prizes(own.active))))score-=45;
-    }
-  }
   return score;
 }
 
@@ -2909,6 +2937,21 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     const gain = power({ ...target, energyCards: [...(target.energyCards || []), energy] }) - power(target);
     const loss = power(source) - power({ ...source, energyCards: source.energyCards.filter(card => id(card) !== energyId) });
     return Math.max(0, Math.min(90, 13 + gain * 1.6 - loss * 0.85));
+  }
+  if(plan?.mechanic==='ROSA'){
+    const target=field(own).find(c=>id(c)===action.selections?.attachTo?.[0]);
+    const cards=(action.selections?.cards||[]).map(i=>own.discard.find(c=>id(c)===i)).filter(Boolean);
+    if(!target||!cards.length)return -18;
+    const before=resolvedUnits(target,runtime),after=resolvedUnits({...target,energyCards:[...(target.energyCards||[]),...cards]},runtime);
+    let best=0;
+    for(const m of cardAttacks(target,runtime)){
+      if(!Array.isArray(m.cost)||m.plan?.costOverride)continue;
+      const b=attackMissing(m.cost,before),a=attackMissing(m.cost,after);
+      if(a>=b)continue;
+      const damage=boardDamageEstimate(own,opponent,target,m,runtime).damage||0;
+      if(damage>=80||DISRUPTION_BASE[m.plan?.mechanic])best=Math.max(best,Math.min(160,damage*.65*(b-a)/(1+a)+(a===0?45:0)));
+    }
+    return best?best-8:-18;
   }
   const commands = plan?.commands || [];
   const hand = own.hand.length;
@@ -4876,6 +4919,7 @@ function chooseTacticalCandidateCore(input) {
     take(avoidRedundantControlAttachment(input,chosen,runtime,expired));
     take(openingBeforeClose(input,chosen,runtime,expired));
     take(chooseCounterAllocation(input,chosen,runtime,expired));
+    take(chooseDiscardAccelerationBeforeClosing(input,chosen,runtime,()=>clock()-started>=850));
     take(choosePublicNextTurnSafety(input,chosen,runtime,expired));
   }catch(_){/* retain the last canonical legal decision */}
   return chosen;
@@ -5864,6 +5908,44 @@ function chooseFreeAccelerationBeforeClosing(input,normal,runtime,expired){
    if(old?.reply&&future?.reply&&runtime.previewAIReplyThreat(future.reply,enemy.id,{expired,limit:12})==='win'&&
       runtime.previewAIReplyThreat(old.reply,enemy.id,{expired,limit:12})!=='win')continue;
    if(!expired())return a;
+ }
+ return normal;
+}
+
+// A paid Supporter is worthwhile before a non-winning attack only if
+// the public discard attachment actually completes a meaningful reserve
+// attack, the original legal attack is unchanged, and no known reply
+// loss is introduced. This is not a generic "use every Supporter" rule.
+function chooseDiscardAccelerationBeforeClosing(input,normal,runtime,expired){
+ const {observation:g,legalActions:menu}=input,actor=g?.turnPlayer;
+ if(expired()||normal?.type!=='attack_turn'||!menu.includes(normal)||!g.referenceEffectValidation||
+    g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2)return normal;
+ const choices=menu.filter(a=>a.type==='play_supporter'&&effectPlan(own,a,runtime)?.mechanic==='ROSA'&&a.selections?.cards?.length>0);
+ if(!choices.length)return normal;
+ const hit=runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true});
+ const old=runtime.previewAITerminal(g,actor,normal,{includeReply:true});
+ if(expired()||!hit?.exact||hit.win||!old||old.outcome||!old.reply)return normal;
+ for(const a of choices.slice(0,2)){
+  if(expired())return normal;
+  const target=own.bench.find(c=>id(c)===a.selections.attachTo?.[0]);
+  if(!target)continue;
+  const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(expired()||!next)continue;
+  const afterOwn=next.players.find(p=>p.id===actor),charged=afterOwn.bench.find(c=>id(c)===id(target));
+  if(!charged||id(afterOwn.active)!==id(own.active)||afterOwn.hand.length!==own.hand.length-1||
+     afterOwn.prizes!==own.prizes||resolvedUnits(charged,runtime).length<=resolvedUnits(target,runtime).length)continue;
+  const before=resolvedUnits(target,runtime),after=resolvedUnits(charged,runtime);
+  if(!cardAttacks(target,runtime).some(m=>Array.isArray(m.cost)&&!m.plan?.costOverride&&
+     attackMissing(m.cost,before)>0&&attackMissing(m.cost,after)===0&&
+     boardDamageEstimate(afterOwn,enemy,charged,m,runtime).damage>=100))continue;
+  const nextHit=runtime.previewAIAttack(next,actor,normal,{evaluateKnockout:true});
+  const future=runtime.previewAITerminal(next,actor,normal,{includeReply:true});
+  if(expired()||!nextHit?.exact||nextHit.damage<hit.damage||!future||future.outcome||future.taken!==old.taken||!future.reply)continue;
+  if(runtime.previewAIReplyThreat(future.reply,enemy.id,{expired,limit:12})==='win'||expired())continue;
+  return a;
  }
  return normal;
 }
@@ -7075,8 +7157,10 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   if(conserved!==role)onProgress(conserved,{reason:'avoid_redundant_control_attachment',transitions:0,depth:0});
   const allocated=chooseCounterAllocation(input,conserved,runtime,expired);
   if(allocated!==conserved)onProgress(allocated,{reason:'counter_allocation_choice',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,allocated,runtime,safetyDeadline);
-  if(safe!==allocated)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  const discardAcceleration=chooseDiscardAccelerationBeforeClosing(input,allocated,runtime,safetyDeadline);
+  if(discardAcceleration!==allocated)onProgress(discardAcceleration,{reason:'discard_typed_acceleration',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,discardAcceleration,runtime,safetyDeadline);
+  if(safe!==discardAcceleration)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
 

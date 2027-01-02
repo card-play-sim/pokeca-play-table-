@@ -48,3 +48,39 @@ for(const mode of ['standard','pro']){
  assert.equal(winner.type,'use_ability');assert.equal(winner.sourceInstanceId,bomb.id);
 }
 console.log('PASS role-general sacrificial Energy conservation and continuation self-knockout safety');
+// A one-Energy primary attack already payable: the more expensive
+// secondary attack must not take the next unit from an underbuilt line.
+for(const mode of ['standard','pro']){
+ const {g,p,snow}=fixture(6,5,false);
+ snow.energyCards=[energy(p,'水')];
+ const frog=p.bench.find(c=>id(c)==='50802');
+ p.deck.push(...frog.energyCards);frog.energyCards=[];
+ p.hand=[energy(p,'水')];
+ const q=E.getAIPolicyOptions(g,'ai');
+ const a=mode==='standard'?E.chooseTacticalCandidate(q):E.chooseTeacherProCandidate(q,{expired:()=>false,onProgress:()=>{}});
+ assert(q.legalActions.includes(a));
+ assert(!(a.type==='attach_energy'&&p.bench[a.target]?.id===snow.id),'prioritize the underbuilt route over lower-power optional attack');
+ console.log(JSON.stringify({mode,case:'already_ready_evolution',action:a.type,target:a.type==='attach_energy'?p.bench[a.target]?.name:null}));
+}
+// A public discard-acceleration effect has two matching types for a main
+// attacker. Resolve the actual legal target rather than the first Stage 2.
+for(const mode of ['standard','pro']){
+ let seed=17422;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const decks=JSON.parse(fs.readFileSync('research/prebattle-input.json','utf8')).decks;
+ const b=E.createReferenceValidationMatch({decks:[decks[1],decks[0]]},{rng,firstPlayer:'you',firstDeck:0});assert(b.ok);
+ const g=b.game,p=g.players.find(x=>x.id==='ai'),o=g.players.find(x=>x.id==='you');
+ for(const s of [p,o]){s.deck.push(...s.hand,s.active,...s.bench,...s.prizeCards);s.hand=[];s.bench=[];s.prizeCards=[];s.turnLimits={};s.normalEnergyAttached=false;}
+ p.active=mon(take(p,49956));const bomb=mon(take(p,46047)),main=mon(take(p,47142)),backup=mon(take(p,47142),[energy(p,'超')]);backup.damage=210;p.bench=[bomb,main,backup,mon(take(p,49971))];
+ p.hand=[take(p,50074),energy(p,'悪')];p.discard.push(energy(p,'超'),energy(p,'炎'));
+ o.active=mon(take(o,45532),[energy(o,'闘')]);o.active.damage=30;
+ for(const [side,n] of [[p,6],[o,4]]){side.prizes=n;side.prizeCards=side.deck.splice(-n);side.prizeSlots=side.prizeCards.map(c=>c.id);}
+ g.turnNumber=20;g.turnPlayer='ai';g.pendingReferenceChoice=null;g.pendingPrizeSelection=null;
+ const q=E.getAIPolicyOptions(g,'ai'),supporter=q.legalActions.find(a=>a.type==='play_supporter');assert(supporter);
+ assert.equal(supporter.selections.attachTo[0],main.id);
+ assert.deepEqual(Array.from(supporter.selections.cards).map(x=>p.discard.find(c=>c.id===x).energyType).sort(),['炎','超'].sort());
+ const selected=mode==='standard'?E.chooseTacticalCandidate(q):E.chooseTeacherProCandidate(q,{expired:()=>false,onProgress:()=>{}});
+ assert.equal(selected.type,'play_supporter','real typed acceleration before attacking');
+ const port=E.createUIPort({getGame:()=>g,setGame:x=>Object.assign(g,x)});assert(port.dispatch('ai',supporter).ok);
+ const charged=g.players.find(s=>s.id==='ai').bench.find(c=>c.id===main.id);assert.deepEqual(Array.from(charged.energyCards).map(c=>c.energyType).sort(),['炎','超'].sort());
+ console.log(JSON.stringify({mode,case:'discard_typed_acceleration',target:charged.name,energy:charged.energyCards.length}));
+}

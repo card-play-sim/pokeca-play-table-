@@ -6903,6 +6903,45 @@ function completeAction(g,actor,option){
    action.selections.returnTarget=action.selections.energy.length?[id(snipeTarget)]:[];
   }else action.selections.returnTarget=[id(other.active)];
  }
+ // Discard-to-one-target acceleration: choose a legal subset and holder
+ // by the attack actually completed, not Bench order. All resources and
+ // target identities are public; no private deck read is involved.
+ if(m==='ROSA'&&!g.onlineSeatSymmetric){
+  const req=requests(g,actor,card,effect),pool=req.find(r=>r.key==='cards')?.candidates||[],holders=req.find(r=>r.key==='attachTo')?.candidates||[];
+  const byType=new Map();
+  for(const e of pool){const a=byType.get(e.energyType)||[];if(a.length<2)a.push(e);byType.set(e.energyType,a);}
+  const energies=[...byType.values()].flat(),sets=energies.map(e=>[e]);
+  for(let i=0;i<energies.length;i++)for(let j=i+1;j<energies.length;j++)sets.push([energies[i],energies[j]]);
+  const gap=(cost,units)=>{
+   const typed=cost.filter(t=>t!=='無色'&&t!=='C'),assigned=Array(units.length).fill(-1);
+   const match=(i,seen)=>units.some((u,j)=>{if(seen.has(j)||!u.includes(typed[i]))return false;seen.add(j);if(assigned[j]>=0&&!match(assigned[j],seen))return false;assigned[j]=i;return true;});
+   let n=0;for(let i=0;i<typed.length;i++)if(match(i,new Set()))n++;
+   return {typed:typed.length-n,total:typed.length-n+Math.max(0,cost.length-typed.length-(units.length-n))};
+  };
+  let best=null;
+  for(const h of holders){
+   const target=field(p).find(x=>id(x)===id(h));if(!target)continue;
+   const before=energyUnits(target),role=p.strategyDeckProfile?.prebattle,main=(target.species||target.name)===role?.primary;
+   for(const set of sets){
+    const after=energyUnits({...target,energyCards:[...(target.energyCards||[]),...set]});
+    let value=0;
+    for(const a of record(target)?.attacks||[]){
+     if(!Array.isArray(a.cost)||a.plan?.costOverride)continue;
+     const b=gap(a.cost,before),n=gap(a.cost,after),damage=strategyDamageEstimate(a).damage||0;
+     if(n.total>=b.total||damage<80||b.typed>0&&n.typed>=b.typed)continue;
+     const score=damage*(b.total-n.total)/(1+n.total)+(n.total===0?80:0)+(main?35:0);
+     value=Math.max(value,score);
+    }
+    if(value<=0)continue;
+    // Prefer keeping the same attack payable with fewer resources and
+    // preparing the healthier of equivalent attackers.
+    const score=value-set.length*8+Math.max(0,target.hp-(target.damage||0))*.08;
+    if(!best||score>best.score)best={score,target,set};
+   }
+  }
+  if(best){action.selections.cards=best.set.map(id);action.selections.attachTo=[id(best.target)];}
+  else action.selections.cards=[];
+ }
  if(m==='AKAMATSU'){
   // Choose the pair, the hand card and the attachment target by need, not
   // by deck order and the Active spot: attaching to a Pokemon whose
@@ -7725,6 +7764,7 @@ function publicAIPreparation(g,actor,action,tactical=false){
  if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
   if(tactical&&publicAcceleration(plan,action))return true;
+  if(tactical&&plan?.mechanic==='ROSA'&&Array.isArray(action.selections?.cards)&&action.selections.cards.length>0&&action.selections.cards.every(i=>p.discard.some(c=>id(c)===i&&basicEnergy(c))))return true;
   // A known damaged reserve returned directly to the hand is a public
   // defensive field change. Do not preview deck returns or active returns
   // which would require a separate promotion choice.

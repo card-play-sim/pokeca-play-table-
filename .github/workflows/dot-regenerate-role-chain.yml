@@ -25,6 +25,7 @@ jobs:
           node scripts/build-pwa-release.cjs --check
           node tests/ai-search-to-attack-chain.test.cjs
           node tests/ai-splash-retreat-loss.test.cjs
+          node tests/ai-sacrifice-role-continuation.test.cjs
           node tests/ai-search-value.test.cjs
           node tests/opening-placement-roles.test.cjs
           node tests/ai-retreat-cost-effective.test.cjs
