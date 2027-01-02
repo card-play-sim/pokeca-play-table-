@@ -142,3 +142,12 @@ assert.equal(sourceRuns,2);
 assert.equal(total(),beforeRows);
 assert.equal(db.prepare('SELECT policy_version FROM approved_learning_policy').get().policy_version,preservePolicy);
 console.log('durable cycle: research-only source revision reopens unchanged database input without replacing approved policy');
+// A compatible selfplay batch growing within the same day is new input.
+// Fetch asynchronous D1 progress into the watermark, not a Promise object.
+let count=0,runsWithBatch=0;
+const batchOpts={...opts,extra:async()=>JSON.stringify({batch:'same-day',count})};
+assert.equal((await runDurableCycle(query,batchOpts,async()=>{runsWithBatch++;count=6;return runResult;})).state,'checked');
+assert.equal((await runDurableCycle(query,batchOpts,async()=>{runsWithBatch++;return runResult;})).state,'checked');
+assert.equal((await runDurableCycle(query,batchOpts,async()=>{runsWithBatch++;return runResult;})).state,'unchanged');
+assert.equal(runsWithBatch,2);
+console.log('durable cycle: same-day selfplay progress triggers one additional verification');
