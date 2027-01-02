@@ -9242,6 +9242,12 @@ function publicAIPreparation(g,actor,action,tactical=false){
  if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
   if(tactical&&publicAcceleration(plan,action))return true;
+  // A known damaged reserve returned directly to the hand is a public
+  // defensive field change. Do not preview deck returns or active returns
+  // which would require a separate promotion choice.
+  if(tactical&&plan?.mechanic==='TRAINER_RETURN_OWN_STACK'&&plan.destination==='hand'&&plan.commands?.join(',')==='RETURN_TO_HAND')
+   return action.selections?.cards?.length===1&&p.bench.some(c=>id(c)===action.selections.cards[0]);
+  if(tactical&&plan?.mechanic==='TRAINER_HEAL_DISCARD_ENERGY'&&plan.commands?.join(',')==='HEAL,DISCARD')return true;
   return ['HEAL_DAMAGE','ENERGY_SWITCH','BOOST_EX_DAMAGE_THIS_TURN'].includes(plan?.mechanic)||
    ['SWITCH','BOSS','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
@@ -14907,7 +14913,7 @@ function chooseTacticalCandidateCore(input) {
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
   try{
-    if(chosen?.type==='retreat'&&rival.prizes<=3){
+    if(chosen?.type==='retreat'&&publicMultiPrizeReplyWindow(g,g.turnPlayer,runtime)){
       const guarded=choosePublicNextTurnSafety(input,chosen,runtime,()=>clock()-started>=850);
       if(guarded!==chosen)return guarded;
     }
@@ -15998,14 +16004,41 @@ function guardPublicRetreatReply(input,normal,runtime,expired,forecast){
  return best?.a||normal;
 }
 
- // END-MXNXT-001: a bounded last-stage veto of a proven public reply win.
+ // Four or more Prizes can disappear in one reply as well. Only open the
+// bounded canonical search when a visible multi-target effect can threaten
+// multiple bodies. This is a scheduling hint, not proof of a knockout:
+// every veto still requires the exact reply forecast below.
+function publicMultiPrizeReplyWindow(g,actor,runtime){
+ const own=g?.players?.find(p=>p.id===actor),rival=g?.players?.find(p=>p.id!==actor);
+ if(!own?.active||!rival?.active)return false;
+ if(rival.prizes<=3)return true;
+ const victims=field(own).filter(c=>hp(c)>0);
+ if(victims.length<2||victims.reduce((n,c)=>n+prizes(c),0)<rival.prizes)return false;
+ const counterEffect=p=>p?.commands?.some(c=>c==='PLACE_DAMAGE_COUNTERS'||c==='MOVE_DAMAGE_COUNTERS');
+ const multiAttack=p=>counterEffect(p)||/SPLASH_DAMAGE|ACTIVE_AND_BENCH_DAMAGE|SPREAD|COIN_PER_TARGET|SELECTED_ENERGY_DAMAGE|REPEAT_TARGET_DAMAGE/.test(p?.mechanic||'');
+ for(const c of field(rival)){
+  if(hp(c)<=0)continue;
+  for(const a of runtime.record(c)?.attacks||[]){
+   if(!multiAttack(a.plan)||!Array.isArray(a.cost)||attackMissing(a.cost,resolvedUnits(c,runtime))>1&&!a.plan.costOverride)continue;
+   const main=Math.max(0,printedDamageEstimate(a).damage||0);
+   const secondary=Math.max(60,a.plan.benchDamage||0,a.plan.amount||0,10*(a.plan.count||0));
+   // A multi-target print with unknown/variable quantities is allowed
+   // through when damaged reserves are present, but never asserts risk.
+   if(victims.some(v=>hp(v)<=secondary)&&victims.filter(v=>hp(v)<=Math.max(main*2,secondary)).reduce((n,v)=>n+prizes(v),0)>=rival.prizes)return true;
+  }
+  if(cardPlans(c,runtime).some(counterEffect)&&victims.some(v=>hp(v)<=60))return true;
+ }
+ return false;
+}
+
+// END-MXNXT-001: a bounded last-stage veto of a proven public reply win.
 function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false,trace=null){
  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
     !['attack_turn','end_turn','retreat'].includes(normal?.type)||!legalActions.includes(normal)||
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
  const rival=g.players.find(p=>p.id!==actor);
- if(!rival?.active||rival.prizes>3)return normal;
+ if(!rival?.active||!publicMultiPrizeReplyWindow(g,actor,runtime))return normal;
  const forecast=(state,a)=>{
   if(expired())return 'unknown';
   const hit=runtime.previewAITerminal(state,actor,a,{includeReply:true});
@@ -16057,12 +16090,18 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false,trace
  return normal;
 }
 
-// Conditional risk is only an attack tie-break, not a reason to pass or sacrifice prizes.
+// Conditional risk can break attack ties or justify a verified defensive preparation,
+// but never passing or sacrificing prizes solely on a guessed hand.
 function chooseConditionalGustAlternative(input,normal,runtime,expired,baseline){
  if(expired()||baseline!=='no_direct_win_found'||normal?.type!=='attack_turn'||typeof runtime.previewAIConditionalGustThreat!=='function'||typeof runtime.previewAIConditionalEvolutionThreat!=='function')return normal;
  const {observation:g,legalActions}=input,actor=g.turnPlayer,rival=g.players.find(p=>p.id!==actor);
  const endings=legalActions.filter(a=>a!==normal&&a.type==='attack_turn');
- if(!endings.length)return normal;
+ const own=g.players.find(p=>p.id===actor);
+ // A 4+ Prize threat may require removing a damaged reserve rather than
+ // selecting another attack. No conditional risk justifies abandoning an
+ // otherwise available attack or speculating about a hidden hand.
+ const defense=rival.prizes>3?legalActions.filter(a=>a.type==='evolve'||['play_item','play_supporter','use_ability'].includes(a.type)&&effectPlan(own,a,runtime)?.commands?.some(c=>['HEAL','RETURN_TO_HAND','MOVE_DAMAGE_COUNTERS','SWITCH','FORCE_SWITCH'].includes(c))).slice(0,8):[];
+ if(!endings.length&&!defense.length)return normal;
  const first=runtime.previewAITerminal(g,actor,normal,{includeReply:true});
  if(expired()||first?.outcome||!first?.reply||!Number.isFinite(first.taken))return normal;
  const conditional=(reply)=>{
@@ -16085,6 +16124,22 @@ function chooseConditionalGustAlternative(input,normal,runtime,expired,baseline)
   const alt=conditional(hit.reply);
   if(expired())return normal;
   if(alt==='no_tested_conditional_win_found')return a;
+ }
+ const originalAttack=defense.length?runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true,publicEnergyMove:true}):null;
+ for(const a of defense){
+  if(expired()||!originalAttack?.exact)return normal;
+  const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(expired()||!next)continue;
+  for(const m of runtime.previewAIOptions(next,actor,{attacks:4,preparations:0,publicEnergyMove:true}).moves){
+   if(expired())return normal;
+   const hit=runtime.previewAITerminal(next,actor,m,{includeReply:true});
+   if(hit?.outcome==='win')return a;
+   if(hit?.outcome||!hit?.reply||!Number.isFinite(hit.taken)||hit.taken<first.taken)continue;
+   const damage=runtime.previewAIAttack(next,actor,m,{evaluateKnockout:true,publicEnergyMove:true});
+   if(!damage.exact||damage.damage<originalAttack.damage)continue;
+   if(runtime.previewAIReplyThreat(hit.reply,rival.id,{expired})!=='no_direct_win_found'||expired())continue;
+   if(conditional(hit.reply)==='no_tested_conditional_win_found'&&!expired())return a;
+  }
  }
  return normal;
 }
@@ -17002,7 +17057,7 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   const urgent=input.observation.players.some(p=>p.prizes<=2||!p.bench?.length);
   expired=()=>safetyDeadline()||(!urgent&&clock()-started>=830);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
-  if(normal?.type==='retreat'&&input.observation.players.find(p=>p.id!==input.observation.turnPlayer)?.prizes<=3){
+  if(normal?.type==='retreat'&&publicMultiPrizeReplyWindow(input.observation,input.observation.turnPlayer,runtime)){
     const guarded=choosePublicNextTurnSafety(input,normal,runtime,safetyDeadline,trace);
     if(guarded!==normal){
       onProgress(guarded,{reason:'public_next_turn_loss_avoidance',transitions:trace.transitions,depth:1});
@@ -17018,7 +17073,7 @@ function teacherDecision(input,{expired,onProgress,onEvaluate},trace){
   // A publicly proven loss takes precedence over optional draw/development.
   // Reuse the canonical reply search, including preparation -> attack/pass.
   const opponent=input.observation.players.find(p=>p.id!==input.observation.turnPlayer);
-  if(opponent?.prizes<=3&&['attack_turn','end_turn'].includes(normal?.type)){
+  if(opponent&&publicMultiPrizeReplyWindow(input.observation,input.observation.turnPlayer,runtime)&&['attack_turn','end_turn'].includes(normal?.type)){
     const escape=choosePublicNextTurnSafety(input,normal,runtime,safetyDeadline,trace);
     if(escape!==normal&&trace.escape){
       onProgress(escape,{reason:'teacher_tree',transitions:trace.transitions,depth:1});
