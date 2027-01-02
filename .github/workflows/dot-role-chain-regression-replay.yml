@@ -1,0 +1,47 @@
+name: Dot role-chain repaired attachment regression replay
+on:
+  push:
+    branches: [dot/ai-role-attack-chain-20270102]
+    paths: ['.github/workflows/dot-role-chain-regression-replay.yml','research/role-chain-regression-replay.mjs','tests/ai-sacrifice-role-continuation.test.cjs']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          node scripts/sync-reference-effects.cjs --check
+          node tests/ai-sacrifice-role-continuation.test.cjs
+          node tests/ai-search-to-attack-chain.test.cjs
+          node tests/ai-splash-retreat-loss.test.cjs
+  fixed:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {pair: 0, seed: 801282, turn: 15, step: 62}
+          - {pair: 1, seed: 769606, turn: 11, step: 50}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          git fetch --depth=1 origin ad33667c5a5de41b6af37513bcd011a38709fd68
+          git show FETCH_HEAD:ui/engine.bundle.js >/tmp/base-engine.js
+          git show FETCH_HEAD:ui/teacher-pro-worker.js >/tmp/base-worker.js
+          git fetch --depth=1 origin db74a3b97f9fcc52aba5b73dbe75e0c145a97da0
+          git show FETCH_HEAD:ui/engine.bundle.js >/tmp/fixture-engine.js
+          git show FETCH_HEAD:ui/teacher-pro-worker.js >/tmp/fixture-worker.js
+      - name: Reproduce observed regression then evaluate corrected policy on its exact input
+        env:
+          ROLE_SEED: ${{ matrix.seed }}
+          ROLE_TURN: ${{ matrix.turn }}
+          ROLE_STEP: ${{ matrix.step }}
+          ROLE_SEAT: you
+        run: node research/role-chain-regression-replay.mjs standard ${{ matrix.pair }} 0
