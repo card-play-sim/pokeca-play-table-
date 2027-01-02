@@ -61,7 +61,7 @@ export async function collectSelfplayBatch({directory,start,games=6,maxNewGames=
  const identity={tag,engineVersion:compatibility.engineVersion,sourceVersion,expectedDecks,start,games},path=join(directory,'selfplay-'+hash(JSON.stringify(identity))+'.json');
  let rows=[];const saved=checkpointStore?await checkpointStore.read(identity):existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null;
  if(saved){if(!equal(saved.identity,identity)||!Array.isArray(saved.rows)||saved.rows.length>games)throw Error('invalid selfplay checkpoint');rows=saved.rows;}
- const planned=Array.from({length:games},(_,n)=>({seed:start+Math.floor(n/2),seat:n%2?'you':'ai',matchup:Math.floor(n/2)%2}));
+ const planned=Array.from({length:games},(_,n)=>({seed:start+Math.floor(n/2),seat:n%2?'you':'ai',matchup:Math.floor(n/2)%3}));
  const seen=new Set();rows=rows.map(g=>{const k=key(g.seed,g.seat),spec=planned.find(p=>key(p.seed,p.seat)===k);if(!spec||seen.has(k))throw Error('duplicate or unplanned selfplay game');seen.add(k);return validateGame(g,spec.seed,spec.seat,expectedDecks);});
  let newlyCompleted=0;for(const p of planned){
   if(seen.has(key(p.seed,p.seat)))continue;if(newlyCompleted>=maxNewGames)break;

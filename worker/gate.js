@@ -408,9 +408,9 @@ const validPairedProfile=v=>Array.isArray(v)&&v.length===5&&v.every((n,i)=>Numbe
 const validPairedRule=r=>exactKeys(r,['from','to','weight'])&&validPairedProfile(r.from)&&validPairedProfile(r.to)&&r.from[0]!==4&&
  JSON.stringify(r.from)!==JSON.stringify(r.to)&&r.from[4]===r.to[4]&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
 const targetOperation=new Set([4,5,6,7]);
-const validTargetProfile=v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[7,2,255,3,8,3,4,2,1,3][i])&&targetOperation.has(v[0])&&v[1]>0;
+const validTargetProfile=v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[7,3,255,3,8,3,4,2,1,3][i])&&((v[0]===2&&v[1]===3&&v[2]<=3&&v[3]<=2&&v[9]>=1&&v[9]<=2)||(targetOperation.has(v[0])&&v[1]>=1&&v[1]<=2));
 const validTargetRule=r=>exactKeys(r,['from','to','weight'])&&validTargetProfile(r.from)&&validTargetProfile(r.to)&&
- r.from[0]===r.to[0]&&r.from[1]===r.to[1]&&r.from[7]===r.to[7]&&r.from[8]===r.to[8]&&JSON.stringify(r.from)!==JSON.stringify(r.to)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
+ r.from[0]===r.to[0]&&r.from[1]===r.to[1]&&r.from[7]===r.to[7]&&(r.from[0]===2||r.from[8]===r.to[8])&&JSON.stringify(r.from)!==JSON.stringify(r.to)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
 function validProModel(m,c){
  return exactKeys(m,m?.schema===7?['schema','regulation','engineVersion','basePolicy','rules','approved','fallback']:['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5,6,7].includes(m.schema)&&m.approved===false&&
   (m.schema!==7||m.fallback===null||([4,5,6].includes(m.fallback?.schema)&&validProModel(m.fallback,c)))&&

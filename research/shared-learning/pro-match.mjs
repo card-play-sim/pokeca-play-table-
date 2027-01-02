@@ -33,7 +33,7 @@ const evaluate=(g,id)=>{try{return board.evaluateTeacherBoard(g,id).value;}catch
 export async function play({seed,seat='ai',mode='pro',candidate=null,previous=null,training=false,matchup=0,qualityAudit=false,counterfactualTraining=false}){
  if(counterfactualTraining&&(training||candidate||previous||mode!=='pro'))throw Error('counterfactual training must use the unmodified tournament baseline');
  let n=seed;
- const decks=training?train:counterfactualTraining?(matchup?[train[0],train[0]]:train):matchup?[a,a]:[a,b];
+ const decks=training?train:counterfactualTraining?(matchup===1?[train[0],train[0]]:matchup===2?[train[1],train[1]]:train):matchup?[a,a]:[a,b];
  const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
  const created=E.createReferenceValidationMatch({decks},{rng,firstPlayer:seed%2?'ai':'you',firstDeck:(seed>>1)&1});
  assert(created.ok);
@@ -42,7 +42,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
  assert(port.loadGame(game).ok);
  const spent=new Map(),plans=new Map(),decisions=[],ms=[],otherMs=[],totalMs=[],otherTotal=[];
- const ruleStats={},qualityCaptures=[],learningReasonCounts={},study=[],targetStudy=[];
+ const ruleStats={},qualityCaptures=[],learningReasonCounts={},study=[],targetStudy=[],energyStudy=[];
  let steps=0,changes=0,timeouts=0,otherTimeouts=0;
  while(game.status==='active'){
   assert(++steps<=600,'turn loop');
@@ -95,18 +95,20 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
    // Freeze the actual decision budget before offline capture. Evidence
    // collection must not reduce a later decision's turn allocation.
    const end=performance.now(),total=end-start+input.menuMs;
-   // Keep up to six comparisons, including three later same-effect target
-   // opportunities. Early preparation no longer consumes every slot.
+   // Keep up to six comparisons: reserve late switch and attachment-route
+   // slots independently. Early preparation no longer consumes every slot.
    if(counterfactualTraining&&trial&&!timedOut&&menu.length>1&&!['public_terminal_win','public_next_turn_loss_avoidance','free_acceleration_before_closing'].includes(receipt.reason)){
-     const sourceTarget=targetStudy.length<3&&!targetStudy.some(x=>x.root.turnNumber===o.turnNumber)?policy.describeTargetMove(o,action,E):null;
-     const targets=sourceTarget?menu.filter(a=>a!==action&&policy.sameSwitchAction(o,action,a,E)&&JSON.stringify(sourceTarget)!==JSON.stringify(policy.describeTargetMove(o,a,E))):[];
+     const captureBucket=action?.type==='attach_energy'?energyStudy:targetStudy,cap=action?.type==='attach_energy'?2:3;
+     const sourceTarget=captureBucket.length<cap&&!captureBucket.some(x=>x.root.turnNumber===o.turnNumber)?policy.describeTargetMove(o,action,E):null;
+     const targets=sourceTarget?menu.filter(a=>a!==action&&policy.sameTargetAction(o,action,a,E)&&JSON.stringify(sourceTarget)!==JSON.stringify(policy.describeTargetMove(o,a,E))):[];
      const general=study.length<6&&!study.some(x=>x.root.turnNumber===o.turnNumber)&&['play_item','play_supporter','attach_energy','evolve','bench_basic','retreat'].includes(action?.type);
-     const choices=targets.length?targets:general?menu.filter(a=>a!==action&&['play_item','play_supporter','attach_energy','evolve','bench_basic'].includes(a.type)):[];
+     const typed=sourceTarget?.[0]===2?targets.filter(a=>a.target===action.target&&policy.describeTargetMove(o,a,E)?.[3]>sourceTarget[3]):[];
+     const choices=typed.length?typed:targets.length?targets:general?menu.filter(a=>a!==action&&['play_item','play_supporter','attach_energy','evolve','bench_basic'].includes(a.type)):[];
      const alternative=choices.length?E.chooseStrategicCandidate({...q,legalActions:choices},false):null;
      if(alternative&&choices.includes(alternative)){
        const root=port.getSnapshot();delete root.referenceRngState;
        const targetPair=targets.length?[sourceTarget,policy.describeTargetMove(o,alternative,E)]:null;
-       (targetPair?targetStudy:study).push({root,actor,seq:steps,before:action,after:alternative,profiles:[policy.describeMove(o,action,receipt?.strategy?.plan,E),policy.describeMove(o,alternative,receipt?.strategy?.plan,E)],targetPair,rules:['selfplay_counterfactual']});
+       (targetPair?captureBucket:study).push({root,actor,seq:steps,before:action,after:alternative,profiles:[policy.describeMove(o,action,receipt?.strategy?.plan,E),policy.describeMove(o,alternative,receipt?.strategy?.plan,E)],targetPair,rules:['selfplay_counterfactual']});
      }
    }
    spent.set(key,prior+total);
@@ -127,7 +129,7 @@ export async function play({seed,seat='ai',mode='pro',candidate=null,previous=nu
  assert.equal(game.status,'finished');
  if(training)return summarize({matchId:'offline-pro-'+seed,regulation:'H/I/J',engineVersion,aiVersion:'pro:'+engineVersion,decisions,winner:game.winner},E);
  const actionQuality=qualityAudit&&mode==='pro'?await auditChangedActions(E,qualityCaptures,changes):undefined;
- if(counterfactualTraining){const captured=[...targetStudy,...study.slice(0,6-targetStudy.length)].sort((a,b)=>a.seq-b.seq);const review=await auditChangedActions(E,captured,captured.length);return {seed,seat,mode,decks:decks.map(fingerprint),steps,result:game.winner==null?'D':game.winner===seat?'W':'L',review,profiles:captured.map(s=>({seq:s.seq,from:s.profiles[0],to:s.profiles[1],...(s.targetPair?{targetFrom:s.targetPair[0],targetTo:s.targetPair[1]}:{})}))};}
+ if(counterfactualTraining){const captured=[...targetStudy,...energyStudy,...study.slice(0,6-targetStudy.length-energyStudy.length)].sort((a,b)=>a.seq-b.seq);const review=await auditChangedActions(E,captured,captured.length);return {seed,seat,mode,decks:decks.map(fingerprint),steps,result:game.winner==null?'D':game.winner===seat?'W':'L',review,profiles:captured.map(s=>({seq:s.seq,from:s.profiles[0],to:s.profiles[1],...(s.targetPair?{targetFrom:s.targetPair[0],targetTo:s.targetPair[1]}:{})}))};}
  return {seed,seat,mode,decks:decks.map(fingerprint),result:game.winner==null?'D':game.winner===seat?'W':'L',
   steps,changes,timeouts,otherTimeouts,ms,otherMs,totalMs,otherTotal,illegal:0,ruleStats,learningReasonCounts,...(actionQuality?{actionQuality}:{})};
 }

@@ -264,8 +264,30 @@ function switchTarget(o,a,E){
  if(!target||!Number.isFinite(target.hp))return null;
  return {own,opp,target,effect:TARGET_EFFECTS.indexOf(commands[0])+1};
 }
+// Manual attachment context: evaluate the deck's intended attack/evolution
+// route, not the cheapest printed utility attack. No energy or card-name
+// identifiers are recorded, and unknown special-energy progress stays unknown.
+function energyRouteProfile(o,a,E){
+ const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);if(!me||!opp)return null;
+ const energy=me.hand?.[a.cardIndex],target=learningTarget(me,a);
+ if(energy?.kind!=='energy'||!target)return null;
+ const i=publicLearningIntent({observation:o,legalActions:[a]},a,null,E);if(!i?.route||!i.prize)return null;
+ const r=i.route,role=roleRank[i.role]??0,progress=r.typedProgress==null?0:r.typedProgress>0?2:1;
+ const gap=r.gap==null?8:Math.min(7,Math.max(0,r.gap));
+ const hits=['fixed','null-fixed'].includes(i.prize.estimate)?Math.min(3,i.prize.activeHits):0;
+ const danger=Number(!!i.reply?.promotedExposed);
+ return [2,3,role,progress,gap,hits,Math.min(4,r.evolutionSteps??0),Number(me.prizes<opp.prizes)+2*Number(me.prizes>opp.prizes),danger,i.position==='active'?1:2];
+}
+function sameEnergyAction(o,a,b){
+ if(a?.type!=='attach_energy'||b?.type!=='attach_energy'||a===b)return false;
+ const me=o.players.find(p=>p.id===o.turnPlayer),x=me?.hand?.[a.cardIndex],y=me?.hand?.[b.cardIndex];
+ if(x?.kind!=='energy'||y?.kind!=='energy'||(!knownBasic(x)&&!knownBasic(y)))return false;
+ const from=learningTarget(me,a),to=learningTarget(me,b);if(!from||!to)return false;
+ return (from===to&&a.cardIndex!==b.cardIndex)||(from!==to&&a.cardIndex===b.cardIndex);
+}
 export function describeTargetMove(o,a,E){
  if(!safeObservation(o,o?.turnPlayer))return null;
+ if(a?.type==='attach_energy')return energyRouteProfile(o,a,E);
  const x=switchTarget(o,a,E);if(!x)return null;
  const {own,opp,target,effect}=x;let rec;try{rec=E?.getReferenceEffectRecord?.(target);}catch{}
  const commands=new Set([...(rec?.abilities||[]),...(target.abilities||[])].flatMap(h=>h.plan?.commands||[]));
@@ -285,13 +307,14 @@ export function describeTargetMove(o,a,E){
  return [operations.indexOf(a.type)+1,effect,role,readiness,Math.min(8,Math.floor(remaining/50)),Math.min(3,target.prizeCount??1),Math.min(4,energies.length),Number(own.prizes<opp.prizes)+2*Number(own.prizes>opp.prizes),Number(!!danger),known>=hp&&hp>0?2:uncertain?3:known>0?1:0];
 }
 const targetOperation=new Set([4,5,6,7]);
-export const validTargetProfile=v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[7,2,255,3,8,3,4,2,1,3][i])&&targetOperation.has(v[0])&&v[1]>0;
+export const validTargetProfile=v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[7,3,255,3,8,3,4,2,1,3][i])&&((v[0]===2&&v[1]===3&&v[2]<=3&&v[3]<=2&&v[9]>=1&&v[9]<=2)||(targetOperation.has(v[0])&&v[1]>=1&&v[1]<=2));
 export const validTargetRule=r=>exactKeys(r,['from','to','weight'])&&validTargetProfile(r.from)&&validTargetProfile(r.to)&&
- r.from[0]===r.to[0]&&r.from[1]===r.to[1]&&r.from[7]===r.to[7]&&r.from[8]===r.to[8]&&JSON.stringify(r.from)!==JSON.stringify(r.to)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
+ r.from[0]===r.to[0]&&r.from[1]===r.to[1]&&r.from[7]===r.to[7]&&(r.from[0]===2||r.from[8]===r.to[8])&&JSON.stringify(r.from)!==JSON.stringify(r.to)&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
 function withoutTarget(a){const {selections,...rest}=a;const {bench,...other}=selections||{};return {...rest,selections:other};}
 export function sameSwitchAction(o,a,b,E){
  const x=switchTarget(o,a,E),y=switchTarget(o,b,E);return !!x&&!!y&&x.effect===y.effect&&x.target!==y.target&&JSON.stringify(withoutTarget(a))===JSON.stringify(withoutTarget(b));
 }
+export function sameTargetAction(o,a,b,E){return sameEnergyAction(o,a,b)||sameSwitchAction(o,a,b,E);}
 export function targetFeatureVotes(votes,from,to,id){
  const rule={from,to};if(!validTargetRule({...rule,weight:2}))return;
  const k=JSON.stringify(rule);if(!votes.has(k))votes.set(k,{rule,matches:new Set()});votes.get(k).matches.add(id);
@@ -301,8 +324,17 @@ export function targetFeatureChoice(input,base,model,E,trace){
  const o=input.observation,source=describeTargetMove(o,base,E);if(!source)return base;
  const sourceKey=JSON.stringify(source),rules=model.rules.filter(r=>JSON.stringify(r.from)===sourceKey);
  if(!rules.length)return base;
- const choices=input.legalActions.filter(a=>a!==base&&sameSwitchAction(o,base,a,E)&&rules.some(r=>JSON.stringify(r.to)===JSON.stringify(describeTargetMove(o,a,E))));
- trace.candidates=choices.length;return choices.length===1?choices[0]:base;
+ const choices=input.legalActions.filter(a=>a!==base&&sameTargetAction(o,base,a,E)&&rules.some(r=>JSON.stringify(r.to)===JSON.stringify(describeTargetMove(o,a,E))));
+ trace.candidates=choices.length;
+ if(choices.length===1)return choices[0];
+ // Multiple copies of the same basic energy on the same recipient are one
+ // meaningful action, not competing target decisions. Never collapse
+ // differing recipients, energy types or special energy effects.
+ if(choices.length>1&&choices.every(a=>a.type==='attach_energy')){
+  const me=o.players.find(p=>p.id===o.turnPlayer),first=choices[0],energy=me.hand?.[first.cardIndex],recipient=learningTarget(me,first);
+  if(knownBasic(energy)&&choices.every(a=>{const e=me.hand?.[a.cardIndex];return knownBasic(e)&&e.energyType===energy.energyType&&learningTarget(me,a)===recipient;}))return choices.slice().sort((a,b)=>a.cardIndex-b.cardIndex)[0];
+ }
+ return base;
 }
 export function validProModel(m,c){
  return exactKeys(m,m?.schema===7?['schema','regulation','engineVersion','basePolicy','rules','approved','fallback']:['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5,6,7].includes(m.schema)&&m.approved===false&&
@@ -655,7 +687,8 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca,trac
   // The same effect/card/other costs and public targets must match exactly.
   // Avoid asking the old target ranker to veto its own verified error.
   if(model.schema===7){
-    if(!sameSwitchAction(o,base,proposal,engine)||!engine.publicTerminalSafety)return stop('unsafe');
+    if(!sameTargetAction(o,base,proposal,engine)||!engine.publicTerminalSafety)return stop('unsafe');
+    if(proposal.type==='attach_energy'){const e=me.hand?.[proposal.cardIndex],intent=publicLearningIntent(input,proposal,receipt,engine);if(!knownBasic(e)||intent?.route?.progress!==1)return stop('unsafe');}
     const safety=engine.publicTerminalSafety(o,o.turnPlayer,menu,{expired});
     if(expired()||!safety||safety.win||!safety.actions?.includes(proposal))return stop('unsafe');
   }

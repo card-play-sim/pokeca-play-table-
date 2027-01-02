@@ -34,6 +34,7 @@ const route='/api/learning/policy?regulation=H/I/J&engineVersion='+model.engineV
 const get=()=>gate.fetch(new Request(origin+route,{headers:{Cookie:cookie}}),env);
 const insert=(m,approved)=>{const json=JSON.stringify(m),sha=createHash('sha256').update(json).digest('hex');db.prepare('INSERT INTO learning_policy_profiles VALUES(?,?,?,?,?)').run(sha,m.regulation,m.engineVersion,m.basePolicy,json);db.prepare('INSERT OR REPLACE INTO approved_learning_policy VALUES(?,?,?,?,?)').run(m.regulation,m.engineVersion,sha,'e'.repeat(64),approved);return sha;};
 const version=insert(preserved,0);assert.equal((await get()).status,204);db.prepare('UPDATE approved_learning_policy SET approved=1').run();const response=await get();assert.equal(response.status,200);assert.equal((await response.json()).policyVersion,version);
+const energyRule={from:[2,3,3,0,8,2,2,0,0,2],to:[2,3,3,2,0,2,2,0,0,2],weight:2};const energyModel={...model,rules:[energyRule]};assert(validProModel(energyModel,compatibility));const energyVersion=insert(energyModel,1);const energyResponse=await get();assert.equal(energyResponse.status,200);assert.equal((await energyResponse.json()).policyVersion,energyVersion);
 insert({...model,rules:[{...rules[0],to:[...to,'PRIVATE']}]},1);assert.equal((await get()).status,204);db.close();
 console.log('PASS actual Worker rejects unapproved or invalid target models, returns only valid approved profile');
 // Generic same-effect own switching is classified independently of force-switch.
