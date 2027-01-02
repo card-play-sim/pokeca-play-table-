@@ -1,4 +1,4 @@
-name: Dot role-chain authentic tournament comparison
+name: Dot role-chain corrected 96-game tournament comparison
 on:
   push:
     branches: [dot/ai-role-attack-chain-20270102]
