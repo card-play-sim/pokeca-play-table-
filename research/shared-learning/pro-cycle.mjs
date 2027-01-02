@@ -117,7 +117,7 @@ async function proCycle(db,dir,activate=false,carry=true,family=null){
  const {baseline,id,analysis}=p;
  mkdirSync(dir,{recursive:true,mode:0o700});
  const target=join(dir,id+(activate?'.live':'.dry')+'.json');
- if(existsSync(target)){
+ if(db.verification?.wasRejected(id)||existsSync(target)){
   return {state:'already-checked',id};
  }
  // One trial per (candidate, input set): the id fingerprints the records
@@ -127,11 +127,25 @@ async function proCycle(db,dir,activate=false,carry=true,family=null){
  const start=1000000+parseInt(id.slice(0,7),16);
  const candidate=analysis.candidate;
  await regressions();
+ // Per-game results are authenticated by the existing durable runner.
+ // Every identity includes candidate+input+source (id), exact variant,
+ // seed, seat, matchup and incumbent. Re-judge all evidence normally.
+ const playVerified=async opts=>{
+  const key=hash(JSON.stringify({id,incumbent:baseline.version,mode:opts.mode,seat:opts.seat,seed:opts.seed,matchup:opts.matchup,candidate:opts.candidate,qualityAudit:opts.qualityAudit}));
+  const cached=db.verification?.game(id,key);
+  if(cached){
+   if(cached.seed!==opts.seed||cached.seat!==opts.seat||cached.mode!==opts.mode)throw Error('stale synthetic verification checkpoint');
+   return cached;
+  }
+  const game=await play(opts);
+  await db.verification?.saveGame(id,key,game);
+  return game;
+ };
  const play96=async base=>{
   const out=[];
   for(const mode of ['pro','standard'])for(let i=0;i<24;i++)for(const seat of ['ai','you']){
    if(existsSync(join(dir,'PAUSE')))return null;
-   out.push(await play({mode,seat,seed:base+i,matchup:i%2,
+   out.push(await playVerified({mode,seat,seed:base+i,matchup:i%2,
     candidate:mode==='pro'?candidate:null,previous:mode==='pro'?baseline.model:null,qualityAudit:mode==='pro'}));
   }
   return out;
@@ -148,7 +162,7 @@ async function proCycle(db,dir,activate=false,carry=true,family=null){
   const pairs=LEARNING_RULES.pro.candidateInstall.safetyCheck.games/2;
   for(let i=0;i<pairs;i++)for(const seat of ['ai','you']){
    if(existsSync(join(dir,'PAUSE')))return null;
-   out.push(await play({mode:'pro',seat,seed:base+i,matchup:i%2,
+   out.push(await playVerified({mode:'pro',seat,seed:base+i,matchup:i%2,
     candidate:cand,previous:baseline.model,qualityAudit:true}));
   }
   return out;
@@ -239,6 +253,7 @@ async function proCycle(db,dir,activate=false,carry=true,family=null){
   partial:report.partial?{kept:report.partial.keptKeys,dropped:report.partial.dropped.map(d=>d.key)}:null,
   state:installed?'installed':eligible?'eligible':'rejected'};
  save(target,result);
+ if(result.state==='rejected')await db.verification?.reject(id);
  return result;
 }
 // One cycle is both deliveries (ホタさん's dual-delivery decision):
