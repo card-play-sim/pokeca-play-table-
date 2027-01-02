@@ -2602,7 +2602,7 @@ function retreatRankValue(own, opponent, strategy, runtime, replacement, energyC
 // toward a multi-Energy retreat was never priced at all, so a
 // gust-stranded Active lost every turn to Bench development and
 // the release never started (learning record rowid 56).
-function retreatReleaseValue(own, opponent, strategy, runtime, active, state, progress) {
+function retreatReleaseValue(own, opponent, strategy, runtime, active, state, progress, dualPurpose=false) {
   const shortage = Math.max(0, retreatCostOf(active, runtime) - runtime.energyUnits(active).length);
   let best = 0;
   const replyDamage=target=>Math.max(0,...cardAttacks(opponent.active,runtime)
@@ -2623,6 +2623,13 @@ function retreatReleaseValue(own, opponent, strategy, runtime, active, state, pr
     // well on paper. Keep that benefit bounded and do not pay to expose
     // another immediately knocked-out Pokemon.
     else if(threatened&&replyDamage(c)<hp(c)&&prizes(active)>1)best=Math.max(best,Math.min(28,16*prizes(active)));
+    // An attachment can do real work on the current Active while buying
+    // access for a genuine reserve. Price this as optional flexibility,
+    // not an instruction to retreat now or energy to an idle wall.
+    else if(dualPurpose&&replyDamage(c)<hp(c)&&cardAttacks(c,runtime).some(a=>Array.isArray(a.cost)&&
+      a.cost.every(t=>colorless(t)||own.strategyDeckProfile?.energy?.[t]>0||resolvedUnits(c,runtime).some(u=>u.includes(t)))&&
+      attackMissing(a.cost,resolvedUnits(c,runtime))<=2&&((boardDamageEstimate(own,opponent,c,a,runtime).damage||0)>=80||DISRUPTION_BASE[a.plan?.mechanic]||conditionalDamageAttack(a))))
+      best=Math.max(best,Math.min(65,Math.max(0,retreatRankValue(own,opponent,strategy,runtime,c,shortage,state))));
   }
   const full = best * 0.7;
   if (progress === undefined || progress === null || shortage <= 0) return full;
@@ -5584,7 +5591,10 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
       const cost=retreatCostOf(target,runtime),units=runtime.energyUnits(target).length;
       if(cost>0&&units<cost){
         const strat=strategyFor(g,own,enemy,runtime);
-        release=retreatReleaseValue(own,enemy,strat,runtime,target,g,after.length-before.length);
+        const activeAttacks=cardAttacks(target,runtime);
+        const dualPurpose=activeAttacks.some(m=>Array.isArray(m.cost)&&attackMissing(m.cost,after)<attackMissing(m.cost,before)&&
+          ((boardDamageEstimate(own,enemy,target,m,runtime).damage||0)>0||DISRUPTION_BASE[m.plan?.mechanic]));
+        release=retreatReleaseValue(own,enemy,strat,runtime,target,g,after.length-before.length,dualPurpose);
       }
     }
     const value=Math.max(best+release,role);
