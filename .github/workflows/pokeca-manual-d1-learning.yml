@@ -34,6 +34,7 @@ jobs:
       - name: Check source and test the existing approval fence
         run: |
           node tests/durable-learning-cycle.test.mjs
+          node tests/pro-action-quality.test.mjs
           node scripts/build-pwa-release.cjs --check
       - name: Verify connection and run requested existing learning operation
         env:
@@ -82,20 +83,76 @@ jobs:
           # Keep the exact existing lease, candidate quality gate and approval
           # process. This is a bounded manual invocation, not a new scheduler.
           result="$POKECA_EVIDENCE_DIR/cycle-output.json"
-          if sh ops/start-durable-learning-watch.sh >"$result" 2>&1; then
-            node --input-type=module - "$result" <<'JS'
-          import {readFileSync} from 'node:fs';
-          const last=readFileSync(process.argv[2],'utf8').trim().split('\n').at(-1);
-          const value=JSON.parse(last);
-          const states=new Set(['paused','busy','unchanged','retry','lease-lost','checked']);
-          const outcomes=new Set(['insufficient','already-checked','rejected','eligible','installed','no-candidate','no-compatible-candidate','paused','stale']);
-          if(!states.has(value.state))throw Error('unrecognized learning state');
-          const safe=v=>outcomes.has(v)?v:'other';
-          console.log(JSON.stringify({cycle:value.state,pro:safe(value.result?.state),standard:safe(value.result?.standard?.state)}));
+          rc=0
+          sh ops/start-durable-learning-watch.sh >"$result" 2>&1 || rc=$?
+          # Preserve the actual *aggregate* verdict for every candidate
+          # reviewed, even if a later candidate or DB operation failed.
+          # The private temp directory is still deleted and never uploaded.
+          report_rc=0
+          node --input-type=module - "$result" "$rc" <<'JS' || report_rc=$?
+          import {readFileSync,readdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          const number=v=>Number.isFinite(v)&&v>=0?Math.round(v*100)/100:null;
+          const objectCounts=(v,keys)=>Object.fromEntries(keys.map(k=>[k,number(v?.[k])]));
+          const quality=v=>v?{
+            ...objectCounts(v,['expected','measured','unmeasured']),
+            ...objectCounts(v.counts,['improved','regressed','equal','unknown']),
+            approvedByQuality:v.wouldAdopt===true
+          }:null;
+          const decisions=v=>objectCounts(v,['wins','losses','draws','changes','illegal','p95','oldP95','timeouts','oldTimeouts']);
+          const failures=new Set(['incomplete','invalid game','different decks','duplicate seat','standard isolation',
+            'pro: unpaired','standard: unpaired','pro: safety or latency','standard: safety or latency',
+            'pro: no changed decisions','pro: illegal actions','pro: latency','pro: timeout regression',
+            'pro: screen regression','pro: improvement not established','standard: illegal actions',
+            'standard: no changed decisions','standard: not a clean sweep','existing_safety_gate_failed',
+            'no_verified_improvement','verified_regression','variant_verified_regression','audit_incomplete',
+            'quality_evidence_missing','quality_evidence_count_mismatch','invalid_change_count','invalid_quality_row']);
+          const safeFailures=v=>Array.isArray(v)?[...new Set(v.map(k=>failures.has(k)?k:'other_gate_failure'))]:[];
+          for(const [i,f] of readdirSync(process.env.POKECA_EVIDENCE_DIR).filter(x=>/^(standard-)?[a-f0-9]{64}\.(live|dry)\.json\.evidence$/.test(x)).sort().entries()){
+            try{
+              const e=JSON.parse(readFileSync(join(process.env.POKECA_EVIDENCE_DIR,f),'utf8'));
+              console.log(JSON.stringify({review:i+1,side:f.startsWith('standard-')?'standard':'pro',
+                safetyPassed:e.decision?.adopt===true,quality:quality(e.qualityProposal),
+                safety:decisions(e.decision?.modes?.pro??e.decision?.modes?.standard),
+                failures:[...safeFailures(e.decision?.failures),...safeFailures(e.qualityProposal?.failures)],
+                partial:e.partial?{kept:Array.isArray(e.partial.keptKeys)?e.partial.keptKeys.length:0,
+                  dropped:Array.isArray(e.partial.dropped)?e.partial.dropped.length:0,composed:quality(e.partial.composedQuality)}:null}));
+            }catch{console.log(JSON.stringify({review:i+1,status:'aggregate_unavailable'}));}
+          }
+          const raw=readFileSync(process.argv[2],'utf8');
+          if(Number(process.argv[3])!==0){
+            const line=raw.split('\n').findLast(x=>x.startsWith('durable learning not completed:'))||'';
+            // Never print arbitrary exception messages or raw logs. Only
+            // select a fixed category and an allowlisted regression filename.
+            const d1=line.match(/D1 unavailable: (401|403|404|429|500|502|503|504)\b/);
+            const test=line.match(/(?:tests|scripts)\/([A-Za-z0-9_-]+\.(?:mjs|cjs))/);
+            const testNames=new Set(['build-pwa-release.cjs','build-teacher-browser.cjs','ai-pro-private-observation.test.cjs',
+              'ai-pro-turn-budget.test.cjs','ai-standard-only.test.cjs','online-learning.test.mjs',
+              'learning-client-integration.test.mjs','pro-cycle.test.mjs','pro-action-quality.test.mjs']);
+            let cause='unclassified_execution_error';
+            if(d1)cause='d1_http_'+d1[1];
+            else if(line.includes('D1 query failed'))cause='d1_query_failed';
+            else if(line.includes('D1 rejected request'))cause='d1_rejected_request';
+            else if(line.includes('selfplay checkpoint'))cause='selfplay_checkpoint_error';
+            else if(line.includes('benchmark rejected'))cause='benchmark_rejected';
+            else if(line.includes('management learning sources changed'))cause='source_version_changed';
+            else if(line.includes('incompatible candidate'))cause='candidate_incompatible';
+            else if(line.includes('ETIMEDOUT'))cause='validation_timeout';
+            else if(test&&testNames.has(test[1]))cause='local_regression_failed_'+test[1];
+            else if(line.includes('wrong database'))cause='wrong_database';
+            else if(line.includes('free D1 configuration required'))cause='connection_configuration';
+            else if(line.includes('approval disabled'))cause='approval_disabled';
+            else if(line.includes('lease lost'))cause='lease_lost';
+            else if(line.includes('AssertionError'))cause='assertion_failed';
+            console.log(JSON.stringify({cycle:'failed',cause}));process.exitCode=1;
+          }else{
+            const value=JSON.parse(raw.trim().split('\n').at(-1));
+            const states=new Set(['paused','busy','unchanged','retry','lease-lost','checked']);
+            const outcomes=new Set(['insufficient','already-checked','rejected','eligible','installed','no-candidate','no-compatible-candidate','paused','stale']);
+            if(!states.has(value.state))throw Error('unrecognized learning state');
+            const safe=v=>outcomes.has(v)?v:'other';
+            console.log(JSON.stringify({cycle:value.state,pro:safe(value.result?.state),standard:safe(value.result?.standard?.state)}));
+          }
           JS
-          else
-            echo 'Existing learning process stopped; no raw evidence or error payload was published.'
-            aggregate
-            exit 1
-          fi
           aggregate
+          exit "$report_rc"
