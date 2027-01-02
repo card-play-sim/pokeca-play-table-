@@ -76,7 +76,7 @@ async def main():
    page=await ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
    await page.goto('https://'+HOST+'/#battle',wait_until='domcontentloaded')
    async def ready(cache):
-    await page.wait_for_function('c=>PokecaUpdateStatus?.coherent&&PokecaUpdateStatus.cacheName===c&&document.getElementById("save-status").textContent==="自動保存済"',arg=cache,timeout=90000)
+    await page.wait_for_function('c=>window.PokecaUpdateStatus?.coherent&&window.PokecaUpdateStatus.cacheName===c&&document.getElementById("save-status")?.textContent==="自動保存済"',arg=cache,timeout=90000)
    await ready(old_cache)
    assert await page.evaluate('location.origin')=='https://'+HOST
    await page.evaluate(SETUP)
@@ -123,11 +123,24 @@ async def main():
    new_session=await page.evaluate('PokecaMobile.port.getSessionId()')
    # Real AI decision and terminal submission, no production traffic.
    await page.locator('#end-turn').tap();await page.locator('#confirm-ok').tap()
-   await page.wait_for_function('PokecaMobile.port.getSnapshot().turnNumber>=3&&PokecaMobile.port.getSnapshot().turnPlayer==="you"',timeout=120000)
-   await page.locator('#concede-match').tap();await page.locator('#confirm-ok').tap()
-   for _ in range(200):
+   # A canonical turn number can advance while the mobile opponent is
+   # still replaying its actions. Wait for the visible, idle battle UI;
+   # an early legitimate knockout also finishes a real match.
+   await page.wait_for_function('()=>{const m=window.PokecaMobile;if(!m||m.isOpponentBusy())return false;const s=m.port.getSnapshot();return s.status==="finished"||(s.turnNumber>=3&&s.turnPlayer==="you");}',timeout=120000)
+   already_finished=await page.evaluate('window.PokecaMobile.port.getSnapshot().status==="finished"')
+   if not already_finished:
+    await page.locator('#concede-match').tap();await page.locator('#confirm-ok').tap()
+   await page.wait_for_function('window.PokecaMobile?.port.getSnapshot().status==="finished"&&!window.PokecaMobile.isOpponentBusy()',timeout=60000)
+   await page.locator('#battle-result').wait_for(state='visible',timeout=60000)
+   # Await the actual request, never fabricate a saved record. A natural
+   # finish may run the existing bounded learning review; a concession does not.
+   for _ in range(2000 if already_finished else 600):
     if posts:break
     await page.wait_for_timeout(100)
+   if not posts:
+    status=await page.evaluate('()=>({game:window.PokecaMobile?.port.getSnapshot().status,busy:window.PokecaMobile?.isOpponentBusy(),saved:document.getElementById("save-status")?.textContent,approved:window.PokecaNewMatchLearning?.approved})')
+    queue=await page.evaluate('''async()=>{const m=await import('./ui/learning-client.mjs');let store=m.openLearningStore(indexedDB);const stats=await store.stats();const pending=await store.pending();return {stats,review:pending.map(x=>!!x.review),enabled:localStorage.getItem('pokeca-learning-group-enabled'),paused:localStorage.getItem('pokeca-learning-paused')}}''')
+    raise AssertionError(f'finished match did not upload: {status}; queue={queue}; page errors: {errors}')
    assert len(posts)==1 and posts[0]['engineVersion']==new_key and posts[0]['aiVersion']==sha(('pro:'+new_key+':'+new_policy['policyVersion']).encode()),posts
    await ctx.set_offline(True);await page.reload(wait_until='domcontentloaded');await ready(target)
    assert await page.evaluate('PokecaMobile.port.getSessionId()')==new_session
