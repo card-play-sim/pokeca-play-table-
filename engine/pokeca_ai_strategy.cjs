@@ -821,6 +821,30 @@ function attachmentPlan(own,action,runtime,plan){
 // is not applied to it.
 const SPECIAL_SUPPLY_COMMANDS=['ATTACH_ENERGY','DISCARD','ADD_STATE','MODIFY_DAMAGE','MODIFY_MAX_HP',
  'STATUS_CONDITION','PREVENT_DAMAGE','MODIFY_RETREAT_COST','RETURN_TO_HAND'];
+// Do not pay a colorless-only part of an attack on a Pokemon whose
+// expendable Ability is its current role when that does not create a
+// credible attack, evolution, or promotion route. Preserve actual typed
+// development, known main/backup attackers and real retreat access.
+function pointlessSacrificeAttachment(input,own,a,runtime,p){
+ const g=input.observation,target=a.target==='active'?own.active:own.bench[a.target],energy=own.hand[a.cardIndex];
+ if(!target||!energy||energy.isSpecial||!p||!cardPlans(target,runtime).some(plan=>plan.selfKnockout===true))return false;
+ if(['complete_attack','enable_retreat','activate_ability'].includes(p.reason))return false;
+ const profile=own.strategyDeckProfile;
+ const name=target.species||target.name;
+ if(profile.prebattle?.primary===name||profile.prebattle?.second===name||profile.evolutionLines?.[name]>0||
+    own.hand.some(c=>c.evolvesFrom===name))return false;
+ const before=resolvedUnits(target,runtime),after=resolvedUnits({...target,energyCards:[...(target.energyCards||[]),energy]},runtime);
+ if(cardAttacks(target,runtime).some(m=>Array.isArray(m.cost)&&attackMissing(m.cost.filter(t=>!colorless(t)),after)<attackMissing(m.cost.filter(t=>!colorless(t)),before)))return false;
+ // A visible transfer card or usable energy-gated ability may give the
+ // attached unit independent value; avoid suppressing a genuine combo.
+ if([...field(own),...own.hand].some(c=>{
+  const r=runtime.record(c);
+  return [r?.mainPlan,...(r?.abilities||[]).map(x=>x.plan),...(r?.attacks||[]).map(x=>x.plan)].some(x=>x?.commands?.includes('MOVE_ENERGY'));
+ }))return false;
+ const enemy=g.players.find(p=>p.id!==own.id);
+ if(a.target==='active'&&enemy?.active&&retreatAccessShortage(g,own,enemy,runtime,input.legalActions)>0&&after.length>before.length)return false;
+ return true;
+}
 function filterAttachments(input,runtime){
  const g=input.observation;
  if(!g?.referenceEffectValidation||!input.legalActions.some(a=>a.type==='end_turn')||
@@ -832,7 +856,7 @@ function filterAttachments(input,runtime){
    const energyCard=own.hand[a.cardIndex];
    if(!energyCard?.isSpecial){
     const p=attachmentPlan(own,a,runtime);
-    return !p||!['reserve_for_typed_cost','excess'].includes(p.reason);
+    return !pointlessSacrificeAttachment(input,own,a,runtime,p)&&(!p||!['reserve_for_typed_cost','excess'].includes(p.reason));
    }
    // A Special Energy attachment is judged by what it adds on this
    // holder: nothing added (a team Energy off its team) is filtered
@@ -3546,7 +3570,7 @@ function chooseDeckOrderChoice(g, choice, legalActions, runtime) {
 }
 
 function chooseStrategicCandidate(input, tactical = false, expired = () => false) {
-  const { observation: g, legalActions } = input;
+  let { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
   if (g?.referenceEffectValidation && (Object.hasOwn(g, 'referenceRngState') || g.players.some(side =>
@@ -3555,9 +3579,24 @@ function chooseStrategicCandidate(input, tactical = false, expired = () => false
     // A mistakenly unprojected observation must not reach either evaluator.
     return legalActions.find(action => action.type === 'end_turn') || legalActions[0];
   }
+  const runtime = g?.referenceEffectValidation&&(standardRuntime || require('./pokeca_reference_effect_runtime'));
+  // The cheap public continuation policy is also used by same-board
+  // learning comparisons. Apply the same self-sacrifice hold as the
+  // live tactical/teacher policy: otherwise a harmless preparation
+  // can be scored as a loss only because the continuation donates
+  // another Prize with an unjustified non-KO ability.
+  if(runtime&&!g.pendingReferenceChoice&&!g.pendingPrizeSelection&&legalActions.some(a=>a.type==='use_ability')){
+    const safe=holdPrematureSelfKO(avoidLastPokemonSelfKO(input,runtime),runtime);
+    if(safe!==input){
+      // Preserve exact simultaneous terminal wins, even when the
+      // heuristic cannot value a special self-sacrifice.
+      const win=legalActions.find(a=>a.type==='use_ability'&&!safe.legalActions.includes(a)&&runtime.previewAITerminal(g,actor,a)?.outcome==='win');
+      if(win)return win;
+      input=safe;legalActions=safe.legalActions;
+    }
+  }
   const normal = baseline.chooseBaseline(input);
   if (!g?.referenceEffectValidation || g.pendingPrizeSelection) return normal;
-  const runtime = standardRuntime || require('./pokeca_reference_effect_runtime');
   try {
     if (g.pendingReferenceChoice) {
       const choice = g.pendingReferenceChoice;
