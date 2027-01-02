@@ -221,10 +221,35 @@ function featureChoice(input,base,receipt,model,engine,trace){
  }
  return tie?base:best;
 }
+// Paired learning: retain the relationship between every abstract feature
+// of the rejected and preferred action, instead of pooling independent axes.
+// Context signature: operation, target role, effect, target position,
+// public threat. These must travel together; do not vote for an isolated
+// preference such as putting a card on the bench regardless of its effect.
+const pairedSignature=v=>[0,1,2,6,8].map(i=>v[i]);
+const validPairedProfile=v=>Array.isArray(v)&&v.length===5&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[8,4,15,3,1][i])&&v[0]>0;
+export const validPairedRule=r=>exactKeys(r,['from','to','weight'])&&validPairedProfile(r.from)&&validPairedProfile(r.to)&&r.from[0]!==4&&
+ JSON.stringify(r.from)!==JSON.stringify(r.to)&&r.from[4]===r.to[4]&&Number.isInteger(r.weight)&&r.weight>=2&&r.weight<=48;
+export function pairedFeatureVotes(votes,from,to,id){
+ if(!validMoveProfile(from)||!validMoveProfile(to))return;
+ const rule={from:pairedSignature(from),to:pairedSignature(to)};if(!validPairedRule({...rule,weight:2}))return;
+ const k=JSON.stringify(rule);if(!votes.has(k))votes.set(k,{rule,matches:new Set()});votes.get(k).matches.add(id);
+}
+export function pairedFeaturePreferences(votes){
+ return [...votes.values()].filter(({rule,matches})=>matches.size>=2&&!votes.has(JSON.stringify({from:rule.to,to:rule.from})))
+  .map(({rule,matches})=>({...rule,weight:Math.min(48,matches.size)})).sort((a,b)=>b.weight-a.weight||JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
+export function pairedFeatureChoice(input,base,receipt,model,engine,trace){
+ const o=input.observation;const profile=a=>pairedSignature(describeMove(o,a,receipt?.strategy?.plan,engine));
+ const source=JSON.stringify(profile(base));const rules=model.rules.filter(r=>JSON.stringify(r.from)===source);
+ if(!rules.length)return base;
+ const candidates=input.legalActions.filter(a=>a!==base&&changeable(a)&&rules.some(r=>JSON.stringify(r.to)===JSON.stringify(profile(a))));
+ trace.candidates=candidates.length;return candidates.length===1?candidates[0]:base;
+}
 export function validProModel(m,c){
- return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5].includes(m.schema)&&m.approved===false&&
+ return exactKeys(m,['schema','regulation','engineVersion','basePolicy','rules','approved'])&&[4,5,6].includes(m.schema)&&m.approved===false&&
   validSha(m.engineVersion)&&validSha(m.basePolicy)&&m.regulation===c.regulation&&m.engineVersion===c.engineVersion&&m.basePolicy===c.basePolicy&&
-  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===5?
+  Array.isArray(m.rules)&&m.rules.length>0&&m.rules.length<=16&&m.rules.every(r=>m.schema===6?validPairedRule(r):m.schema===5?
    exactKeys(r,['axis','from','to','context','when','weight'])&&
    [r.axis,r.from,r.to,r.context,r.when,r.weight].every(Number.isInteger)&&r.axis>=0&&r.axis<=7&&
    r.from!==r.to&&[r.from,r.to].every(n=>n>=0&&n<=[10,4,15,3,5,2,3,3][r.axis])&&
@@ -535,7 +560,8 @@ export function proChoice(input,base,receipt,model,engine=globalThis.Pokeca,trac
  const me=o.players.find(p=>p.id===o.turnPlayer),opp=o.players.find(p=>p.id!==o.turnPlayer);
  if(!(me.deckCount>5))return stop('deck_risk');
  let proposal=base;
- if(model.schema===5)proposal=featureChoice(input,base,receipt,model,engine,trace);
+ if(model.schema===6)proposal=pairedFeatureChoice(input,base,receipt,model,engine,trace);
+ else if(model.schema===5)proposal=featureChoice(input,base,receipt,model,engine,trace);
  else if(model.schema===4){
   const {race,space}=proBoard(me.prizes,opp.prizes,me.bench.length);
   const options=menu.filter(a=>model.rules.some(r=>r.from===base.type&&r.race===race&&r.space===space&&r.to===a.type));

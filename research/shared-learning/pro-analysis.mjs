@@ -5,7 +5,7 @@ import {validate,validateExactSupplement} from './validate-summary.mjs';
 import {detectRecord} from './pro-detector.mjs';
 import {readMatch} from './pro-matchread.mjs';
 import {diffRecord,humanDiffEnabled,HUMAN_DIFF_WEIGHT,HUMAN_DIFF_CAP,HUMAN_DIFF_MIN_MATCHES} from './pro-humandiff.mjs';
-import {proBoard,validProModel} from '../../ui/learning-policy-runtime.mjs';
+import {proBoard,validProModel,pairedFeatureVotes,pairedFeaturePreferences} from '../../ui/learning-policy-runtime.mjs';
 import {LEARNING_RULES} from './learning-rules.mjs';
 const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -117,7 +117,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  // Require the same generation-bound identity for summaries, carriers and evidence.
  const proIdentity=(eng,version)=>version===sha('pro:'+eng)||
   (eng===compat.engineVersion&&version===activeVersion)||history.get(eng)===version;
- const votesByFeature=new Map();
+ const votesByFeature=new Map(),pairedVotes=new Map();
  const seen=new Set(),pairs=new Map(),human=new Map(),cooccur=new Map();
  const breakdown=new Map();
  function record(source,action,goal,basis,won,id,prizes,available){
@@ -405,8 +405,10 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
     const profiles=d.comparison.profiles;
     if(profiles){
      const [x,y]=[profiles[0],profiles[i+1]];
-     if(!['complete_attack','enable_retreat','activate_ability','teacher_choice','avoid_next_loss','close_win'].includes(d.reasonCode))
+     if(!['complete_attack','enable_retreat','activate_ability','teacher_choice','avoid_next_loss','close_win'].includes(d.reasonCode)){
       contrast(votesByFeature,preferred?y:x,preferred?x:y,p.matchId);
+      pairedFeatureVotes(pairedVotes,preferred?y:x,preferred?x:y,p.matchId);
+     }
      continue;
     }
     if(!unique)continue;
@@ -585,6 +587,7 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
    const boardKey=type&&type!=='end_turn'?JSON.stringify({race:['even','ahead','behind'][o.to[10]],space:o.to[9]?'crowded':'open',to:type}):null;
    for(const [src] of conf){
     contrast(votesByFeature,o.from,o.to,src);
+    pairedFeatureVotes(pairedVotes,o.from,o.to,src);
     if(boardKey){const s=exactSupportMap.get(boardKey)||new Set();s.add(src);exactSupportMap.set(boardKey,s);}
    }
   }
@@ -776,27 +779,22 @@ export function analyze(rows,compat,activeVersion,previous=null,history=new Map(
  audit.contrasts=votesByFeature.size;
  audit.repeated=learned.length;
  const featureRules=learned.slice(0,16);
- let candidate=null;
- // A support-backed board rule is the one place human evidence —
- // including the user-approved highlight weights — is meant to steer
- // generation, so when the selection above produced one, the board
- // model is the candidate. (The two rule families cannot be mixed in
- // one model; validProModel keeps them in separate schemas.) Without
- // support backing, generation is exactly as before: feature rules
- // first, board rules as the fallback.
+ const paired=pairedFeaturePreferences(pairedVotes);
+ audit.paired={observed:pairedVotes.size,corroborated:paired.length};
+
+ // Keep the three proposal families distinct: a coarse board preference
+ // must not permanently suppress a more specific action/effect relationship.
+ // Every family still goes through exactly the same quality and safety gate.
  const boardMerged=previous?.schema===4?[...model.rules,...old.filter(r=>!model.rules.some(x=>key(x)===key(r)))].slice(0,16):model.rules;
- if(audit.pro>=3&&selectedSupport.length&&!(previous?.schema===4&&JSON.stringify(previous.rules)===JSON.stringify(boardMerged))){
-  candidate={...model,rules:boardMerged};
- }else if(audit.pro>=3&&featureRules.length){
-  if(previous?.schema!==5||JSON.stringify(previous.rules)!==JSON.stringify(featureRules))
-   candidate={...model,schema:5,rules:featureRules};
- }else if(audit.pro>=3&&previous?.schema!==5&&model.rules.length){
-  candidate={...model,rules:[...model.rules,...old.filter(r=>!model.rules.some(x=>key(x)===key(r)))].slice(0,16)};
- }
+ const distinct=(schema,rules)=>audit.pro>=3&&rules.length&&
+  (previous?.schema!==schema||JSON.stringify(previous.rules)!==JSON.stringify(rules))?{...model,schema,rules}:null;
+ const alternatives={paired:distinct(6,paired.slice(0,16)),feature:distinct(5,featureRules),board:distinct(4,boardMerged)};
+ const candidate=alternatives.paired||(selectedSupport.length&&alternatives.board)||alternatives.feature||alternatives.board||null;
+
  audit.byPurpose=[...breakdown.values()].map(({outcomes,...entry})=>{
   const votes=[...outcomes.values()];
   return {...entry,winningMatches:votes.filter(x=>x===true).length,losingMatches:votes.filter(x=>x===false).length,
    bothSeats:votes.filter(x=>x===null).length};
  });
- return {audit,ranked:merged.slice(0,16),candidate};
+ return {audit,ranked:merged.slice(0,16),candidate,alternatives};
 }
