@@ -444,11 +444,13 @@ console.log('PASS AI good-play votes (corroboration, half weight, cap, evolve at
  try{
   fs.mkdirSync(copyResearch,{recursive:true});
   for(const name of fs.readdirSync('research/shared-learning'))
-   if(/\.(?:mjs|cjs)$/.test(name))fs.copyFileSync(join('research/shared-learning',name),join(copyResearch,name));
+   if(/\.(?:mjs|cjs)$/.test(name)||name==='training-tournament-decks.json')fs.copyFileSync(join('research/shared-learning',name),join(copyResearch,name));
   for(const name of ['ui','ops','tests'])fs.symlinkSync(join(root,name),join(temp,name),'dir');
   fs.symlinkSync(join(root,'research/teacher-ai'),join(temp,'research/teacher-ai'),'dir');
   fs.symlinkSync(join(root,'research/prebattle-input.json'),join(temp,'research/prebattle-input.json'));
   assert.equal(researchSourceVersion({root:temp}),RESEARCH_SOURCE_VERSION);
+  const deckManifest=join(copyResearch,'training-tournament-decks.json'),deckBytes=fs.readFileSync(deckManifest);
+  fs.appendFileSync(deckManifest,'\n');assert.notEqual(researchSourceVersion({root:temp}),RESEARCH_SOURCE_VERSION);fs.writeFileSync(deckManifest,deckBytes);
   fs.appendFileSync(join(copyResearch,'pro-detector.mjs'),'\n// detector revision fingerprint fixture\n');
   const bumpedSource=researchSourceVersion({root:temp});
   assert.notEqual(bumpedSource,RESEARCH_SOURCE_VERSION);

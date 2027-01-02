@@ -2,6 +2,9 @@ import {createHash} from 'node:crypto';
 import {LEARNING_RULES} from './learning-rules.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+// Exclude every unique training deck from the independent check, not
+// just two historical slots. The bounded minimum retains old reports.
+export const validTrainingDecks=training=>Array.isArray(training)&&training.length>=2&&training.length<=16&&training.every(digest)&&new Set(training).size===training.length;
 const p95=times=>times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1];
 function signTest(w,l){
  const n=w+l;
@@ -46,7 +49,7 @@ export function assess(games,training,start,stage='final'){
  if(stage==='safety')return assessSafety(games,training,start);
  const bases=(Array.isArray(start)?start:[start]).filter(Number.isSafeInteger);
  const failures=[],modes={};
- if(!Array.isArray(games)||!bases.length||games.length!==96*bases.length||training.length!==2||!training.every(digest))
+ if(!Array.isArray(games)||!bases.length||games.length!==96*bases.length||!validTrainingDecks(training))
   return {adopt:false,failures:['incomplete'],stage};
  const fixtures=new Map();
  for(const mode of ['standard','pro']){
@@ -117,7 +120,7 @@ const SG=LEARNING_RULES.pro.candidateInstall.safetyCheck, SGAMES=SG.games, SPAIR
 function tallyQuickGames(games,training,start,expected,stage){
  const bases=(Array.isArray(start)?start:[start]).filter(Number.isSafeInteger);
  const failures=[];
- if(!Array.isArray(games)||bases.length!==1||games.length!==expected||training.length!==2||!training.every(digest))
+ if(!Array.isArray(games)||bases.length!==1||games.length!==expected||!validTrainingDecks(training))
   return {adopt:false,failures:['incomplete'],stage};
  const base=bases[0],npairs=expected/2;
  const pairs=new Map(),fixtures=new Map(),matchups=new Set();
