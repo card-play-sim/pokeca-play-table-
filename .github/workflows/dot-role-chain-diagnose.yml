@@ -1,0 +1,31 @@
+name: Dot role-chain attachment regression diagnosis
+on:
+  push:
+    branches: [dot/ai-role-attack-chain-20270102]
+    paths: ['.github/workflows/dot-role-chain-diagnose.yml','research/role-chain-diagnose.mjs']
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {pair: 0, seed: 801282, turn: 15}
+          - {pair: 1, seed: 769606, turn: 11}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          git fetch --depth=1 origin ad33667c5a5de41b6af37513bcd011a38709fd68
+          git show FETCH_HEAD:ui/engine.bundle.js >/tmp/base-engine.js
+          git show FETCH_HEAD:ui/teacher-pro-worker.js >/tmp/base-worker.js
+      - name: Replay two observed regressions
+        env:
+          ROLE_SEED: ${{ matrix.seed }}
+          ROLE_TURN: ${{ matrix.turn }}
+          ROLE_SEAT: you
+        run: node research/role-chain-diagnose.mjs standard ${{ matrix.pair }} 0
