@@ -7725,6 +7725,12 @@ function publicAIPreparation(g,actor,action,tactical=false){
  if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
   if(tactical&&publicAcceleration(plan,action))return true;
+  // A known damaged reserve returned directly to the hand is a public
+  // defensive field change. Do not preview deck returns or active returns
+  // which would require a separate promotion choice.
+  if(tactical&&plan?.mechanic==='TRAINER_RETURN_OWN_STACK'&&plan.destination==='hand'&&plan.commands?.join(',')==='RETURN_TO_HAND')
+   return action.selections?.cards?.length===1&&p.bench.some(c=>id(c)===action.selections.cards[0]);
+  if(tactical&&plan?.mechanic==='TRAINER_HEAL_DISCARD_ENERGY'&&plan.commands?.join(',')==='HEAL,DISCARD')return true;
   return ['HEAL_DAMAGE','ENERGY_SWITCH','BOOST_EX_DAMAGE_THIS_TURN'].includes(plan?.mechanic)||
    ['SWITCH','BOSS','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
