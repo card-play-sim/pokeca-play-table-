@@ -26,9 +26,14 @@ try:
       const map=new Map();for(const c of [...p.deck,...p.hand,...p.prizeCards])map.set(c.officialCardId,(map.get(c.officialCardId)||0)+1);
       return hash(JSON.stringify([...map.entries()].sort((a,b)=>a[0]-b[0])));
      }));
-     this.onmessage({data:{id:data.id,status:'shadow_only',approved:false,complete:true,checkpoint:{cursor:1},evidence:[],
-      exactPairs:[[[2,3,2,1,2,1,3,0,0,0,0,0],[2,3,2,1,1,1,3,0,0,0,0,0],[[2,[[2,1,1]]],[2,[[2,1,1]]]]]],
-      exactBad:[0],exactDecks:decks,exactEng:'c'.repeat(64),exactBase:await hash('pro:'+'c'.repeat(64))}});
+     const first=[[2,3,2,1,2,1,3,0,0,0,0,0],[2,3,2,1,1,1,3,0,0,0,0,0],[[2,[[2,1,1]]],[2,[[2,1,1]]]]];
+     // A second pass finds a different board context, and preserves the
+     // original pair byte-for-byte even though final evidence order changes.
+     const second=structuredClone(first);second[0][10]=1;second[1][10]=1;
+     const complete=!!data.checkpoint;
+     this.onmessage({data:{id:data.id,status:'shadow_only',approved:false,complete,checkpoint:{cursor:complete?2:1},evidence:[],
+      exactPairs:complete?[second,first]:[first],
+      exactBad:complete?[0,1]:[0],exactDecks:decks,exactEng:'c'.repeat(64),exactBase:await hash('pro:'+'c'.repeat(64))}});
     })().catch(e=>this.onerror(e));}}),
     fetcher:async(u,o)=>{const r=await fetch(u,o);if(dropReply&&u.pathname.endsWith('/records')&&JSON.parse(o.body).kind==='exact_supplement'){window.dropReply=false;throw Error('lost supplement ACK');}return r;}});
    window.hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
@@ -42,17 +47,24 @@ try:
   assert flushed['sent']==1,{'flush':flushed,'details':page.evaluate('client.stats()'),'db':db()}
   first=db();assert first['matches']==first['writes']==1 and not first['supplements'],first
   page.evaluate('window.dropReply=true')
-  assert page.evaluate('client.tacticalTick()')['status']=='done'
+  assert page.evaluate('client.tacticalTick()')['status']=='pending'
   page.wait_for_function("""async()=> (await (await fetch('/__fixture_state')).json()).supplements.length===1""")
   second=db();assert second['matches']==1 and second['writes']==2 and second['payloads']==first['payloads'],second
   assert page.evaluate('store.supplementPending()') is not None
+  assert page.evaluate('async()=> (await store.tacticalPending()).tactical.status')=='pending'
   page.reload();assert page.evaluate(init)
   supply=page.evaluate('client.flush()');assert supply.get('supplementSent')==1 and supply['sent']==0,supply
   assert db()==second
   assert page.evaluate('store.supplementPending()') is None
   assert page.evaluate('client.flush()')['status']=='empty'
+  assert page.evaluate('client.tacticalTick()')['status']=='done'
+  page.wait_for_function("""async()=> (await (await fetch('/__fixture_state')).json()).supplements.length===2""")
+  page.wait_for_function('async()=> (await store.supplementPending())===null')
+  final=db();assert final['matches']==1 and final['writes']==3 and final['payloads']==first['payloads'],final
+  assert second['supplements'][0] in final['supplements'],(second,final)
+  assert page.evaluate('client.flush()')['status']=='empty'
   assert page.evaluate("async()=> (await store.stats()).pending")==0
   browser.close()
- print(json.dumps({'browser':'Chromium Pixel 5','actualFinish':True,'comparisonFixture':True,'matches':1,'supplements':1,'writes':2,'lostReceiptRetried':True,'sourceDigestUnchanged':True,'nextMatchRequired':False}))
+ print(json.dumps({'browser':'Chromium Pixel 5','actualFinish':True,'comparisonFixture':True,'matches':1,'supplements':2,'writes':3,'firstStoredWhilePending':True,'lostReceiptRetried':True,'sourceDigestUnchanged':True,'nextMatchRequired':False}))
 finally:
  server.terminate();server.wait(timeout=10)

@@ -459,6 +459,26 @@ function exactChunks(group){
  }
  return chunks;
 }
+// A comparison checkpoint can already prove a bad move while later
+// positions are still being reviewed. Freeze only newly proven bad pairs
+// during the review; when it finishes, freeze the remaining confirmations.
+// The chunk indices and bytes never change after a receipt or lost reply.
+export function advanceExactOutbox(previous,group,finished=false){
+ const out=previous?clone(previous):[];
+ if(!group||!Array.isArray(group.pairs)||!group.pairs.length)return out;
+ if(out.length&&!['src','eng','base','decks'].every(k=>same(out[0][k],group[k])))return out;
+ const key=p=>JSON.stringify(p.slice(0,2)),seen=new Set(out.flatMap(g=>g.pairs.map(key)));
+ const badSet=new Set(group.bad||[]),pairs=[],bad=[];
+ let remaining=EXACT_MAX_PAIRS-out.reduce((n,g)=>n+g.pairs.length,0);
+ for(const [i,p] of group.pairs.entries()){
+  if(remaining<=0||seen.has(key(p))||!finished&&!badSet.has(i))continue;
+  if(badSet.has(i))bad.push(pairs.length);
+  pairs.push(p);seen.add(key(p));remaining--;
+ }
+ if(!pairs.length)return out;
+ return [...out,...exactChunks({...group,pairs,bad})];
+}
+const supplementChunks=v=>v?.exactOutbox?.length?v.exactOutbox:exactChunks(v?.exact);
 export function fitExactGroups(entries,reserved=[]){
  const groups=[],ids=[];let pairs=0;
  for(const {id,group,sent=[]} of entries){
@@ -524,28 +544,37 @@ export function openLearningStore(indexedDB){
   exactPending:()=>tx('readonly',(t,done)=>{const entries=[],reserved=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
    if(!c){done(fitExactGroups(entries,reserved));return;}const row=c.value,v=row.tactical;
    if(row.payload?.exact)reserved.push(...row.payload.exact.groups);
-   if(['done','held'].includes(v?.status)&&v.exact&&!v.exactShared)entries.push({id:row.id,group:v.exact,sent:row.exactSent||[]});c.continue();};}),
+   if(['done','held'].includes(v?.status)&&v.exact&&!v.exactShared&&!v.exactOutbox?.length)entries.push({id:row.id,group:v.exact,sent:row.exactSent||[]});c.continue();};}),
   supplementPending:(excluded=[])=>tx('readonly',(t,done)=>{const entries=[],reserved=[],q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;
-   if(!c){for(const row of entries)for(const [chunk,group] of exactChunks(row.tactical.exact).entries()){
+   if(!c){for(const row of entries)for(const [chunk,group] of supplementChunks(row.tactical).entries()){
     if(!(row.exactSent||[]).includes(chunk)&&!reserved.some(g=>same(g,group))){done({id:row.id,chunk,group});return;}
    }done(null);return;}
    const row=c.value,v=row.tactical;
    if(row.payload?.exact)reserved.push(...row.payload.exact.groups);
-   if(!excluded.includes(row.id)&&!row.payload&&['done','held'].includes(v?.status)&&v.exact&&!v.exactShared)entries.push(row);c.continue();};}),
+   if(!excluded.includes(row.id)&&!row.payload&&!v?.exactShared&&(v?.exactOutbox?.length||['done','held'].includes(v?.status)&&v.exact))entries.push(row);c.continue();};}),
   ackSupplement:(id,chunk,group)=>tx('readwrite',(t,done)=>{const r=t.objectStore('records'),q=r.get(id);q.onsuccess=()=>{
-   const row=q.result;if(!row||row.payload||!same(exactChunks(row.tactical?.exact)[chunk],group)){done(false);return;}
+   const row=q.result;if(!row||row.payload||!same(supplementChunks(row.tactical)[chunk],group)){done(false);return;}
    row.exactSent=[...new Set([...(row.exactSent||[]),chunk])];r.put(row);done(true);
   };}),
   tacticalCommit:(id,expected,next)=>tx('readwrite',(t,done)=>{
    const r=t.objectStore('records'),m=t.objectStore('meta'),q=r.get(id),totals=m.get('total');
    totals.onsuccess=()=>{const row=q.result,x=totals.result;if(!row||!same(row.tactical??null,expected??null)){done(false);return;}
-    let value=next,size=enc.encode(JSON.stringify(value)).length;const old=row.tacticalBytes||0;
+    let value={...next};const prior=row.tactical?.exactOutbox;
+    // Old complete/bundled evidence retains its original chunk numbering.
+    // A partially shared new stream keeps its immutable chunks on every
+    // checkpoint, even when the engine is subsequently replaced.
+    if(prior?.length||value.exactDelivery&&value.status==='pending'&&!row.exactSent?.length){
+     const out=advanceExactOutbox(prior,value.exact??value.exactPartial,['done','held'].includes(value.status));
+     if(out.length)value.exactOutbox=out;
+    }
+    delete value.exactDelivery;
+    let size=enc.encode(JSON.stringify(value)).length;const old=row.tacticalBytes||0;
     // The same existing archive/reserve budget includes compact evidence.
     // Never evict old records, create a new DB, or increase the shared cap.
     const field=row.reserve?'reserveBytes':'archiveBytes',cap=row.reserve?PENDING_CAP:CAP;
     if(size>65536||(x[field]||0)-old+size>cap){value={...(row.tactical||{}),status:'held',reason:'local_evidence_capacity'};if(value.exactPartial&&!value.exact){value.exact=value.exactPartial;delete value.exactPartial;}size=enc.encode(JSON.stringify(value)).length;if(size>65536){done(false);return;}}
     if((x[field]||0)-old+size>cap){done(false);return;}
-    x[field]=(x[field]||0)-old+size;if(!same(row.tactical?.exact,value.exact))delete row.exactSent;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
+    x[field]=(x[field]||0)-old+size;if(!value.exactOutbox?.length&&!same(row.tactical?.exact,value.exact))delete row.exactSent;row.tactical=value;row.tacticalBytes=size;r.put(row);m.put(x);done(true);
    };
   }),
   tacticalStats:()=>tx('readonly',(t,done)=>{const counts={pending:0,done:0,held:0,materials:0},q=t.objectStore('records').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){done(counts);return;}
@@ -639,8 +668,13 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     const failures=(row.tactical?.failures||0)+1;
     next=failures>=3?{...(row.tactical??{}),status:'held',reason:'analysis_failed',...(row.tactical?.exactPartial?{exact:row.tactical.exactPartial}:{})}:{...(row.tactical??{}),status:'pending',failures};
    }
+   const freshBad=everExactSupport&&next.status==='pending'&&next.exactPartial?.bad?.some(i=>{
+    const p=next.exactPartial.pairs[i],old=row.tactical?.exactPartial;
+    return p&&(!row.tactical?.exactOutbox?.length||!old?.bad?.some(j=>same(old.pairs[j]?.slice(0,2),p.slice(0,2))));
+   });
+   if(freshBad||row.tactical?.exactOutbox?.length)next.exactDelivery=true;
    const committed=await store.tacticalCommit(row.id,row.tactical,next);
-   more=!!committed;fast=!!committed&&result.status==='shadow_only';deliver=committed&&['done','held'].includes(next.status)&&!!next.exact;return {status:committed?next.status:'retained'};
+   more=!!committed;fast=!!committed&&result.status==='shadow_only';deliver=committed&&(freshBad||['done','held'].includes(next.status)&&!!next.exact);return {status:committed?next.status:'retained'};
   }finally{tacticalBusy=false;if(more)scheduleTactical(fast?250:5000);if(deliver&&store.supplementPending&&tacticalIdle())void flush().catch(()=>{});}
  }
  function begin(session,engineVersion,aiVersion){
