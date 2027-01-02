@@ -52,7 +52,7 @@ import {reviewId,assertResearchSourcesCurrent} from './cycle-source-version.mjs'
 // under this path on the next recorded match.
 const GATE_MODE=gateMode(process.env);
 const GATE=gateVersion(GATE_MODE)+':quality-required-v1';
-export async function proposal(db,carry=true){
+export async function proposal(db,carry=true,family=null){
  assertResearchSourcesCurrent();
  const baseline=await db.current();
  const rows=await db.recent();
@@ -60,8 +60,15 @@ export async function proposal(db,carry=true){
  const history=await db.history();
  const lineage=new Map(history.map(h=>[h.model.engineVersion,h.aiVersion]));
  const analysis=analyze(rows,compat,baseline.aiVersion,baseline.model,lineage,supplements);
+ const synthetic=await db.selfplay?.()??null;
+ const selfplayModel=synthetic?.candidate;
+ if(selfplayModel&&validProModel(selfplayModel,compat)&&JSON.stringify(selfplayModel)!==JSON.stringify(baseline.model)){
+  analysis.alternatives.selfplay=selfplayModel;
+  if(!analysis.candidate)analysis.candidate=selfplayModel;
+ }
+ if(family)analysis.candidate=analysis.alternatives?.[family]??null;
  // Only the proposal changes generation. Baseline, trial and CAS remain current-only.
- if(carry&&!baseline.model&&history.length){
+ if(!family&&carry&&!baseline.model&&history.length){
   const source=history[0];
   analysis.revalidate=source.version;
   analysis.candidate={...source.model,engineVersion:compat.engineVersion,basePolicy:compat.basePolicy};
@@ -80,7 +87,7 @@ export async function proposal(db,carry=true){
    // the same match without it: the block's arrival must re-enter an
    // already-checked candidate, exactly like a new record does.
    return (p.matchId||'')+(p.exact?':'+hash(JSON.stringify(p.exact)).slice(0,16):'');}catch{return '';}
- }).concat(supplements.map(r=>'exact:'+r.digest)).sort().join(','));
+ }).concat(supplements.map(r=>'exact:'+r.digest),synthetic?.digest&&candidate===selfplayModel?['selfplay:'+synthetic.digest]:[]).sort().join(','));
  const id=reviewId({baseline:baseline.version,candidate,input,source:analysis.revalidate,gate:GATE});
  return {state:'candidate',baseline,analysis,id,input};
 }
@@ -95,15 +102,13 @@ function save(file,data){
  writeFileSync(file+'.tmp',JSON.stringify(data,null,2)+'\n',{mode:0o600});
  renameSync(file+'.tmp',file);
 }
-async function proCycle(db,dir,activate=false,carry=true){
- const p=await proposal(db,carry);
+async function proCycle(db,dir,activate=false,carry=true,family=null){
+ const p=await proposal(db,carry,family);
  if(p.state!=='candidate')return p;
  const {baseline,id,analysis}=p;
  mkdirSync(dir,{recursive:true,mode:0o700});
  const target=join(dir,id+(activate?'.live':'.dry')+'.json');
  if(existsSync(target)){
-  // A rejected transfer must not starve ordinary proposals on the same input.
-  if(analysis.revalidate)return proCycle(db,dir,activate,false);
   return {state:'already-checked',id};
  }
  // One trial per (candidate, input set): the id fingerprints the records
@@ -215,7 +220,7 @@ async function proCycle(db,dir,activate=false,carry=true){
  let installed=null;
  if(activate&&eligible){
   regressions();
-  const latest=await proposal(db,carry);
+  const latest=await proposal(db,carry,family);
   if(latest.id!==id||existsSync(join(dir,'PAUSE')))return {state:'stale'};
   assertResearchSourcesCurrent();
   installed=await db.install(installModel,baseline.version,report);
@@ -233,8 +238,21 @@ async function proCycle(db,dir,activate=false,carry=true){
 // is reported in the result, never allowed to kill the pro result —
 // and never swallowed silently either: the runner prints it and the
 // evidence directory keeps its files.
+// A rejected transfer or family is not a completed input. Try distinct
+// proposals within this same durable cycle, before the watermark advances.
+// Never install more than one model or bypass the existing store.
+export async function evaluateFamilies(first,lookup,run){
+ let result=await first();const attempts=[{id:result.id,state:result.state}];
+ const seen=new Set(result.id?[result.id]:[]);
+ for(const family of ['paired','feature','board','selfplay']){
+  if(!['rejected','already-checked','insufficient'].includes(result.state))break;
+  const p=await lookup(family);if(p.state!=='candidate'||seen.has(p.id))continue;
+  seen.add(p.id);result=await run(family);attempts.push({family,id:result.id,state:result.state});
+ }
+ return {...result,attempts};
+}
 export async function cycle(db,dir,activate=false){
- const result=await proCycle(db,dir,activate);
+ const result=await evaluateFamilies(()=>proCycle(db,dir,activate),family=>proposal(db,false,family),family=>proCycle(db,dir,activate,false,family));
  let standard=null;
  try{
   const {standardCycle}=await import('./standard-cycle.mjs');

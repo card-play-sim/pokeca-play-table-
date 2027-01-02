@@ -88,7 +88,7 @@ export async function runDurableCycle(query,options,run){
   // Another host could have completed between the idle check and lease.
   watermark=await store.cursor(extra());
   if((await store.progress())?.watermark===watermark)return {state:'unchanged'};
-  const result=await run(fencedQuery(query,regulation,owner));
+  const result=await run(fencedQuery(query,regulation,owner),{owner,watermark});
   if(lost||localPaused()||!await store.owns(owner))return {state:'lease-lost',result};
   // Store the watermark of the input at the beginning, never that of a new
   // match which arrived during the benchmark. Next poll picks up that match.
@@ -111,7 +111,9 @@ function extraSignature(dir){
  try{files=readdirSync(std).filter(f=>f.endsWith('.json')).sort();}catch(e){if(e.code!=='ENOENT')throw e;}
  const signature=files.map(f=>[f,hex(readFileSync(join(std,f)))]);
  const anchor=process.env.POKECA_ANCHOR_DIR||'';
- return reviewId({signature,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null});
+ const selfplayGames=Number(process.env.POKECA_SELFPLAY_GAMES??0);
+ const selfplayDay=Math.floor((Date.now()+9*3600000)/86400000);
+ return reviewId({signature,selfplay:selfplayGames>0?{games:selfplayGames,day:selfplayDay}:null,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null});
 }
 async function main(){
  const {d1Query,storage}=await import('./pro-store.mjs');
@@ -124,6 +126,9 @@ async function main(){
  const sec=Number(env.POKECA_MATCH_POLL_SECONDS??60);
  if(!Number.isInteger(sec)||sec<60||sec>86400)throw Error('poll interval must be 60..86400 seconds');
  const query=await d1Query(env);
+ const selfplayGames=Number(env.POKECA_SELFPLAY_GAMES??0);
+ if(!Number.isInteger(selfplayGames)||selfplayGames<0||selfplayGames>12)throw Error('selfplay quota must be 0..12 games per cycle');
+ if(selfplayGames)await query('SELECT batch_id FROM learning_selfplay_checkpoint WHERE regulation=?',[compat.regulation]);
  // Missing migration is a setup error, not a reason to silently poll or
  // fall back to an unprotected approval route.
  const schema=checkpoint(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,mode:activate?'live':'dry'});
@@ -136,7 +141,21 @@ async function main(){
   try{
    const r=await runDurableCycle(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,
     mode:activate?'live':'dry',extra:()=>extraSignature(dir),localPaused:()=>existsSync(join(dir,'PAUSE'))},
-    async q=>{const r=await cycle(storage(q,compat,onlineKey),dir,activate);assertResearchSourcesCurrent();return r;});
+    async (q,{owner})=>{
+     const db=storage(q,compat,onlineKey);
+     if(selfplayGames){
+      const {collectSelfplayBatch,databaseSelfplayCheckpoint}=await import('./selfplay-training.mjs');
+      // A bounded rolling research batch, never a chargeable model call.
+      // Day-group rotation gives new independent seeds; no repeat of a
+      // game within the same batch after a management-machine replacement.
+      const day=Math.floor((Date.now()+9*3600000)/86400000),period=Math.floor(day/16);
+      const start=1000000+parseInt(reviewId({selfplayPeriod:period,engine:compat.engineVersion}).slice(0,6),16);
+      const batch=await collectSelfplayBatch({directory:dir,start,games:96,maxNewGames:selfplayGames,
+       checkpointStore:databaseSelfplayCheckpoint(q,{regulation:compat.regulation,owner})});
+      db.selfplay=async()=>({candidate:batch.summary.candidate,digest:batch.digest});
+     }
+     const r=await cycle(db,dir,activate);assertResearchSourcesCurrent();return r;
+    });
    if(!watch||!['unchanged','busy','paused'].includes(r.state))console.log(JSON.stringify(r));
   }catch(e){
    if(!watch)throw e;
