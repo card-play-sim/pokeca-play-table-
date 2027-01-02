@@ -33,6 +33,7 @@ jobs:
           node-version: '24'
       - name: Check source and test the existing approval fence
         run: |
+          node tests/d1-transport-retry.test.mjs
           node tests/durable-learning-cycle.test.mjs
           node tests/pro-action-quality.test.mjs
           node scripts/build-pwa-release.cjs --check
@@ -42,6 +43,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.POKECA_D1_ONLY_TOKEN }}
           POKECA_D1_ID: ${{ secrets.POKECA_D1_DATABASE_ID }}
           POKECA_FREE_D1: '1'
+          POKECA_D1_TRANSPORT_RETRY: '1'
+          NODE_OPTIONS: --import=${{ github.workspace }}/ops/d1-transport-retry.mjs
           POKECA_PRO_APPROVAL: enabled
           POKECA_SELFPLAY_GAMES: ${{ inputs.selfplay_games }}
           LEARNING_MODE: ${{ inputs.mode }}
@@ -180,6 +183,11 @@ jobs:
             }catch{console.log(JSON.stringify({review:i+1,status:'aggregate_unavailable'}));}
           }
           const raw=readFileSync(process.argv[2],'utf8');
+          const retryCounts={read:0,heartbeat:0,release:0};
+          for(const line of raw.split('\n'))try{
+            const v=JSON.parse(line);if(Object.hasOwn(retryCounts,v?.d1Retry)&&[1,2].includes(v.attempt)&&/^(fetch_failed|timeout|http_(408|429|500|502|503|504))$/.test(v.cause))retryCounts[v.d1Retry]++;
+          }catch{}
+          console.log(JSON.stringify({d1TransportRetries:retryCounts}));
           if(Number(process.argv[3])!==0){
             const line=raw.split('\n').findLast(x=>x.startsWith('durable learning not completed:'))||'';
             // Never print arbitrary exception messages or raw logs. Only
@@ -190,7 +198,10 @@ jobs:
               'ai-pro-turn-budget.test.cjs','ai-standard-only.test.cjs','online-learning.test.mjs',
               'learning-client-integration.test.mjs','pro-cycle.test.mjs','pro-action-quality.test.mjs']);
             let cause='unclassified_execution_error';
-            if(d1)cause='d1_http_'+d1[1];
+            if(line.includes('D1 transport exhausted'))cause='d1_transport_retry_exhausted';
+            else if(line.includes('D1 transport uncertain write'))cause='d1_transport_uncertain_write';
+            else if(line.includes('fetch failed'))cause='fetch_failed';
+            else if(d1)cause='d1_http_'+d1[1];
             else if(line.includes('D1 query failed'))cause='d1_query_failed';
             else if(line.includes('D1 rejected request'))cause='d1_rejected_request';
             else if(line.includes('selfplay checkpoint'))cause='selfplay_checkpoint_error';
