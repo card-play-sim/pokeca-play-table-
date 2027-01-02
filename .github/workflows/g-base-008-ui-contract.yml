@@ -167,6 +167,7 @@ jobs:
                 python tests/test_reference_match_browser.py
                 POKECA_TEST_URL=http://127.0.0.1:8765/ python tests/test_published_pwa_browser.py
                 POKECA_TEST_URL=http://127.0.0.1:8765/ python tests/test_release_delivery_browser.py
+                python tests/test_learning_browser.py
                 python tests/test_tactical_learning_browser.py
                 python tests/test_exact_transport_browser.py
                 python tests/test_exact_supplement_browser.py

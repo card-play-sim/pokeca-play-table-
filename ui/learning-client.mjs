@@ -586,7 +586,7 @@ export function openLearningStore(indexedDB){
 function deviceId(storage){
  let id=storage.getItem('pokeca-learning-device-v1');if(!/^[a-f0-9]{64}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');storage.setItem('pokeca-learning-device-v1',id);}return id;
 }
-export function createLearningClient({store,storage,origin,fetcher=fetch,idle,now=Date.now,tacticalCompatibility=null,tacticalWorkerFactory=(url,options)=>new Worker(url,options)}){
+export function createLearningClient({store,storage,origin,fetcher=fetch,idle,now=Date.now,tacticalCompatibility=null,tacticalWorkerFactory=(url,options)=>new Worker(url,options),continuationWorkerFactory=(url,options)=>new Worker(url,options)}){
  let onlinePending=null,onlineUnsaved=null;
  let supportsExactSupplement=false,everExactSupport=storage.getItem('pokeca-learning-exact-supplement')==='yes',allowed=false,localAllowed=storage.getItem('pokeca-learning-group-enabled')==='yes',current=null,unsaved=null,finishing=false,flushing=false,tentative=null,controller=null,nextTry=0,last='準備中';
  const paused=()=>storage.getItem('pokeca-learning-paused')==='yes';
@@ -594,9 +594,9 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   const u=new URL('/api/learning/'+path,origin);
   return fetcher(u,{credentials:'same-origin',cache:'no-store',redirect:'error',...options});
  }
- async function authorize(){
+ async function authorize(timeout=1500){
   if(!idle()||paused()){allowed=false;return false;}
-  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(1500)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;supportsExactSupplement=allowed&&body?.exactSupplement===1;if(supportsExactSupplement){everExactSupport=true;storage.setItem('pokeca-learning-exact-supplement','yes');}if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
+  try{const r=await request('status',{method:'GET',signal:AbortSignal.timeout(timeout)});const body=r.status===200?await r.json():null;allowed=idle()&&r.status===200&&body?.enabled===true&&body?.schema===2;supportsExactSupplement=allowed&&body?.exactSupplement===1;if(supportsExactSupplement){everExactSupport=true;storage.setItem('pokeca-learning-exact-supplement','yes');}if(allowed){localAllowed=true;storage.setItem('pokeca-learning-group-enabled','yes');}else if([200,401,403,503].includes(r.status)){localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='共有停止';}return allowed;}
   catch{supportsExactSupplement=false;allowed=false;last='接続待ち';return false;}
  }
  let stopReview=null,stopTactical=null,tacticalBusy=false,tacticalTimer=null,supplementTimer=null;
@@ -605,7 +605,15 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  // The ordinary match queue and supplements share one bounded retry timer.
  // A finish can commit while a previous flush is already reading an empty
  // queue. Never rely on another render or the next match to wake that queue.
- let deliveryDue=0,authorizationFailures=0;
+ let deliveryDue=0,authorizationFailures=0,transportFailures=0;
+ // Sending a 32 KiB record on a mobile link can take longer than 2.5s.
+ // Keep the same immutable payload and retry boundedly, without starting
+ // another match, increasing quota, or re-running an optional review.
+ const deliveryTimeout=15000;
+ function transportRetry(message='通信待ち・端末保持'){
+  nextTry=now()+Math.min(300000,45000*2**Math.min(3,transportFailures++));
+  last=message;retryDelivery(Math.max(1000,nextTry-now()));
+ }
  function retryDelivery(delay=300000){
   if(!tacticalIdle())return;
   const wait=Math.max(delay,nextTry-now()),due=Date.now()+wait;
@@ -779,18 +787,22 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  }
  async function reviewRow(row){
   const blob=await store.archive(row.id);
-  if(!blob||!idle()||paused())return null;
+  if(!idle()||paused())return {status:'interrupted'};
+  if(!blob)return {status:'unavailable'};
   const build=globalThis.PokecaMobileBuild;
   return new Promise(resolve=>{
-   const worker=new Worker(new URL('./pro-continuation-worker.mjs?build='+build,import.meta.url),{type:'module'});
-   const finish=value=>{clearInterval(check);clearTimeout(deadline);worker.terminate();stopReview=null;resolve(value);};
-   stopReview=()=>finish(null);
-   const check=setInterval(()=>{if(!idle()||paused())finish(null);},100);
-   const deadline=setTimeout(stopReview,180000);
-   worker.onerror=stopReview;
+   let worker;
+   try{worker=continuationWorkerFactory(new URL('./pro-continuation-worker.mjs?build='+build,import.meta.url),{type:'module'});}
+   catch{return resolve({status:'unavailable'});}
+   let ended=false;
+   const finish=value=>{if(ended)return;ended=true;clearInterval(check);clearTimeout(deadline);worker.terminate();stopReview=null;resolve(value);};
+   stopReview=()=>finish({status:'interrupted'});
+   const check=setInterval(()=>{if(!idle()||paused())stopReview?.();},100);
+   const deadline=setTimeout(()=>finish({status:'unavailable'}),180000);
+   worker.onerror=()=>finish({status:'unavailable'});
    worker.onmessage=({data})=>finish(data?.matchId===row.id&&data.engineVersion===row.payload.engineVersion&&
-     data.aiVersion===row.payload.aiVersion?data:null);
-   worker.postMessage({build,blob});
+     data.aiVersion===row.payload.aiVersion&&bytes(data)<=32768?{status:'reviewed',payload:data}:{status:'unavailable'});
+   try{worker.postMessage({build,blob});}catch{finish({status:'unavailable'});}
   });
  }
  async function flush(){
@@ -799,25 +811,29 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   stopSupplementTimer();stopTacticalWork();flushing=true;let sent=0;
   try{
    const pending=await store.pending();const extra=store.supplementPending?await store.supplementPending():null;if(!pending.length&&!extra)return {sent,status:'empty'};
-   if(!await authorize()){retryDelivery(Math.min(300000,5000*2**Math.min(6,authorizationFailures++)));return {sent,status:'not-authorized'};}
+   if(!await authorize(deliveryTimeout)){retryDelivery(Math.min(300000,5000*2**Math.min(6,authorizationFailures++)));return {sent,status:'not-authorized'};}
    authorizationFailures=0;
    for(const row of pending){
     if(!idle()||paused()||!allowed)return {sent,status:'paused'};
     if(row.review){
-     const payload=await reviewRow(row);
-     if(!payload||!idle()||paused()){retryDelivery();return {sent,status:'retained'};}
+     const result=await reviewRow(row);
+     if(result.status==='interrupted'||!idle()||paused()){retryDelivery();return {sent,status:'retained'};}
+     // Optional public continuation failure is not a reason to withhold
+     // the already validated ordinary record. Preserve the compressed
+     // archive and its independent tactical/exact checkpoint unchanged.
+     const payload=result.status==='reviewed'?result.payload:row.payload;
      row.payload=store.freezeReview?await store.freezeReview(row.id,payload):payload;
      if(!row.payload||!idle()||paused()){retryDelivery();return {sent,status:'retained'};}
     }
     controller=new AbortController();
     let r;
-    try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(row.payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});}
-    catch{nextTry=now()+300000;last='通信待ち・端末保持';retryDelivery();return {sent,status:'retained'};}
+    try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(row.payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(deliveryTimeout)])});}
+    catch{if(idle()&&!paused())transportRetry();return {sent,status:'retained'};}
     finally{controller=null;}
     if((r.status===200||r.status===201)){
-     let body;try{body=await r.json();}catch{retryDelivery();return {sent,status:'retained'};}
+     let body;try{body=await r.json();}catch{transportRetry();return {sent,status:'retained'};}
      if(!['duplicate','stored'].includes(body?.status)){retryDelivery();return {sent,status:'retained'};}
-     const acknowledged=await store.ack(row.id,row.payload.exact);if(acknowledged===false){retryDelivery();return {sent,status:'retained'};}sent++;last='DB保存済み';continue;
+     const acknowledged=await store.ack(row.id,row.payload.exact);if(acknowledged===false){retryDelivery();return {sent,status:'retained'};}sent++;transportFailures=0;last='DB保存済み';continue;
     }
     if(r.status===429||r.status===507){nextTry=now()+3600000;last='DB上限・端末保持';}
     else if(r.status===401||r.status===403){allowed=false;localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='認証待ち・端末保持';}
@@ -834,11 +850,11 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
      const digest=await sha(JSON.stringify(stable(payload)));
      if(!tacticalIdle()||!allowed)break;
      let r;controller=new AbortController();
-     try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});}
-     catch{nextTry=now()+300000;retryDelivery();return {sent,supplementSent,status:'retained'};}
+     try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(deliveryTimeout)])});}
+     catch{if(idle()&&!paused())transportRetry('追加証拠・通信待ち・端末保持');return {sent,supplementSent,status:'retained'};}
      finally{controller=null;}
      let body;try{body=await r.json();}catch{}
-     if([200,201].includes(r.status)&&body?.kind===payload.kind&&['stored','duplicate'].includes(body.status)&&body.digest===digest&&await store.ackSupplement(x.id,x.chunk,x.group)){supplementSent++;last='追加証拠保存済み';continue;}
+     if([200,201].includes(r.status)&&body?.kind===payload.kind&&['stored','duplicate'].includes(body.status)&&body.digest===digest&&await store.ackSupplement(x.id,x.chunk,x.group)){supplementSent++;transportFailures=0;last='追加証拠保存済み';continue;}
      if(r.status===409){blocked.push(x.id);last='追加証拠・元対戦照合待ち';continue;}
      nextTry=now()+([429,507].includes(r.status)?3600000:300000);
      if([401,403].includes(r.status))allowed=false;
@@ -852,7 +868,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    return {sent,status:pending.length||supplementSent?'ok':'empty',...(supplementSent?{supplementSent}:{})};
   }catch(error){retryDelivery();throw error;}finally{flushing=false;scheduleTactical();}
  }
- return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,tacticalTick,stats:async()=>({...await store.stats(),...(store.tacticalStats?{tactical:await store.tacticalStats()}:{}),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopTacticalWork();stopSupplementTimer();current=null;tentative=null;}else scheduleTactical();}});
+ return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,tacticalTick,stats:async()=>({...await store.stats(),...(store.tacticalStats?{tactical:await store.tacticalStats()}:{}),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopReview?.();stopTacticalWork();stopSupplementTimer();current=null;tentative=null;}else scheduleTactical();}});
 }
 
 // Finished Pro matches only. Every branch is rebuilt from the same observation.
