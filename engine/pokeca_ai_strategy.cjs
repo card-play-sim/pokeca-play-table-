@@ -889,13 +889,62 @@ function redundantEvolutionAttachment(own,a,runtime,p){
  }))return false;
  return true;
 }
+// A typed unit can be fuel for a hand-to-field acceleration/draw
+// effect, not just a colourless payment. Preserve that last hand unit
+// only when a reachable Basic and a legal way to deploy it are known,
+// and a different basic unit gives the same attack/evolution progress
+// on this very attachment target. Never change the target or invent a
+// search result from the hidden deck.
+function conserveSearchableTypedFuel(input,own,menu,runtime){
+ const g=input.observation,enemy=g.players.find(p=>p.id!==own.id),profile=own.strategyDeckProfile||{};
+ if(own.prizes<=2||enemy?.prizes<=2||own.bench.length>=5||!profile.inventory?.length||
+   !menu.some(a=>a.type==='attach_energy'))return menu;
+ const searchPlans=new Set(menu.filter(a=>['play_supporter','play_item'].includes(a.type)&&
+   effectPlan(own,a,runtime)?.commands?.includes('SEARCH_DECK')).map(a=>effectPlan(own,a,runtime)?.mechanic));
+ const visible=[...field(own),...own.hand,...(own.discard||[])];
+ const known=new Set();
+ const addFuel=record=>{for(const a of record?.abilities||[])if(a.plan?.mechanic==='ABILITY_ATTACH_SELF_DRAW'&&a.plan.type)known.add(a.plan.type);};
+ for(const c of own.hand.filter(c=>menu.some(a=>a.type==='bench_basic'&&a.cardId===id(c))))addFuel(runtime.record(c));
+ for(const c of field(own).filter(c=>menu.some(a=>a.type==='use_ability'&&a.sourceInstanceId===id(c))))addFuel(runtime.record(c));
+ for(const row of profile.inventory){
+  if(row.kind!=='pokemon'||!row.basic)continue;
+  if(visible.filter(c=>String(c.validationReference?.officialCardId??c.officialCardId)===row.print).length>=row.count)continue;
+  const record=runtime.referenceRecord?.(row.print);if(!record)continue;
+  // Search effect scopes mirror their canonical runtime predicates.
+  // A Stage-only or Energy-only search cannot fetch a Basic engine.
+  const searchable=searchPlans.has('ULTRA_BALL')||searchPlans.has('BROCK')||searchPlans.has('NEST_BALL')||
+   searchPlans.has('CYRANO')&&record.name?.endsWith('ex')||
+   searchPlans.has('POKEPAD')&&!record.facts?.rulePokemon||searchPlans.has('POFFIN')&&row.hp<=70;
+  if(searchable)addFuel(record);
+ }
+ if(!known.size)return menu;
+ for(const a of menu.filter(a=>a.type==='attach_energy')){
+  const e=own.hand[a.cardIndex];if(!e||e.isSpecial||!known.has(e.energyType)||own.hand.filter(x=>x.kind==='energy'&&x.energyType===e.energyType).length!==1)continue;
+  const target=a.target==='active'?own.active:own.bench[a.target];if(!target)continue;
+  const before=resolvedUnits(target,runtime),after=resolvedUnits({...target,energyCards:[...(target.energyCards||[]),e]},runtime);
+  const plan=attachmentPlan(own,a,runtime);if(!plan||plan.reason==='activate_ability'||!['develop_attack','complete_attack'].includes(plan.reason)||!plan.cost?.every(colorless))continue;
+  const attacks=cardAttacks(target,runtime).filter(m=>Array.isArray(m.cost));
+  const alternative=menu.find(b=>{
+   if(b.type!=='attach_energy'||b.target!==a.target||b.cardIndex===a.cardIndex)return false;
+   const other=own.hand[b.cardIndex];if(!other||other.isSpecial||known.has(other.energyType))return false;
+   // Do not trade the final unit demanded by another visible typed
+   // attacker for a merely potential support search.
+   if(own.hand.filter(x=>x.kind==='energy'&&x.energyType===other.energyType).length===1&&field(own).some(c=>c!==target&&cardAttacks(c,runtime).some(m=>Array.isArray(m.cost)&&missingTyped(m.cost,resolvedUnits(c,runtime)).includes(other.energyType)&&(printedDamageEstimate(m).damage>=80||conditionalDamageAttack(m)))))return false;
+   const next=resolvedUnits({...target,energyCards:[...(target.energyCards||[]),other]},runtime);
+   if(next.length!==after.length||!attacks.every(m=>attackMissing(m.cost,after)===attackMissing(m.cost,next)))return false;
+   return futureTypedEnergyValue(own,target,before,next)>=futureTypedEnergyValue(own,target,before,after);
+  });
+  if(alternative)menu=menu.filter(b=>b!==a);
+ }
+ return menu;
+}
 function filterAttachments(input,runtime){
  const g=input.observation;
  if(!g?.referenceEffectValidation||!input.legalActions.some(a=>a.type==='end_turn')||
    !input.legalActions.some(a=>a.type==='attach_energy'))return input;
  const own=g.players.find(p=>p.id===g.turnPlayer);
  if(!own?.strategyDeckProfile||!own.active)return input;
- const legalActions=input.legalActions.filter(a=>{
+ let legalActions=input.legalActions.filter(a=>{
    if(a.type!=='attach_energy')return true;
    const energyCard=own.hand[a.cardIndex];
    if(!energyCard?.isSpecial){
@@ -915,6 +964,7 @@ function filterAttachments(input,runtime){
    const p=attachmentPlan(own,a,runtime);
    return !p||!['reserve_for_typed_cost','excess','no_energy_gain'].includes(p.reason);
  });
+ legalActions=conserveSearchableTypedFuel(input,own,legalActions,runtime);
  return legalActions.length===input.legalActions.length?input:{...input,legalActions};
 }
 // Per-individual route rows: for every roster card, its best route
@@ -3011,6 +3061,21 @@ function localPreparation(g, own, opponent, action, strategy, runtime) {
     else if ((gaps.bench && gapRemains.bench) || (gaps.evolution && gapRemains.evolution)) gapBonus = 16;
   } else if ((gaps?.bench && gapRemains.bench) || (gaps?.evolution && gapRemains.evolution)) gapBonus = 16;
   let search = commands.includes('SEARCH_DECK') && own.deckCount > 0 ? (11+19*opening)+gapBonus : 0;
+ // Scope-specific value: direct evolution+Energy search can finish a
+ // known next stage, whereas a generic second category is not itself
+ // evolution. Price only an eligible waiting target and a copy that
+ // is not already in the hand/on the field/discard; keep uncertain
+ // face-down Prizes as a possibility, not as a guaranteed card.
+ if(action.type==='play_supporter'&&commands.includes('SEARCH_DECK')&&commands.includes('ADD_TO_HAND')&&
+   (plan.mechanic==='HILDA'||plan.category==='evolution'||plan.categories?.includes('evolution'))&&own.deckCount>0&&own.prizes>2){
+  const seen=[...own.hand,...(own.discard||[]),...field(own).flatMap(c=>[c,...(c.evolutionCards||[])])];
+  const inventory=own.strategyDeckProfile?.inventory||[];
+  const useful=field(own).some(c=>c.enteredTurn<g.turnNumber&&c.evolvedTurn!==g.turnNumber&&
+   !own.hand.some(h=>h.evolvesFrom===speciesOf(c))&&inventory.some(row=>row.kind==='pokemon'&&row.from===speciesOf(c)&&
+    (row.power>=80||runtime.referenceRecord?.(row.print)?.abilities?.some(a=>a.plan?.commands?.some(k=>['DRAW','SEARCH_DECK','ATTACH_ENERGY','PLACE_DAMAGE_COUNTERS'].includes(k))))&&
+    seen.filter(x=>String(x.validationReference?.officialCardId??x.officialCardId)===row.print).length<row.count));
+  if(useful)search+=28;
+ }
   if (plan?.mechanic === 'DECK_ORDER_SELECT' && plan.search && plan.side === 'own') {
     // Searched cards go on top of the deck, not into the hand: they only
     // convert this turn when a draw effect can still be used after this

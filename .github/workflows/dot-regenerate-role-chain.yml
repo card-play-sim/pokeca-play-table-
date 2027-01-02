@@ -30,6 +30,7 @@ jobs:
           node tests/opening-placement-roles.test.cjs
           node tests/ai-retreat-cost-effective.test.cjs
           node tests/ai-dual-purpose-attachment.test.cjs
+          node tests/ai-search-scope-typed-fuel.test.cjs
           node tests/ai-wall-energy-attach.test.cjs
           node tests/ai-energy-stagnation-attach.test.cjs
           node tests/ai-stranded-attacker-retreat.test.cjs
