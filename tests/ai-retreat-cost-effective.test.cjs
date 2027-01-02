@@ -15,7 +15,7 @@
 // at the replacement itself.
 const assert = require('node:assert/strict');
 const {
-  retreatRankValue, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment,
+  retreatRankValue, retreatReleaseValue, avoidRedundantControlAttachment, preservePublicSplashRoleAttachment,
 } = require('../engine/pokeca_ai_strategy.cjs');
 
 const energyUnits = c => (c.energyCards || []).map(e => [e.energyType]);
@@ -74,6 +74,21 @@ const expired = () => false;
   assert.equal(rank(bulkyWeak), rank(bulky),
     'A4 (preservation): doubled damage that still cannot KO earns no penalty');
   console.log('PASS A3/A4 exposure preservation');
+  // The blanket promotion-rank penalty introduced a measured regression.
+  // Retain the previous cost accounting and instead withhold the release
+  // bonus for a manual attachment that cannot open a useful attack.
+  const inert=mon('攻撃不能',{hp:250,energy:[],attacks:[{damage:120,cost:['超','炎'],plan:{mechanic:'VANILLA_DAMAGE'}}]});
+  const ready=mon('攻撃可能',{hp:250,attacks:[{damage:120,cost:['炎'],plan:{mechanic:'VANILLA_DAMAGE'}}]});
+  const paid=(rep,f=foe)=>retreatRankValue(own,f,strat,runtime,rep,1,state);
+  assert.equal(paid(inert),rank(inert)-16);
+  assert.equal(paid(ready),rank(ready)-16);
+  assert.equal(paid(inert,foe160),rank(inert,foe160)-16);
+  own.active.retreatCost=2;own.bench=[inert];
+  assert.equal(retreatReleaseValue(own,foe,strat,runtime,own.active,state,1),0,'no release credit for unready bench');
+  own.bench=[ready];
+  assert(retreatReleaseValue(own,foe,strat,runtime,own.active,state,1)>0,'credit reachable meaningful attack');
+  console.log('PASS targeted retreat release credit without broad rank penalty');
+
 }
 
 // ------------------------------------------------------------------

@@ -11,7 +11,7 @@
 // when the opponent's Bench already holds the concrete target for
 // it. Fetching a card merely because it is strong earns nothing.
 const assert = require('node:assert/strict');
-const { rankSearchPool, preparationRank } = require('../engine/pokeca_ai_strategy.cjs');
+const { rankSearchPool, preparationRank, futureTypedEnergyValue } = require('../engine/pokeca_ai_strategy.cjs');
 
 const record = c => c._rec || null;
 const energyUnits = c => (c.energyCards || []).map(e => [e.energyType]);
@@ -132,6 +132,31 @@ const pick = (pool, field, held, foes, prof = profile, turn = 5) =>
   assert.equal(pick([boss, swap], field, [], []), swap,
     'H: stranded bonus only for a real own-switch');
   console.log('PASS H stranded bonus is for own-switch only');
+}
+
+// A draw attack consumes the whole turn and is not a draw engine.
+{
+ const drawAttack=mon('攻撃で1枚引くたね',{attacks:[{cost:['無色'],damage:0,plan:{mechanic:'ATTACK_DRAW',commands:['DRAW']}}]});
+ const accel=trainer('加速サポート',['SEARCH_DECK','ADD_TO_HAND','ATTACH_ENERGY'],'ENERGY_ACCEL');
+ const draw=trainer('ドローサポート',['DRAW'],'DRAW_SUPPORTER');
+ assert.equal(pick([accel,draw],[drawAttack,mon('ベビー')],[],[]),draw);
+ const reset4=trainer('相互４枚',['RETURN_TO_DECK','DRAW','SHUFFLE_DECK'],'RESET_BOTH');
+ reset4._rec.text='おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、それぞれ山札を4枚引く。';
+ const reset6=trainer('自分６枚',['RETURN_TO_DECK','DRAW','SHUFFLE_DECK'],'RESET_SELF');
+ reset6._rec.text='自分の手札をすべて山札にもどして切る。その後、山札を6枚引く。';
+ assert.equal(pick([reset4,reset6],[drawAttack,mon('ベビー')],[],[]),reset6);
+ const fixture={...profile,planningRoutes:[
+  {name:'主力ex',from:'中間',attacks:[{damage:200,cost:['炎','超']}]},
+  {name:'中間',from:'たね',attacks:[]},
+  {name:'後続ex',from:'後続たね',attacks:[{damage:200,cost:['炎','無色']}]}
+ ],prebattle:{primary:'主力ex',second:'後続ex'},energy:{炎:3,超:3,悪:2}};
+ const self={strategyDeckProfile:fixture};
+ let main=mon('たね'),backup=mon('後続たね');
+ assert(futureTypedEnergyValue(self,main,[],[['炎']])>0);
+ assert(futureTypedEnergyValue(self,main,[['炎']],[['炎'],['超']])>0);
+ assert.equal(futureTypedEnergyValue(self,main,[],[['悪']]),0);
+ assert.equal(futureTypedEnergyValue(self,backup,[],[['悪']]),0);
+ console.log('PASS draw-attack versus actual draw engine; primary typed energy and off-type rejection');
 }
 
 // F: the value of using a search card drops its gap bonus when

@@ -18,7 +18,7 @@ const energyId = type => records.find(x => x.category === 'energy' && x.deckName
 const aiDeck = { id: 'ai', name: 'mega', cards: [
   entry(byName('メガレックウザex'), 1), entry(byName('スボミー'), 2), entry(byName('メガガルーラex'), 2), entry(byName('ラティアスex'), 2),
   entry(byName('ヒビキのホウオウex'), 2), entry(byName('キチキギスex'), 1),
-  entry(energyId('炎'), 10), entry(energyId('雷'), 10), entry(energyId('超'), 8),
+  entry(energyId('炎'), 9), entry(byName('いいきずぐすり'), 1), entry(energyId('雷'), 10), entry(energyId('超'), 8),
   entry(byName('なかよしポフィン'), 4), entry(byName('ハイパーボール'), 4),
   entry(byName('ボスの指令'), 2), entry(byName('リーリエの決心'), 4),
   entry(byName('エネルギーつけかえ'), 4), entry(byName('ふしぎなアメ'), 4),
@@ -116,5 +116,43 @@ let result=messages.at(-1);
 assert(result?.done&&!result.error,JSON.stringify(messages));
 assert.equal(result.action.type,'end_turn','actual Pro Worker must not reintroduce the proven losing retreat');
 assert.equal(result.receipt.reason,'public_next_turn_loss_avoidance');
+// A different real-print board: 4 Prizes remain, the opponent can gust
+// a damaged two-Prize Pokemon and take it plus another two-Prize reserve.
+const four=buildGame((o,e)=>{
+ o.active=asField(take(o,'ラティアスex'),[e(o,'超'),e(o,'超'),e(o,'炎')]);
+ const weak=asField(take(o,'キチキギスex'));weak.damage=weak.hp-50;
+ const damaged=asField(take(o,'ヒビキのホウオウex'));damaged.damage=damaged.hp-160;
+ o.bench=[weak,damaged];o.hand=[take(o,'いいきずぐすり')];
+},{turnNumber:14,prizes:[5,4]});
+const foe=four.players.find(p=>p.id!=='ai');
+foe.active=asField(take(foe,'ドラパルトex'),[takeEnergy(foe,'炎'),takeEnergy(foe,'超')]);
+const q4=engine.getAIPolicyOptions(four,'ai');
+const own4=q4.observation.players.find(p=>p.id==='ai');
+const attack4=q4.legalActions.find(a=>a.type==='attack_turn');
+assert(attack4);
+const hit4=rt.previewAITerminal(q4.observation,'ai',attack4,{includeReply:true});
+assert.equal(rt.previewAIReplyThreat(hit4.reply,'you'),'no_direct_win_found');
+assert.equal(rt.previewAIConditionalGustThreat(hit4.reply,'you'),'conditional_win');
+const guard4=st.choosePublicNextTurnSafety(q4,attack4,rt,()=>false);
+assert.equal(guard4.type,'play_item','four prizes conditional risk should permit a verified preparation without sacrificing the attack');
+const guarded4=rt.previewAITransition(q4.observation,'ai',guard4,{tactical:true});
+assert(guarded4);
+const follow4=rt.previewAIOptions(guarded4,'ai',{attacks:4,preparations:0,publicEnergyMove:true}).moves[0];
+assert(follow4);
+const safe4=rt.previewAITerminal(guarded4,'ai',follow4,{includeReply:true});
+assert.equal(safe4.taken,hit4.taken);
+assert.equal(rt.previewAIAttack(guarded4,'ai',follow4,{evaluateKnockout:true}).damage,rt.previewAIAttack(q4.observation,'ai',attack4,{evaluateKnockout:true}).damage);
+assert.equal(rt.previewAIReplyThreat(safe4.reply,'you'),'no_direct_win_found');
+assert.equal(rt.previewAIConditionalGustThreat(safe4.reply,'you'),'no_gust_win_found');
+const retreat4=q4.legalActions.find(a=>a.type==='retreat'&&own4.bench.find(c=>c.id===a.benchInstanceId)?.name==='ヒビキのホウオウex');
+assert(retreat4);
+const next4=rt.previewAITransition(q4.observation,'ai',retreat4,{tactical:true});
+assert.equal(forecast(next4,{type:'end_turn'}),'win');
+assert.notEqual(st.choosePublicNextTurnSafety(q4,retreat4,rt,()=>false),retreat4);
+assert.equal(st.choosePublicNextTurnSafety(q4,attack4,rt,()=>true),attack4);
+const clear4=JSON.parse(JSON.stringify(four));clear4.players.find(p=>p.id!=='ai').active.energyCards=[];
+const noRisk4=engine.getAIPolicyOptions(clear4,'ai');const noRiskAttack=noRisk4.legalActions.find(a=>a.type==='attack_turn');
+assert.equal(st.choosePublicNextTurnSafety(noRisk4,noRiskAttack,rt,()=>false),noRiskAttack);
+console.log('PASS four-Prize reply: canonical gust/splash, same-Prize defensive preparation and retreat veto');
 console.log('PASS splash loss avoidance: both policies, actual Pro Worker, legal reply proof, no-threat/timeout controls');
 })().catch(e=>{console.error(e);process.exitCode=1;});
