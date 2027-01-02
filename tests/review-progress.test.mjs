@@ -59,3 +59,18 @@ assert.equal(cp.game(candidate,game2key),null);
 await assert.rejects(cp.saveGame(candidate,game2key,{...game(2),root:{hand:['private']}}),/invalid synthetic game/);
 assert.equal(db.prepare('SELECT COUNT(*) AS n FROM learning_matches').get().n,1);
 console.log('PASS authenticated per-game review checkpoint, interruption, restart, rejection skip, collision/tampering and lease fences; existing approvals preserved');
+
+if(process.env.POKECA_REAL_CHECKPOINT_TEST==='1'){
+ const {play}=await import('../research/shared-learning/pro-match.mjs');
+ const actualOpts={mode:'pro',seat:'ai',seed:810301,matchup:0,qualityAudit:true};
+ const actual=await play(actualOpts);assert.equal(actual.illegal,0);
+ let bytes=null;const ctx={regulation:'H/I/J',engineVersion:'real-tournament-test',mode:'dry'};
+ const first=verificationProgress(opts.checkpointSecret,ctx,null,async raw=>{bytes=raw;return true;});
+ await first.saveGame(candidate,game1key,actual);assert(bytes&&bytes.length<512*1024);
+ const restarted=verificationProgress(opts.checkpointSecret,ctx,bytes,async()=>{throw Error('must not run duplicate write');});
+ assert.deepEqual(restarted.game(candidate,game1key),actual);
+ const {assess}=await import('../research/shared-learning/pro-evidence.mjs');
+ const {trainingIds}=await import('../research/shared-learning/pro-match.mjs');
+ assert.deepEqual(assess([restarted.game(candidate,game1key)],trainingIds,[810301],'safety'),assess([actual],trainingIds,[810301],'safety'));
+ console.log(JSON.stringify({actualTournamentGame:actual.result,steps:actual.steps,bytes:bytes.length,duplicateGames:0,qualityReviewUnchanged:true}));
+}
