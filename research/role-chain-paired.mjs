@@ -74,7 +74,7 @@ async function gameOne(seed,seat){
    // Compare a bounded sample of actual changed decisions. The comparison
    // budget is outside play timing, and unpublished/noncandidate actions
    // are never counted as proof of improvement.
-   if(trial&&!res.timedOut&&q.legalActions.length>1&&captures.length<2&&['attach_energy','play_item','play_supporter','retreat','bench_basic','attack_turn','evolve'].includes(res.action.type)){
+   if(trial&&!res.timedOut&&q.legalActions.length>1&&captures.length<4&&['attach_energy','play_item','play_supporter','retreat','bench_basic','attack_turn','evolve'].includes(res.action.type)){
     const alt=await select(old,q,root,actor,prior,steps,budget);
     compared++;
     if(!alt.timedOut&&JSON.stringify(alt.action)!==JSON.stringify(res.action)){
@@ -89,4 +89,4 @@ async function gameOne(seed,seat){
  const quality=await auditChangedActions(E,captures,changed);
  return {seed,seat,mode,pair:+pair,result:game.winner==null?'D':game.winner===seat?'W':'L',steps,ms,timeouts,compared,changed,quality,illegal:0};
 }
-for(let i=+shard;i<12;i+=3)for(const seat of ['ai','you'])console.log(JSON.stringify(await gameOne(730011+i*7919,seat)));
+for(let i=+shard;i<12;i+=3)for(const seat of ['ai','you'])console.log(JSON.stringify(await gameOne(982003+i*104729,seat)));
