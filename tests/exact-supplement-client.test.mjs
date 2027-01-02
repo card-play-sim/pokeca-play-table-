@@ -1,7 +1,7 @@
 // Same finishSource fixture as Chromium, actual client and gate, local SQLite.
 // Memory adapter is deliberate: Chromium verifies real IndexedDB separately.
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
-import {createLearningClient} from '../ui/learning-client.mjs';
+import {createLearningClient,advanceExactOutbox} from '../ui/learning-client.mjs';
 import {validate} from '../research/shared-learning/validate-summary.mjs';
 import {finishSource} from './exact-supplement-source-fixture.mjs';
 const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync('worker/learning-schema.sql','utf8'));db.exec(fs.readFileSync('worker/learning-exact-supplements.sql','utf8'));
@@ -19,6 +19,19 @@ const store={save:async r=>{row=r;return 'queued';},pending:async()=>row?.payloa
 const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),b=>b.toString(16).padStart(2,'0')).join('');
 const PAIR=[[2,3,2,1,2,1,3,0,0,0,0,0],[2,3,2,1,1,1,3,0,0,0,0,0],[[2,[[2,1,1]]],[2,[[2,1,1]]]]];
+// Checkpoints must not revise or duplicate an already transmitted chunk.
+const head={src:'source-test',eng:'c'.repeat(64),base:'d'.repeat(64),decks:['a'.repeat(64),'b'.repeat(64)]};
+const pair2=structuredClone(PAIR);pair2[0][10]=pair2[1][10]=1;
+const pair3=structuredClone(PAIR);pair3[0][10]=pair3[1][10]=2;
+let out=advanceExactOutbox([], {...head,pairs:[PAIR,pair2],bad:[1]});
+assert.equal(out.length,1);assert.deepEqual(out[0].pairs,[pair2]);assert.deepEqual(out[0].bad,[0]);
+const frozen=JSON.stringify(out[0]);
+out=advanceExactOutbox(out,{...head,pairs:[PAIR,pair2,pair3],bad:[1,2]});
+assert.equal(out.length,2);assert.equal(JSON.stringify(out[0]),frozen);
+out=advanceExactOutbox(out,{...head,pairs:[pair3,PAIR,pair2],bad:[0,1,2]},true);
+assert.equal(out.length,3);assert.equal(JSON.stringify(out[0]),frozen);
+assert.deepEqual(advanceExactOutbox(out,{...head,eng:'e'.repeat(64),pairs:[PAIR],bad:[0]},true),out);
+assert.deepEqual(advanceExactOutbox(out,{...head,pairs:[PAIR,pair2,pair3],bad:[0,1,2]},true),out);
 const source=()=>db.prepare('SELECT payload,digest FROM learning_matches').get();
 const tally=()=>db.prepare('SELECT (SELECT COUNT(*) FROM learning_matches) AS matches,(SELECT COUNT(*) FROM learning_exact_supplements) AS supplements,(SELECT SUM(writes) FROM learning_daily) AS writes').get();
 const make=()=>createLearningClient({store,storage,origin,idle:()=>idle,
