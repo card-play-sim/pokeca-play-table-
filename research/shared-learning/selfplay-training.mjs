@@ -44,19 +44,37 @@ export function summarizeTraining(games,compatibility=compat){
 export function databaseSelfplayCheckpoint(query,{regulation,owner}){
  const maxBytes=1048576;
  const identityKey=i=>hash(JSON.stringify(i));
- const read=async identity=>{const [r]=await query('SELECT payload FROM learning_selfplay_checkpoint WHERE regulation=? AND batch_id=?',[regulation,identityKey(identity)]);if(!r)return null;
-  if(Buffer.byteLength(r.payload)>maxBytes)throw Error('selfplay checkpoint too large');return JSON.parse(r.payload);};
+ const readCurrent=async()=>{
+  const [r]=await query('SELECT batch_id,payload FROM learning_selfplay_checkpoint WHERE regulation=?',[regulation]);if(!r)return null;
+  if(Buffer.byteLength(r.payload)>maxBytes)throw Error('selfplay checkpoint too large');
+  const v=JSON.parse(r.payload),history=v.history??[];
+  if(!v.identity||!Array.isArray(v.rows)||!Array.isArray(history)||identityKey(v.identity)!==r.batch_id||
+     history.some(h=>!h.identity||!Array.isArray(h.rows))||new Set([identityKey(v.identity),...history.map(h=>identityKey(h.identity))]).size!==history.length+1)
+   throw Error('invalid selfplay checkpoint history');
+  return {identity:v.identity,rows:v.rows,history};
+ };
+ const find=(v,identity)=>[v,...(v?.history??[])].find(x=>x&&equal(x.identity,identity));
+ const read=async identity=>{const v=find(await readCurrent(),identity);return v?{identity:v.identity,rows:v.rows}:null;};
  const save=async(identity,rows)=>{
-  const payload=JSON.stringify({identity,rows});if(Buffer.byteLength(payload)>maxBytes)throw Error('selfplay checkpoint capacity');
+  const [lease]=await query('SELECT COUNT(*) AS n FROM learning_cycle_control WHERE regulation=? AND owner=? AND paused=0 AND lease_until>unixepoch()',[regulation,owner]);
+  if(lease?.n!==1)throw Error('selfplay checkpoint lease lost');
+  const previous=await readCurrent(),old=find(previous,identity);
+  // A research version/deck/seed rotation must never overwrite a prior
+  // batch of measured evidence. Keep the former compact batch in this
+  // existing bounded row. Stop on the cap instead of deleting history.
+  if(old&&!equal(rows.slice(0,old.rows.length),old.rows))throw Error('selfplay checkpoint would overwrite measured evidence');
+  const history=previous?[{identity:previous.identity,rows:previous.rows},...previous.history].filter(h=>!equal(h.identity,identity)):[];
+  const next={identity,rows,...(history.length?{history}:{})};
+  const payload=JSON.stringify(next);if(Buffer.byteLength(payload)>maxBytes)throw Error('selfplay checkpoint capacity; existing evidence retained');
   await query(`INSERT INTO learning_selfplay_checkpoint(regulation,batch_id,payload,updated_at)
    SELECT ?,?,?,unixepoch() WHERE EXISTS(SELECT 1 FROM learning_cycle_control WHERE regulation=? AND owner=? AND paused=0 AND lease_until>unixepoch())
    ON CONFLICT(regulation) DO UPDATE SET batch_id=excluded.batch_id,payload=excluded.payload,updated_at=excluded.updated_at`,[regulation,identityKey(identity),payload,regulation,owner]);
-  const result=await read(identity);if(!result||!equal(result.rows,rows))throw Error('selfplay checkpoint lease lost');
+  const result=await readCurrent();if(!result||!equal(result.identity,identity)||!equal(result.rows,rows)||!equal(result.history,history))throw Error('selfplay checkpoint lease lost');
  };
- return {read,save};
+ return {read,save,latestIdentity:async()=> (await readCurrent())?.identity??null};
 }
 export async function collectSelfplayBatch({directory,start,games=6,maxNewGames=games,checkpointStore=null,run=play,compatibility=compat,sourceVersion=RESEARCH_SOURCE_VERSION,expectedDecks=trainingIds,onProgress=()=>{},checkSource=assertResearchSourcesCurrent}){
- if(!isAbsolute(directory)||!Number.isSafeInteger(start)||start<1||!Number.isInteger(games)||games<2||games>96||games%2||!Number.isInteger(maxNewGames)||maxNewGames<1||maxNewGames>games)throw Error('private directory, positive seed and even games 2..96 required');
+ if(!isAbsolute(directory)||!Number.isSafeInteger(start)||start<1||!Number.isInteger(games)||games<2||games>96||games%2||!Number.isInteger(maxNewGames)||maxNewGames<0||maxNewGames>games||maxNewGames===0&&!checkpointStore)throw Error('private directory, positive seed and even games 2..96 required');
  mkdirSync(directory,{recursive:true,mode:0o700});
  const identity={tag,engineVersion:compatibility.engineVersion,sourceVersion,expectedDecks,start,games},path=join(directory,'selfplay-'+hash(JSON.stringify(identity))+'.json');
  let rows=[];const saved=checkpointStore?await checkpointStore.read(identity):existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null;

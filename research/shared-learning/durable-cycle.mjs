@@ -74,7 +74,7 @@ export async function runDurableCycle(query,options,run){
  if(!Number.isInteger(heartbeatMs)||heartbeatMs<1000||heartbeatMs>=leaseSeconds*1000)throw Error('invalid lease heartbeat');
  const store=checkpoint(query,{regulation,engineVersion,mode,leaseSeconds});
  if(localPaused()||(await store.control())?.paused)return {state:'paused'};
- let watermark=await store.cursor(extra());
+ let watermark=await store.cursor(await extra());
  if((await store.progress())?.watermark===watermark)return {state:'unchanged'};
  if(!await store.acquire(owner))return {state:'busy'};
  let lost=false, renewing=null;
@@ -86,7 +86,7 @@ export async function runDurableCycle(query,options,run){
  try{
   if(localPaused()||!await store.owns(owner))return {state:'paused'};
   // Another host could have completed between the idle check and lease.
-  watermark=await store.cursor(extra());
+  watermark=await store.cursor(await extra());
   if((await store.progress())?.watermark===watermark)return {state:'unchanged'};
   const result=await run(fencedQuery(query,regulation,owner),{owner,watermark});
   if(lost||localPaused()||!await store.owns(owner))return {state:'lease-lost',result};
@@ -105,7 +105,7 @@ export async function runDurableCycle(query,options,run){
 
 // Detect changes in Standard's existing private candidate input without
 // uploading candidate files, notes or metadata. It retains its own anchor gate.
-function extraSignature(dir){
+async function extraSignature(dir,query,regulation,hasSelfplay){
  const std=process.env.POKECA_STANDARD_CANDIDATE_DIR||join(dir,'standard-candidates');
  let files=[];
  try{files=readdirSync(std).filter(f=>f.endsWith('.json')).sort();}catch(e){if(e.code!=='ENOENT')throw e;}
@@ -113,7 +113,11 @@ function extraSignature(dir){
  const anchor=process.env.POKECA_ANCHOR_DIR||'';
  const selfplayGames=Number(process.env.POKECA_SELFPLAY_GAMES??0);
  const selfplayDay=Math.floor((Date.now()+9*3600000)/86400000);
- return reviewId({signature,selfplay:selfplayGames>0?{games:selfplayGames,day:selfplayDay}:null,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null});
+ // Include the durable batch progress, not the machine's temporary files.
+ // This lets another bounded run continue on the same day, and ensures a
+ // zero-new-games run can verify already recorded compatible evidence.
+ const [batch]=hasSelfplay?await query("SELECT batch_id,json_array_length(payload,'$.rows') AS games FROM learning_selfplay_checkpoint WHERE regulation=?",[regulation]):[];
+ return reviewId({signature,selfplay:hasSelfplay?{games:selfplayGames,day:selfplayGames>0?selfplayDay:null,batch:batch?.batch_id??'',completed:batch?.games??0}:null,anchor:anchor&&existsSync(join(anchor,'ui/engine.bundle.js'))?hex(readFileSync(join(anchor,'ui/engine.bundle.js'))):null});
 }
 async function main(){
  const {d1Query,storage}=await import('./pro-store.mjs');
@@ -128,7 +132,9 @@ async function main(){
  const query=await d1Query(env);
  const selfplayGames=Number(env.POKECA_SELFPLAY_GAMES??0);
  if(!Number.isInteger(selfplayGames)||selfplayGames<0||selfplayGames>12)throw Error('selfplay quota must be 0..12 games per cycle');
- if(selfplayGames)await query('SELECT batch_id FROM learning_selfplay_checkpoint WHERE regulation=?',[compat.regulation]);
+ const [selfplaySchema]=await query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='learning_selfplay_checkpoint'",[]);
+ const hasSelfplay=selfplaySchema?.n===1;
+ if(selfplayGames&&!hasSelfplay)throw Error('selfplay checkpoint migration required');
  // Missing migration is a setup error, not a reason to silently poll or
  // fall back to an unprotected approval route.
  const schema=checkpoint(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,mode:activate?'live':'dry'});
@@ -140,18 +146,22 @@ async function main(){
   assertResearchSourcesCurrent();
   try{
    const r=await runDurableCycle(query,{regulation:compat.regulation,engineVersion:compat.engineVersion,
-    mode:activate?'live':'dry',extra:()=>extraSignature(dir),localPaused:()=>existsSync(join(dir,'PAUSE'))},
+    mode:activate?'live':'dry',extra:()=>extraSignature(dir,query,compat.regulation,hasSelfplay),localPaused:()=>existsSync(join(dir,'PAUSE'))},
     async (q,{owner})=>{
      const db=storage(q,compat,onlineKey);
-     if(selfplayGames){
+     if(hasSelfplay){
       const {collectSelfplayBatch,databaseSelfplayCheckpoint}=await import('./selfplay-training.mjs');
+      const checkpoints=databaseSelfplayCheckpoint(q,{regulation:compat.regulation,owner});
       // A bounded rolling research batch, never a chargeable model call.
       // Day-group rotation gives new independent seeds; no repeat of a
       // game within the same batch after a management-machine replacement.
       const day=Math.floor((Date.now()+9*3600000)/86400000),period=Math.floor(day/16);
       const start=1000000+parseInt(reviewId({selfplayPeriod:period,engine:compat.engineVersion}).slice(0,6),16);
-      const batch=await collectSelfplayBatch({directory:dir,start,games:96,maxNewGames:selfplayGames,
-       checkpointStore:databaseSelfplayCheckpoint(q,{regulation:compat.regulation,owner})});
+      const last=selfplayGames===0?await checkpoints.latestIdentity():null;
+      // Reading older generations cannot silently turn into new training
+      // or relabel an old proof. collectSelfplayBatch checks exact identity.
+      const batch=await collectSelfplayBatch({directory:dir,start:last?.start??start,games:last?.games??96,maxNewGames:selfplayGames,
+       checkpointStore:checkpoints});
       db.selfplay=async()=>({candidate:batch.summary.candidate,targetCandidate:batch.summary.targetCandidate,digest:batch.digest});
      }
      const r=await cycle(db,dir,activate);assertResearchSourcesCurrent();return r;
