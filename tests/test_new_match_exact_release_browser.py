@@ -139,7 +139,8 @@ async def main():
     await page.wait_for_timeout(100)
    if not posts:
     status=await page.evaluate('()=>({game:window.PokecaMobile?.port.getSnapshot().status,busy:window.PokecaMobile?.isOpponentBusy(),saved:document.getElementById("save-status")?.textContent,approved:window.PokecaNewMatchLearning?.approved})')
-    raise AssertionError(f'finished match did not upload: {status}; page errors: {errors}')
+    queue=await page.evaluate('''async()=>{const m=await import('./ui/learning-client.mjs');let store=m.openLearningStore(indexedDB);const stats=await store.stats();const pending=await store.pending();return {stats,review:pending.map(x=>!!x.review),enabled:localStorage.getItem('pokeca-learning-group-enabled'),paused:localStorage.getItem('pokeca-learning-paused')}}''')
+    raise AssertionError(f'finished match did not upload: {status}; queue={queue}; page errors: {errors}')
    assert len(posts)==1 and posts[0]['engineVersion']==new_key and posts[0]['aiVersion']==sha(('pro:'+new_key+':'+new_policy['policyVersion']).encode()),posts
    await ctx.set_offline(True);await page.reload(wait_until='domcontentloaded');await ready(target)
    assert await page.evaluate('PokecaMobile.port.getSessionId()')==new_session

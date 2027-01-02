@@ -27,5 +27,27 @@ assert.equal(db.prepare('SELECT count(*) n FROM learning_matches').get().n,1);
 const saved=db.prepare('SELECT payload FROM learning_matches').get().payload;assert(!saved.includes('PRIVATE_SHOULD_NOT_UPLOAD'));
 const payload=JSON.parse(saved);assert.equal(payload.schema,2);assert.equal(payload.decisions[0].reasonCode,'develop_attack');assert.equal(payload.decisions[0].attachment.alternatives.length,1);
 assert.equal((await client.flush()).status,'empty');
+// Reproduce a render/finish race: a flush reads an empty snapshot while
+// the terminal save is committing. The caller's second flush is busy.
+// The client must drain the pending record without another UI event.
+let releasePending,seenPending;
+const readStarted=new Promise(resolve=>{seenPending=resolve;});
+let blockOnce=true;
+const pending=store.pending;
+store.pending=async(...args)=>{
+ const snapshot=await pending(...args);
+ if(blockOnce){blockOnce=false;seenPending();await new Promise(resolve=>{releasePending=resolve;});}
+ return snapshot;
+};
+assert(client.begin('overlap-session','a'.repeat(64),'standard:'+'a'.repeat(64)));
+client.capture('overlap-session',{observation:o,legalActions:[base,alt]},base,receipt);
+client.confirmed('overlap-session',base,{ok:true},o);
+const oldFlush=client.flush();await readStarted;
+await client.finish('overlap-session',{status:'finished',winner:'ai',history:[]});
+assert.equal((await client.flush()).status,'paused');
+releasePending();assert.equal((await oldFlush).status,'empty');
+for(let i=0;i<40&&(await client.stats()).pending;i++)await new Promise(resolve=>setTimeout(resolve,100));
+assert.equal((await client.stats()).pending,0,'terminal record must drain without next match or render');
+assert.equal(db.prepare('SELECT count(*) n FROM learning_matches').get().n,2);
 client.pause(true);assert(!client.begin('new-session','a'.repeat(64),'standard'));
-console.log('PASS 17 integration checks: actual client -> gate -> mock D1, reason + alternative, paused during battle, retained offline, sync after restart. Memory storage adapter, not real browser IDB.');
+console.log('PASS integration checks including concurrent finish/flush recovery: actual client -> gate -> mock D1, reason + alternative, paused during battle, retained offline, sync after restart. Memory storage adapter, not real browser IDB.');

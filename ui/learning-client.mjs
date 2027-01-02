@@ -573,7 +573,18 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
  let stopReview=null,stopTactical=null,tacticalBusy=false,tacticalTimer=null,supplementTimer=null;
  const tacticalIdle=()=>idle()&&!paused()&&localAllowed&&(!globalThis.document||document.visibilityState==='visible');
  function stopSupplementTimer(){clearTimeout(supplementTimer);supplementTimer=null;}
- function retrySupplement(delay=300000){if(supplementTimer||!tacticalIdle())return;supplementTimer=setTimeout(()=>{supplementTimer=null;void flush().catch(()=>{});},Math.max(delay,nextTry-now()));}
+ // The ordinary match queue and supplements share one bounded retry timer.
+ // A finish can commit while a previous flush is already reading an empty
+ // queue. Never rely on another render or the next match to wake that queue.
+ let deliveryDue=0,authorizationFailures=0;
+ function retryDelivery(delay=300000){
+  if(!tacticalIdle())return;
+  const wait=Math.max(delay,nextTry-now()),due=Date.now()+wait;
+  if(supplementTimer&&deliveryDue<=due)return;
+  stopSupplementTimer();deliveryDue=due;
+  supplementTimer=setTimeout(()=>{supplementTimer=null;deliveryDue=0;void flush().catch(()=>{});},wait);
+  supplementTimer?.unref?.();
+ }
  function stopTacticalWork(){clearTimeout(tacticalTimer);tacticalTimer=null;stopTactical?.();}
  function scheduleTactical(delay=5000){
   if(!tacticalCompatibility||!store.tacticalPending||!store.tacticalCommit||!tacticalIdle()||tacticalBusy||tacticalTimer)return;
@@ -694,7 +705,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
    const tactical=store.tacticalCommit?(record.humanResearch&&!record.humanResearch.missing?{status:'pending'}:{status:'held',reason:record.humanResearch?.missing||'missing_archive'}):undefined;
    const result=await store.save({id:payload.matchId,blob,payload,review,bytes:review?32768:enc.encode(JSON.stringify(payload)).length,...(tactical?{tactical}:{})});
    if(result==='full'){last='端末容量上限・未保存記録あり';return;}
-   unsaved=null;last='端末保存済み';
+   unsaved=null;last='端末保存済み';retryDelivery(1000);
   }catch(e){last='保存停止：'+String(e?.message||e);}
   finally{finishing=false;}
  }
@@ -726,7 +737,7 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
     if(blob.size>MAX_RECORD)throw Error('1戦の端末保存上限');
     const status=await store.save({id:payload.matchId,blob,payload,bytes:enc.encode(JSON.stringify(payload)).length,...(store.tacticalCommit?{tactical:{status:'held',reason:'online_canonical_archive_not_available'}}:{})});
     if(status==='full'){last='端末容量上限・未保存の通信対戦あり';return false;}
-    onlineUnsaved=null;last='通信対戦の端末保存済み';return true;
+    onlineUnsaved=null;last='通信対戦の端末保存済み';retryDelivery(1000);return true;
    }catch(e){last='通信対戦記録停止：'+String(e?.message||e);return false;}
    finally{onlinePending=null;}
   })();
@@ -749,33 +760,35 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
   });
  }
  async function flush(){
-  if(!idle()||flushing||paused()||now()<nextTry){scheduleTactical();if(store.supplementPending&&now()<nextTry)retrySupplement(nextTry-now());return {sent:0,status:'paused'};}
-  stopTacticalWork();flushing=true;let sent=0;
+  if(!idle()||paused())return {sent:0,status:'paused'};
+  if(flushing||finishing||now()<nextTry){retryDelivery(Math.max(1000,nextTry-now()));return {sent:0,status:'paused'};}
+  stopSupplementTimer();stopTacticalWork();flushing=true;let sent=0;
   try{
    const pending=await store.pending();const extra=store.supplementPending?await store.supplementPending():null;if(!pending.length&&!extra)return {sent,status:'empty'};
-   if(!await authorize()){if(extra)retrySupplement();return {sent,status:'not-authorized'};}
+   if(!await authorize()){retryDelivery(Math.min(300000,5000*2**Math.min(6,authorizationFailures++)));return {sent,status:'not-authorized'};}
+   authorizationFailures=0;
    for(const row of pending){
     if(!idle()||paused()||!allowed)return {sent,status:'paused'};
     if(row.review){
      const payload=await reviewRow(row);
-     if(!payload||!idle()||paused())return {sent,status:'retained'};
+     if(!payload||!idle()||paused()){retryDelivery();return {sent,status:'retained'};}
      row.payload=store.freezeReview?await store.freezeReview(row.id,payload):payload;
-     if(!row.payload||!idle()||paused())return {sent,status:'retained'};
+     if(!row.payload||!idle()||paused()){retryDelivery();return {sent,status:'retained'};}
     }
     controller=new AbortController();
     let r;
     try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(row.payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});}
-    catch{nextTry=now()+300000;last='通信待ち・端末保持';return {sent,status:'retained'};}
+    catch{nextTry=now()+300000;last='通信待ち・端末保持';retryDelivery();return {sent,status:'retained'};}
     finally{controller=null;}
     if((r.status===200||r.status===201)){
-     let body;try{body=await r.json();}catch{return {sent,status:'retained'};}
-     if(!['duplicate','stored'].includes(body?.status))return {sent,status:'retained'};
-     const acknowledged=await store.ack(row.id,row.payload.exact);if(acknowledged===false)return {sent,status:'retained'};sent++;last='DB保存済み';continue;
+     let body;try{body=await r.json();}catch{retryDelivery();return {sent,status:'retained'};}
+     if(!['duplicate','stored'].includes(body?.status)){retryDelivery();return {sent,status:'retained'};}
+     const acknowledged=await store.ack(row.id,row.payload.exact);if(acknowledged===false){retryDelivery();return {sent,status:'retained'};}sent++;last='DB保存済み';continue;
     }
     if(r.status===429||r.status===507){nextTry=now()+3600000;last='DB上限・端末保持';}
-    else if(r.status===401||r.status===403){allowed=false;last='認証待ち・端末保持';}
+    else if(r.status===401||r.status===403){allowed=false;localAllowed=false;storage.removeItem('pokeca-learning-group-enabled');last='認証待ち・端末保持';}
     else{nextTry=now()+300000;last='DB接続待ち・端末保持';}
-    return {sent,status:'retained'};
+    retryDelivery();return {sent,status:'retained'};
    }
    let supplementSent=0;
    if(supportsExactSupplement&&store.supplementPending&&store.ackSupplement){
@@ -788,21 +801,22 @@ export function createLearningClient({store,storage,origin,fetcher=fetch,idle,no
      if(!tacticalIdle()||!allowed)break;
      let r;controller=new AbortController();
      try{r=await request('records',{method:'POST',headers:{'Content-Type':'application/json','X-Pokeca-Learning-Device':deviceId(storage)},body:JSON.stringify(payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});}
-     catch{nextTry=now()+300000;retrySupplement();return {sent,supplementSent,status:'retained'};}
+     catch{nextTry=now()+300000;retryDelivery();return {sent,supplementSent,status:'retained'};}
      finally{controller=null;}
      let body;try{body=await r.json();}catch{}
      if([200,201].includes(r.status)&&body?.kind===payload.kind&&['stored','duplicate'].includes(body.status)&&body.digest===digest&&await store.ackSupplement(x.id,x.chunk,x.group)){supplementSent++;last='追加証拠保存済み';continue;}
      if(r.status===409){blocked.push(x.id);last='追加証拠・元対戦照合待ち';continue;}
      nextTry=now()+([429,507].includes(r.status)?3600000:300000);
      if([401,403].includes(r.status))allowed=false;
-     last='追加証拠・端末保持';retrySupplement();return {sent,supplementSent,status:'retained'};
+     last='追加証拠・端末保持';retryDelivery();return {sent,supplementSent,status:'retained'};
     }
-    if(await store.supplementPending(blocked))retrySupplement(5000);
+    if(await store.supplementPending(blocked))retryDelivery(5000);
     if(blocked.length)return {sent,supplementSent,status:'retained'};
    }
    if(everExactSupport&&!supportsExactSupplement&&extra)return {sent,status:'retained'};
+   if((await store.pending(1)).length)retryDelivery(1000);
    return {sent,status:pending.length||supplementSent?'ok':'empty',...(supplementSent?{supplementSent}:{})};
-  }finally{flushing=false;scheduleTactical();}
+  }catch(error){retryDelivery();throw error;}finally{flushing=false;scheduleTactical();}
  }
  return Object.freeze({authorize,begin,checkpoint,restore,capture,confirmed,finish,finishOnline,flush,tacticalTick,stats:async()=>({...await store.stats(),...(store.tacticalStats?{tactical:await store.tacticalStats()}:{}),last,unsaved:!!unsaved||!!onlineUnsaved}),exportUnsaved:()=>unsaved?new Blob([JSON.stringify(pack(unsaved))],{type:'application/json'}):onlineUnsaved?new Blob([JSON.stringify(onlineUnsaved.archive)],{type:'application/json'}):null,pause(on){storage.setItem('pokeca-learning-paused',on?'yes':'no');if(on){allowed=false;controller?.abort();stopTacticalWork();stopSupplementTimer();current=null;tentative=null;}else scheduleTactical();}});
 }
